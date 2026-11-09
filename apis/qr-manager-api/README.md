@@ -71,6 +71,22 @@ Checks: `mongodb` (**critical** — every route reads or writes Mongo). Shared, 
 Hidden from Swagger, excluded from traces and request logs. See
 [`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
 
+## Commands
+
+`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server and
+opens no database connection. It needs the same rendered config as the server.
+
+```bash
+node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
+```
+
+| Command | Description |
+|---------|-------------|
+| `migrate up` | No-op for now: logs `No migrations yet.` (`event: DB_MIGRATION`) and exits `0` |
+
+Exit codes: `0` done, `1` the command failed (including a config that does not parse), `2` unknown
+command or option.
+
 ## Record Shape
 
 ```json

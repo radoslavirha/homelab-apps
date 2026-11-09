@@ -9,6 +9,7 @@
 - `handlers/qr-codes/` — one handler per `QrCodeController` action.
 - `mappers/MongoQrCodeMapper.ts` (DTO ↔ domain) and `mappers/QrCodeResponseMapper.ts` (domain → public response, adds `qrURL` and `imageURL`).
 - `services/QrCodeService.ts` orchestrates repository + mapper + slug allocation; `ShortIdService` generates slugs; `QrImageService` wraps the `qrcode` library (PNG / SVG).
+- `cli.ts` — command entry point (`migrate up`), run by a Job. `commands/` holds the command providers. `cli.ts` imports only `providers/LoggerProvider.js` and `commands/`, never `Server.ts`, `index.ts`, controllers or `providers/index.ts` (`cli.spec.ts` enforces it).
 - `src/constants.ts` — regex sources, retry counts, image bounds. Single source of truth shared by validators, services and tests; never inline these values.
 
 ## Slugs

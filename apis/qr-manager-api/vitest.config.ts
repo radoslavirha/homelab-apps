@@ -14,6 +14,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
                 'src/controllers/**',
                 'src/storage/**/dto/**',
                 'src/index.ts',
+                'src/cli.ts',
                 'src/Server.ts'
             ]
         }
