@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import AxiosMockAdapter from 'axios-mock-adapter';
 import type { AxiosInstance } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
@@ -91,6 +93,42 @@ describe('HttpProviderService', () => {
     });
 
     describe('composed interceptor chain', () => {
+        it('logs a failed token exchange once, under the auth scope only', async () => {
+            expect.assertions(2);
+            const server = createServer((_req, res) => {
+                res.statusCode = 503;
+                res.end();
+            });
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+            const tokenURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/token`;
+            const lines: { scope: string; meta: Record<string, unknown> }[] = [];
+            const service = new HttpProviderService<ApiKey>({
+                [ApiKey.Example]: {
+                    baseURL: 'http://example.test',
+                    auth: {
+                        strategy: AuthStrategy.TokenExchange,
+                        request: { method: 'POST', url: tokenURL, body: { grant_type: 'client_credentials' } },
+                        tokenExtractor: 'access_token',
+                        transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+                    }
+                }
+            });
+            Object.defineProperty(service, 'logger', {
+                get: () => ({
+                    child: (scope: string) => ({
+                        info: vi.fn(),
+                        error: (_message: string, meta: Record<string, unknown>) => lines.push({ scope, meta })
+                    })
+                })
+            });
+
+            await captureError(service.get(ApiKey.Example).get('/data'));
+            await new Promise((resolve) => server.close(resolve));
+
+            expect(lines.map((line) => line.scope)).toEqual(['HTTP_CLIENT:example:auth']);
+            expect(lines.filter((line) => line.scope === 'HTTP_CLIENT:example' && line.meta['url'] === tokenURL)).toEqual([]);
+        });
+
         it('translates a persistent failure into a Ts.ED exception', async () => {
             expect.assertions(2);
             const service = new HttpProviderService<ApiKey>({
