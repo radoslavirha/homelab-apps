@@ -1,4 +1,4 @@
-import { Inject, Injectable, ProviderScope, Scope } from '@tsed/di';
+import { Inject, Injectable, Opts, ProviderScope, Scope } from '@tsed/di';
 import { HttpProviderFactory, type HttpClient, type HttpInstanceRole } from '@radoslavirha/http-provider';
 import type { CircuitStateLike } from '@radoslavirha/resilience';
 import { Logger } from '@radoslavirha/tsed-logger';
@@ -41,10 +41,12 @@ export class HttpProviderService<K extends string = string> {
 
     /**
      * @param externalApis Parsed `externalApis` configuration, normally straight
-     *   off `ConfigService`. Defaults to empty so the unconfigured provider is
-     *   still constructible by the DI container.
+     *   off `ConfigService`. `@Opts`, so the DI container can construct the
+     *   unconfigured provider with the build emitting `design:paramtypes`: it
+     *   receives the provider options (none, so empty). `@Opts` scopes the class
+     *   `INSTANCE`; the `@Scope` above runs after it and keeps it a singleton.
      */
-    public constructor(protected readonly externalApis: Partial<Record<K, ExternalApiEntry>> = {}) {}
+    public constructor(@Opts protected readonly externalApis: Partial<Record<K, ExternalApiEntry>> = {}) {}
 
     /**
      * Returns the cached {@link HttpClient} for a configured external API.

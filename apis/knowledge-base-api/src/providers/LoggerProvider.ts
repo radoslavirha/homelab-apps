@@ -20,22 +20,20 @@ export class LoggerProvider extends Logger {
     constructor(configService: ConfigService, principals: PrincipalService) {
         const options = configService.config.logger;
 
-        super(
-            {
-                ...options,
-                requests: {
-                    ...options?.requests,
-                    request: { enabled: false },
-                    response: { enabled: false }
-                }
+        super({
+            ...options,
+            requests: {
+                ...options?.requests,
+                request: { enabled: false },
+                response: { enabled: false }
             },
-            (): LoggerProviderLogMetadata => {
+            metaProvider: (): LoggerProviderLogMetadata => {
                 const principal = principals.current();
 
                 return CommonUtils.isUndefined(principal)
                     ? {}
                     : { principalSubject: principal.subject, principalKind: principal.kind, principalIssuer: principal.issuer };
             }
-        );
+        });
     }
 }
