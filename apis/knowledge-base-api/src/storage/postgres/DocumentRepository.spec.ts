@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DOCUMENT_CHANGE_VALUE_UNCHANGED, DOCUMENT_CHANGE_VALUE_UPSERT } from '../../otel/telemetry.js';
 import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../../test/seed.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
+import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
 import { DocumentRepository } from './DocumentRepository.js';
 import { PostgresService } from './PostgresService.js';
 
@@ -150,6 +151,83 @@ describe('DocumentRepository', () => {
             await seedDocument(documentDTO('raw/a.md'), []);
 
             expect(await documents.find(['other'], 'raw/a.md')).toEqual([]);
+        });
+    });
+
+    describe('list', () => {
+        const paths = (items: DocumentListItemDTO[]): string[] => items.map((item) => `${item.kb}:${item.externalId}`);
+
+        beforeEach(async () => {
+            // A second knowledge base, so the order across them is tested too.
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+
+            for (const document of [
+                documentDTO('work/b/spec.md', { metadata: { area: 'work', status: 'draft', repos: ['homelab'] } }),
+                documentDTO('raw/a.md', { title: 'A', url: 'https://git.test/raw/a.md', metadata: { area: 'raw', type: 'gotcha' } }),
+                documentDTO('work/a/spec.md', { metadata: { area: 'work', status: 'done', repos: ['homelab-apps'] } }),
+                documentDTO('raw/b.md', { metadata: { area: 'raw', type: 'Decision' } }),
+                documentDTO('notes/x.md', { kb: 'home', metadata: { area: 'notes' } })
+            ]) {
+                await seedDocument(document, [chunkDTO(0, 'A', `body of ${document.externalId}`)]);
+            }
+        });
+
+        it('lists the documents of the given knowledge bases in (kb, path) order, without content', async () => {
+            expect.assertions(3);
+
+            const items = await documents.list(['development', 'home'], new Map(), null, null, 10);
+
+            expect(paths(items)).toEqual([
+                'development:raw/a.md', 'development:raw/b.md', 'development:work/a/spec.md', 'development:work/b/spec.md', 'home:notes/x.md'
+            ]);
+            expect(items[0]).toBeInstanceOf(DocumentListItemDTO);
+            expect(items[0]).toEqual(expect.objectContaining({ kb: 'development', externalId: 'raw/a.md', title: 'A', url: 'https://git.test/raw/a.md', version: 'c1', metadata: { area: 'raw', type: 'gotcha' } }));
+        });
+
+        it('lists nothing of a knowledge base it is not given, and nothing at all for none', async () => {
+            expect.assertions(2);
+
+            expect(paths(await documents.list(['home'], new Map(), null, null, 10))).toEqual(['home:notes/x.md']);
+            expect(await documents.list([], new Map(), null, null, 10)).toEqual([]);
+        });
+
+        it('pages by position: the next page starts after the given document, across knowledge bases', async () => {
+            expect.assertions(3);
+
+            const first = await documents.list(['development', 'home'], new Map(), null, null, 2);
+            const second = await documents.list(['development', 'home'], new Map(), null, { kb: 'development', externalId: 'raw/b.md' }, 2);
+            const last = await documents.list(['development', 'home'], new Map(), null, { kb: 'development', externalId: 'work/b/spec.md' }, 2);
+
+            expect(paths(first)).toEqual(['development:raw/a.md', 'development:raw/b.md']);
+            expect(paths(second)).toEqual(['development:work/a/spec.md', 'development:work/b/spec.md']);
+            expect(paths(last)).toEqual(['home:notes/x.md']);
+        });
+
+        it('keeps paging after a document that has since been deleted', async () => {
+            expect.assertions(1);
+
+            await documents.delete('development', ['raw/b.md']);
+
+            expect(paths(await documents.list(['development'], new Map(), null, { kb: 'development', externalId: 'raw/b.md' }, 10)))
+                .toEqual(['development:work/a/spec.md', 'development:work/b/spec.md']);
+        });
+
+        it('lists only paths under a prefix, taken literally', async () => {
+            expect.assertions(2);
+
+            expect(paths(await documents.list(['development'], new Map(), 'work/', null, 10))).toEqual(['development:work/a/spec.md', 'development:work/b/spec.md']);
+            // `_` and `%` are no wildcards: no path starts with them.
+            expect(await documents.list(['development'], new Map(), 'raw_', null, 10)).toEqual([]);
+        });
+
+        it('filters on metadata as search does: scalars and array members, keys ANDed, values ORed, case-sensitive', async () => {
+            expect.assertions(4);
+
+            expect(paths(await documents.list(['development'], new Map([['repos', ['homelab']]]), null, null, 10))).toEqual(['development:work/b/spec.md']);
+            expect(paths(await documents.list(['development'], new Map([['area', ['work']], ['status', ['draft', 'done']]]), null, null, 10)))
+                .toEqual(['development:work/a/spec.md', 'development:work/b/spec.md']);
+            expect(paths(await documents.list(['development'], new Map([['area', ['work']], ['status', ['done']]]), 'work/a', null, 10))).toEqual(['development:work/a/spec.md']);
+            expect(await documents.list(['development'], new Map([['type', ['decision']]]), null, null, 10)).toEqual([]);
         });
     });
 });

@@ -161,6 +161,22 @@ describe('GitSourceAdapter', () => {
             expect(vi.mocked(github.getBlob).mock.calls.length).toBeLessThanOrEqual(2);
         });
 
+        it('indexes the whole repository with an empty include prefix, skipping each exclude prefix', async () => {
+            expect.assertions(1);
+
+            const changes = await adapter({ ...kb, git: { ...kb.git, include: [''], exclude: ['mirror/homelab/', 'work/'] } }).changes(null);
+
+            expect(changes.upserts.map((document) => document.externalId)).toEqual(['README.md', 'raw/2026-01-09-note.md']);
+        });
+
+        it('treats an exclude prefix outside every include prefix as nothing to skip', async () => {
+            expect.assertions(1);
+
+            const changes = await adapter({ ...kb, git: { ...kb.git, include: ['raw/'], exclude: ['.github/'] } }).changes(null);
+
+            expect(changes.upserts.map((document) => document.externalId)).toEqual(['raw/2026-01-09-note.md']);
+        });
+
         it('uses the configured branch when one is set', async () => {
             expect.assertions(1);
 
@@ -210,6 +226,23 @@ describe('GitSourceAdapter', () => {
                 'mirror/homelab/docs/architecture.md'
             ]);
             expect(changes.deletes).toEqual(['raw/gone.md', 'mirror/homelab/docs/old.md']);
+        });
+
+        it('skips a changed or removed file under an exclude prefix', async () => {
+            expect.assertions(2);
+
+            vi.spyOn(github, 'compare').mockResolvedValue(compare({
+                files: [
+                    { filename: 'raw/2026-01-09-note.md', status: 'modified', sha: 'sha-note' },
+                    { filename: '.claude/rules/x.md', status: 'modified', sha: 'sha-readme' },
+                    { filename: '.github/gone.md', status: 'removed', sha: 'sha-gone' }
+                ]
+            }));
+
+            const changes = await adapter({ ...kb, git: { ...kb.git, include: [''], exclude: ['.claude/', '.github/'] } }).changes('base');
+
+            expect(changes.upserts.map((document) => document.externalId)).toEqual(['raw/2026-01-09-note.md']);
+            expect(changes.deletes).toEqual([]);
         });
 
         it('falls back to a complete listing when the indexed commit no longer exists', async () => {

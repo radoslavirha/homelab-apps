@@ -6,6 +6,8 @@ import { ConventionsQueryDTO } from './dto/ConventionsQueryDTO.js';
 import { ConventionsResponseDTO } from './dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from './dto/DocumentDeleteResponseDTO.js';
+import { DocumentListQueryDTO } from './dto/DocumentListQueryDTO.js';
+import { DocumentListResponseDTO } from './dto/DocumentListResponseDTO.js';
 import { DocumentQueryDTO } from './dto/DocumentQueryDTO.js';
 import { DocumentResponseDTO } from './dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
@@ -17,6 +19,7 @@ import { SearchResponseDTO } from './dto/SearchResponseDTO.js';
 
 const SEARCH_PATH = '/search';
 const DOCUMENTS_PATH = '/documents';
+const DOCUMENTS_LIST_PATH = '/documents/list';
 const NOTES_PATH = '/notes';
 const CONVENTIONS_PATH = '/conventions';
 
@@ -27,7 +30,7 @@ const ON_BEHALF_OF_HEADER = 'On-Behalf-Of';
  * knowledge-base-api's routes. Base URL, auth, timeouts, retries and the circuit breaker come
  * from `externalApis.KNOWLEDGE_BASE_API`.
  *
- * Reads retry; writes go upstream once. A write that failed may still have committed (GitHub
+ * Reads retry (`search`, `document`, `list`, `conventions`); writes go upstream once. A write that failed may still have committed (GitHub
  * committed, then the API's answer was lost), and its replay would come back `409` or `404` for
  * a write that succeeded. The tools tell the agent to read before retrying instead.
  *
@@ -53,6 +56,12 @@ export class KnowledgeBaseApiEndpoint {
         const response = await this.client.get<object>(DOCUMENTS_PATH, { params: KnowledgeBaseApiEndpoint.params(query, DocumentQueryDTO) });
 
         return Serializer.deserialize(response, DocumentResponseDTO);
+    }
+
+    public async list(query: DocumentListQueryDTO): Promise<DocumentListResponseDTO> {
+        const response = await this.client.get<object>(DOCUMENTS_LIST_PATH, { params: KnowledgeBaseApiEndpoint.params(query, DocumentListQueryDTO) });
+
+        return Serializer.deserialize(response, DocumentListResponseDTO);
     }
 
     public async conventions(query: ConventionsQueryDTO): Promise<ConventionsResponseDTO> {

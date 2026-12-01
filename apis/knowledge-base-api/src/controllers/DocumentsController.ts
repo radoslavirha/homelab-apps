@@ -2,15 +2,17 @@ import { Authenticate, RequireRoles } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
 import { BadRequest, Conflict, NotFound, NotImplemented } from '@tsed/exceptions';
 import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
-import { Delete, Description, Example, Get, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
+import { Delete, Description, Example, Get, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
+import { DocumentsListGetHandler } from '../handlers/DocumentsListGetHandler.js';
 import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
 import { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import { DocumentsPutRequest } from '../models/DocumentsPutRequest.js';
 import { DocumentsPutResponse } from '../models/DocumentsPutResponse.js';
 import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.js';
@@ -27,6 +29,7 @@ import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
 export class DocumentsController {
     public constructor(
         private readonly getHandler: DocumentsGetHandler,
+        private readonly listHandler: DocumentsListGetHandler,
         private readonly putHandler: DocumentsPutHandler,
         private readonly deleteHandler: DocumentsDeleteHandler
     ) {}
@@ -51,6 +54,40 @@ export class DocumentsController {
         kb?: string
     ): Promise<DocumentsGetResponse> {
         return this.getHandler.execute(id, kb);
+    }
+
+    @Get('/list')
+    @Description('Lists documents without their content, every match across the pages, ordered by knowledge base and path — unlike search, which ranks and cuts off. Plain SQL over the index, no embedding.')
+    @Returns(200, DocumentsListGetResponse)
+    @Returns(BadRequest.STATUS, BadRequest)
+    @Returns(NotFound.STATUS, NotFound)
+    public list(
+        @Description('Comma-separated knowledge base ids. Default: every knowledge base the caller may read.')
+        @Example('development')
+        @QueryParams('kb')
+        kb?: string,
+
+        @Description('Comma-separated key:value metadata filters, as in GET /search: a repeated key means "or", different keys "and".')
+        @Example('area:work,status:draft')
+        @QueryParams('filter')
+        filter?: string,
+
+        @Description('Only documents whose path starts with this, e.g. a folder with its trailing /.')
+        @Example('work/')
+        @QueryParams('prefix')
+        prefix?: string,
+
+        @Description('nextCursor of the previous page. Omit for the first page.')
+        @QueryParams('cursor')
+        cursor?: string,
+
+        @Description('Documents per page. Default 100.')
+        @Min(1)
+        @Max(500)
+        @QueryParams('limit')
+        limit?: number
+    ): Promise<DocumentsListGetResponse> {
+        return this.listHandler.execute({ kb, filter, prefix, cursor, limit });
     }
 
     @Put('/')

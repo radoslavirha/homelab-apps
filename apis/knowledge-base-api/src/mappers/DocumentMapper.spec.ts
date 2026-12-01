@@ -1,6 +1,10 @@
+import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
+import { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { sourceDocument } from '../test/fakes.js';
 import { documentDTO } from '../test/seed.js';
@@ -38,5 +42,19 @@ describe('DocumentMapper', () => {
 
         expect(response).toBeInstanceOf(DocumentsGetResponse);
         expect(response).toEqual(expect.objectContaining({ kb: 'development', externalId: 'raw/a.md', date: '2026-01-01', version: 'c1', metadata: { area: 'raw' } }));
+    });
+
+    it('maps listing rows to the GET /documents/list response, the id under `path`, the cursor kept', () => {
+        const row = CommonUtils.buildModelStrict(DocumentListItemDTO, {
+            kb: 'development', externalId: 'work/a/spec.md', title: 'A', url: null, version: 'b1', metadata: { area: 'work' }
+        });
+        const response = mapper.storageToListResponse([row], 'next');
+
+        expect(response).toBeInstanceOf(DocumentsListGetResponse);
+        expect(response.documents[0]).toBeInstanceOf(DocumentListItem);
+        expect(response).toEqual({
+            documents: [{ kb: 'development', path: 'work/a/spec.md', title: 'A', url: null, version: 'b1', metadata: { area: 'work' } }],
+            nextCursor: 'next'
+        });
     });
 });
