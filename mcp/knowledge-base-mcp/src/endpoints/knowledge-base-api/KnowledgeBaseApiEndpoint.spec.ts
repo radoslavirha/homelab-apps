@@ -9,6 +9,8 @@ import { ConventionsQueryDTO } from './dto/ConventionsQueryDTO.js';
 import { ConventionsResponseDTO } from './dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from './dto/DocumentDeleteResponseDTO.js';
+import { DocumentListQueryDTO } from './dto/DocumentListQueryDTO.js';
+import { DocumentListResponseDTO } from './dto/DocumentListResponseDTO.js';
 import { DocumentQueryDTO } from './dto/DocumentQueryDTO.js';
 import { DocumentResponseDTO } from './dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
@@ -95,6 +97,24 @@ describe('KnowledgeBaseApiEndpoint', () => {
         expect(get).toHaveBeenCalledWith('/documents', { params: { id: RESULT.externalId, kb: 'development' } });
         expect(document).toBeInstanceOf(DocumentResponseDTO);
         expect(document.content).toBe('# A note');
+    });
+
+    it('lists a page of documents with the query as query-string parameters, leaving unset ones out', async () => {
+        expect.assertions(3);
+
+        get.mockResolvedValue({
+            documents: [{ kb: 'development', path: RESULT.externalId, title: 'A note', version: 'c1', url: null, metadata: { area: 'raw' }, content: 'not declared' }],
+            nextCursor: null
+        });
+
+        const page = await endpoint.list(CommonUtils.buildModelStrict(DocumentListQueryDTO, { kb: 'development', prefix: 'raw/', limit: 50 }));
+
+        expect(get).toHaveBeenCalledWith('/documents/list', { params: { kb: 'development', prefix: 'raw/', limit: 50 } });
+        expect(page).toBeInstanceOf(DocumentListResponseDTO);
+        expect(page).toEqual(expect.objectContaining({
+            documents: [expect.not.objectContaining({ content: expect.anything() })],
+            nextCursor: null
+        }));
     });
 
     it('reads a knowledge base\'s conventions by its id, a knowledge base that names none answering nulls', async () => {

@@ -1,13 +1,17 @@
 import { CommonUtils, MappingUtils, ObjectUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
+import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
+import type { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
 
 /**
  * A document between its three shapes: as a source reports it, as it is stored, and as
- * `GET /documents` returns it. Read-only towards the API — nothing maps a response back into
- * storage, because no endpoint writes documents.
+ * `GET /documents` returns it — and a stored listing row as `GET /documents/list` returns it.
+ * Read-only towards the API — nothing maps a response back into storage, because no endpoint
+ * writes documents.
  */
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
@@ -35,6 +39,24 @@ export class DocumentMapper extends MappingUtils {
             version: document.version,
             metadata: document.metadata,
             content: document.content
+        });
+    }
+
+    public storageToListResponse(documents: readonly DocumentListItemDTO[], nextCursor: string | null): DocumentsListGetResponse {
+        return CommonUtils.buildModelStrict(DocumentsListGetResponse, {
+            documents: documents.map((document) => this.storageToListItem(document)),
+            nextCursor
+        });
+    }
+
+    private storageToListItem(document: DocumentListItemDTO): DocumentListItem {
+        return CommonUtils.buildModelStrict(DocumentListItem, {
+            kb: document.kb,
+            path: document.externalId,
+            title: document.title,
+            version: document.version,
+            url: document.url,
+            metadata: document.metadata
         });
     }
 }

@@ -5,6 +5,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
+import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
@@ -18,6 +19,7 @@ import { CreateNoteOutput } from '../models/CreateNoteOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteDocumentInput } from '../models/DeleteDocumentInput.js';
 import { DeleteDocumentOutput } from '../models/DeleteDocumentOutput.js';
+import { ListOutput } from '../models/ListOutput.js';
 import { NoteType } from '../models/NoteType.enum.js';
 import { ReadOutput } from '../models/ReadOutput.js';
 import { SearchOutput } from '../models/SearchOutput.js';
@@ -52,6 +54,19 @@ describe('KnowledgeBaseMapper', () => {
             id: 'raw/a.md', anchor: 'raw/a.md#fact', title: 'A', heading: 'Fact', snippet: 's', date: '2026-01-01'
         })]);
         expect(output.hits[0]).not.toHaveProperty('kb');
+    });
+
+    it('turns a listing page into the tool\'s output, the path under `id` and no `kb`, the cursor kept', () => {
+        const output = mapper.toList(Serializer.deserialize({
+            documents: [{ kb: 'development', path: 'work/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { area: 'work' } }],
+            nextCursor: 'next'
+        }, DocumentListResponseDTO));
+
+        expect(output).toBeInstanceOf(ListOutput);
+        expect(output).toEqual({
+            documents: [{ id: 'work/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { area: 'work' } }],
+            nextCursor: 'next'
+        });
     });
 
     it('turns a knowledge base\'s conventions into the tool\'s output, "publishes none" as empty markdown', () => {

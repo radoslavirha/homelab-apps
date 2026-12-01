@@ -6,7 +6,7 @@ import type { EmbeddingModelConfig } from '../../models/config/EmbeddingsConfig.
 import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import { SearchHitDTO } from './dto/SearchHitDTO.js';
 import { PostgresService } from './PostgresService.js';
-import { modelLiteral, toVectorLiteral } from './sql.js';
+import { metadataFilterSql, modelLiteral, toVectorLiteral } from './sql.js';
 
 /** pgvector's ceiling for `hnsw.ef_search`. */
 const MAX_EF_SEARCH = 1000;
@@ -22,29 +22,6 @@ const tsQuery = (match: FullTextMatch): string => match === FullTextMatch.All
     ? 'websearch_to_tsquery(k.ts_config, $2)'
     : `(SELECT string_agg(quote_literal(lexeme), ' | ')
         FROM unnest(tsvector_to_array(to_tsvector(k.ts_config, $2))) AS lexeme)::tsquery`;
-
-/**
- * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
- * field equal to it or an array field containing it.
- */
-export const metadataFilterSql = (filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } => {
-    const values: string[] = [];
-    const clauses: string[] = [];
-
-    for (const [key, accepted] of filter) {
-        const alternatives = accepted.flatMap((value) => {
-            values.push(JSON.stringify({ [key]: value }), JSON.stringify({ [key]: [value] }));
-
-            const scalar = firstIndex + values.length - 2;
-
-            return [`d.metadata @> $${scalar}::jsonb`, `d.metadata @> $${scalar + 1}::jsonb`];
-        });
-
-        clauses.push(` AND (${alternatives.join(' OR ')})`);
-    }
-
-    return { sql: clauses.join(''), values };
-};
 
 @Service()
 @Scope(ProviderScope.SINGLETON)

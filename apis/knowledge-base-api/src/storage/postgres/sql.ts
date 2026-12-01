@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import pg from 'pg';
+import type { MetadataFilter } from '../../models/MetadataFilter.js';
 
 /**
  * The full-text vector of one chunk, in the KB's own text search configuration: title and
@@ -31,4 +32,27 @@ export const modelIndexName = (model: string, dimensions: number): string => {
     const readable = model.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28);
 
     return `embeddings_hnsw_${readable}_${digest}`;
+};
+
+/**
+ * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
+ * field equal to it or an array field containing it.
+ */
+export const metadataFilterSql = (filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } => {
+    const values: string[] = [];
+    const clauses: string[] = [];
+
+    for (const [key, accepted] of filter) {
+        const alternatives = accepted.flatMap((value) => {
+            values.push(JSON.stringify({ [key]: value }), JSON.stringify({ [key]: [value] }));
+
+            const scalar = firstIndex + values.length - 2;
+
+            return [`d.metadata @> $${scalar}::jsonb`, `d.metadata @> $${scalar + 1}::jsonb`];
+        });
+
+        clauses.push(` AND (${alternatives.join(' OR ')})`);
+    }
+
+    return { sql: clauses.join(''), values };
 };

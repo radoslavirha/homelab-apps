@@ -7,7 +7,7 @@ import { ConfigService } from '../../services/ConfigService.js';
 import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../../test/seed.js';
 import { SearchHitDTO } from './dto/SearchHitDTO.js';
 import { EmbeddingRepository } from './EmbeddingRepository.js';
-import { metadataFilterSql, SearchRepository } from './SearchRepository.js';
+import { SearchRepository } from './SearchRepository.js';
 import { modelIndexName } from './sql.js';
 
 const NO_FILTER = new Map<string, string[]>();
@@ -160,21 +160,6 @@ describe('SearchRepository', () => {
             expect.assertions(1);
 
             expect(await search.details([], 'x')).toEqual([]);
-        });
-    });
-
-    describe('metadataFilterSql', () => {
-        it('ORs the values of one key, ANDs the keys, and matches scalars and array members alike', () => {
-            const { sql, values } = metadataFilterSql(new Map([['area', ['raw', 'work']], ['repos', ['homelab']]]), 4);
-
-            expect(sql).toBe(
-                ' AND (d.metadata @> $4::jsonb OR d.metadata @> $5::jsonb OR d.metadata @> $6::jsonb OR d.metadata @> $7::jsonb)' +
-                ' AND (d.metadata @> $8::jsonb OR d.metadata @> $9::jsonb)'
-            );
-            expect(values).toEqual([
-                '{"area":"raw"}', '{"area":["raw"]}', '{"area":"work"}', '{"area":["work"]}',
-                '{"repos":"homelab"}', '{"repos":["homelab"]}'
-            ]);
         });
     });
 });
