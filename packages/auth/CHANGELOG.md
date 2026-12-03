@@ -1,5 +1,13 @@
 # @radoslavirha/auth
 
+## 0.5.0
+
+### Minor Changes
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Breaking: the exported functions are now classes. `createAuthConfigSchema` -> `AuthConfigSchemaFactory.create`, `describeAuthConfig` -> `AuthConfigDescriber.describe`, `credentialSourceOf` -> `new HeaderCredentialSource`, `createKeySource` -> `new CompositeKeySource`, `recordVerification` -> `AuthTelemetry.recordVerification`, `buildVerifiers` / `statusForReason` -> `Authenticator.buildVerifiers` / `Authenticator.statusForReason`, `mintTestToken` / `testSecretBytes` -> `TestTokenMinter.mint` / `TestTokenMinter.secretBytes`, `successOutcome` / `failureOutcome` / `verifiersFor` -> `FakeTokenVerifier.success` / `.failure` / `.verifiersFor`; in `tsed-auth`, `decodeMethods` / `encodeMethods` / `principalOf` -> `AuthGuard.*` and `authenticateBearerJwt` -> `TestAgentAuthenticator.bearerJwt`.
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add `RoleMapping`, authorization by level — an app's levels mapped to IdP roles (one string or a list) in configuration, so no IdP role name is written in code.
+
 ## 0.4.1
 
 ### Patch Changes

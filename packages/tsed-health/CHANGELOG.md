@@ -1,5 +1,11 @@
 # @radoslavirha/tsed-health
 
+## 0.3.8
+
+### Patch Changes
+
+- [#460](https://github.com/radoslavirha/homelab-apps/pull/460) [`bbc2b11`](https://github.com/radoslavirha/homelab-apps/commit/bbc2b11a79f42c9f5cfbbe16797b2a53c93331ef) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `HealthCheckService` and `HttpProviderService` take their configuration through an `@Opts` constructor parameter. Their builds now emit decorator metadata, where a plain config object is `Object` and DI failed with `Given token is undefined`; with `@Opts` either resolves without an override, using the defaults. Overrides that call `super(config)` are unchanged.
+
 ## 0.3.7
 
 ### Patch Changes
