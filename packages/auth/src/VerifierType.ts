@@ -34,7 +34,7 @@ export enum VerifierType {
      *
      * Named, never implied. It is never a default, a missing key or a flag: an
      * entry is this type only because its config says `"type": "unauthenticated"`,
-     * a forgotten `auth` entry still fails at boot, and `describeAuthConfig`
+     * a forgotten `auth` entry still fails at boot, and `AuthConfigDescriber.describe`
      * raises the boot log to `warn` for as long as one is configured.
      */
     Unauthenticated = 'unauthenticated'

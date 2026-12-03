@@ -4,7 +4,7 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { DEFAULT_SEARCH_CONFIG, McpSearchConfigSchema } from '../models/config/McpSearchConfig.js';
-import { TEST_OPEN_SERVER, TEST_ROLES } from '../test/fixtures.js';
+import { TEST_OPEN_ROLES, TEST_OPEN_SERVER, TEST_ROLES } from '../test/fixtures.js';
 import { ConfigService } from './ConfigService.js';
 import { McpEndpointService } from './McpEndpointService.js';
 
@@ -105,7 +105,7 @@ describe('McpEndpointService', () => {
             const readOnly = { ...TEST_OPEN_SERVER, auth: { ...TEST_OPEN_SERVER.auth, roles: { READER: TEST_OPEN_SERVER.auth.roles.READER } } };
 
             vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, mcpServers: [readOnly] });
-            const roles = [TEST_OPEN_SERVER.auth.roles.READER!, TEST_OPEN_SERVER.auth.roles.EDITOR!];
+            const roles = [TEST_OPEN_ROLES.READER, TEST_OPEN_ROLES.EDITOR];
 
             await expect(onRequestTo('/open', () => endpoint.requireRole(KnowledgeBaseRole.Reader), roles)).resolves.toBeUndefined();
             await expect(onRequestTo('/open', () => endpoint.requireRole(KnowledgeBaseRole.Editor), roles)).rejects.toThrow(new Forbidden('Insufficient permissions.'));

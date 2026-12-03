@@ -1,6 +1,6 @@
 # Homelab Apps — Knowledge Base
 
-> Maintained by `/updating-docs` skill. Last updated: 2026-11-06.
+> Maintained by `/updating-docs` skill. Last updated: 2026-12-01.
 
 pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 
@@ -44,7 +44,7 @@ private knowledge base (skill `knowledge-base`).
 |-----|-------|
 | `qr-manager-api` | **Enforcing.** `/qr-codes` answers `401` without a valid token. `GET /r/:slug`, `/health*` and `GET /qr-codes/:id/image` stay open |
 | `miot-bridge-api` | **Enforcing.** All 16 REST routes need a token; `/health*` stays open. Commands also arrive over MQTT, which no decorator reaches — that identity is the broker's. The UDP command listener is gone |
-| `knowledge-base-api` | **Enforcing.** One trust domain, `IDP`, on every route but `/health*` and the Swagger UI; `knowledge-base-api.reader` as the floor, `knowledge-base-api.editor` added on the write routes, `knowledge-base-api.admin` on `POST /reindex`. Each knowledge base's `readers` roles decide which ones a caller sees |
+| `knowledge-base-api` | **Enforcing.** One trust domain, `IDP`, on every route but `/health*` and the Swagger UI; no role names in code: each knowledge base maps the levels `READER` / `EDITOR` / `ADMIN` to IdP roles (`knowledgeBases[].roles`); reads need `READER`, writes `EDITOR`, `POST /reindex` `ADMIN`, in every knowledge base touched. No level in a knowledge base is `404`, as for a missing one |
 | `knowledge-base-mcp` (MCP) | **Enforcing.** Every endpoint is an OAuth resource server; a token needs one of the endpoint's roles, and each tool its level (`reader` to search and read, `editor` to write). It calls the API with its own `knowledge-base-mcp` token, never the caller's, naming the caller in `On-Behalf-Of` on a write |
 | `interactive-map-feeder-api` | **Enforcing.** One trust domain, `IDP`, on all four routes. The LaskaKit map logs in against the same IdP from its own Authentik application, so it is a second row in `trustedIssuers` rather than a second domain. The map has no credential yet |
 
@@ -68,8 +68,9 @@ Three properties worth knowing before changing any of it:
   second cluster or a second IdP is configuration and no code. **A second entry is warranted only when
   some route must admit one issuer while refusing another** — the sole live case is the map's route in
   `interactive-map-feeder-api`, and it is marked in that service's enum as a workaround pending two
-  `homelab` changes. What a caller may *do* is `roles`, checked with `@RequireRoles`; `Principal.kind`
-  is audit metadata and gates nothing.
+  `homelab` changes. What a caller may *do* is `roles`, checked with `@RequireRoles`, or — where the IdP's role names
+  must stay out of code — by levels mapped to roles in config (`RoleMapping` from `@radoslavirha/auth`, used by
+  `knowledge-base-api` and `knowledge-base-mcp`); `Principal.kind` is audit metadata and gates nothing.
 - **Roles ride the `roles` scope.** A client that omits it is refused with `403` on a role-gated route
   even when the user holds the role — the same answer as not holding it.
 

@@ -6,45 +6,10 @@ import type { EmbeddingModelConfig } from '../../models/config/EmbeddingsConfig.
 import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import { SearchHitDTO } from './dto/SearchHitDTO.js';
 import { PostgresService } from './PostgresService.js';
-import { modelLiteral, toVectorLiteral } from './sql.js';
+import { PostgresSql } from './PostgresSql.js';
 
 /** pgvector's ceiling for `hnsw.ef_search`. */
 const MAX_EF_SEARCH = 1000;
-
-/**
- * The question as a `tsquery`, built per KB in that KB's text search configuration. `$2` is
- * the question.
- *
- * `ANY` ORs the question's own lexemes — stemmed and stop-word-free, because `to_tsvector`
- * already did that — and quotes each one, so nothing in the question is read as operator syntax.
- */
-const tsQuery = (match: FullTextMatch): string => match === FullTextMatch.All
-    ? 'websearch_to_tsquery(k.ts_config, $2)'
-    : `(SELECT string_agg(quote_literal(lexeme), ' | ')
-        FROM unnest(tsvector_to_array(to_tsvector(k.ts_config, $2))) AS lexeme)::tsquery`;
-
-/**
- * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
- * field equal to it or an array field containing it.
- */
-export const metadataFilterSql = (filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } => {
-    const values: string[] = [];
-    const clauses: string[] = [];
-
-    for (const [key, accepted] of filter) {
-        const alternatives = accepted.flatMap((value) => {
-            values.push(JSON.stringify({ [key]: value }), JSON.stringify({ [key]: [value] }));
-
-            const scalar = firstIndex + values.length - 2;
-
-            return [`d.metadata @> $${scalar}::jsonb`, `d.metadata @> $${scalar + 1}::jsonb`];
-        });
-
-        clauses.push(` AND (${alternatives.join(' OR ')})`);
-    }
-
-    return { sql: clauses.join(''), values };
-};
 
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -65,10 +30,10 @@ export class SearchRepository {
         limit: number,
         withoutVectorFor?: string
     ): Promise<string[]> {
-        const filterSql = metadataFilterSql(filter, 5);
+        const filterSql = SearchRepository.metadataFilterSql(filter, 5);
         const { rows } = await this.postgres.query<{ id: string }>(
             `WITH q AS (
-                 SELECT k.id AS kb, ${tsQuery(match)} AS query FROM knowledge_bases k WHERE k.id = ANY($1::text[])
+                 SELECT k.id AS kb, ${SearchRepository.tsQuery(match)} AS query FROM knowledge_bases k WHERE k.id = ANY($1::text[])
              )
              SELECT c.id
              FROM q
@@ -100,7 +65,7 @@ export class SearchRepository {
     ): Promise<string[]> {
         const dims = model.dimensions;
         const distance = `e.embedding::vector(${dims}) <=> $2::vector(${dims})`;
-        const filterSql = metadataFilterSql(filter, 4);
+        const filterSql = SearchRepository.metadataFilterSql(filter, 4);
 
         return this.postgres.transaction(async (client) => {
             await client.query(`SET LOCAL hnsw.ef_search = ${Math.min(Math.max(40, limit), MAX_EF_SEARCH)}`);
@@ -111,10 +76,10 @@ export class SearchRepository {
                  FROM embeddings e
                  JOIN chunks c ON c.id = e.chunk_id
                  JOIN documents d ON d.id = c.document_id
-                 WHERE e.model = ${modelLiteral(model.name)} AND d.kb = ANY($1::text[])${filterSql.sql}
+                 WHERE e.model = ${PostgresSql.modelLiteral(model.name)} AND d.kb = ANY($1::text[])${filterSql.sql}
                  ORDER BY ${distance}
                  LIMIT $3`,
-                [kbs, toVectorLiteral(vector), limit, ...filterSql.values]
+                [kbs, PostgresSql.toVectorLiteral(vector), limit, ...filterSql.values]
             );
 
             // relaxed_order may return rows slightly out of order; the distance is exact.
@@ -136,7 +101,7 @@ export class SearchRepository {
 
         const { rows } = await this.postgres.query(
             `WITH q AS (
-                 SELECT k.id AS kb, ${tsQuery(FullTextMatch.Any)} AS query FROM knowledge_bases k
+                 SELECT k.id AS kb, ${SearchRepository.tsQuery(FullTextMatch.Any)} AS query FROM knowledge_bases k
              )
              SELECT c.id, d.kb, d.external_id, c.anchor, d.title, c.heading,
                     coalesce(
@@ -159,5 +124,42 @@ export class SearchRepository {
         );
 
         return Serializer.deserializeArray(rows, SearchHitDTO);
+    }
+
+    /**
+     * The question as a `tsquery`, built per KB in that KB's text search configuration. `$2` is
+     * the question.
+     *
+     * `ANY` ORs the question's own lexemes — stemmed and stop-word-free, because `to_tsvector`
+     * already did that — and quotes each one, so nothing in the question is read as operator syntax.
+     */
+    private static tsQuery(match: FullTextMatch): string {
+        return match === FullTextMatch.All
+            ? 'websearch_to_tsquery(k.ts_config, $2)'
+            : `(SELECT string_agg(quote_literal(lexeme), ' | ')
+            FROM unnest(tsvector_to_array(to_tsvector(k.ts_config, $2))) AS lexeme)::tsquery`;
+    }
+
+    /**
+     * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
+     * field equal to it or an array field containing it.
+     */
+    public static metadataFilterSql(filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } {
+        const values: string[] = [];
+        const clauses: string[] = [];
+
+        for (const [key, accepted] of filter) {
+            const alternatives = accepted.flatMap((value) => {
+                values.push(JSON.stringify({ [key]: value }), JSON.stringify({ [key]: [value] }));
+
+                const scalar = firstIndex + values.length - 2;
+
+                return [`d.metadata @> $${scalar}::jsonb`, `d.metadata @> $${scalar + 1}::jsonb`];
+            });
+
+            clauses.push(` AND (${alternatives.join(' OR ')})`);
+        }
+
+        return { sql: clauses.join(''), values };
     }
 }

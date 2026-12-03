@@ -9,9 +9,9 @@ import z from 'zod';
 // wrapper's barrel also carries `AuthenticationService`, whose `@Injectable()`
 // runs on import — so importing a pure schema factory from there registers a DI
 // provider that every unit test then has to satisfy.
-import { createAuthConfigSchema } from '@radoslavirha/auth';
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
 import { AuthMethod } from './AuthMethod.enum.js';
-import { defaultUnauthenticatedRoles } from './defaultUnauthenticatedRoles.js';
+import { UnauthenticatedRoles } from './UnauthenticatedRoles.js';
 import { DatabaseConfigSchema } from './DatabaseConfig.js';
 import { EmbeddingsConfigSchema } from './EmbeddingsConfig.js';
 import { ExternalApi } from './ExternalApi.enum.js';
@@ -21,7 +21,12 @@ import { KnowledgeBaseConfigSchema } from './KnowledgeBaseConfig.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
 import { SearchConfigSchema } from './SearchConfig.js';
 
-export const ConfigSchema = BaseConfig.extend({
+/**
+ * The whole configuration. An `unauthenticated` `IDP` entry without `roles` first gets every role
+ * the knowledge bases map (`UnauthenticatedRoles`), which needs both blocks, hence the
+ * preprocess on the root.
+ */
+export const ConfigSchema = z.preprocess((value) => UnauthenticatedRoles.fill(value), BaseConfig.extend({
     externalApis: createExternalApisSchema(Object.values(ExternalApi))
         .describe('External APIs this service calls — base URL, auth, resilience and logging per API.'),
     database: DatabaseConfigSchema.describe('The Postgres database this service owns: schema, index and search.'),
@@ -38,9 +43,9 @@ export const ConfigSchema = BaseConfig.extend({
     /**
      * Required, and tied to the methods this API's routes actually ask for: a config
      * without `auth.IDP` fails to parse at boot rather than answering 500 later. An
-     * `unauthenticated` entry without `roles` gets every role this API checks.
+     * `unauthenticated` entry without `roles` gets every role the knowledge bases map.
      */
-    auth: z.preprocess(defaultUnauthenticatedRoles, createAuthConfigSchema(Object.values(AuthMethod))).describe('Authentication configuration.')
+    auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod)).describe('Authentication configuration.')
 }).superRefine((config, ctx) => {
     // Cross-field rules a per-field schema cannot express. Failing here stops the boot
     // with the offending path, rather than a KB that silently never embeds.
@@ -82,5 +87,5 @@ export const ConfigSchema = BaseConfig.extend({
             }
         }
     });
-});
+}));
 export type ConfigModel = z.infer<typeof ConfigSchema>;

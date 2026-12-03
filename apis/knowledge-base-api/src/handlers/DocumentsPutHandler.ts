@@ -4,6 +4,7 @@ import type { DocumentsPutRequest } from '../models/DocumentsPutRequest.js';
 import type { DocumentsPutResponse } from '../models/DocumentsPutResponse.js';
 import { DocumentValidationService } from '../services/DocumentValidationService.js';
 import { DocumentWriteService } from '../services/DocumentWriteService.js';
+import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { OnBehalfOfService } from '../services/OnBehalfOfService.js';
 
@@ -21,7 +22,7 @@ export class DocumentsPutHandler {
     /** Validates a whole spec or plan and commits it: a create without `version`, a rewrite with it. */
     public async execute(request: DocumentsPutRequest, header: string | undefined): Promise<DocumentsPutResponse> {
         const onBehalfOf = this.author.resolve(header);
-        const [kb] = this.access.resolve(request.kb);
+        const [kb] = this.access.resolve(request.kb, KnowledgeBaseRole.Editor);
         const title = this.validation.workDocument(request.id, request.content);
 
         this.validation.refuseSecrets(request.message ?? '', 'the message');

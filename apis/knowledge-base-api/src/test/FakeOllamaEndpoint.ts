@@ -1,11 +1,11 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import type { OllamaEmbedRequestDTO } from '../endpoints/ollama/dto/OllamaEmbedRequestDTO.js';
 import { OllamaEmbedResponseDTO } from '../endpoints/ollama/dto/OllamaEmbedResponseDTO.js';
-import { fakeVector } from './fakes.js';
+import { TestFakes } from './TestFakes.js';
 
 /**
  * Stands in for `OllamaEndpoint` in the integration tests (`imports: [{ token, use }]`):
- * deterministic 4-dimension vectors from {@link fakeVector}, a switch to play an outage, and
+ * deterministic 4-dimension vectors from {@link TestFakes.vector}, a switch to play an outage, and
  * every request kept for assertions.
  */
 export class FakeOllamaEndpoint {
@@ -22,7 +22,7 @@ export class FakeOllamaEndpoint {
 
         return Promise.resolve(CommonUtils.buildModelStrict(OllamaEmbedResponseDTO, {
             model: request.model,
-            embeddings: request.input.map((text) => [...fakeVector(text), ...new Array<number>(Math.max(0, this.dimensions - 4)).fill(0)]
+            embeddings: request.input.map((text) => [...TestFakes.vector(text), ...new Array<number>(Math.max(0, this.dimensions - 4)).fill(0)]
                 .slice(0, this.dimensions))
         }));
     }

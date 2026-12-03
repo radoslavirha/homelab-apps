@@ -10,7 +10,7 @@ import {
 import type { ChunkDTO } from './dto/ChunkDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
 import { PostgresService } from './PostgresService.js';
-import { ftsExpression } from './sql.js';
+import { PostgresSql } from './PostgresSql.js';
 
 const DOCUMENT_COLUMNS = 'd.kb, d.external_id, d.title, d.date::text AS date, d.url, d.content, d.version, d.metadata';
 
@@ -42,7 +42,7 @@ export class DocumentRepository {
             if (CommonUtils.notUndefined(row)) {
                 const stored = Serializer.deserialize(row, DocumentDTO);
 
-                if (sameDocument(stored, document) && sameHashes(row.hashes, chunks)) {
+                if (DocumentRepository.sameDocument(stored, document) && DocumentRepository.sameHashes(row.hashes, chunks)) {
                     await client.query('UPDATE documents SET version = $2, url = $3 WHERE id = $1', [row.id, document.version, document.url]);
 
                     return DOCUMENT_CHANGE_VALUE_UNCHANGED;
@@ -120,7 +120,7 @@ export class DocumentRepository {
         }
 
         const kept = new Set<string>();
-        const fts = ftsExpression('$6::regconfig', '$7', '$2', '$4');
+        const fts = PostgresSql.ftsExpression('$6::regconfig', '$7', '$2', '$4');
 
         for (const chunk of chunks) {
             const reuse = reusable.get(chunk.hash)?.shift();
@@ -147,19 +147,23 @@ export class DocumentRepository {
             await client.query('DELETE FROM chunks WHERE id = ANY($1::bigint[])', [stale]);
         }
     }
+
+    private static sameDocument(stored: DocumentDTO, incoming: DocumentDTO): boolean {
+        return stored.title === incoming.title &&
+        stored.date === incoming.date &&
+        stored.content === incoming.content &&
+        DocumentRepository.stableJson(stored.metadata) === DocumentRepository.stableJson(incoming.metadata);
+    }
+
+    private static sameHashes(stored: readonly string[], chunks: readonly ChunkDTO[]): boolean {
+        return stored.length === chunks.length && chunks.every((chunk, index) => chunk.hash === stored[index]);
+    }
+
+    /** JSON with object keys sorted — `jsonb` hands keys back in its own order. */
+    private static stableJson(value: unknown): string {
+        return JSON.stringify(value, (_key, inner: unknown) =>
+            ObjectUtils.isPlainObject(inner) && !ArrayUtils.isArray(inner)
+                ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => a.localeCompare(b)))
+                : inner);
+    }
 }
-
-const sameDocument = (stored: DocumentDTO, incoming: DocumentDTO): boolean =>
-    stored.title === incoming.title &&
-    stored.date === incoming.date &&
-    stored.content === incoming.content &&
-    stableJson(stored.metadata) === stableJson(incoming.metadata);
-
-const sameHashes = (stored: readonly string[], chunks: readonly ChunkDTO[]): boolean =>
-    stored.length === chunks.length && chunks.every((chunk, index) => chunk.hash === stored[index]);
-
-/** JSON with object keys sorted — `jsonb` hands keys back in its own order. */
-const stableJson = (value: unknown): string => JSON.stringify(value, (_key, inner: unknown) =>
-    ObjectUtils.isPlainObject(inner) && !ArrayUtils.isArray(inner)
-        ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => a.localeCompare(b)))
-        : inner);

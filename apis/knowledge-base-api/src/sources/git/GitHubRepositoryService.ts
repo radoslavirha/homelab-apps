@@ -3,7 +3,8 @@ import { CommonUtils, DefaultsUtil } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
-import { type GitHubConfig, gitHubCredentialKey } from '../../models/config/GitHubConfig.js';
+import type { GitHubConfig } from '../../models/config/GitHubConfig.js';
+import { GitHubCredentials } from '../../models/config/GitHubCredentials.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../../services/ConfigService.js';
 
@@ -67,7 +68,7 @@ export class GitHubRepositoryService {
 
     /** Knowledge bases naming one repository in different spellings share a discovery. */
     private discoveryKey(kb: GitKnowledgeBaseConfig): string {
-        return `${gitHubCredentialKey(this.credentials(kb))}:${DefaultsUtil.string(kb.git.repository, '').toLowerCase()}`;
+        return `${GitHubCredentials.key(this.credentials(kb))}:${DefaultsUtil.string(kb.git.repository, '').toLowerCase()}`;
     }
 
     private async discover(kb: GitKnowledgeBaseConfig): Promise<GitHubRepositoryDTO> {

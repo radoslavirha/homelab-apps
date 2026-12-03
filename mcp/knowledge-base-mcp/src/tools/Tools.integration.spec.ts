@@ -15,12 +15,13 @@ import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/Do
 import { NoteCreateResponseDTO } from '../endpoints/knowledge-base-api/dto/NoteCreateResponseDTO.js';
 import { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
 import { KnowledgeBaseApiEndpoint } from '../endpoints/knowledge-base-api/KnowledgeBaseApiEndpoint.js';
-import { toMcpSettings } from '../mcp/toMcpSettings.js';
+import { McpSettings } from '../mcp/McpSettings.js';
 import { Server } from '../Server.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { McpSearchConfigSchema } from '../models/config/McpSearchConfig.js';
-import { TEST_PUBLIC_URL, TEST_ROLES, TEST_SERVER, TEST_SERVERS, userToken } from '../test/fixtures.js';
+import { TEST_PUBLIC_URL, TEST_ROLES, TEST_SERVER, TEST_SERVERS } from '../test/fixtures.js';
+import { TestTokens } from '../test/TestTokens.js';
 import * as tools from './index.js';
 
 const MCP_HEADERS = { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' };
@@ -53,14 +54,14 @@ describe('Tools (integration, through MCP)', () => {
 
     // index.ts builds the endpoints and registers the tools the same way.
     beforeEach(PlatformTest.bootstrap(Server, {
-        mcp: toMcpSettings(
+        mcp: McpSettings.build(
             { publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS },
             { version: '9.9.9' },
             ObjectUtils.values(tools)
         )
     }));
     beforeEach(async () => {
-        request = SuperTest.agent(PlatformTest.callback()).set('Authorization', `Bearer ${await userToken()}`);
+        request = SuperTest.agent(PlatformTest.callback()).set('Authorization', `Bearer ${await TestTokens.user()}`);
         api = PlatformTest.get<KnowledgeBaseApiEndpoint>(KnowledgeBaseApiEndpoint);
     });
     afterEach(PlatformTest.reset);
@@ -68,7 +69,7 @@ describe('Tools (integration, through MCP)', () => {
 
     /** The caller's token for the rest of the test, holding `roles`. */
     const signInWith = async (roles: string[]): Promise<void> => {
-        request = SuperTest.agent(PlatformTest.callback()).set('Authorization', `Bearer ${await userToken({ claims: { roles } })}`);
+        request = SuperTest.agent(PlatformTest.callback()).set('Authorization', `Bearer ${await TestTokens.user({ claims: { roles } })}`);
     };
     const listedNames = async (): Promise<string[]> => ((await call('tools/list')).tools as { name: string }[]).map(({ name }) => name).sort();
 
@@ -156,7 +157,7 @@ describe('Tools (integration, through MCP)', () => {
     describe('as an editor', () => {
         beforeEach(async () => {
             request = SuperTest.agent(PlatformTest.callback())
-                .set('Authorization', `Bearer ${await userToken({ subject: 'radoslav', claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } })}`);
+                .set('Authorization', `Bearer ${await TestTokens.user({ subject: 'radoslav', claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } })}`);
         });
 
         it('create_note: commits the note in the endpoint\'s knowledge base for the token\'s user, its type as the API spells it', async () => {
@@ -545,10 +546,10 @@ describe('Writing tools (integration, through MCP to a fake knowledge-base-api)'
     });
 
     beforeEach(PlatformTest.bootstrap(Server, {
-        mcp: toMcpSettings({ publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
+        mcp: McpSettings.build({ publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
     }));
     beforeEach(async () => {
-        callerToken = await userToken({ subject: 'radoslav', claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } });
+        callerToken = await TestTokens.user({ subject: 'radoslav', claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } });
     });
     afterEach(PlatformTest.reset);
 

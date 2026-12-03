@@ -182,12 +182,19 @@ describe('ConfigSchema', () => {
             expect(issues({ ...base(), auth: {} }).some((issue) => issue.startsWith('auth'))).toBe(true);
         });
 
-        it('gives an unauthenticated entry without roles every role this API checks', () => {
+        it('gives an unauthenticated entry without roles every role the knowledge bases map', () => {
             const config = ConfigSchema.parse(withIdp({ type: 'unauthenticated', defaultSubject: 'developer' }));
 
             expect(config.auth.IDP).toMatchObject({
                 type: 'unauthenticated',
-                roles: ['knowledge-base-api.reader', 'knowledge-base-api.editor', 'knowledge-base-api.admin']
+                roles: [
+                    'knowledge-base-development.reader',
+                    'knowledge-base-api.reader',
+                    'knowledge-base-development.editor',
+                    'knowledge-base-api.editor',
+                    'knowledge-base-development.admin',
+                    'knowledge-base-api.admin'
+                ]
             });
         });
 
@@ -200,6 +207,39 @@ describe('ConfigSchema', () => {
         it('fails at boot on an unauthenticated entry that grants no role', () => {
             expect(issues(withIdp({ type: 'unauthenticated', roles: [], defaultSubject: 'developer' }))
                 .some((issue) => issue.startsWith('auth.IDP.roles'))).toBe(true);
+        });
+    });
+
+    describe('knowledgeBases[].roles', () => {
+        /** The test configuration with its knowledge base's `roles` replaced. */
+        const withAccess = (access: Record<string, unknown>): Record<string, unknown> => {
+            const config = base();
+            const [kb] = config.knowledgeBases as Record<string, unknown>[];
+            const rest = Object.fromEntries(Object.entries(kb).filter(([key]) => key !== 'roles'));
+
+            config.knowledgeBases = [{ ...rest, ...access }];
+
+            return config;
+        };
+
+        it('reads a single role per level as a list of one', () => {
+            const config = ConfigSchema.parse(withAccess({ roles: { READER: 'kb.reader', EDITOR: 'kb.editor', ADMIN: 'kb.admin' } }));
+
+            expect(config.knowledgeBases[0].roles).toEqual({ READER: ['kb.reader'], EDITOR: ['kb.editor'], ADMIN: ['kb.admin'] });
+        });
+
+        it.each(['READER', 'EDITOR', 'ADMIN'])('fails at boot without %s: every level is mapped explicitly', (level) => {
+            const roles = Object.fromEntries(['READER', 'EDITOR', 'ADMIN'].filter((name) => name !== level).map((name) => [name, [`kb.${name}`]]));
+
+            expect(issues(withAccess({ roles })).some((issue) => issue.startsWith(`knowledgeBases.0.roles.${level}`))).toBe(true);
+        });
+
+        it('fails at boot on the removed readers field: roles.READER replaced it', () => {
+            expect(issues(withAccess({ readers: ['knowledge-base-api.reader'] })).some((issue) => issue.startsWith('knowledgeBases.0.roles'))).toBe(true);
+        });
+
+        it('fails at boot on an empty role list', () => {
+            expect(issues(withAccess({ roles: { READER: [], EDITOR: ['e'], ADMIN: ['a'] } })).some((issue) => issue.startsWith('knowledgeBases.0.roles.READER'))).toBe(true);
         });
     });
 

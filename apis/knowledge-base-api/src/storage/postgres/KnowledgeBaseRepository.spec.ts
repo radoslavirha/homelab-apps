@@ -1,7 +1,7 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RunOutcome } from '../../models/RunOutcome.enum.js';
-import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../../test/seed.js';
+import { TestSeed } from '../../test/TestSeed.js';
 import { KnowledgeBaseDTO } from './dto/KnowledgeBaseDTO.js';
 import { KnowledgeBaseStatsDTO } from './dto/KnowledgeBaseStatsDTO.js';
 import { EmbeddingRepository } from './EmbeddingRepository.js';
@@ -15,7 +15,7 @@ describe('KnowledgeBaseRepository', () => {
     beforeEach(PlatformTest.create);
     beforeEach(async () => {
         knowledgeBases = PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository);
-        await truncateIndex();
+        await TestSeed.truncateIndex();
     });
     afterEach(PlatformTest.reset);
 
@@ -75,9 +75,9 @@ describe('KnowledgeBaseRepository', () => {
     it('counts documents, chunks, documents per area and vectors per model', async () => {
         expect.assertions(2);
 
-        const ids = await seedDocument(documentDTO('raw/a.md'), [chunkDTO(0, 'A', 'alpha'), chunkDTO(1, 'B', 'beta')]);
+        const ids = await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md'), [TestSeed.chunkDTO(0, 'A', 'alpha'), TestSeed.chunkDTO(1, 'B', 'beta')]);
 
-        await seedDocument(documentDTO('work/b/spec.md'), [chunkDTO(0, 'C', 'gamma')]);
+        await TestSeed.seedDocument(TestSeed.documentDTO('work/b/spec.md'), [TestSeed.chunkDTO(0, 'C', 'gamma')]);
         await PlatformTest.get<EmbeddingRepository>(EmbeddingRepository).insert('test-embed:v1', [{ chunkId: ids.A, vector: [1, 0, 0, 0] }]);
 
         const stats = await knowledgeBases.stats('development');

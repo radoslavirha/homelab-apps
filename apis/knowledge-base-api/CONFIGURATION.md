@@ -51,9 +51,17 @@ Only the required keys, with placeholder values. Everything else falls back to i
   "knowledgeBases": [
     {
       "id": "<string>",
-      "readers": [
-        "<string>"
-      ],
+      "roles": {
+        "READER": [
+          "<string>"
+        ],
+        "EDITOR": [
+          "<string>"
+        ],
+        "ADMIN": [
+          "<string>"
+        ]
+      },
       "source": "GIT"
     }
   ],
@@ -1479,11 +1487,25 @@ Required.
 | `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. |
 | `knowledgeBases[].tsConfig` | string (pattern `^[a-z_]+$`) |  | `"english"` | Postgres text search configuration for this KB's full-text index, e.g. `english`, `simple`. |
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
-| `knowledgeBases[].readers` | array of string (non-empty) (at least 1 item) | yes |  | Authentik roles allowed to read this KB. A caller holding none of them never sees it. |
+| `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
 | `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
 | `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
+
+<details>
+<summary><code>knowledgeBases[].roles</code> — Who may do what in this KB: each level (<code>READER</code>, <code>EDITOR</code>, <code>ADMIN</code>) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
+| `knowledgeBases[].roles.READER` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may search and read this knowledge base, its status and conventions. |
+| `knowledgeBases[].roles.EDITOR` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may create, rewrite and delete documents here. |
+| `knowledgeBases[].roles.ADMIN` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may start an indexing run of this knowledge base. |
+
+</blockquote>
+</details>
 
 <details>
 <summary><code>knowledgeBases[].chunking</code> — How documents are cut into chunks.</summary>

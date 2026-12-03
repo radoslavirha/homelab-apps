@@ -10,7 +10,7 @@ import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseReposi
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { FakeOllamaEndpoint } from '../test/FakeOllamaEndpoint.js';
 import { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
-import { sourceDocument } from '../test/fakes.js';
+import { TestFakes } from '../test/TestFakes.js';
 import { ConfigService } from './ConfigService.js';
 import { IndexerService } from './IndexerService.js';
 
@@ -76,7 +76,7 @@ describe('IndexerService', () => {
     it('indexes a first snapshot: documents, chunks, vectors and the cursor', async () => {
         expect.assertions(5);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE, { title: 'Pods keep their env' })], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE, { title: 'Pods keep their env' })], deletes: [], cursor: 'c1', complete: true };
 
         const result = await indexer.index(dev, MANUAL);
 
@@ -105,13 +105,13 @@ describe('IndexerService', () => {
     it('re-embeds only the section that changed, and keeps the rows of the others', async () => {
         expect.assertions(5);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
         await indexer.index(dev, MANUAL);
         const before = await chunkIds('raw/note.md');
 
         ollama.requests.length = 0;
         sources.adapter.next = {
-            upserts: [sourceDocument('raw/note.md', NOTE.replace('booted with.', 'booted with, until it restarts.'), { version: 'c2' })],
+            upserts: [TestFakes.sourceDocument('raw/note.md', NOTE.replace('booted with.', 'booted with, until it restarts.'), { version: 'c2' })],
             deletes: [],
             cursor: 'c2',
             complete: false
@@ -129,11 +129,11 @@ describe('IndexerService', () => {
     it('only bumps the version of a document whose content did not change', async () => {
         expect.assertions(3);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
         await indexer.index(dev, MANUAL);
         ollama.requests.length = 0;
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE, { version: 'c9' })], deletes: [], cursor: 'c9', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE, { version: 'c9' })], deletes: [], cursor: 'c9', complete: true };
         const result = await indexer.index(dev, MANUAL);
 
         expect(result).toMatchObject({ upserted: 0, unchanged: 1 });
@@ -145,7 +145,7 @@ describe('IndexerService', () => {
         expect.assertions(4);
 
         sources.adapter.next = {
-            upserts: [sourceDocument('raw/a.md', '## A\n\nalpha'), sourceDocument('raw/b.md', '## B\n\nbeta')],
+            upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha'), TestFakes.sourceDocument('raw/b.md', '## B\n\nbeta')],
             deletes: [],
             cursor: 'c1',
             complete: true
@@ -164,10 +164,10 @@ describe('IndexerService', () => {
     it('keeps a path reported both changed and deleted, as a rewrite paired into a rename is', async () => {
         expect.assertions(2);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
         await indexer.index(dev, MANUAL);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nrewritten', { version: 'c2' })], deletes: ['raw/a.md'], cursor: 'c2', complete: false };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nrewritten', { version: 'c2' })], deletes: ['raw/a.md'], cursor: 'c2', complete: false };
         const result = await indexer.index(dev, MANUAL);
 
         expect(result.deleted).toBe(0);
@@ -178,14 +178,14 @@ describe('IndexerService', () => {
         expect.assertions(1);
 
         sources.adapter.next = {
-            upserts: [sourceDocument('raw/a.md', '## A\n\nalpha'), sourceDocument('raw/b.md', '## B\n\nbeta')],
+            upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha'), TestFakes.sourceDocument('raw/b.md', '## B\n\nbeta')],
             deletes: [],
             cursor: 'c1',
             complete: true
         };
         await indexer.index(dev, MANUAL);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/b.md', '## B\n\nbeta')], deletes: [], cursor: 'c5', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/b.md', '## B\n\nbeta')], deletes: [], cursor: 'c5', complete: true };
         await indexer.index(dev, MANUAL);
 
         expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows).toEqual([{ external_id: 'raw/b.md' }]);
@@ -196,11 +196,11 @@ describe('IndexerService', () => {
 
         const body = '## Same\n\nidentical text';
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/old.md', body, { title: 'T' })], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/old.md', body, { title: 'T' })], deletes: [], cursor: 'c1', complete: true };
         await indexer.index(dev, MANUAL);
         ollama.requests.length = 0;
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/new.md', body, { title: 'T' })], deletes: ['raw/old.md'], cursor: 'c2', complete: false };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/new.md', body, { title: 'T' })], deletes: ['raw/old.md'], cursor: 'c2', complete: false };
         await indexer.index(dev, MANUAL);
 
         expect(ollama.requests).toHaveLength(0);
@@ -211,7 +211,7 @@ describe('IndexerService', () => {
         expect.assertions(4);
 
         ollama.failing = true;
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
 
         const result = await indexer.index(dev, MANUAL);
 
@@ -233,7 +233,7 @@ describe('IndexerService', () => {
         const utf16 = Buffer.from('# Saved as UTF-16\n\n## Fact\n\nWindows editors do this.\n', 'utf16le').toString('utf-8');
 
         sources.adapter.next = {
-            upserts: [sourceDocument('raw/utf16.md', utf16), sourceDocument('raw/note.md', NOTE)],
+            upserts: [TestFakes.sourceDocument('raw/utf16.md', utf16), TestFakes.sourceDocument('raw/note.md', NOTE)],
             deletes: [],
             cursor: 'c1',
             complete: true
@@ -248,7 +248,7 @@ describe('IndexerService', () => {
         expect.assertions(2);
 
         sources.adapter.next = {
-            upserts: [sourceDocument('raw/meta.md', NOTE, { metadata: { area: 'raw', tag: 'a\0b' } }), sourceDocument('raw/note.md', NOTE)],
+            upserts: [TestFakes.sourceDocument('raw/meta.md', NOTE, { metadata: { area: 'raw', tag: 'a\0b' } }), TestFakes.sourceDocument('raw/note.md', NOTE)],
             deletes: [],
             cursor: 'c1',
             complete: true
@@ -264,7 +264,7 @@ describe('IndexerService', () => {
         const outage = new Error('Connection terminated unexpectedly');
 
         vi.spyOn(PlatformTest.get<DocumentRepository>(DocumentRepository), 'upsert').mockRejectedValueOnce(outage);
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
 
         await expect(indexer.index(dev, MANUAL)).rejects.toBe(outage);
         expect(await PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository).getCursor('development')).toBeNull();
@@ -279,7 +279,7 @@ describe('IndexerService', () => {
             const stop = new AbortController();
 
             stop.abort(SHUTDOWN);
-            sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
 
             await expect(indexer.index(dev, { ...MANUAL, signal: stop.signal })).rejects.toBe(SHUTDOWN);
             expect(await count('SELECT count(*) AS n FROM documents')).toBe(0);
@@ -297,7 +297,7 @@ describe('IndexerService', () => {
 
                 return Promise.reject(SHUTDOWN);
             });
-            sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
 
             await expect(indexer.index(dev, { ...MANUAL, signal: stop.signal })).rejects.toBe(SHUTDOWN);
             expect(await count('SELECT count(*) AS n FROM chunks')).toBe(2);
@@ -312,7 +312,7 @@ describe('IndexerService', () => {
 
         // A backlog over indexer.maxScheduledEmbeddings (300), as after adding a model.
         vi.spyOn(PlatformTest.get<EmbeddingRepository>(EmbeddingRepository), 'countPending').mockResolvedValue(301);
-        sources.adapter.next = { upserts: [sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
 
         const scheduled = await indexer.index(dev, { full: false, manual: false });
 
@@ -327,7 +327,7 @@ describe('IndexerService', () => {
 
     describe('chunk', () => {
         it('cuts markdown at sections, skipping the frontmatter', () => {
-            const chunks = indexer.chunk(dev, sourceDocument('raw/note.md', NOTE));
+            const chunks = indexer.chunk(dev, TestFakes.sourceDocument('raw/note.md', NOTE));
 
             expect(chunks.map((chunk) => chunk.heading)).toEqual(['Fact', 'How to apply']);
             expect(chunks.some((chunk) => chunk.body.includes('type: gotcha'))).toBe(false);
@@ -335,7 +335,7 @@ describe('IndexerService', () => {
 
         it('follows the source\'s chunking hint', () => {
             const history = '# h\n\n## entry one\n\n### not a boundary\n\ntext\n\n## entry two\n\ntext';
-            const chunks = indexer.chunk(dev, sourceDocument('mirror/x/_history.md', history, { chunking: ChunkingMode.Entries }));
+            const chunks = indexer.chunk(dev, TestFakes.sourceDocument('mirror/x/_history.md', history, { chunking: ChunkingMode.Entries }));
 
             expect(chunks.map((chunk) => chunk.heading)).toEqual(['entry one', 'entry two']);
         });

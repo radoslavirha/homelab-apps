@@ -1,12 +1,12 @@
 import type { SourceDocument } from '../sources/SourceDocument.js';
-import { sourceDocument } from './fakes.js';
+import { TestFakes } from './TestFakes.js';
 
 /**
  * A small knowledge base in the development KB's shape, for the controller tests. Each document is
  * about one topic of the fake embedder, so the vector leg has something to rank by.
  */
 export const CORPUS: readonly SourceDocument[] = [
-    sourceDocument('raw/2026-01-01-configmap-env-restart.md', [
+    TestFakes.sourceDocument('raw/2026-01-01-configmap-env-restart.md', [
         '# ConfigMap envFrom changes don\'t restart pods',
         '',
         '## Fact',
@@ -17,7 +17,7 @@ export const CORPUS: readonly SourceDocument[] = [
         date: '2026-01-01',
         metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] }
     }),
-    sourceDocument('raw/2026-01-02-traefik-probe-port.md', [
+    TestFakes.sourceDocument('raw/2026-01-02-traefik-probe-port.md', [
         '# Traefik 8080 is load-bearing for probes',
         '',
         '## Fact',
@@ -27,7 +27,7 @@ export const CORPUS: readonly SourceDocument[] = [
         title: 'Traefik 8080 is load-bearing for probes',
         metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] }
     }),
-    sourceDocument('work/2026-01-03-backup-automation/spec.md', [
+    TestFakes.sourceDocument('work/2026-01-03-backup-automation/spec.md', [
         '# Backup automation',
         '',
         '## Scope',
@@ -37,7 +37,7 @@ export const CORPUS: readonly SourceDocument[] = [
         title: 'Backup automation',
         metadata: { area: 'work', status: 'draft', repos: ['homelab'] }
     }),
-    sourceDocument('work/2026-01-04-volume-backup-target/spec.md', [
+    TestFakes.sourceDocument('work/2026-01-04-volume-backup-target/spec.md', [
         '# Longhorn backup target',
         '',
         '## Scope',
@@ -47,7 +47,7 @@ export const CORPUS: readonly SourceDocument[] = [
         title: 'Longhorn backup target',
         metadata: { area: 'work', status: 'abandoned', repos: ['homelab'] }
     }),
-    sourceDocument('raw/2026-01-05-backups-to-r2.md', [
+    TestFakes.sourceDocument('raw/2026-01-05-backups-to-r2.md', [
         '# Backups go to R2',
         '',
         '## Decision',
@@ -57,7 +57,7 @@ export const CORPUS: readonly SourceDocument[] = [
         title: 'Backups go to R2',
         metadata: { area: 'raw', type: 'decision', repos: ['homelab'] }
     }),
-    sourceDocument('raw/2026-01-06-backups-are-dumps.md', [
+    TestFakes.sourceDocument('raw/2026-01-06-backups-are-dumps.md', [
         '# Backups are logical dumps, not Longhorn',
         '',
         '## Decision',
@@ -67,7 +67,7 @@ export const CORPUS: readonly SourceDocument[] = [
         title: 'Backups are logical dumps, not Longhorn',
         metadata: { area: 'raw', type: 'decision', repos: ['homelab'], supersedes: 'raw/2026-01-05-backups-to-r2.md' }
     }),
-    sourceDocument('mirror/homelab-apps/README.md', [
+    TestFakes.sourceDocument('mirror/homelab-apps/README.md', [
         '# homelab-apps',
         '',
         '## Apps',

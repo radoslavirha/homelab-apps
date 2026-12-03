@@ -48,8 +48,12 @@ Only the required keys, with placeholder values. Everything else falls back to i
           "value": "<string>"
         },
         "roles": {
-          "READER": "<string>",
-          "EDITOR": "<string>"
+          "READER": [
+            "<string>"
+          ],
+          "EDITOR": [
+            "<string>"
+          ]
         }
       }
     }
@@ -722,7 +726,7 @@ Pick the variant with `type`.
 | `mcpServers[].auth.issuer` | string (uri) | yes |  | The authorization server clients log in at: the shared client registration's Authentik issuer, e.g. `https://auth.irha.cz/application/o/knowledge-base-mcp-clients/`. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included. |
 | `mcpServers[].auth.audience` | string (non-empty) | yes |  | The `aud` a token must carry: the endpoint's Authentik application for this environment, e.g. `knowledge-base-mcp-development-server1-production`. |
 | `mcpServers[].auth.key` | one of (see below) | yes |  | Where the signing keys come from: the issuer's JWKS (`source: jwks`), or an inline key in tests. |
-| `mcpServers[].auth.roles` | object | yes |  | The endpoint's Authentik role for each level, e.g. `{ READER: knowledge-base-mcp-development.reader, EDITOR: knowledge-base-mcp-development.editor }`. A token holding none of them is refused with 403; each tool then requires its own level. |
+| `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
 | `mcpServers[].auth.scopes` | array of string (non-empty) |  | `["openid","profile","email","roles"]` | Scopes advertised in the metadata and in the 401 challenge, which is what a client asks Authentik for. |
 
 <details>
@@ -765,14 +769,14 @@ Pick the variant with `source`.
 </details>
 
 <details>
-<summary><code>mcpServers[].auth.roles</code> — The endpoint's Authentik role for each level, e.g. <code>{ READER: knowledge-base-mcp-development.reader, EDITOR: knowledge-base-mcp-development.editor }</code>. A token holding none of them is refused with 403; each tool then requires its own level.</summary>
+<summary><code>mcpServers[].auth.roles</code> — The endpoint's IdP roles for each level, one string or a list, e.g. <code>{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }</code>. A token holding none of them is refused with 403; each tool then requires its own level.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mcpServers[].auth.roles` | object | yes |  | The endpoint's Authentik role for each level, e.g. `{ READER: knowledge-base-mcp-development.reader, EDITOR: knowledge-base-mcp-development.editor }`. A token holding none of them is refused with 403; each tool then requires its own level. |
-| `mcpServers[].auth.roles.READER` | string (non-empty) | yes |  | Authentik role that grants the `READER` level: the `search`, `read` and `conventions` tools. |
-| `mcpServers[].auth.roles.EDITOR` | string (non-empty) | yes |  | Authentik role that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools. |
+| `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
+| `mcpServers[].auth.roles.READER` | array of string (non-empty) (at least 1 item) | yes |  | IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools. |
+| `mcpServers[].auth.roles.EDITOR` | array of string (non-empty) (at least 1 item) | yes |  | IdP role, or list of roles, that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools. |
 
 </blockquote>
 </details>
@@ -790,7 +794,7 @@ Pick the variant with `source`.
 | `mcpServers[].auth.subjectHeader` | string (non-empty) |  |  | Header whose value, when present and matching the subject pattern, becomes the subject (e.g. `X-User`). Unverified: a label for logs and attribution, never a basis for access. |
 | `mcpServers[].auth.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of the principal. |
 | `mcpServers[].auth.type` | `"unauthenticated"` | yes |  | `unauthenticated`: no sign-in. Trusted networks only. |
-| `mcpServers[].auth.roles` | object |  | `{"READER":"knowledge-base-mcp.reader","EDITOR":"knowledge-base-mcp.editor"}` | The role each level maps to, as with `oauth`; every request holds all of them, so tools keep their per-level checks. Optional: absent grants every level. Leave out `EDITOR` for a read-only endpoint. |
+| `mcpServers[].auth.roles` | object |  |  | The role each level maps to, as with `oauth`; every request holds all of them, so tools keep their per-level checks. Optional: absent grants every level. Leave out `EDITOR` for a read-only endpoint. |
 
 <details>
 <summary><code>mcpServers[].auth.roles</code> — The role each level maps to, as with <code>oauth</code>; every request holds all of them, so tools keep their per-level checks. Optional: absent grants every level. Leave out <code>EDITOR</code> for a read-only endpoint.</summary>
@@ -798,9 +802,9 @@ Pick the variant with `source`.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mcpServers[].auth.roles` | object |  | `{"READER":"knowledge-base-mcp.reader","EDITOR":"knowledge-base-mcp.editor"}` | The role each level maps to, as with `oauth`; every request holds all of them, so tools keep their per-level checks. Optional: absent grants every level. Leave out `EDITOR` for a read-only endpoint. |
-| `mcpServers[].auth.roles.READER` | string (non-empty) |  |  | Authentik role that grants the `READER` level: the `search`, `read` and `conventions` tools. |
-| `mcpServers[].auth.roles.EDITOR` | string (non-empty) |  |  | Authentik role that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools. |
+| `mcpServers[].auth.roles` | object |  |  | The role each level maps to, as with `oauth`; every request holds all of them, so tools keep their per-level checks. Optional: absent grants every level. Leave out `EDITOR` for a read-only endpoint. |
+| `mcpServers[].auth.roles.READER` | array of string (non-empty) (at least 1 item) |  |  | IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools. |
+| `mcpServers[].auth.roles.EDITOR` | array of string (non-empty) (at least 1 item) |  |  | IdP role, or list of roles, that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools. |
 
 </blockquote>
 </details>

@@ -170,6 +170,22 @@ ui/<ui-name>/
 - Avoid constructing DTOs and calling endpoints/repositories from handlers. Delegate DTO construction to services.
 - Use `@radoslavirha/*` packages from [toolkit-hub](https://github.com/radoslavirha/toolkit-hub)
 - always use class member visibility modifiers
+- **Object-oriented, not functional.** Logic lives in classes: a Ts.ED provider (`@Service`,
+  `@Injectable`, …), or a plain class with methods where DI does not reach (a `packages/*` library,
+  config preprocessing, per-call state such as `GithubSlugger`). No exported functions holding logic,
+  no arrow-function modules, no free helpers beside a class. The only exceptions, kept few and small:
+  - decorator factories (`@RequireRole(level)`), which TypeScript requires to be functions;
+  - Zod schema constants, and the callbacks passed inline to `z.preprocess` / `.refine` /
+    `.transform`, which delegate to a class method when they hold more than one expression;
+  - `index.ts` and other entry points' bootstrap code;
+  - exports a framework requires to be functions: a migration's `up` / `down`, Vitest's
+    `globalSetup` `setup` / `teardown`;
+  - short local helpers inside a spec file, never exported from it. Shared test helpers are classes
+    too (`TestTokens`).
+
+  `packages/auth`, `packages/tsed-auth`, `knowledge-base-api` and `knowledge-base-mcp` follow it.
+  Older code elsewhere that predates it (other `packages/*` such as `otel`, `resilience`,
+  `http-provider`; `miot-bridge-api`'s `otel/`; helpers in the UIs) is migrated when touched.
 - **One class per file**, the file named after the class — DTOs, response models and test doubles
   included. An interface or type used only by that class may sit beside it; a second class may not.
 - **Guards and helpers come from `@radoslavirha/utils`, never raw checks**: `CommonUtils.isNil` /
@@ -287,12 +303,12 @@ matter in every change:
   protected the moment it is written. `@Anonymous()` is the per-route opt-out, and **every use of
   it needs a reason in a comment next to it.**
 - **Declare `AuthMethod` in the app** and feed it to the config schema:
-  `auth: createAuthConfigSchema(Object.values(AuthMethod))`. It names *trust domains* (where a
+  `auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))`. It names *trust domains* (where a
   caller's credential comes from), not caller classes or mechanisms.
 - **There is no way to switch auth off** — no mode, no `enabled` flag, no permissive verifier.
   Local development uses the sandbox IdP's real JWKS (`config/localhost.json`); tests use an
   inline HS256 key (`config/test.json`).
-- **A misconfiguration must fail at boot** (`createAuthConfigSchema` makes it a parse error).
+- **A misconfiguration must fail at boot** (`AuthConfigSchemaFactory.create` makes it a parse error).
 - **A service that decides by the caller injects `PrincipalService`** and calls `require()` (or
   `current()` where there may be none). Do not read `@CurrentPrincipal()` in a controller only to
   pass it down through a handler; that parameter stays for a controller that uses the principal itself.

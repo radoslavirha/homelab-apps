@@ -1,4 +1,4 @@
-import { mintTestToken, TEST_SECRET, type MintTestTokenOptions } from '@radoslavirha/auth';
+import { TEST_SECRET } from '@radoslavirha/auth';
 import { McpAuthType } from '../models/config/McpAuthType.enum.js';
 import { DEFAULT_SCOPES, type McpServerOAuthConfig, type McpServerUnauthenticatedConfig } from '../models/config/McpServerAuthConfig.js';
 import type { McpServerConfig } from '../models/config/McpServerConfig.js';
@@ -6,7 +6,7 @@ import type { McpServerConfig } from '../models/config/McpServerConfig.js';
 /** An endpoint whose `auth` is narrowed to one type, so a spec can read that type's fields. */
 type ServerWith<Auth> = Omit<McpServerConfig, 'auth'> & { auth: Auth };
 
-/** config/test.json's endpoint roles, by level. */
+/** config/test.json's endpoint roles, by level: the role a test token carries for each. */
 export const TEST_ROLES = { READER: 'knowledge-base-mcp-development.reader', EDITOR: 'knowledge-base-mcp-development.editor' };
 
 export const TEST_PUBLIC_URL = 'http://localhost:4004';
@@ -14,7 +14,7 @@ export const TEST_PUBLIC_URL = 'http://localhost:4004';
 /**
  * config/test.json's endpoint, inline so a spec shows what it bootstraps. Path, `kb` and `auth`
  * must stay as there: `McpEndpointService` reads the path from the config. The issuer, audience
- * and secret are `mintTestToken`'s defaults.
+ * and secret are `TestTokenMinter.mint`'s defaults.
  */
 export const TEST_SERVER: ServerWith<McpServerOAuthConfig> = {
     path: '/development',
@@ -26,7 +26,7 @@ export const TEST_SERVER: ServerWith<McpServerOAuthConfig> = {
         issuer: 'https://issuer.test/',
         audience: 'test-audience',
         key: { source: 'value', algorithm: 'HS256', value: TEST_SECRET },
-        roles: TEST_ROLES,
+        roles: { READER: [TEST_ROLES.READER], EDITOR: [TEST_ROLES.EDITOR] },
         scopes: DEFAULT_SCOPES
     }
 };
@@ -41,8 +41,11 @@ export const TEST_LOXONE_SERVER: ServerWith<McpServerOAuthConfig> = {
     kb: 'loxone',
     name: 'loxone-server',
     title: 'Loxone title',
-    auth: { ...TEST_SERVER.auth, audience: 'test-loxone-audience', roles: TEST_LOXONE_ROLES }
+    auth: { ...TEST_SERVER.auth, audience: 'test-loxone-audience', roles: { READER: [TEST_LOXONE_ROLES.READER], EDITOR: [TEST_LOXONE_ROLES.EDITOR] } }
 };
+
+/** The `unauthenticated` endpoint's roles, by level. */
+export const TEST_OPEN_ROLES = { READER: 'knowledge-base-mcp-open.reader', EDITOR: 'knowledge-base-mcp-open.editor' };
 
 /**
  * An `unauthenticated` endpoint: no sign-in, every caller a reader and an editor, named by
@@ -55,7 +58,7 @@ export const TEST_OPEN_SERVER: ServerWith<McpServerUnauthenticatedConfig> = {
     title: 'Open title',
     auth: {
         type: McpAuthType.Unauthenticated,
-        roles: { READER: 'knowledge-base-mcp-open.reader', EDITOR: 'knowledge-base-mcp-open.editor' },
+        roles: { READER: [TEST_OPEN_ROLES.READER], EDITOR: [TEST_OPEN_ROLES.EDITOR] },
         defaultSubject: 'developer',
         subjectHeader: 'X-User',
         subjectKind: 'human'
@@ -64,7 +67,3 @@ export const TEST_OPEN_SERVER: ServerWith<McpServerUnauthenticatedConfig> = {
 
 /** config/test.json's `mcpServers`: the two endpoints, in its order. */
 export const TEST_SERVERS = [TEST_SERVER, TEST_LOXONE_SERVER];
-
-/** A token the test endpoint accepts — a reader — unless `options` say otherwise. */
-export const userToken = (options: MintTestTokenOptions = {}): Promise<string> =>
-    mintTestToken({ ...options, claims: { roles: [TEST_ROLES.READER], ...options.claims } });

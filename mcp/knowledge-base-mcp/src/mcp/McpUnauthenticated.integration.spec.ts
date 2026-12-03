@@ -8,7 +8,7 @@ import { Server } from '../Server.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { TEST_OPEN_SERVER, TEST_PUBLIC_URL } from '../test/fixtures.js';
 import * as tools from '../tools/index.js';
-import { toMcpSettings } from './toMcpSettings.js';
+import { McpSettings } from './McpSettings.js';
 
 type Api = ConfigService['config']['externalApis']['KNOWLEDGE_BASE_API'];
 
@@ -67,7 +67,7 @@ describe('unauthenticated MCP endpoint (integration)', () => {
     });
 
     beforeEach(PlatformTest.bootstrap(Server, {
-        mcp: toMcpSettings({ publicURL: TEST_PUBLIC_URL, mcpServers: MCP_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
+        mcp: McpSettings.build({ publicURL: TEST_PUBLIC_URL, mcpServers: MCP_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
     }));
     beforeEach(() => {
         request = SuperTest.agent(PlatformTest.callback());

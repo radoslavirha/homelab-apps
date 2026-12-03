@@ -59,8 +59,8 @@ export class GitDocumentParser {
 
         return {
             externalId: path,
-            title: this.chunker.extractTitle(body) ?? stringField(data.title) ?? baseName(path),
-            date: dateField(data.date) ?? dateField(data.created),
+            title: this.chunker.extractTitle(body) ?? GitDocumentParser.stringField(data.title) ?? GitDocumentParser.baseName(path),
+            date: GitDocumentParser.dateField(data.date) ?? GitDocumentParser.dateField(data.created),
             url: `${repository.htmlUrl}/blob/${commit}/${path.split('/').map(encodeURIComponent).join('/')}`,
             content: text,
             version: blob,
@@ -68,24 +68,26 @@ export class GitDocumentParser {
             ...(segments[segments.length - 1] === HISTORY_FILE ? { chunking: ChunkingMode.Entries } : {})
         };
     }
-}
 
-const stringField = (value: unknown): string | null => {
-    // Typed loosely so the guard can narrow it; a non-string fails the guard at runtime.
-    const text = value as string | null | undefined;
+    private static stringField(value: unknown): string | null {
+        // Typed loosely so the guard can narrow it; a non-string fails the guard at runtime.
+        const text = value as string | null | undefined;
 
-    return StringUtils.isNotEmpty(text) ? text.trim() : null;
-};
-
-/** `YYYY-MM-DD` that is a real calendar date — `2026-02-30` is not, and would fail the insert. */
-const dateField = (value: unknown): string | null => {
-    if (!StringUtils.isString(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        return null;
+        return StringUtils.isNotEmpty(text) ? text.trim() : null;
     }
 
-    const parsed = new Date(`${value}T00:00:00Z`);
+    /** `YYYY-MM-DD` that is a real calendar date — `2026-02-30` is not, and would fail the insert. */
+    private static dateField(value: unknown): string | null {
+        if (!StringUtils.isString(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return null;
+        }
 
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value) ? value : null;
-};
+        const parsed = new Date(`${value}T00:00:00Z`);
 
-const baseName = (path: string): string => path.split('/').pop()!.replace(/\.[^.]+$/, '');
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value) ? value : null;
+    }
+
+    private static baseName(path: string): string {
+        return path.split('/').pop()!.replace(/\.[^.]+$/, '');
+    }
+}

@@ -1,14 +1,15 @@
-import { mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROLE_ADMIN, ROLE_READER } from '../models/Roles.js';
+import { API_ROLES } from '../test/roles.js';
 import { SearchMode } from '../models/SearchMode.enum.js';
-import { bootstrapIndexed } from '../test/bootstrapIndexed.js';
+import { TestServers } from '../test/TestServers.js';
 import type { FakeOllamaEndpoint } from '../test/FakeOllamaEndpoint.js';
-import { FOREIGN_AUDIENCE, noRoleToken, readerToken, refusedCredentials } from '../test/tokens.js';
+import { TestTokens } from '../test/TestTokens.js';
+import { DEVELOPMENT_ROLES } from '../test/roles.js';
 
 interface Result {
     externalId: string;
@@ -24,11 +25,11 @@ describe('SearchController (integration)', () => {
 
     /** Resolves to the response — awaiting a supertest request is what sends it. */
     const search = async (query: Record<string, string | number>, token?: string): Promise<SuperTest.Response> =>
-        request.get('/search').query(query).set('Authorization', `Bearer ${token ?? await readerToken()}`);
+        request.get('/search').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
     const ids = (body: { results: Result[] }): string[] => body.results.map((result) => result.externalId);
 
     beforeEach(async () => {
-        ({ request, ollama } = await bootstrapIndexed());
+        ({ request, ollama } = await TestServers.indexed());
     });
     afterEach(PlatformTest.reset);
 
@@ -42,17 +43,23 @@ describe('SearchController (integration)', () => {
         it('refuses a valid token without the reader role with 403, not 401', async () => {
             expect.assertions(1);
 
-            expect((await search({ q: 'pods' }, await noRoleToken())).status).toBe(403);
+            expect((await search({ q: 'pods' }, await TestTokens.noRole())).status).toBe(403);
         });
 
-        it('refuses an admin token that lacks the reader floor', async () => {
+        it('serves a caller holding only the knowledge base\'s own reader role', async () => {
             expect.assertions(1);
 
-            expect((await search({ q: 'pods' }, await mintTestToken({ claims: { roles: [ROLE_ADMIN] } }))).status).toBe(403);
+            expect((await search({ q: 'pods' }, await TestTokens.with(DEVELOPMENT_ROLES.READER))).status).toBe(200);
+        });
+
+        it('refuses an admin token that lacks the READER level: levels are checked on their own', async () => {
+            expect.assertions(1);
+
+            expect((await search({ q: 'pods' }, await TestTokenMinter.mint({ claims: { roles: [API_ROLES.ADMIN] } }))).status).toBe(403);
         });
 
         it('refuses a forged, foreign, expired or non-bearer credential with 401, saying nothing about why', async () => {
-            const credentials = await refusedCredentials();
+            const credentials = await TestTokens.refusedCredentials();
 
             expect.assertions(credentials.length * 2);
 
@@ -60,7 +67,7 @@ describe('SearchController (integration)', () => {
                 const response = await request.get('/search').query({ q: 'pods' }).set('Authorization', authorization);
 
                 expect(response.status, reason).toBe(401);
-                expect(JSON.stringify(response.body), reason).not.toContain(FOREIGN_AUDIENCE);
+                expect(JSON.stringify(response.body), reason).not.toContain(TestTokens.FOREIGN_AUDIENCE);
             }
         });
     });
@@ -253,7 +260,7 @@ describe('SearchController (integration)', () => {
         it('names the caller and keeps the query, but carries no body and no credential', async () => {
             expect.assertions(8);
 
-            const token = await mintTestToken({ subject: 'ak-development-kb-mcp-client_credentials', claims: { roles: [ROLE_READER] } });
+            const token = await TestTokenMinter.mint({ subject: 'ak-development-kb-mcp-client_credentials', claims: { roles: [API_ROLES.READER] } });
             const response = await search({ q: 'Why does a pod keep the old environment after a ConfigMap edit?' }, token);
             const line = await requestLine('/search');
 
@@ -278,7 +285,7 @@ describe('SearchController (integration)', () => {
         it('names nobody on a refused credential, and does not log it', async () => {
             expect.assertions(3);
 
-            const [, authorization] = (await refusedCredentials())[0];
+            const [, authorization] = (await TestTokens.refusedCredentials())[0];
 
             await request.get('/search').query({ q: 'pods' }).set('Authorization', authorization);
             const line = await requestLine('/search');

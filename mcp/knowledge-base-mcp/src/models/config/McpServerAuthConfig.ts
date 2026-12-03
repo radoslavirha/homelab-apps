@@ -1,4 +1,4 @@
-import { KeySchema, UnauthenticatedVerifierSchema } from '@radoslavirha/auth';
+import { KeySchema, type RoleList, RoleMapping, UnauthenticatedVerifierSchema } from '@radoslavirha/auth';
 import { CommonUtils, ObjectUtils } from '@radoslavirha/utils';
 import z from 'zod';
 import { McpAuthType } from './McpAuthType.enum.js';
@@ -12,15 +12,13 @@ export const DEFAULT_SCOPES = ['openid', 'profile', 'email', 'roles'];
 
 const REQUIRED_SCOPES = ['profile', 'roles'];
 
-/** One Authentik role per `KnowledgeBaseRole`, every level required: a tool may ask for any of them. */
+/** The IdP roles of each `KnowledgeBaseRole`, every level required: a tool may ask for any of them. */
 const ROLE_DESCRIPTIONS: Record<KnowledgeBaseRole, string> = {
-    [KnowledgeBaseRole.Reader]: 'Authentik role that grants the `READER` level: the `search`, `read` and `conventions` tools.',
-    [KnowledgeBaseRole.Editor]: 'Authentik role that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools.'
+    [KnowledgeBaseRole.Reader]: 'IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools.',
+    [KnowledgeBaseRole.Editor]: 'IdP role, or list of roles, that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools.'
 };
 
-const RolesSchema = z.object(
-    Object.fromEntries(Object.values(KnowledgeBaseRole).map((level) => [level, z.string().min(1).describe(ROLE_DESCRIPTIONS[level])])) as Record<KnowledgeBaseRole, z.ZodString>
-);
+const RolesSchema = RoleMapping.schema(Object.values(KnowledgeBaseRole), ROLE_DESCRIPTIONS);
 
 /**
  * The roles an `unauthenticated` endpoint grants, by level: at least one. A level left out is a
@@ -33,9 +31,9 @@ const GrantedRolesSchema = RolesSchema.partial()
  * The roles an `unauthenticated` endpoint grants when its config names none: every level, under
  * fixed placeholder names. Nothing checks them against an IdP; they only have to differ per level.
  */
-export const DEFAULT_UNAUTHENTICATED_ROLES: Record<KnowledgeBaseRole, string> = {
-    [KnowledgeBaseRole.Reader]: 'knowledge-base-mcp.reader',
-    [KnowledgeBaseRole.Editor]: 'knowledge-base-mcp.editor'
+export const DEFAULT_UNAUTHENTICATED_ROLES: Record<KnowledgeBaseRole, RoleList> = {
+    [KnowledgeBaseRole.Reader]: ['knowledge-base-mcp.reader'],
+    [KnowledgeBaseRole.Editor]: ['knowledge-base-mcp.editor']
 };
 
 /**
@@ -47,7 +45,7 @@ export const McpServerOAuthConfigSchema = z.object({
     issuer: z.url().describe('The authorization server clients log in at: the shared client registration\'s Authentik issuer, e.g. `https://auth.irha.cz/application/o/knowledge-base-mcp-clients/`. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included.'),
     audience: z.string().min(1).describe('The `aud` a token must carry: the endpoint\'s Authentik application for this environment, e.g. `knowledge-base-mcp-development-server1-production`.'),
     key: KeySchema.describe('Where the signing keys come from: the issuer\'s JWKS (`source: jwks`), or an inline key in tests.'),
-    roles: RolesSchema.describe('The endpoint\'s Authentik role for each level, e.g. `{ READER: knowledge-base-mcp-development.reader, EDITOR: knowledge-base-mcp-development.editor }`. A token holding none of them is refused with 403; each tool then requires its own level.'),
+    roles: RolesSchema.describe('The endpoint\'s IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level.'),
     scopes: z.array(z.string().min(1)).default(DEFAULT_SCOPES)
         .refine((scopes) => REQUIRED_SCOPES.every((scope) => scopes.includes(scope)), {
             message: `must include ${REQUIRED_SCOPES.join(' and ')}: without profile the token's aud is the bare client id, without roles it carries no role`

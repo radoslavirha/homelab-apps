@@ -22,7 +22,7 @@ import { GitHubFileStatusDTO } from './dto/GitHubFileStatusDTO.enum.js';
 import { GitHubRepositoryDTO } from './dto/GitHubRepositoryDTO.js';
 import { GitHubTreeDTO } from './dto/GitHubTreeDTO.js';
 import { GitHubTreeEntryTypeDTO } from './dto/GitHubTreeEntryTypeDTO.enum.js';
-import { GitHubEndpoint, isGitHubWriteRefusal } from './GitHubEndpoint.js';
+import { GitHubEndpoint } from './GitHubEndpoint.js';
 
 const octokit = {
     rest: {
@@ -67,11 +67,11 @@ vi.mock('octokit', async (importOriginal) => {
 
 const requestError = (status: number): RequestError => new RequestError('x', status, { request: { method: 'PUT', url: 'x', headers: {} } });
 
-describe('isGitHubWriteRefusal', () => {
+describe('GitHubEndpoint.isWriteRefusal', () => {
     it('is a 404, 409 or 422 from GitHub, nothing else', () => {
-        expect([404, 409, 422].map((status) => isGitHubWriteRefusal(requestError(status)))).toEqual([true, true, true]);
-        expect(isGitHubWriteRefusal(requestError(500))).toBe(false);
-        expect(isGitHubWriteRefusal(new Error('network'))).toBe(false);
+        expect([404, 409, 422].map((status) => GitHubEndpoint.isWriteRefusal(requestError(status)))).toEqual([true, true, true]);
+        expect(GitHubEndpoint.isWriteRefusal(requestError(500))).toBe(false);
+        expect(GitHubEndpoint.isWriteRefusal(new Error('network'))).toBe(false);
     });
 });
 

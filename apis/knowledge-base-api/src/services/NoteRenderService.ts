@@ -86,11 +86,11 @@ export class NoteRenderService {
             '---'
         ];
         const sections = [
-            section('Context', request.context),
-            section(request.type === NoteType.Decision ? 'Decision' : 'Fact', request.decisionOrFact),
-            ...(CommonUtils.isEmpty(alternatives) ? [] : [section('Alternatives rejected', list(alternatives))]),
-            ...(StringUtils.isNotEmpty(request.howToApply) ? [section('How to apply', request.howToApply)] : []),
-            ...(CommonUtils.isEmpty(links) ? [] : [section('Links', list(links))])
+            NoteRenderService.section('Context', request.context),
+            NoteRenderService.section(request.type === NoteType.Decision ? 'Decision' : 'Fact', request.decisionOrFact),
+            ...(CommonUtils.isEmpty(alternatives) ? [] : [NoteRenderService.section('Alternatives rejected', NoteRenderService.list(alternatives))]),
+            ...(StringUtils.isNotEmpty(request.howToApply) ? [NoteRenderService.section('How to apply', request.howToApply)] : []),
+            ...(CommonUtils.isEmpty(links) ? [] : [NoteRenderService.section('Links', NoteRenderService.list(links))])
         ];
 
         return {
@@ -118,10 +118,14 @@ export class NoteRenderService {
 
         return (boundary > 0 ? cut.slice(0, boundary) : slug.slice(0, SLUG_MAX)).replace(/-+$/, '');
     }
+
+    /** `## Heading` and its text right below, as the knowledge base's notes are written. */
+    private static section(heading: string, text: string): string {
+        return `## ${heading}\n${text.trim()}`;
+    }
+
+    /** A markdown list; an item's further lines are indented under it. */
+    private static list(items: readonly string[]): string {
+        return items.map((item) => `- ${item.replace(/\r?\n/g, '\n  ')}`).join('\n');
+    }
 }
-
-/** `## Heading` and its text right below, as the knowledge base's notes are written. */
-const section = (heading: string, text: string): string => `## ${heading}\n${text.trim()}`;
-
-/** A markdown list; an item's further lines are indented under it. */
-const list = (items: readonly string[]): string => items.map((item) => `- ${item.replace(/\r?\n/g, '\n  ')}`).join('\n');

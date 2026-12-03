@@ -70,30 +70,30 @@ export class SecretScanService {
         }
 
         for (const [candidate] of line.matchAll(CANDIDATE)) {
-            if (/[a-z]/.test(candidate) && /[A-Z]/.test(candidate) && /\d/.test(candidate) && entropy(candidate) >= ENTROPY_THRESHOLD) {
+            if (/[a-z]/.test(candidate) && /[A-Z]/.test(candidate) && /\d/.test(candidate) && SecretScanService.entropy(candidate) >= ENTROPY_THRESHOLD) {
                 return 'a high-entropy string';
             }
         }
 
         return null;
     }
+
+    /** Shannon entropy in bits per character. */
+    private static entropy(text: string): number {
+        const counts = new Map<string, number>();
+
+        for (const char of text) {
+            counts.set(char, (counts.get(char) ?? 0) + 1);
+        }
+
+        let bits = 0;
+
+        for (const count of counts.values()) {
+            const p = count / text.length;
+
+            bits -= p * Math.log2(p);
+        }
+
+        return bits;
+    }
 }
-
-/** Shannon entropy in bits per character. */
-const entropy = (text: string): number => {
-    const counts = new Map<string, number>();
-
-    for (const char of text) {
-        counts.set(char, (counts.get(char) ?? 0) + 1);
-    }
-
-    let bits = 0;
-
-    for (const count of counts.values()) {
-        const p = count / text.length;
-
-        bits -= p * Math.log2(p);
-    }
-
-    return bits;
-};

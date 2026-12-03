@@ -99,11 +99,11 @@ export class DocumentWriteService {
         const trailers = [
             `On-behalf-of: ${provenance.onBehalfOf}`,
             `Via: ${VIA}`,
-            ...(StringUtils.isNotEmpty(provenance.reason) ? [`Reason: ${oneLine(provenance.reason)}`] : [])
+            ...(StringUtils.isNotEmpty(provenance.reason) ? [`Reason: ${DocumentWriteService.oneLine(provenance.reason)}`] : [])
         ];
 
         return [
-            `kb: ${oneLine(provenance.subject)}`,
+            `kb: ${DocumentWriteService.oneLine(provenance.subject)}`,
             ...(StringUtils.isNotEmpty(provenance.body) ? [provenance.body.trim()] : []),
             trailers.join('\n')
         ].join('\n\n');
@@ -170,7 +170,7 @@ export class DocumentWriteService {
 
         if (CommonUtils.isNull(version)) {
             if (CommonUtils.notNull(current)) {
-                throw conflict(`${id} already exists. ${REWRITE_ADVICE}`, current);
+                throw DocumentWriteService.conflict(`${id} already exists. ${REWRITE_ADVICE}`, current);
             }
 
             if (!retry) {
@@ -185,7 +185,7 @@ export class DocumentWriteService {
         }
 
         if (current.version !== version || !retry) {
-            throw conflict(`${id} has changed since version ${version}. ${advice}`, current);
+            throw DocumentWriteService.conflict(`${id} has changed since version ${version}. ${advice}`, current);
         }
     }
 
@@ -199,11 +199,15 @@ export class DocumentWriteService {
             });
         });
     }
+
+    /** A `409` whose `errors` hold the document as the source has it, so the caller can apply its change to that and retry. */
+    private static conflict(message: string, current: SourceFile): Conflict {
+        return Object.assign(new Conflict(message), {
+            errors: [{ name: CURRENT_ERROR_NAME, message: 'The document as the source holds it now.', content: current.content, version: current.version }]
+        });
+    }
+
+    private static oneLine(text: string): string {
+        return text.replace(/\s+/g, ' ').trim();
+    }
 }
-
-/** A `409` whose `errors` hold the document as the source has it, so the caller can apply its change to that and retry. */
-const conflict = (message: string, current: SourceFile): Conflict => Object.assign(new Conflict(message), {
-    errors: [{ name: CURRENT_ERROR_NAME, message: 'The document as the source holds it now.', content: current.content, version: current.version }]
-});
-
-const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();

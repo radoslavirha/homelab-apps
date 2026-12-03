@@ -45,9 +45,11 @@
             "models": [
                 "test-embed:v1"
             ],
-            "readers": [
-                "knowledge-base-api.reader"
-            ],
+            "roles": {
+                "READER": ["knowledge-base-development.reader", "knowledge-base-api.reader"],
+                "EDITOR": ["knowledge-base-development.editor", "knowledge-base-api.editor"],
+                "ADMIN": ["knowledge-base-development.admin", "knowledge-base-api.admin"]
+            },
             "conventionsPath": "README.md"
         }
     ],

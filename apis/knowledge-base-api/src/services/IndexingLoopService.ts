@@ -11,11 +11,11 @@ import { getAsyncStore, Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { RunOutcome } from '../models/RunOutcome.enum.js';
 import { RunStart } from '../models/RunStart.enum.js';
+import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import {
     ATTR_KNOWLEDGE_BASE_FULL,
     INDEXER_TRACER_NAME,
     JOB_INDEX_KNOWLEDGE_BASES,
-    recordIndexSuccess,
     SPAN_INDEX_RUN
 } from '../otel/telemetry.js';
 import { LOCK_INDEX } from '../storage/postgres/AdvisoryLock.js';
@@ -116,7 +116,7 @@ export class IndexingLoopService {
      */
     public trigger(request: RunRequest): Promise<RunStart> {
         if (CommonUtils.notUndefined(this.running)) {
-            this.pending = merge(this.pending, request);
+            this.pending = IndexingLoopService.merge(this.pending, request);
 
             return Promise.resolve(RunStart.Queued);
         }
@@ -190,13 +190,13 @@ export class IndexingLoopService {
                         const result = await this.indexer.index(kb, { full: request.full, manual: request.manual, signal });
                         const lastSuccess = await this.knowledgeBases.recordRunEnd(kb.id, RunOutcome.Success, null);
 
-                        recordIndexSuccess(kb.id, lastSuccess ?? new Date());
+                        KnowledgeBaseTelemetry.recordIndexSuccess(kb.id, lastSuccess ?? new Date());
                         recordItem(JOB_OUTCOME_VALUE_SUCCESS);
                         this.log.info('Knowledge base indexed.', { event: 'INDEXER_RUN', knowledgeBase: kb.id, ...result });
                     } catch (error) {
                         if (signal.aborted) {
                             // Stopped, not failed: no item either way, and the next run carries on.
-                            const reason = messageOf(signal.reason);
+                            const reason = IndexingLoopService.messageOf(signal.reason);
 
                             this.log.info('Indexing a knowledge base was interrupted.', {
                                 event: 'INDEXER_RUN_INTERRUPTED',
@@ -207,7 +207,7 @@ export class IndexingLoopService {
                             break;
                         }
 
-                        const message = messageOf(error);
+                        const message = IndexingLoopService.messageOf(error);
 
                         recordItem(JOB_OUTCOME_VALUE_FAILURE);
                         this.log.error('Indexing a knowledge base failed.', {
@@ -241,7 +241,7 @@ export class IndexingLoopService {
             // per-KB failures are handled inside the run.
             this.log.error('Indexing run failed.', {
                 event: 'INDEXER_RUN_FAILED',
-                error: messageOf(error)
+                error: IndexingLoopService.messageOf(error)
             });
         });
 
@@ -268,13 +268,13 @@ export class IndexingLoopService {
         try {
             for (const row of await this.knowledgeBases.list(this.allKnowledgeBases())) {
                 if (CommonUtils.notNil(row.lastSuccessAt)) {
-                    recordIndexSuccess(row.id, row.lastSuccessAt);
+                    KnowledgeBaseTelemetry.recordIndexSuccess(row.id, row.lastSuccessAt);
                 }
             }
         } catch (error) {
             this.log.warn('Could not read the last indexing runs.', {
                 event: 'INDEXER_RESTORE_FAILED',
-                error: messageOf(error)
+                error: IndexingLoopService.messageOf(error)
             });
         }
     }
@@ -282,14 +282,18 @@ export class IndexingLoopService {
     private allKnowledgeBases(): string[] {
         return this.configService.config.knowledgeBases.map((kb) => kb.id);
     }
+
+    private static messageOf(error: unknown): string {
+        return error instanceof Error ? error.message : String(error);
+    }
+
+    private static merge(queued: RunRequest | undefined, request: RunRequest): RunRequest {
+        return CommonUtils.isUndefined(queued)
+            ? request
+            : {
+                knowledgeBases: [...new Set([...queued.knowledgeBases, ...request.knowledgeBases])],
+                full: queued.full || request.full,
+                manual: queued.manual || request.manual
+            };
+    }
 }
-
-const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error);
-
-const merge = (queued: RunRequest | undefined, request: RunRequest): RunRequest => CommonUtils.isUndefined(queued)
-    ? request
-    : {
-        knowledgeBases: [...new Set([...queued.knowledgeBases, ...request.knowledgeBases])],
-        full: queued.full || request.full,
-        manual: queued.manual || request.manual
-    };

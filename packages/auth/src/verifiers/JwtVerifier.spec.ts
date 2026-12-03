@@ -3,10 +3,10 @@ import { SignJWT, generateKeyPair, exportSPKI } from 'jose';
 import { JwtVerifier } from './JwtVerifier.js';
 import { StaticKeySource } from '../keys/StaticKeySource.js';
 import { TrustedIssuerSchema } from '../schemas/auth.schema.js';
-import { mintTestToken, TEST_SECRET, testSecretBytes } from '../test/mintTestToken.js';
+import { TestTokenMinter, TEST_SECRET } from '../test/TestTokenMinter.js';
 import { AmbiguousKeyError } from '../AmbiguousKeyError.js';
 import type { IKeySource, VerificationKey } from '../IKeySource.js';
-import { credentialSourceOf } from '../CredentialSource.js';
+import { HeaderCredentialSource } from '../HeaderCredentialSource.js';
 
 const ISSUER = 'https://issuer.test/';
 const AUDIENCE = 'test-audience';
@@ -26,7 +26,7 @@ const verifierFor = (...rows: ReturnType<typeof issuerRow>[]) =>
 describe('JwtVerifier — the HS256 round trip', () => {
     it('verifies a token minted for it and yields a principal', async () => {
         const row = issuerRow();
-        const token = await mintTestToken({ claims: { roles: ['qr-manager.admin'], preferred_username: 'claude' } });
+        const token = await TestTokenMinter.mint({ claims: { roles: ['qr-manager.admin'], preferred_username: 'claude' } });
 
         const outcome = await verifierFor(row).verify(token);
 
@@ -44,26 +44,26 @@ describe('JwtVerifier — the HS256 round trip', () => {
 
     it('stamps subjectKind from the issuer row, not from the token', async () => {
         const row = issuerRow({ subjectKind: 'service' });
-        const outcome = await verifierFor(row).verify(await mintTestToken({ claims: { kind: 'human' } }));
+        const outcome = await verifierFor(row).verify(await TestTokenMinter.mint({ claims: { kind: 'human' } }));
 
         expect(outcome).toHaveProperty('principal.kind', 'service');
     });
 
     it('reads roles from the configured claim', async () => {
         const row = issuerRow({ rolesClaim: 'groups' });
-        const outcome = await verifierFor(row).verify(await mintTestToken({ claims: { groups: ['a'], roles: ['b'] } }));
+        const outcome = await verifierFor(row).verify(await TestTokenMinter.mint({ claims: { groups: ['a'], roles: ['b'] } }));
 
         expect(outcome).toHaveProperty('principal.roles', ['a']);
     });
 
     it('treats a missing roles claim as no roles, not an error', async () => {
-        const outcome = await verifierFor(issuerRow()).verify(await mintTestToken());
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint());
 
         expect(outcome).toHaveProperty('principal.roles', []);
     });
 
     it('drops non-string role entries rather than coercing them', async () => {
-        const outcome = await verifierFor(issuerRow()).verify(await mintTestToken({ claims: { roles: ['a', 1, null] } }));
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint({ claims: { roles: ['a', 1, null] } }));
 
         expect(outcome).toHaveProperty('principal.roles', ['a']);
     });
@@ -80,20 +80,20 @@ describe('JwtVerifier — refusals', () => {
     });
 
     it('reports an unconfigured issuer as unknown-issuer', async () => {
-        const outcome = await verifierFor(issuerRow()).verify(await mintTestToken({ issuer: 'https://elsewhere.test/' }));
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint({ issuer: 'https://elsewhere.test/' }));
 
         expect(outcome.reason).toBe('unknown-issuer');
         expect(outcome).toHaveProperty('detail', expect.stringContaining('elsewhere.test'));
     });
 
     it('reports a token minted for another audience as wrong-audience', async () => {
-        const outcome = await verifierFor(issuerRow()).verify(await mintTestToken({ audience: 'someone-else' }));
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint({ audience: 'someone-else' }));
 
         expect(outcome.reason).toBe('wrong-audience');
     });
 
     it('reports an expired token as invalid', async () => {
-        const outcome = await verifierFor(issuerRow()).verify(await mintTestToken({ expiresIn: '-5m' }));
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint({ expiresIn: '-5m' }));
 
         expect(outcome.reason).toBe('invalid');
     });
@@ -112,13 +112,13 @@ describe('JwtVerifier — refusals', () => {
     });
 
     it('reports a token signed with the wrong secret as invalid', async () => {
-        const outcome = await verifierFor(issuerRow()).verify(await mintTestToken({ secret: 'a-different-secret-000000000000' }));
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint({ secret: 'a-different-secret-000000000000' }));
 
         expect(outcome.reason).toBe('invalid');
     });
 
     it('refuses a token with no sub rather than inventing a subject', async () => {
-        // Minted by hand: mintTestToken always sets a subject.
+        // Minted by hand: TestTokenMinter.mint always sets a subject.
         const token = await new SignJWT({})
             .setProtectedHeader({ alg: 'HS256' })
             .setIssuedAt()
@@ -193,7 +193,7 @@ describe('JwtVerifier — a JWKS-backed row', () => {
         const row = issuerRow({ key: { source: 'jwks', uri: 'https://idp.test/jwks', algorithms: ['HS256'] } });
         const keys: IKeySource = { getKey: () => Promise.resolve(new TextEncoder().encode(TEST_SECRET)) };
 
-        const outcome = await new JwtVerifier([row], keys).verify(await mintTestToken());
+        const outcome = await new JwtVerifier([row], keys).verify(await TestTokenMinter.mint());
 
         expect(outcome).toHaveProperty('principal.subject', 'test-subject');
     });
@@ -202,7 +202,7 @@ describe('JwtVerifier — a JWKS-backed row', () => {
         const row = issuerRow({ key: { source: 'jwks', uri: 'https://idp.test/jwks', algorithms: ['RS256'] } });
         const keys: IKeySource = { getKey: () => Promise.resolve(new TextEncoder().encode(TEST_SECRET)) };
 
-        expect((await new JwtVerifier([row], keys).verify(await mintTestToken())).reason).toBe('invalid');
+        expect((await new JwtVerifier([row], keys).verify(await TestTokenMinter.mint())).reason).toBe('invalid');
     });
 });
 
@@ -215,7 +215,7 @@ describe('JwtVerifier — key source failures', () => {
         };
         const row = issuerRow();
 
-        const outcome = await new JwtVerifier([row], unreachable).verify(await mintTestToken());
+        const outcome = await new JwtVerifier([row], unreachable).verify(await TestTokenMinter.mint());
 
         expect(outcome).toEqual({ reason: 'indeterminate', detail: 'JWKS fetch timed out' });
     });
@@ -223,7 +223,7 @@ describe('JwtVerifier — key source failures', () => {
     it('survives a key source that rejects with something that is not an Error', async () => {
         const odd: IKeySource = { getKey: () => Promise.reject('boom') };
 
-        const outcome = await new JwtVerifier([issuerRow()], odd).verify(await mintTestToken());
+        const outcome = await new JwtVerifier([issuerRow()], odd).verify(await TestTokenMinter.mint());
 
         expect(outcome).toEqual({ reason: 'indeterminate', detail: 'boom' });
     });
@@ -251,7 +251,7 @@ describe('JwtVerifier — several candidate keys', () => {
                 async function* candidates(): AsyncGenerator<VerificationKey> {
                     for (const secret of secrets) {
                         state.yielded++;
-                        yield testSecretBytes(secret);
+                        yield TestTokenMinter.secretBytes(secret);
                     }
                 }
                 return Promise.reject(new AmbiguousKeyError('multiple matching keys found', candidates()));
@@ -264,7 +264,7 @@ describe('JwtVerifier — several candidate keys', () => {
         expect.assertions(1);
         const { keys } = ambiguous(WRONG_SECRET, TEST_SECRET);
 
-        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await mintTestToken());
+        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await TestTokenMinter.mint());
 
         expect(outcome).toHaveProperty('principal.subject', 'test-subject');
     });
@@ -273,7 +273,7 @@ describe('JwtVerifier — several candidate keys', () => {
         expect.assertions(1);
         const { keys } = ambiguous(WRONG_SECRET, 'another-wrong-secret-000000000000');
 
-        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await mintTestToken());
+        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await TestTokenMinter.mint());
 
         expect(outcome).toEqual({ reason: 'invalid', detail: 'signature verification failed' });
     });
@@ -283,7 +283,7 @@ describe('JwtVerifier — several candidate keys', () => {
         const { keys } = ambiguous(WRONG_SECRET, TEST_SECRET);
 
         const outcome = await new JwtVerifier([issuerRow()], keys).verify(
-            await mintTestToken({ audience: 'someone-else' })
+            await TestTokenMinter.mint({ audience: 'someone-else' })
         );
 
         expect(outcome.reason).toBe('wrong-audience');
@@ -293,7 +293,7 @@ describe('JwtVerifier — several candidate keys', () => {
         expect.assertions(2);
         const { keys, state } = ambiguous(TEST_SECRET, WRONG_SECRET);
 
-        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await mintTestToken({ expiresIn: '-5m' }));
+        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await TestTokenMinter.mint({ expiresIn: '-5m' }));
 
         expect(outcome).toMatchObject({ reason: 'invalid', detail: expect.stringContaining('exp') });
         expect(state.yielded).toBe(1);
@@ -303,7 +303,7 @@ describe('JwtVerifier — several candidate keys', () => {
         expect.assertions(1);
         const { keys } = ambiguous();
 
-        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await mintTestToken());
+        const outcome = await new JwtVerifier([issuerRow()], keys).verify(await TestTokenMinter.mint());
 
         expect(outcome).toEqual({ reason: 'invalid', detail: 'no candidate key verifies the signature' });
     });
@@ -320,9 +320,9 @@ describe('JwtVerifier — several trust sources', () => {
         });
         const verifier = verifierFor(other, issuerRow());
 
-        const mine = await verifier.verify(await mintTestToken());
+        const mine = await verifier.verify(await TestTokenMinter.mint());
         const theirs = await verifier.verify(
-            await mintTestToken({
+            await TestTokenMinter.mint({
                 issuer: 'https://other.test/',
                 audience: 'other-audience',
                 secret: 'another-secret-0000000000000000'
@@ -338,7 +338,7 @@ describe('JwtVerifier.extract', () => {
     // Moved here from the Ts.ED guard, which used to own bearer parsing. The
     // mechanism knows how its credential travels; the transport does not.
     const verifier = () => new JwtVerifier([], new StaticKeySource([]));
-    const from = (headers: Record<string, string>) => verifier().extract(credentialSourceOf(headers));
+    const from = (headers: Record<string, string>) => verifier().extract(new HeaderCredentialSource(headers));
 
     it('extracts the token from a bearer header', () => {
         expect(from({ authorization: 'Bearer abc.def.ghi' })).toBe('abc.def.ghi');

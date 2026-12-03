@@ -2,8 +2,8 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
-import { sourceDocument } from '../test/fakes.js';
-import { documentDTO } from '../test/seed.js';
+import { TestFakes } from '../test/TestFakes.js';
+import { TestSeed } from '../test/TestSeed.js';
 import { DocumentMapper } from './DocumentMapper.js';
 
 describe('DocumentMapper', () => {
@@ -16,7 +16,7 @@ describe('DocumentMapper', () => {
     afterEach(PlatformTest.reset);
 
     it('maps a source document to a storage DTO of its knowledge base, metadata copied rather than shared', () => {
-        const source = sourceDocument('raw/a.md', '# A', { date: '2026-01-01', metadata: { area: 'raw', repos: ['x'] } });
+        const source = TestFakes.sourceDocument('raw/a.md', '# A', { date: '2026-01-01', metadata: { area: 'raw', repos: ['x'] } });
         const dto = mapper.sourceToStorage('development', source);
 
         expect(dto).toBeInstanceOf(DocumentDTO);
@@ -34,7 +34,7 @@ describe('DocumentMapper', () => {
     });
 
     it('maps a stored document to the GET /documents response', () => {
-        const response = mapper.storageToResponse(documentDTO('raw/a.md', { date: '2026-01-01' }));
+        const response = mapper.storageToResponse(TestSeed.documentDTO('raw/a.md', { date: '2026-01-01' }));
 
         expect(response).toBeInstanceOf(DocumentsGetResponse);
         expect(response).toEqual(expect.objectContaining({ kb: 'development', externalId: 'raw/a.md', date: '2026-01-01', version: 'c1', metadata: { area: 'raw' } }));

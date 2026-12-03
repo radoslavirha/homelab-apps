@@ -1,4 +1,4 @@
-import { type GitHubEndpoint, isGitHubNotFound } from '../../endpoints/github/GitHubEndpoint.js';
+import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import type { GitHubContentDTO } from '../../endpoints/github/dto/GitHubContentDTO.js';
 import { GitHubContentTypeDTO } from '../../endpoints/github/dto/GitHubContentTypeDTO.enum.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
@@ -26,7 +26,7 @@ export class GitFileReader {
         try {
             file = await this.github.getContent(repository, path, this.kb.git.branch ?? repository.defaultBranch);
         } catch (error) {
-            if (isGitHubNotFound(error)) {
+            if (GitHubEndpoint.isNotFound(error)) {
                 return null;
             }
 

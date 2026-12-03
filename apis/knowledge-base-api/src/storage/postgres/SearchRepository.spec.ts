@@ -4,11 +4,11 @@ import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FullTextMatch } from '../../models/config/FullTextMatch.enum.js';
 import { ConfigService } from '../../services/ConfigService.js';
-import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../../test/seed.js';
+import { TestSeed } from '../../test/TestSeed.js';
 import { SearchHitDTO } from './dto/SearchHitDTO.js';
 import { EmbeddingRepository } from './EmbeddingRepository.js';
-import { metadataFilterSql, SearchRepository } from './SearchRepository.js';
-import { modelIndexName } from './sql.js';
+import { SearchRepository } from './SearchRepository.js';
+import { PostgresSql } from './PostgresSql.js';
 
 const NO_FILTER = new Map<string, string[]>();
 
@@ -19,19 +19,19 @@ describe('SearchRepository', () => {
     beforeEach(PlatformTest.create);
     beforeEach(async () => {
         search = PlatformTest.get<SearchRepository>(SearchRepository);
-        await truncateIndex();
+        await TestSeed.truncateIndex();
 
-        const configmap = await seedDocument(
-            documentDTO('raw/configmap.md', { metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] } }),
-            [chunkDTO(0, 'Fact', 'A pod keeps the environment it booted with after a ConfigMap edit.')]
+        const configmap = await TestSeed.seedDocument(
+            TestSeed.documentDTO('raw/configmap.md', { metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] } }),
+            [TestSeed.chunkDTO(0, 'Fact', 'A pod keeps the environment it booted with after a ConfigMap edit.')]
         );
-        const traefik = await seedDocument(
-            documentDTO('work/traefik/spec.md', { metadata: { area: 'work', status: 'abandoned', repos: ['homelab', 'homelab-apps'] } }),
-            [chunkDTO(0, 'Scope', 'The kubelet probes Traefik on port 8080.')]
+        const traefik = await TestSeed.seedDocument(
+            TestSeed.documentDTO('work/traefik/spec.md', { metadata: { area: 'work', status: 'abandoned', repos: ['homelab', 'homelab-apps'] } }),
+            [TestSeed.chunkDTO(0, 'Scope', 'The kubelet probes Traefik on port 8080.')]
         );
-        const successor = await seedDocument(
-            documentDTO('raw/new.md', { metadata: { area: 'raw', supersedes: 'raw/configmap.md' } }),
-            [chunkDTO(0, 'Decision', 'Restart the pod after editing a ConfigMap.')]
+        const successor = await TestSeed.seedDocument(
+            TestSeed.documentDTO('raw/new.md', { metadata: { area: 'raw', supersedes: 'raw/configmap.md' } }),
+            [TestSeed.chunkDTO(0, 'Decision', 'Restart the pod after editing a ConfigMap.')]
         );
 
         ids = { configmap: configmap.Fact, traefik: traefik.Scope, successor: successor.Decision };
@@ -68,7 +68,7 @@ describe('SearchRepository', () => {
         it('keeps to chunks the given model has no vector for, when asked', async () => {
             expect.assertions(2);
 
-            const pending = await seedDocument(documentDTO('raw/pending.md'), [chunkDTO(0, 'Fact', 'The pod waits for its vector.')]);
+            const pending = await TestSeed.seedDocument(TestSeed.documentDTO('raw/pending.md'), [TestSeed.chunkDTO(0, 'Fact', 'The pod waits for its vector.')]);
 
             expect(await search.fullText(['development'], 'pod', FullTextMatch.Any, NO_FILTER, 10, 'test-embed:v1')).toEqual([pending.Fact]);
             expect(await search.fullText(['development'], 'pod', FullTextMatch.Any, NO_FILTER, 10, 'other-model:v1'))
@@ -120,7 +120,7 @@ describe('SearchRepository', () => {
 
             await search.vector(['development'], model, [1, 0, 0, 0], NO_FILTER, 10);
 
-            expect(plans.join('\n')).toContain(`Index Scan using ${modelIndexName(model.name, model.dimensions)}`);
+            expect(plans.join('\n')).toContain(`Index Scan using ${PostgresSql.modelIndexName(model.name, model.dimensions)}`);
         });
 
         it('matches a filter value inside an array field', async () => {
@@ -163,9 +163,9 @@ describe('SearchRepository', () => {
         });
     });
 
-    describe('metadataFilterSql', () => {
+    describe('SearchRepository.metadataFilterSql', () => {
         it('ORs the values of one key, ANDs the keys, and matches scalars and array members alike', () => {
-            const { sql, values } = metadataFilterSql(new Map([['area', ['raw', 'work']], ['repos', ['homelab']]]), 4);
+            const { sql, values } = SearchRepository.metadataFilterSql(new Map([['area', ['raw', 'work']], ['repos', ['homelab']]]), 4);
 
             expect(sql).toBe(
                 ' AND (d.metadata @> $4::jsonb OR d.metadata @> $5::jsonb OR d.metadata @> $6::jsonb OR d.metadata @> $7::jsonb)' +
