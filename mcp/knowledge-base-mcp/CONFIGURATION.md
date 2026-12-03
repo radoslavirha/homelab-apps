@@ -230,6 +230,38 @@ Give exactly one of the shapes below.
 | `externalApis.KNOWLEDGE_BASE_API.auth.transport` | object | yes |  | Where the extracted credentials go. |
 
 <details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.KNOWLEDGE_BASE_API.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.KNOWLEDGE_BASE_API.auth.request</code> — The token request.</summary>
 <blockquote>
 
@@ -411,7 +443,7 @@ Pick the variant with `source`.
 | `externalApis.KNOWLEDGE_BASE_API.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.KNOWLEDGE_BASE_API.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.KNOWLEDGE_BASE_API.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.KNOWLEDGE_BASE_API.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.KNOWLEDGE_BASE_API.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.KNOWLEDGE_BASE_API.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 

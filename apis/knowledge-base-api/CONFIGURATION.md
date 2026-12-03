@@ -254,6 +254,38 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA.auth.transport` | object | yes |  | Where the extracted credentials go. |
 
 <details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.OLLAMA.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.OLLAMA.auth.request</code> — The token request.</summary>
 <blockquote>
 
@@ -435,7 +467,7 @@ Pick the variant with `source`.
 | `externalApis.OLLAMA.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.OLLAMA.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.OLLAMA.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.OLLAMA.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.OLLAMA.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.OLLAMA.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.OLLAMA.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
@@ -837,6 +869,38 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA_SEARCH.auth.transport` | object | yes |  | Where the extracted credentials go. |
 
 <details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.OLLAMA_SEARCH.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.OLLAMA_SEARCH.auth.request</code> — The token request.</summary>
 <blockquote>
 
@@ -1018,7 +1082,7 @@ Pick the variant with `source`.
 | `externalApis.OLLAMA_SEARCH.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.OLLAMA_SEARCH.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.OLLAMA_SEARCH.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 

@@ -97,7 +97,7 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mongodb.enabled` | `true` | yes |  | Must be `true`: MongoDB is the only storage. |
+| `mongodb.enabled` | `true` | yes |  |  |
 | `mongodb.url` | string | yes |  | MongoDB connection URL. |
 | `mongodb.connectionOptions` | object |  |  | Additional MongoDB connection options. |
 
@@ -266,6 +266,38 @@ Give exactly one of the shapes below.
 | `externalApis.MIOT_SPEC.auth.expiresIn` | string |  |  | Dot-notation path of the token lifetime in seconds in the token response (e.g. `expires_in`). Unset: the token is cached until the upstream answers 401. |
 | `externalApis.MIOT_SPEC.auth.expiryMargin` | number (≥ 0) |  |  | Seconds before expiry at which a new token is fetched. Default 30. Used only with `expiresIn`. |
 | `externalApis.MIOT_SPEC.auth.transport` | object | yes |  | Where the extracted credentials go. |
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.MIOT_SPEC.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 <details>
 <summary><code>externalApis.MIOT_SPEC.auth.request</code> — The token request.</summary>
@@ -449,7 +481,7 @@ Pick the variant with `source`.
 | `externalApis.MIOT_SPEC.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.MIOT_SPEC.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.MIOT_SPEC.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.MIOT_SPEC.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.MIOT_SPEC.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.MIOT_SPEC.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.MIOT_SPEC.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
