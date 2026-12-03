@@ -1,8 +1,8 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { AuthConfigurationError } from './AuthConfigurationError.js';
 import { VerifierType } from './VerifierType.js';
-import { recordVerification } from './authTelemetry.js';
-import { createKeySource } from './keys/createKeySource.js';
+import { AuthTelemetry } from './AuthTelemetry.js';
+import { CompositeKeySource } from './keys/CompositeKeySource.js';
 import { JwtVerifier } from './verifiers/JwtVerifier.js';
 import { UnauthenticatedVerifier } from './verifiers/UnauthenticatedVerifier.js';
 import type { CredentialSource } from './CredentialSource.js';
@@ -27,7 +27,7 @@ export type AuthDecision =
     | {
         readonly allowed: false;
         readonly reason: Exclude<VerificationReason, typeof VerificationReason.Ok>;
-        /** What the transport should answer with. See `statusForReason`. */
+        /** What the transport should answer with. See `Authenticator.statusForReason`. */
         readonly status: number;
         readonly detail?: string;
     };
@@ -53,12 +53,12 @@ export class Authenticator {
      * real verifier can barely be made to produce — `indeterminate` in
      * particular. Left out, one is built per configured method.
      */
-    constructor(config: AuthConfig, verifiers: AuthVerifiers = buildVerifiers(config)) {
+    public constructor(config: AuthConfig, verifiers: AuthVerifiers = Authenticator.buildVerifiers(config)) {
         this.#verifiers = verifiers;
     }
 
     /** Which named methods this service can actually verify. Used by the boot log. */
-    get methods(): readonly string[] {
+    public get methods(): readonly string[] {
         return [...this.#verifiers.keys()];
     }
 
@@ -91,7 +91,7 @@ export class Authenticator {
      * for something else. The names are the service's own — this package defines
      * no vocabulary of them.
      */
-    async authenticate(source: CredentialSource, methods: readonly string[]): Promise<AuthDecision> {
+    public async authenticate(source: CredentialSource, methods: readonly string[]): Promise<AuthDecision> {
         if (CommonUtils.isEmpty(methods)) {
             throw new AuthConfigurationError('A guarded endpoint named no auth method.');
         }
@@ -100,7 +100,7 @@ export class Authenticator {
         // the loop would let a typo in the second method hide behind the first
         // one succeeding — the route would work until the day the first method
         // stopped matching, and then fail as a 500 nobody could place.
-        // `createAuthConfigSchema` catches this at boot; this catches the rest.
+        // `AuthConfigSchemaFactory.create` catches this at boot; this catches the rest.
         const chain = methods.map((method) => {
             const verifier = this.#verifiers.get(method);
             if (CommonUtils.isUndefined(verifier)) {
@@ -118,7 +118,7 @@ export class Authenticator {
         for (const verifier of chain) {
             const credential = verifier.extract(source);
             const outcome = await verifier.verify(credential ?? '');
-            recordVerification(outcome.reason, issuerOf(outcome));
+            AuthTelemetry.recordVerification(outcome.reason, Authenticator.issuerOf(outcome));
 
             if (outcome.reason === VerificationReason.Ok) {
                 return { allowed: true, principal: outcome.principal, reason: outcome.reason };
@@ -127,83 +127,85 @@ export class Authenticator {
             failures.push(outcome);
         }
 
-        const worst = mostTelling(failures);
+        const worst = Authenticator.mostTelling(failures);
 
         return {
             allowed: false,
             reason: worst.reason,
-            status: statusForReason(worst.reason),
+            status: Authenticator.statusForReason(worst.reason),
             detail: worst.detail
         };
     }
+
+    /**
+     * One verifier per configured entry, filed under the entry's name.
+     *
+     * The name is what a route asks for; the entry's `type` is what decides which
+     * verifier is built. Two entries may share a type — the IdP's tokens and a
+     * cluster's — and each gets its own verifier over its own trusted issuers, which
+     * is the whole reason the two are separate.
+     *
+     * The `switch` is exhaustive over `VerifierType`, so adding a member makes this
+     * fail to compile until its verifier exists.
+     */
+    public static buildVerifiers(config: AuthConfig): AuthVerifiers {
+        const built = new Map<string, ITokenVerifier>();
+
+        for (const [method, entry] of Object.entries(config) as [string, VerifierConfig | undefined][]) {
+            if (CommonUtils.isUndefined(entry)) {
+                continue;
+            }
+
+            switch (entry.type) {
+                case VerifierType.BearerJwt:
+                    built.set(method, new JwtVerifier(entry.trustedIssuers, new CompositeKeySource(entry.trustedIssuers)));
+                    break;
+                case VerifierType.Unauthenticated:
+                    built.set(method, new UnauthenticatedVerifier(entry));
+                    break;
+            }
+        }
+
+        return built;
+    }
+
+    /**
+     * HTTP status for a refusal.
+     *
+     * **`indeterminate` is a `503`, not a `401`.** Every other reason is a
+     * statement about the credential; that one is a statement about us. Answering
+     * `401` when our own JWKS fetch timed out tells the caller to fix a token that
+     * was never the problem, and — worse — it is not retriable, so a client backing
+     * off correctly on a `503` would instead give up.
+     */
+    public static statusForReason(reason: VerificationReason): number {
+        switch (reason) {
+            case VerificationReason.Ok:
+                return 200;
+            case VerificationReason.Indeterminate:
+                return 503;
+            default:
+                return 401;
+        }
+    }
+
+    /**
+     * The failure worth reporting, out of everything the chain tried.
+     *
+     * Severity, not recency. See `authenticate` for why each rung is where it is —
+     * the short version is that a `503` must survive a later `401`, or an outage
+     * gets reported as a bad credential.
+     */
+    private static mostTelling(failures: readonly RefusedOutcome[]): RefusedOutcome {
+        return failures.find((f) => f.reason === VerificationReason.Indeterminate)
+            ?? failures.find((f) => f.reason !== VerificationReason.Missing)
+            ?? failures[0]!;
+    }
+
+    private static issuerOf(outcome: VerificationOutcome): string | undefined {
+        return outcome.reason === VerificationReason.Ok ? outcome.principal.issuer : undefined;
+    }
 }
-
-/**
- * One verifier per configured entry, filed under the entry's name.
- *
- * The name is what a route asks for; the entry's `type` is what decides which
- * verifier is built. Two entries may share a type — the IdP's tokens and a
- * cluster's — and each gets its own verifier over its own trusted issuers, which
- * is the whole reason the two are separate.
- *
- * The `switch` is exhaustive over `VerifierType`, so adding a member makes this
- * fail to compile until its verifier exists.
- */
-export const buildVerifiers = (config: AuthConfig): AuthVerifiers => {
-    const built = new Map<string, ITokenVerifier>();
-
-    for (const [method, entry] of Object.entries(config) as [string, VerifierConfig | undefined][]) {
-        if (CommonUtils.isUndefined(entry)) {
-            continue;
-        }
-
-        switch (entry.type) {
-            case VerifierType.BearerJwt:
-                built.set(method, new JwtVerifier(entry.trustedIssuers, createKeySource(entry.trustedIssuers)));
-                break;
-            case VerifierType.Unauthenticated:
-                built.set(method, new UnauthenticatedVerifier(entry));
-                break;
-        }
-    }
-
-    return built;
-};
-
-/**
- * HTTP status for a refusal.
- *
- * **`indeterminate` is a `503`, not a `401`.** Every other reason is a
- * statement about the credential; that one is a statement about us. Answering
- * `401` when our own JWKS fetch timed out tells the caller to fix a token that
- * was never the problem, and — worse — it is not retriable, so a client backing
- * off correctly on a `503` would instead give up.
- */
-export const statusForReason = (reason: VerificationReason): number => {
-    switch (reason) {
-        case VerificationReason.Ok:
-            return 200;
-        case VerificationReason.Indeterminate:
-            return 503;
-        default:
-            return 401;
-    }
-};
-
-/**
- * The failure worth reporting, out of everything the chain tried.
- *
- * Severity, not recency. See `authenticate` for why each rung is where it is —
- * the short version is that a `503` must survive a later `401`, or an outage
- * gets reported as a bad credential.
- */
-const mostTelling = (failures: readonly RefusedOutcome[]): RefusedOutcome =>
-    failures.find((f) => f.reason === VerificationReason.Indeterminate)
-    ?? failures.find((f) => f.reason !== VerificationReason.Missing)
-    ?? failures[0]!;
 
 /** The verifiers a service has, addressed by the name a route asks for. */
 export type AuthVerifiers = ReadonlyMap<string, ITokenVerifier>;
-
-const issuerOf = (outcome: VerificationOutcome): string | undefined =>
-    outcome.reason === VerificationReason.Ok ? outcome.principal.issuer : undefined;

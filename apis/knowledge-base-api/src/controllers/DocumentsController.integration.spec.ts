@@ -1,22 +1,22 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { bootstrapIndexed } from '../test/bootstrapIndexed.js';
-import { bootstrapWritable, type WritableServer } from '../test/bootstrapWritable.js';
+import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
-import { chunkDTO, documentDTO, seedDocument } from '../test/seed.js';
-import { editorToken, FOREIGN_AUDIENCE, noRoleToken, readerToken, refusedCredentials } from '../test/tokens.js';
+import { TestSeed } from '../test/TestSeed.js';
+import { TestTokens } from '../test/TestTokens.js';
+import { DEVELOPMENT_ROLES } from '../test/roles.js';
 
 describe('DocumentsController (integration)', () => {
     describe('GET /documents', () => {
         let request: SuperTest.Agent;
 
         const get = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
-            request.get('/documents').query(query).set('Authorization', `Bearer ${token ?? await readerToken()}`);
+            request.get('/documents').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
 
         beforeEach(async () => {
-            ({ request } = await bootstrapIndexed());
+            ({ request } = await TestServers.indexed());
         });
         afterEach(PlatformTest.reset);
 
@@ -53,7 +53,7 @@ describe('DocumentsController (integration)', () => {
 
             const id = 'raw/2026-01-09-c#-notes.md';
 
-            await seedDocument(documentDTO(id), [chunkDTO(0, 'Fact', 'A path may hold a hash.')]);
+            await TestSeed.seedDocument(TestSeed.documentDTO(id), [TestSeed.chunkDTO(0, 'Fact', 'A path may hold a hash.')]);
 
             expect((await get({ id })).body.externalId).toBe(id);
             expect((await get({ id: `${id}#fact` })).body.externalId).toBe(id);
@@ -75,11 +75,11 @@ describe('DocumentsController (integration)', () => {
             expect.assertions(2);
 
             expect((await request.get('/documents').query({ id: CORPUS[0].externalId })).status).toBe(401);
-            expect((await get({ id: CORPUS[0].externalId }, await noRoleToken())).status).toBe(403);
+            expect((await get({ id: CORPUS[0].externalId }, await TestTokens.noRole())).status).toBe(403);
         });
 
         it('refuses a forged, foreign, expired or non-bearer credential with 401, saying nothing about why', async () => {
-            const credentials = await refusedCredentials();
+            const credentials = await TestTokens.refusedCredentials();
 
             expect.assertions(credentials.length * 2);
 
@@ -87,7 +87,7 @@ describe('DocumentsController (integration)', () => {
                 const response = await request.get('/documents').query({ id: CORPUS[0].externalId }).set('Authorization', authorization);
 
                 expect(response.status, reason).toBe(401);
-                expect(JSON.stringify(response.body), reason).not.toContain(FOREIGN_AUDIENCE);
+                expect(JSON.stringify(response.body), reason).not.toContain(TestTokens.FOREIGN_AUDIENCE);
             }
         });
     });
@@ -96,11 +96,11 @@ describe('DocumentsController (integration)', () => {
         let request: SuperTest.Agent;
 
         const list = async (query: Record<string, string | number>, token?: string): Promise<SuperTest.Response> =>
-            request.get('/documents/list').query(query).set('Authorization', `Bearer ${token ?? await readerToken()}`);
+            request.get('/documents/list').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
         const sortedPaths = CORPUS.map((document) => document.externalId).sort();
 
         beforeEach(async () => {
-            ({ request } = await bootstrapIndexed());
+            ({ request } = await TestServers.indexed());
         });
         afterEach(PlatformTest.reset);
 
@@ -164,7 +164,7 @@ describe('DocumentsController (integration)', () => {
             expect.assertions(2);
 
             expect((await request.get('/documents/list')).status).toBe(401);
-            expect((await list({}, await noRoleToken())).status).toBe(403);
+            expect((await list({}, await TestTokens.noRole())).status).toBe(403);
         });
     });
 
@@ -180,18 +180,18 @@ describe('DocumentsController (integration)', () => {
 
         const put = async (body: object, token?: string): Promise<SuperTest.Response> => server.request
             .put('/documents')
-            .set('Authorization', `Bearer ${token ?? await editorToken()}`)
+            .set('Authorization', `Bearer ${token ?? await TestTokens.editor()}`)
             .set('On-Behalf-Of', 'akadmin')
             .send({ kb: 'development', id: ID, ...body });
 
         const remove = async (body: object, token?: string): Promise<SuperTest.Response> => server.request
             .delete('/documents')
-            .set('Authorization', `Bearer ${token ?? await editorToken()}`)
+            .set('Authorization', `Bearer ${token ?? await TestTokens.editor()}`)
             .set('On-Behalf-Of', 'akadmin')
             .send({ kb: 'development', id: ID, reason: 'Merged into another spec.', ...body });
 
         beforeEach(async () => {
-            server = await bootstrapWritable();
+            server = await TestServers.writable();
         });
         afterEach(PlatformTest.reset);
 
@@ -368,14 +368,35 @@ describe('DocumentsController (integration)', () => {
             expect(server.github.files.has(id)).toBe(true);
         });
 
-        it('is refused to a reader: editor is required on top of the reader floor', async () => {
+        it('is refused to a reader: writing needs the knowledge base\'s EDITOR level', async () => {
             expect.assertions(3);
 
             const version = server.github.seed(ID, SPEC);
-            const token = await readerToken();
+            const token = await TestTokens.reader();
 
             expect((await put({ content: SPEC, version }, token)).status).toBe(403);
             expect((await remove({ version }, token)).status).toBe(403);
+            expect(server.github.commits).toEqual([]);
+        });
+
+        it('lets a caller holding only this knowledge base\'s editor role write and delete', async () => {
+            expect.assertions(3);
+
+            const token = await TestTokens.with(DEVELOPMENT_ROLES.EDITOR);
+            const written = await put({ content: SPEC }, token);
+
+            expect(written.status).toBe(200);
+            expect((await remove({ version: server.github.seed(ID, SPEC) }, token)).status).toBe(200);
+            expect(server.github.commits).toHaveLength(2);
+        });
+
+        it('refuses this knowledge base\'s reader and admin roles: each level is checked on its own', async () => {
+            expect.assertions(3);
+
+            const version = server.github.seed(ID, SPEC);
+
+            expect((await put({ content: SPEC, version }, await TestTokens.with(DEVELOPMENT_ROLES.READER))).status).toBe(403);
+            expect((await remove({ version }, await TestTokens.with(DEVELOPMENT_ROLES.ADMIN))).status).toBe(403);
             expect(server.github.commits).toEqual([]);
         });
 
@@ -390,7 +411,7 @@ describe('DocumentsController (integration)', () => {
         let request: SuperTest.Agent;
 
         beforeEach(async () => {
-            ({ request } = await bootstrapIndexed());
+            ({ request } = await TestServers.indexed());
         });
         afterEach(PlatformTest.reset);
 
@@ -399,7 +420,7 @@ describe('DocumentsController (integration)', () => {
 
             const response = await request
                 .put('/documents')
-                .set('Authorization', `Bearer ${await editorToken()}`)
+                .set('Authorization', `Bearer ${await TestTokens.editor()}`)
                 .set('On-Behalf-Of', 'akadmin')
                 .send({ kb: 'development', id: 'work/2026-10-20-x/spec.md', content: '---\nstatus: draft\nrepos: []\ncreated: 2026-10-20\n---\n# X\n' });
 

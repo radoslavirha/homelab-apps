@@ -18,9 +18,6 @@ export interface FakeCommit {
     readonly content: string | null;
 }
 
-const refusal = (status: number, message: string): RequestError =>
-    new RequestError(message, status, { request: { method: 'PUT', url: 'https://api.github.test/contents', headers: {} } });
-
 /**
  * Stands in for `GitHubEndpoint` in the write integration tests (`imports: [{ token, use }]`): one
  * branch of files in memory, checked the way GitHub's contents API checks a write — a `sha` that
@@ -67,7 +64,7 @@ export class FakeGitHubEndpoint {
         const content = this.files.get(path);
 
         if (CommonUtils.isUndefined(content)) {
-            return Promise.reject(refusal(404, 'Not Found'));
+            return Promise.reject(FakeGitHubEndpoint.refusal(404, 'Not Found'));
         }
 
         return Promise.resolve(Serializer.deserialize({
@@ -84,16 +81,16 @@ export class FakeGitHubEndpoint {
             const existing = this.files.get(path);
 
             if (CommonUtils.isUndefined(request.sha) && CommonUtils.notUndefined(existing)) {
-                throw refusal(422, 'Invalid request. "sha" wasn\'t supplied.');
+                throw FakeGitHubEndpoint.refusal(422, 'Invalid request. "sha" wasn\'t supplied.');
             }
 
             if (CommonUtils.notUndefined(request.sha)) {
                 if (CommonUtils.isUndefined(existing)) {
-                    throw refusal(404, 'Not Found');
+                    throw FakeGitHubEndpoint.refusal(404, 'Not Found');
                 }
 
                 if (FakeGitHubEndpoint.blobSha(existing) !== request.sha) {
-                    throw refusal(409, `${path} does not match ${request.sha}`);
+                    throw FakeGitHubEndpoint.refusal(409, `${path} does not match ${request.sha}`);
                 }
             }
 
@@ -110,11 +107,11 @@ export class FakeGitHubEndpoint {
             const existing = this.files.get(path);
 
             if (CommonUtils.isUndefined(existing)) {
-                throw refusal(404, 'Not Found');
+                throw FakeGitHubEndpoint.refusal(404, 'Not Found');
             }
 
             if (FakeGitHubEndpoint.blobSha(existing) !== request.sha) {
-                throw refusal(409, `${path} does not match ${request.sha}`);
+                throw FakeGitHubEndpoint.refusal(409, `${path} does not match ${request.sha}`);
             }
 
             this.files.delete(path);
@@ -133,7 +130,7 @@ export class FakeGitHubEndpoint {
 
             if (this.interfere > 0) {
                 this.interfere--;
-                throw refusal(409, 'is at a different commit');
+                throw FakeGitHubEndpoint.refusal(409, 'is at a different commit');
             }
 
             const change = apply();
@@ -148,5 +145,9 @@ export class FakeGitHubEndpoint {
         } finally {
             this.inFlight--;
         }
+    }
+
+    private static refusal(status: number, message: string): RequestError {
+        return new RequestError(message, status, { request: { method: 'PUT', url: 'https://api.github.test/contents', headers: {} } });
     }
 }

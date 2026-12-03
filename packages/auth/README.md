@@ -19,16 +19,17 @@ without a server.
 | `ITokenVerifier` | Credential in, outcome out. Async, never throws for a bad credential |
 | `IKeySource` | The seam between inline static keys and a remote JWKS |
 | `AuthConfigSchema` | Zod. The `auth` block *is* the method map — the runtime's view, every method optional |
-| `createAuthConfigSchema` | The same map tied to the methods a service's routes ask for — each becomes a **required** key |
-| `mintTestToken`, `FakeTokenVerifier` | Shared test kit, so later units do not each invent one |
+| `AuthConfigSchemaFactory.create` | The same map tied to the methods a service's routes ask for — each becomes a **required** key |
+| `TestTokenMinter.mint`, `FakeTokenVerifier` | Shared test kit, so later units do not each invent one |
 | `JwtVerifier` | Verifies a JWT against the configured trust sources and yields a `Principal` |
 | `StaticKeySource` | Serves keys carried inline in the configuration — no network, no cache |
 | `RemoteJwksSource` | Serves keys from a remote JWKS: selected by `kid`, cached, bounded refresh, hard timeout |
 | `UnresolvableKeyError` | Marks a key failure as the *token's* fault, so it reports `invalid` rather than `indeterminate` |
 | `AmbiguousKeyError` | An `UnresolvableKeyError` carrying several candidate keys; the verifier tries each and the signature decides |
 | `Authenticator` | Routes a credential to the verifier the route asked for, and returns an allow/refuse decision |
-| `describeAuthConfig` | The boot-time summary: every trusted issuer, and where its keys come from |
-| `recordVerification` | The outcome counter |
+| `AuthConfigDescriber.describe` | The boot-time summary: every trusted issuer, and where its keys come from |
+| `AuthTelemetry.recordVerification` | The outcome counter |
+| `RoleMapping` | Authorization by **level**: the app declares its levels (`READER`, `EDITOR`, …) as an enum, configuration maps each to IdP roles (one string or a list), and code checks levels only — no IdP role name in code |
 
 ## Three decisions worth knowing
 
@@ -89,13 +90,13 @@ anywhere a person's was. Two entries of the same type is the ordinary case, not 
 **The names belong to the service, not to this package.** Which callers a deployment admits — its
 people, its cluster, its devices — is knowledge no shared package has, and a name like `homelab` baked
 into a library would be wrong the first time something ran anywhere else. Each service declares its own
-enum and hands it to `createAuthConfigSchema`, exactly as it declares `ExternalApi` and hands it to
+enum and hands it to `AuthConfigSchemaFactory.create`, exactly as it declares `ExternalApi` and hands it to
 `createExternalApisSchema` on the outbound side. This package takes plain strings.
 
 **A configuration that cannot work fails at boot, not at the first request.** A `bearer-jwt` entry must
 carry at least one trusted issuer, so the schema rejects an empty one. And because the block is a map,
 a service declares the names its routes use —
-`createAuthConfigSchema(Object.values(AuthMethod))` — and Zod refuses a config that is missing one,
+`AuthConfigSchemaFactory.create(Object.values(AuthMethod))` — and Zod refuses a config that is missing one,
 naming `auth.IDP`. The array form this replaced could only count elements after the fact. That schema
 is **strict**, so `IPD` is a rejected typo rather than a silently stripped key.
 
@@ -121,6 +122,28 @@ label values by sending tokens with made-up `iss` claims.
 The standing question it answers is "who is being turned away, and why": a rate of `invalid` that
 starts at a deploy is a broken caller, a rate of `indeterminate` is our own IdP. Neither is visible in
 a boot-time log line.
+
+## Levels in code, IdP roles in configuration
+
+`Principal.roles` holds whatever the IdP wrote. Code that compares them with literal strings ties the
+app to one IdP's naming. Instead the app declares its own levels and maps them in config:
+
+```ts
+export enum KnowledgeBaseRole { Reader = 'READER', Editor = 'EDITOR' }
+
+const RolesSchema = RoleMapping.schema(Object.values(KnowledgeBaseRole));
+// config: { "READER": "kb-dev.reader", "EDITOR": ["kb-dev.editor", "kb-api.editor"] }
+
+new RoleMapping(config.roles).holds(principal, KnowledgeBaseRole.Editor);
+```
+
+- **One string or a list per level.** A string is read as a list of one, so a config from before
+  lists keeps parsing.
+- **No hierarchy.** A level is held only through the roles listed under it. Whether an editor may also
+  read is the mapping's call, or the IdP's when it puts the lower roles in the token too (Authentik's
+  group inheritance does).
+- `levelsOf(principal)` answers "does this caller hold anything here at all", `roles()` lists every
+  role a mapping names (what an `unauthenticated` entry should grant).
 
 ## Local development is an issuer row, not a bypass
 
@@ -156,16 +179,16 @@ A later unit fills in its line; it does not decide where to put it.
 ## Test kit
 
 ```ts
-import { mintTestToken, testSecretBytes, FakeTokenVerifier, failureOutcome } from '@radoslavirha/auth';
+import { TestTokenMinter, FakeTokenVerifier } from '@radoslavirha/auth';
 
 // HS256 with an inline secret: a full signed round trip, no key pair, no network.
-const token = await mintTestToken({ claims: { roles: ['qr-manager.admin'] } });
+const token = await TestTokenMinter.mint({ claims: { roles: ['qr-manager.admin'] } });
 
 // An already-expired token.
-const stale = await mintTestToken({ expiresIn: '-5m' });
+const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
 
 // Drive a guard through an outcome a real verifier can barely be made to produce.
-const verifier = new FakeTokenVerifier(failureOutcome('indeterminate', 'JWKS timeout'));
+const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure('indeterminate', 'JWKS timeout'));
 ```
 
 The kit is exported from the package root so other packages' tests can use it, which does mean a

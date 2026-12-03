@@ -2,7 +2,7 @@ import { describe, beforeEach, afterEach, expect, it } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
-import { authenticateBearerJwt, mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { Server } from '../Server.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
 import { getSpec } from '@tsed/schema';
@@ -29,7 +29,7 @@ describe('CommandController (integration)', () => {
         // rather than one, because `agent.set` is sticky — an authenticated
         // agent cannot also serve the anonymous cases.
         // Carries the admin role, because every route here requires it.
-        api = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()), {
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), {
             claims: { roles: ['miot-bridge.admin'] }
         });
     });
@@ -70,7 +70,7 @@ describe('CommandController (integration)', () => {
             });
 
             it('refuses a token signed by somebody else', async () => {
-                const forged = await mintTestToken({ secret: 'a-different-secret-0000000000000' });
+                const forged = await TestTokenMinter.mint({ secret: 'a-different-secret-0000000000000' });
 
                 await call(request).set('Authorization', `Bearer ${forged}`).expect(401);
             });
@@ -95,7 +95,7 @@ describe('CommandController (integration)', () => {
                 // 403, not 401: the token is good. Sending this caller back to
                 // sign in again would loop them through a login that cannot
                 // change the answer.
-                const reader = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()), {
+                const reader = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), {
                     claims: { roles: ['miot-bridge.reader'] }
                 });
 
@@ -103,7 +103,7 @@ describe('CommandController (integration)', () => {
             });
 
             it('refuses a verified caller carrying no roles at all', async () => {
-                const nobody = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+                const nobody = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
 
                 await probe(nobody).expect(403);
             });
@@ -115,7 +115,7 @@ describe('CommandController (integration)', () => {
             });
 
             it('leaks the required role to nobody', async () => {
-                const nobody = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+                const nobody = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
                 const response = await probe(nobody);
 
                 expect(JSON.stringify(response.body)).not.toContain('miot-bridge.admin');
@@ -126,19 +126,19 @@ describe('CommandController (integration)', () => {
             const probe = () => request.post('/command');
 
             it('refuses a valid token minted for another audience', async () => {
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses a valid token from another issuer', async () => {
-                const elsewhere = await mintTestToken({ issuer: 'https://not-our-idp.test/' });
+                const elsewhere = await TestTokenMinter.mint({ issuer: 'https://not-our-idp.test/' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses an expired token', async () => {
-                const stale = await mintTestToken({ expiresIn: '-5m' });
+                const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
 
                 await probe().set('Authorization', `Bearer ${stale}`).expect(401);
             });
@@ -150,7 +150,7 @@ describe('CommandController (integration)', () => {
             it('leaks nothing about why the credential was refused', async () => {
                 // The operator-facing detail names the audience that did not match.
                 // Handing it back tells an attacker which part to fix next.
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
                 const response = await probe().set('Authorization', `Bearer ${elsewhere}`);
 
                 expect(JSON.stringify(response.body)).not.toContain('some-other-api');

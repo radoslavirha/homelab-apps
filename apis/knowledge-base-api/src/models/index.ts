@@ -20,7 +20,6 @@ export * from './NoteType.enum.js';
 export * from './OnBehalfOf.js';
 export * from './ReindexPostResponse.js';
 export * from './ReindexState.enum.js';
-export * from './Roles.js';
 export * from './RunOutcome.enum.js';
 export * from './RunStart.enum.js';
 export * from './SearchGetResponse.js';

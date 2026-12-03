@@ -51,9 +51,17 @@ Only the required keys, with placeholder values. Everything else falls back to i
   "knowledgeBases": [
     {
       "id": "<string>",
-      "readers": [
-        "<string>"
-      ],
+      "roles": {
+        "READER": [
+          "<string>"
+        ],
+        "EDITOR": [
+          "<string>"
+        ],
+        "ADMIN": [
+          "<string>"
+        ]
+      },
       "source": "GIT"
     }
   ],
@@ -246,6 +254,38 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA.auth.transport` | object | yes |  | Where the extracted credentials go. |
 
 <details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.OLLAMA.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.OLLAMA.auth.request</code> — The token request.</summary>
 <blockquote>
 
@@ -427,7 +467,7 @@ Pick the variant with `source`.
 | `externalApis.OLLAMA.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.OLLAMA.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.OLLAMA.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.OLLAMA.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.OLLAMA.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.OLLAMA.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.OLLAMA.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
@@ -829,6 +869,38 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA_SEARCH.auth.transport` | object | yes |  | Where the extracted credentials go. |
 
 <details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.OLLAMA_SEARCH.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.OLLAMA_SEARCH.auth.request</code> — The token request.</summary>
 <blockquote>
 
@@ -1010,7 +1082,7 @@ Pick the variant with `source`.
 | `externalApis.OLLAMA_SEARCH.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.OLLAMA_SEARCH.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.OLLAMA_SEARCH.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
@@ -1479,11 +1551,25 @@ Required.
 | `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. |
 | `knowledgeBases[].tsConfig` | string (pattern `^[a-z_]+$`) |  | `"english"` | Postgres text search configuration for this KB's full-text index, e.g. `english`, `simple`. |
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
-| `knowledgeBases[].readers` | array of string (non-empty) (at least 1 item) | yes |  | Authentik roles allowed to read this KB. A caller holding none of them never sees it. |
+| `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
 | `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
 | `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
+
+<details>
+<summary><code>knowledgeBases[].roles</code> — Who may do what in this KB: each level (<code>READER</code>, <code>EDITOR</code>, <code>ADMIN</code>) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
+| `knowledgeBases[].roles.READER` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may search and read this knowledge base, its status and conventions. |
+| `knowledgeBases[].roles.EDITOR` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may create, rewrite and delete documents here. |
+| `knowledgeBases[].roles.ADMIN` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may start an indexing run of this knowledge base. |
+
+</blockquote>
+</details>
 
 <details>
 <summary><code>knowledgeBases[].chunking</code> — How documents are cut into chunks.</summary>

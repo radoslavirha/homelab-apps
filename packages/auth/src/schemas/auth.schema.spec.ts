@@ -1,9 +1,9 @@
+import { AuthConfigSchemaFactory } from './AuthConfigSchemaFactory.js';
 import { describe, expect, it } from 'vitest';
 import { VerifierType } from '../VerifierType.js';
 import { TEST_METHOD } from '../test/FakeTokenVerifier.js';
 import {
     AuthConfigSchema,
-    createAuthConfigSchema,
     JwtVerifierSchema,
     KeySchema,
     TrustedIssuerSchema,
@@ -61,8 +61,8 @@ describe('AuthConfigSchema', () => {
     });
 });
 
-describe('createAuthConfigSchema', () => {
-    const schema = createAuthConfigSchema([TEST_METHOD]);
+describe('AuthConfigSchemaFactory.create', () => {
+    const schema = AuthConfigSchemaFactory.create([TEST_METHOD]);
 
     it('requires every method the service names, failing at boot rather than at a request', () => {
         // The whole reason the block is a map: a missing key can be required,
@@ -89,7 +89,7 @@ describe('createAuthConfigSchema', () => {
     });
 
     it('builds an empty schema for a service that guards nothing', () => {
-        expect(createAuthConfigSchema([]).parse({})).toEqual({});
+        expect(AuthConfigSchemaFactory.create([]).parse({})).toEqual({});
     });
 });
 
@@ -111,7 +111,7 @@ describe('JwtVerifierSchema', () => {
         // The limitation the split exists to remove: one `jwt` key meant every
         // guarded route shared one issuer list, so a cluster's ServiceAccount
         // token was accepted anywhere a human's was.
-        const schema = createAuthConfigSchema([TEST_METHOD]);
+        const schema = AuthConfigSchemaFactory.create([TEST_METHOD]);
         const parsed = schema.parse({ [TEST_METHOD]: entry(devIssuer) });
 
         expect(parsed[TEST_METHOD].type).toBe(VerifierType.BearerJwt);

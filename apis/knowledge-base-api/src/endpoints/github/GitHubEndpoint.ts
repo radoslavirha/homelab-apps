@@ -6,7 +6,7 @@ import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { InternalServerError } from '@tsed/exceptions';
 import { App, Octokit, RequestError } from 'octokit';
 import type { GitHubAppConfig, GitHubSecret } from '../../models/config/GitHubAppConfig.js';
-import { gitHubCredentialKey } from '../../models/config/GitHubConfig.js';
+import { GitHubCredentials } from '../../models/config/GitHubCredentials.js';
 import type { GitHubTokenConfig } from '../../models/config/GitHubTokenConfig.js';
 import { ConfigService } from '../../services/ConfigService.js';
 import { GitHubBlobDTO } from './dto/GitHubBlobDTO.js';
@@ -18,18 +18,7 @@ import { GitHubContentDTO } from './dto/GitHubContentDTO.js';
 import { GitHubContentPutRequestDTO } from './dto/GitHubContentPutRequestDTO.js';
 import { GitHubRepositoryDTO } from './dto/GitHubRepositoryDTO.js';
 import { GitHubTreeDTO } from './dto/GitHubTreeDTO.js';
-import { fetchWithTimeout } from './fetchWithTimeout.js';
-
-/** True for a GitHub 404 — a commit, tree or file that does not exist (any more). */
-export const isGitHubNotFound = (error: unknown): boolean => error instanceof RequestError && error.status === 404;
-
-/**
- * GitHub refusing a contents write: `409` and `422` (a `sha` that is not the file's, a create of a
- * file that exists — the docs list both without saying which case gets which) and `404` (the file
- * is gone). The status means nothing more; the caller reads the file to know why.
- */
-export const isGitHubWriteRefusal = (error: unknown): boolean =>
-    error instanceof RequestError && [404, 409, 422].includes(error.status);
+import { TimeoutFetch } from './TimeoutFetch.js';
 
 /**
  * Statuses Octokit's retry plugin gives up on at once: its own defaults plus `409`, which they
@@ -39,7 +28,7 @@ export const isGitHubWriteRefusal = (error: unknown): boolean =>
  */
 const DO_NOT_RETRY = [400, 401, 403, 404, 409, 410, 422, 451];
 
-/** A repository's client, with the credential (`gitHubCredentialKey`) that discovered it. */
+/** A repository's client, with the credential (`GitHubCredentials.key`) that discovered it. */
 interface GitHubClient {
     readonly credential: string;
     readonly octokit: Octokit;
@@ -94,12 +83,12 @@ export class GitHubEndpoint {
     public async listRepositories(config: GitHubAppConfig): Promise<GitHubRepositoryDTO[]> {
         const repositories: GitHubRepositoryDTO[] = [];
         const listed = new Map<string, GitHubClient>();
-        const credential = gitHubCredentialKey(config);
+        const credential = GitHubCredentials.key(config);
 
         for await (const { octokit, repository } of this.getApp(config).eachRepository.iterator()) {
             const dto = Serializer.deserialize(repository, GitHubRepositoryDTO);
 
-            listed.set(key(dto), { credential, octokit: octokit as unknown as Octokit });
+            listed.set(GitHubEndpoint.key(dto), { credential, octokit: octokit as unknown as Octokit });
             repositories.push(dto);
         }
 
@@ -125,11 +114,11 @@ export class GitHubEndpoint {
      */
     public async getRepository(config: GitHubTokenConfig, repository: string, signal?: AbortSignal): Promise<GitHubRepositoryDTO> {
         const [owner, repo] = repository.split('/');
-        const octokit = new Octokit({ ...this.clientOptions(config), auth: readSecret(config.token) });
+        const octokit = new Octokit({ ...this.clientOptions(config), auth: GitHubEndpoint.readSecret(config.token) });
         const { data } = await octokit.rest.repos.get({ owner, repo, request: { signal } });
         const dto = Serializer.deserialize(data, GitHubRepositoryDTO);
 
-        this.clients.set(key(dto), { credential: gitHubCredentialKey(config), octokit });
+        this.clients.set(GitHubEndpoint.key(dto), { credential: GitHubCredentials.key(config), octokit });
 
         return dto;
     }
@@ -221,10 +210,10 @@ export class GitHubEndpoint {
     }
 
     private client(repo: GitHubRepositoryDTO): Octokit {
-        const client = this.clients.get(key(repo));
+        const client = this.clients.get(GitHubEndpoint.key(repo));
 
         if (CommonUtils.isUndefined(client)) {
-            throw new InternalServerError(`No GitHub client for ${key(repo)}; list repositories first.`);
+            throw new InternalServerError(`No GitHub client for ${GitHubEndpoint.key(repo)}; list repositories first.`);
         }
 
         return client.octokit;
@@ -236,7 +225,7 @@ export class GitHubEndpoint {
         if (CommonUtils.isUndefined(app)) {
             app = new App({
                 appId: config.clientId,
-                privateKey: readSecret(config.privateKey),
+                privateKey: GitHubEndpoint.readSecret(config.privateKey),
                 // Every request of the App and its installations, the repository listing included.
                 Octokit: Octokit.defaults(this.clientOptions(config)),
                 log: this.octokitLog()
@@ -253,7 +242,7 @@ export class GitHubEndpoint {
             baseUrl: config.baseUrl,
             userAgent: this.configService.api.service,
             retry: { retries: config.retries, doNotRetry: DO_NOT_RETRY },
-            request: { fetch: fetchWithTimeout(config.timeoutMs) },
+            request: { fetch: TimeoutFetch.create(config.timeoutMs) },
             log: this.octokitLog()
         };
     }
@@ -266,9 +255,27 @@ export class GitHubEndpoint {
             error: (message: string) => this.log.error(message, { event: 'GITHUB' })
         };
     }
+
+    /** True for a GitHub 404 — a commit, tree or file that does not exist (any more). */
+    public static isNotFound(error: unknown): boolean {
+        return error instanceof RequestError && error.status === 404;
+    }
+
+    /**
+     * GitHub refusing a contents write: `409` and `422` (a `sha` that is not the file's, a create of a
+     * file that exists — the docs list both without saying which case gets which) and `404` (the file
+     * is gone). The status means nothing more; the caller reads the file to know why.
+     */
+    public static isWriteRefusal(error: unknown): boolean {
+        return error instanceof RequestError && [404, 409, 422].includes(error.status);
+    }
+
+    /** A private key or token, from the config or the file it names. Never logged. */
+    private static readSecret(secret: GitHubSecret): string {
+        return secret.source === 'file' ? readFileSync(secret.path, 'utf-8').trim() : secret.value;
+    }
+
+    private static key(repo: GitHubRepositoryDTO): string {
+        return `${repo.owner.login}/${repo.name}`;
+    }
 }
-
-/** A private key or token, from the config or the file it names. Never logged. */
-const readSecret = (secret: GitHubSecret): string => secret.source === 'file' ? readFileSync(secret.path, 'utf-8').trim() : secret.value;
-
-const key = (repo: GitHubRepositoryDTO): string => `${repo.owner.login}/${repo.name}`;

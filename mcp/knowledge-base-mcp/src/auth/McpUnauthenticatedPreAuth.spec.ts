@@ -68,7 +68,7 @@ describe('McpUnauthenticatedPreAuth', () => {
     it('grants only the levels the entry maps', async () => {
         expect.assertions(1);
 
-        const readOnly = new McpUnauthenticatedPreAuth('OPEN_KB', { ...TEST_OPEN_SERVER.auth, roles: { READER: 'kb.reader' } });
+        const readOnly = new McpUnauthenticatedPreAuth('OPEN_KB', { ...TEST_OPEN_SERVER.auth, roles: { READER: ['kb.reader'] } });
 
         await expect(readOnly.preAuth(requestWith({}))).resolves.toMatchObject({ extra: { principal: { roles: ['kb.reader'] } } });
     });

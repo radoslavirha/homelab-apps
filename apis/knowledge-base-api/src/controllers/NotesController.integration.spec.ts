@@ -1,9 +1,10 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { bootstrapWritable, type WritableServer } from '../test/bootstrapWritable.js';
+import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
-import { editorToken, readerToken } from '../test/tokens.js';
+import { TestTokens } from '../test/TestTokens.js';
+import { DEVELOPMENT_ROLES } from '../test/roles.js';
 
 const DECISION = {
     kb: 'development',
@@ -25,12 +26,12 @@ describe('NotesController (integration)', () => {
 
     const post = async (body: object, token?: string): Promise<SuperTest.Response> => server.request
         .post('/notes')
-        .set('Authorization', `Bearer ${token ?? await editorToken()}`)
+        .set('Authorization', `Bearer ${token ?? await TestTokens.editor()}`)
         .set('On-Behalf-Of', 'akadmin')
         .send(body);
 
     beforeEach(async () => {
-        server = await bootstrapWritable();
+        server = await TestServers.writable();
     });
     afterEach(PlatformTest.reset);
 
@@ -124,17 +125,32 @@ describe('NotesController (integration)', () => {
         expect(server.github.files.get(ID)).toContain('\nsupersedes: raw/2026-09-06-old.md\n');
     });
 
-    it('is refused to a reader: editor is required on top of the reader floor', async () => {
+    it('is refused to a reader: writing needs the knowledge base\'s EDITOR level', async () => {
         expect.assertions(2);
 
-        expect((await post(DECISION, await readerToken())).status).toBe(403);
+        expect((await post(DECISION, await TestTokens.reader())).status).toBe(403);
         expect(server.github.commits).toEqual([]);
+    });
+
+    it('lets a caller holding only this knowledge base\'s editor role write, and refuses its reader role', async () => {
+        expect.assertions(3);
+
+        expect((await post(DECISION, await TestTokens.with(DEVELOPMENT_ROLES.READER))).status).toBe(403);
+        expect((await post(DECISION, await TestTokens.with(DEVELOPMENT_ROLES.EDITOR))).status).toBe(201);
+        expect(server.github.commits).toHaveLength(1);
+    });
+
+    it('answers 404 to a caller holding no level in the knowledge base, the same as a missing one', async () => {
+        expect.assertions(2);
+
+        expect((await post(DECISION, await TestTokens.with('knowledge-base-other.editor'))).status).toBe(404);
+        expect((await post({ ...DECISION, kb: 'other' }, await TestTokens.with('knowledge-base-other.editor'))).status).toBe(404);
     });
 
     it('needs the username it writes for, as a username', async () => {
         expect.assertions(3);
 
-        const token = await editorToken();
+        const token = await TestTokens.editor();
         const without = await server.request.post('/notes').set('Authorization', `Bearer ${token}`).send(DECISION);
         const forged = await server.request.post('/notes').set('Authorization', `Bearer ${token}`).set('On-Behalf-Of', 'a b').send(DECISION);
 

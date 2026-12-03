@@ -1,6 +1,6 @@
 import type { BaseLogger } from '@radoslavirha/tsed-logger';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
-import { type GitHubEndpoint, isGitHubNotFound } from '../../endpoints/github/GitHubEndpoint.js';
+import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import type { GitHubBlobDTO } from '../../endpoints/github/dto/GitHubBlobDTO.js';
 import type { GitHubCompareDTO } from '../../endpoints/github/dto/GitHubCompareDTO.js';
 import { GitHubCompareStatusDTO } from '../../endpoints/github/dto/GitHubCompareStatusDTO.enum.js';
@@ -117,7 +117,7 @@ export class GitSourceAdapter implements SourceAdapter {
         try {
             comparison = await this.github.compare(repository, base, head, signal);
         } catch (error) {
-            if (isGitHubNotFound(error)) {
+            if (GitHubEndpoint.isNotFound(error)) {
                 this.log.warn('Indexed commit no longer exists; listing the whole tree.', { event: 'GIT_SOURCE_FULL', base, head });
 
                 return null;

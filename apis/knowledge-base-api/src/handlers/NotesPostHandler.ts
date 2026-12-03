@@ -6,6 +6,7 @@ import type { NotesPostRequest } from '../models/NotesPostRequest.js';
 import type { NotesPostResponse } from '../models/NotesPostResponse.js';
 import { DocumentValidationService } from '../services/DocumentValidationService.js';
 import { DocumentWriteService } from '../services/DocumentWriteService.js';
+import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { OnBehalfOfService } from '../services/OnBehalfOfService.js';
 import { NoteRenderService } from '../services/NoteRenderService.js';
@@ -25,7 +26,7 @@ export class NotesPostHandler {
     /** Renders the note, refuses a secret or a `supersedes` that names no note, and commits it as a create. */
     public async execute(request: NotesPostRequest, header: string | undefined): Promise<NotesPostResponse> {
         const onBehalfOf = this.author.resolve(header);
-        const [kb] = this.access.resolve(request.kb);
+        const [kb] = this.access.resolve(request.kb, KnowledgeBaseRole.Editor);
         const note = this.notes.render(request, onBehalfOf);
 
         this.validation.refuseSecrets(note.content, 'the note');

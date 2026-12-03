@@ -2,7 +2,7 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfigService } from '../../services/ConfigService.js';
-import { bootstrapIndexed } from '../../test/bootstrapIndexed.js';
+import { TestServers } from '../../test/TestServers.js';
 import { PostgresService } from './PostgresService.js';
 import { SchemaMigrator } from './SchemaMigrator.js';
 
@@ -12,7 +12,7 @@ describe('SchemaMigrator (integration)', () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
     beforeEach(async () => {
-        await bootstrapIndexed();
+        await TestServers.indexed();
         postgres = PlatformTest.get<PostgresService>(PostgresService);
 
         const db = PlatformTest.get<ConfigService>(ConfigService).config.database;

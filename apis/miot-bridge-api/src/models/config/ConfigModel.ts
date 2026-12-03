@@ -13,7 +13,7 @@ import { OtelConfigSchema } from '@radoslavirha/otel';
 // runs on import — so importing a pure schema factory from there registers a DI
 // provider that every unit test then has to satisfy, and the failure surfaces as
 // an injection error in specs that have nothing to do with authentication.
-import { createAuthConfigSchema } from '@radoslavirha/auth';
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
 import { AuthMethod } from './AuthMethod.enum.js';
 
 /**
@@ -66,7 +66,7 @@ export const ConfigSchema = BaseConfig.extend({
     /**
      * Required, and tied to the methods this API's routes actually ask for.
      *
-     * `createAuthConfigSchema` turns each `AuthMethod` into a required key of
+     * `AuthConfigSchemaFactory.create` turns each `AuthMethod` into a required key of
      * the block, so a config file that never configured `IDP` fails to parse at
      * boot naming `auth.IDP` — rather than booting healthy and answering 500 on
      * the first `@Authenticate(AuthMethod.Idp)` route. The enum here and the
@@ -78,7 +78,7 @@ export const ConfigSchema = BaseConfig.extend({
      * `auth` block would mean "this API is open", which is the one default this
      * design refuses to have.
      */
-    auth: createAuthConfigSchema(Object.values(AuthMethod)).describe('Authentication configuration.')
+    auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod)).describe('Authentication configuration.')
 });
 
 export type ConfigModel = z.infer<typeof ConfigSchema>;

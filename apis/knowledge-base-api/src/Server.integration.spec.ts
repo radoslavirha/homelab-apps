@@ -7,10 +7,10 @@ import { OllamaEndpoint } from './endpoints/ollama/OllamaEndpoint.js';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
 import { Server } from './Server.js';
 import { PostgresService } from './storage/postgres/PostgresService.js';
-import { ROLE_ADMIN, ROLE_EDITOR, ROLE_READER } from './models/Roles.js';
-import { bootstrapWritable, type WritableServer } from './test/bootstrapWritable.js';
+import { API_ROLES } from './test/roles.js';
+import { TestServers, type WritableServer } from './test/TestServers.js';
 import { FakeOllamaEndpoint } from './test/FakeOllamaEndpoint.js';
-import { UNAUTHENTICATED_SUBJECT, UNAUTHENTICATED_SUBJECT_HEADER, unauthenticatedAuth } from './test/unauthenticatedAuth.js';
+import { UNAUTHENTICATED_SUBJECT, UNAUTHENTICATED_SUBJECT_HEADER, UnauthenticatedAuth } from './test/UnauthenticatedAuth.js';
 
 const NOTE = {
     kb: 'development',
@@ -128,7 +128,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
     describe('granting reader, editor and admin', () => {
         beforeEach(async () => {
-            server = await bootstrapWritable([unauthenticatedAuth([ROLE_READER, ROLE_EDITOR, ROLE_ADMIN])]);
+            server = await TestServers.writable([UnauthenticatedAuth.provider([API_ROLES.READER, API_ROLES.EDITOR, API_ROLES.ADMIN])]);
         });
 
         it('answers GET /search and GET /status with no Authorization header', async () => {
@@ -139,7 +139,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
             expect(search.status).toBe(200);
             expect(status.status).toBe(200);
-            // The KB's readers check runs on the configured roles.
+            // The KB's role mapping is checked against the configured roles.
             expect(status.body.knowledgeBases.map((kb: { id: string }) => kb.id)).toEqual(['development']);
         });
 
@@ -195,7 +195,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
     describe('granting reader and editor, not admin', () => {
         beforeEach(async () => {
-            server = await bootstrapWritable([unauthenticatedAuth([ROLE_READER, ROLE_EDITOR])]);
+            server = await TestServers.writable([UnauthenticatedAuth.provider([API_ROLES.READER, API_ROLES.EDITOR])]);
         });
 
         it('answers 403 on POST /reindex and starts nothing, while reads still work', async () => {
@@ -209,7 +209,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
     describe('granting reader only', () => {
         beforeEach(async () => {
-            server = await bootstrapWritable([unauthenticatedAuth([ROLE_READER])]);
+            server = await TestServers.writable([UnauthenticatedAuth.provider([API_ROLES.READER])]);
         });
 
         it('answers 403 on a write and commits nothing', async () => {

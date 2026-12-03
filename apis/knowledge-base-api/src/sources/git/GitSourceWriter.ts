@@ -1,5 +1,5 @@
 import { CommonUtils } from '@radoslavirha/utils';
-import { type GitHubEndpoint, isGitHubWriteRefusal } from '../../endpoints/github/GitHubEndpoint.js';
+import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import { GitHubContentDeleteRequestDTO } from '../../endpoints/github/dto/GitHubContentDeleteRequestDTO.js';
 import { GitHubContentPutRequestDTO } from '../../endpoints/github/dto/GitHubContentPutRequestDTO.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
@@ -66,7 +66,7 @@ export class GitSourceWriter implements SourceWriter {
         try {
             return await call();
         } catch (error) {
-            if (isGitHubWriteRefusal(error)) {
+            if (GitHubEndpoint.isWriteRefusal(error)) {
                 throw new SourceWriteRefusedError(id, { cause: error });
             }
 

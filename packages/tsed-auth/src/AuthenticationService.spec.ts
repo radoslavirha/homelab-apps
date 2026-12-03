@@ -4,9 +4,9 @@ import {
     AuthConfigurationError,
     TEST_METHOD,
     VerifierType,
-    mintTestToken,
+    TestTokenMinter,
     TEST_SECRET,
-    credentialSourceOf
+    HeaderCredentialSource
 } from '@radoslavirha/auth';
 import { AuthenticationService } from './AuthenticationService.js';
 
@@ -35,12 +35,12 @@ const serviceFor = () => new AuthenticationService(localhostConfig);
  * parsed config: a real token, really signed, really verified, nothing running.
  */
 /** `Authorization: Bearer <token>` — the shape `JwtVerifier.extract` reads. */
-const bearer = (token: string) => credentialSourceOf({ authorization: `Bearer ${token}` });
+const bearer = (token: string) => new HeaderCredentialSource({ authorization: `Bearer ${token}` });
 
 describe('AuthenticationService', () => {
     it('verifies a real token from configuration alone', async () => {
         const decision = await serviceFor().authenticate(
-            bearer(await mintTestToken({ issuer: ISSUER, audience: AUDIENCE, subject: 'a-service' })),
+            bearer(await TestTokenMinter.mint({ issuer: ISSUER, audience: AUDIENCE, subject: 'a-service' })),
             [TEST_METHOD]
         );
 
@@ -51,7 +51,7 @@ describe('AuthenticationService', () => {
 
     it('refuses a token minted for another audience', async () => {
         const decision = await serviceFor().authenticate(
-            bearer(await mintTestToken({ issuer: ISSUER, audience: 'somebody-else', subject: 's' })),
+            bearer(await TestTokenMinter.mint({ issuer: ISSUER, audience: 'somebody-else', subject: 's' })),
             [TEST_METHOD]
         );
 
@@ -60,7 +60,7 @@ describe('AuthenticationService', () => {
 
     it('refuses a token from an issuer it does not trust', async () => {
         const decision = await serviceFor().authenticate(
-            bearer(await mintTestToken({ issuer: 'https://elsewhere.test/', audience: AUDIENCE, subject: 's' })),
+            bearer(await TestTokenMinter.mint({ issuer: 'https://elsewhere.test/', audience: AUDIENCE, subject: 's' })),
             [TEST_METHOD]
         );
 
@@ -69,7 +69,7 @@ describe('AuthenticationService', () => {
 
     it('refuses a token signed with the wrong secret', async () => {
         const decision = await serviceFor().authenticate(
-            bearer(await mintTestToken({ issuer: ISSUER, audience: AUDIENCE, secret: 'a-different-secret-00000000000000' })),
+            bearer(await TestTokenMinter.mint({ issuer: ISSUER, audience: AUDIENCE, secret: 'a-different-secret-00000000000000' })),
             [TEST_METHOD]
         );
 
@@ -78,7 +78,7 @@ describe('AuthenticationService', () => {
 
     it('fails loudly when a route asks for a method nothing is configured for', async () => {
         // A deployment or programmer error, not a caller's. Configuring with
-        // `createAuthConfigSchema` moves this to boot; reaching it at runtime
+        // `AuthConfigSchemaFactory.create` moves this to boot; reaching it at runtime
         // still must not look like a bad token.
         await expect(serviceFor().authenticate(bearer('t'), ['DEVICES'])).rejects.toBeInstanceOf(
             AuthConfigurationError

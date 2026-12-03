@@ -2,7 +2,7 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
-import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../test/seed.js';
+import { TestSeed } from '../test/TestSeed.js';
 import { ConfigService } from './ConfigService.js';
 import { DocumentListService } from './DocumentListService.js';
 
@@ -16,10 +16,10 @@ describe('DocumentListService', () => {
     beforeEach(async () => {
         service = PlatformTest.get<DocumentListService>(DocumentListService);
         ({ knowledgeBases } = PlatformTest.get<ConfigService>(ConfigService).config);
-        await truncateIndex();
+        await TestSeed.truncateIndex();
 
         for (const path of PATHS) {
-            await seedDocument(documentDTO(path), [chunkDTO(0, 'A', `body of ${path}`)]);
+            await TestSeed.seedDocument(TestSeed.documentDTO(path), [TestSeed.chunkDTO(0, 'A', `body of ${path}`)]);
         }
     });
     afterEach(PlatformTest.reset);

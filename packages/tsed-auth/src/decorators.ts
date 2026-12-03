@@ -4,9 +4,10 @@ import { UseAuth } from '@tsed/platform-middlewares';
 import { ParamTypes, UseParam, UsePipe } from '@tsed/platform-params';
 import { Returns, Security } from '@tsed/schema';
 import { SwaggerSecurityScheme } from '@radoslavirha/tsed-swagger';
-import { AuthGuard, encodeMethods } from './AuthGuard.js';
+import { AuthGuard } from './AuthGuard.js';
 import type { AuthGuardOptions } from './AuthGuard.js';
 import { PrincipalPipe } from './PrincipalPipe.js';
+import { RoleRequirements } from './RoleRequirements.js';
 
 /**
  * The OpenAPI security scheme these decorators reference.
@@ -63,11 +64,11 @@ export const BEARER_JWT_SCHEME = SwaggerSecurityScheme.BEARER_JWT;
  * `AuthMethod` above is the **service's own** enum, not this package's — which
  * callers a deployment admits is not something a shared package can name. Since
  * that same enum keys the configuration,
- * `createAuthConfigSchema(Object.values(AuthMethod))` makes a deployment that
+ * `AuthConfigSchemaFactory.create(Object.values(AuthMethod))` makes a deployment that
  * never configured a method fail at boot instead of at the first request.
  */
 export const Authenticate = (...methods: string[]): ClassDecorator & MethodDecorator =>
-    useDecorators(UseAuth(AuthGuard, { methods: encodeMethods(methods) }), documentAuth()) as ClassDecorator & MethodDecorator;
+    useDecorators(UseAuth(AuthGuard, { methods: AuthGuard.encodeMethods(methods) }), documentAuth()) as ClassDecorator & MethodDecorator;
 
 /**
  * Requires the caller to hold at least one of these roles.
@@ -155,28 +156,12 @@ const documentRolesMethod = (): MethodDecorator =>
             return descriptor;
         }
 
-        return Returns(403).Description(describeRoles(requirements))(
+        return Returns(403).Description(RoleRequirements.describe(requirements))(
             target,
             propertyKey,
             descriptor
         ) as PropertyDescriptor;
     }) as MethodDecorator;
-
-/**
- * The requirement as a sentence, so the document says what the guard does.
- *
- * One entry reads "one of: a, b"; several read "(a or b) and (c)", which is the
- * only spelling that makes the nesting visible to somebody holding a token and
- * wondering why they got a `403`.
- */
-const describeRoles = (requirements: readonly (readonly string[])[]): string => {
-    if (requirements.length === 1) {
-        const [only] = requirements;
-        return only!.length === 1 ? `Requires role ${only![0]}.` : `Requires one of: ${only!.join(', ')}.`;
-    }
-
-    return `Requires ${requirements.map((anyOf) => `(${anyOf.join(' or ')})`).join(' and ')}.`;
-};
 
 /**
  * Opens one endpoint to anonymous callers.

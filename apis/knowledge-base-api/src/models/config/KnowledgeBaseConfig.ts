@@ -3,6 +3,7 @@ import { KNOWLEDGE_BASE_ID_PATTERN } from '../KnowledgeBaseId.js';
 import { ContentType } from './ContentType.enum.js';
 import { GitHubConfigSchema } from './GitHubConfig.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
+import { KnowledgeBaseRolesSchema } from './KnowledgeBaseRolesConfig.js';
 
 /** `owner/name`, in the characters GitHub allows in each. */
 const GITHUB_REPOSITORY_PATTERN = /^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
@@ -22,8 +23,8 @@ const KnowledgeBaseBaseSchema = z.object({
         .describe('Postgres text search configuration for this KB\'s full-text index, e.g. `english`, `simple`.'),
     models: z.array(z.string().min(1)).default([])
         .describe('Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only.'),
-    readers: z.array(z.string().min(1)).min(1)
-        .describe('Authentik roles allowed to read this KB. A caller holding none of them never sees it.'),
+    roles: KnowledgeBaseRolesSchema
+        .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
     conventionsPath: z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.').optional()
         .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none.'),
     chunking: ChunkingConfigSchema

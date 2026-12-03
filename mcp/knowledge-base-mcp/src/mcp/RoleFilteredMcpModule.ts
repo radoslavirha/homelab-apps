@@ -2,7 +2,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { inject, OverrideProvider } from '@tsed/di';
 import type { PlatformContext } from '@tsed/platform-http';
 import { PlatformMcpModule, type CreateMcpServerOpts, type ResolvedTool } from '@tsed/platform-mcp';
-import { requiredRoleOf } from '../auth/RequireRole.js';
+import { ToolRole } from '../auth/ToolRole.js';
 import { McpEndpointService } from '../services/McpEndpointService.js';
 
 /**
@@ -13,7 +13,7 @@ import { McpEndpointService } from '../services/McpEndpointService.js';
  * resolved at boot, and has no hook to narrow it by caller. Its `dispatch` authenticates the
  * request, parks the caller on `req.auth`, and only then reads `settings.tools` to build the
  * server; this override hands it a `tools` that is filtered at that read, against the caller just
- * authenticated. Each tool's level is its own `@RequireRole` (`requiredRoleOf`), checked by
+ * authenticated. Each tool's level is its own `@RequireRole` (`ToolRole.of`), checked by
  * `McpEndpointService.holdsRole` — the rule `RoleInterceptor` applies at `tools/call`, which stays
  * as the check for a caller that calls a tool it was not shown.
  *
@@ -26,7 +26,7 @@ export class RoleFilteredMcpModule extends PlatformMcpModule {
 
     protected override dispatch(settings: CreateMcpServerOpts, $ctx: PlatformContext): ReturnType<PlatformMcpModule['dispatch']> {
         const allowed = (tool: ResolvedTool): boolean => {
-            const level = requiredRoleOf(tool);
+            const level = ToolRole.of(tool);
 
             return CommonUtils.notNil(level) && this.endpoint.holdsRole(level);
         };

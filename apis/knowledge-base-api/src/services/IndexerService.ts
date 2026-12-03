@@ -7,6 +7,7 @@ import { ChunkingMode } from '../models/ChunkingMode.enum.js';
 import { ContentType } from '../models/config/ContentType.enum.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import {
     ATTR_CHUNKS_EMBEDDED,
     ATTR_DOCUMENT_CHANGE,
@@ -22,7 +23,6 @@ import {
     EMBEDDING_OUTCOME_VALUE_FAILURE,
     EMBEDDING_OUTCOME_VALUE_SUCCESS,
     INDEXER_TRACER_NAME,
-    knowledgeBaseInstruments,
     SPAN_EMBED_CHUNKS,
     SPAN_INDEX_KNOWLEDGE_BASE
 } from '../otel/telemetry.js';
@@ -104,7 +104,7 @@ export class IndexerService {
                 [ATTR_KNOWLEDGE_BASE_FULL]: options.full
             }
         }, async (span) => {
-            const instruments = knowledgeBaseInstruments();
+            const instruments = KnowledgeBaseTelemetry.instruments();
             const cursor = options.full ? null : await this.knowledgeBases.getCursor(kb.id);
             const changes = await this.sources.get(kb).changes(cursor, options.signal);
             let upserted = 0;
@@ -258,7 +258,7 @@ export class IndexerService {
             attributes: { [ATTR_KNOWLEDGE_BASE_ID]: kb.id, [ATTR_EMBEDDING_MODEL]: model.name }
         }, async (span) => {
             const { batchSize } = this.configService.config.embeddings;
-            const counter = knowledgeBaseInstruments().chunksEmbedded;
+            const counter = KnowledgeBaseTelemetry.instruments().chunksEmbedded;
             let embedded = 0;
 
             for (;;) {

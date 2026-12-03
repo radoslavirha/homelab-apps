@@ -179,12 +179,12 @@ export class MarkdownChunkerService {
         let current: string[] = [];
 
         for (const paragraph of paragraphs) {
-            if (!CommonUtils.isEmpty(current) && joinedLength([...current, paragraph]) > maxChars) {
+            if (!CommonUtils.isEmpty(current) && MarkdownChunkerService.joinedLength([...current, paragraph]) > maxChars) {
                 parts.push(current.join('\n\n'));
 
-                const overlap = tail(current, overlapChars);
+                const overlap = MarkdownChunkerService.tail(current, overlapChars);
 
-                current = joinedLength([...overlap, paragraph]) > maxChars ? [] : overlap;
+                current = MarkdownChunkerService.joinedLength([...overlap, paragraph]) > maxChars ? [] : overlap;
             }
 
             current.push(paragraph);
@@ -230,7 +230,7 @@ export class MarkdownChunkerService {
      */
     private hardSplit(paragraph: string, maxChars: number): string[] {
         const lines = paragraph.split('\n');
-        const header = isTable(lines) && lines[0].length + lines[1].length + 2 < maxChars / 2 ? lines.slice(0, 2) : [];
+        const header = MarkdownChunkerService.isTable(lines) && lines[0].length + lines[1].length + 2 < maxChars / 2 ? lines.slice(0, 2) : [];
         const headerText = header.join('\n');
         const pieces: string[] = [];
         let buffer = headerText;
@@ -264,25 +264,27 @@ export class MarkdownChunkerService {
             .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
             .trim();
     }
-}
 
-/** A header row, then a separator row such as `|---|:--:|`. */
-const isTable = (lines: readonly string[]): boolean =>
-    lines.length >= 2 && /^\s*\|/.test(lines[0]) && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[1]);
-
-const joinedLength = (paragraphs: readonly string[]): number =>
-    paragraphs.reduce((sum, paragraph) => sum + paragraph.length, 0) + Math.max(0, paragraphs.length - 1) * 2;
-
-/** The trailing paragraphs of `paragraphs` that fit in `budget` characters. */
-const tail = (paragraphs: readonly string[], budget: number): string[] => {
-    const kept: string[] = [];
-
-    for (let i = paragraphs.length - 1; i >= 0; i--) {
-        if (joinedLength([paragraphs[i], ...kept]) > budget) {
-            break;
-        }
-        kept.unshift(paragraphs[i]);
+    /** A header row, then a separator row such as `|---|:--:|`. */
+    private static isTable(lines: readonly string[]): boolean {
+        return lines.length >= 2 && /^\s*\|/.test(lines[0]) && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[1]);
     }
 
-    return kept;
-};
+    private static joinedLength(paragraphs: readonly string[]): number {
+        return paragraphs.reduce((sum, paragraph) => sum + paragraph.length, 0) + Math.max(0, paragraphs.length - 1) * 2;
+    }
+
+    /** The trailing paragraphs of `paragraphs` that fit in `budget` characters. */
+    private static tail(paragraphs: readonly string[], budget: number): string[] {
+        const kept: string[] = [];
+
+        for (let i = paragraphs.length - 1; i >= 0; i--) {
+            if (MarkdownChunkerService.joinedLength([paragraphs[i], ...kept]) > budget) {
+                break;
+            }
+            kept.unshift(paragraphs[i]);
+        }
+
+        return kept;
+    }
+}

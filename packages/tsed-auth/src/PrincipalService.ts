@@ -3,7 +3,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { getContext, Injectable, ProviderScope, Scope } from '@tsed/di';
 import { Unauthorized } from '@tsed/exceptions';
 import type { PlatformContext } from '@tsed/platform-http';
-import { principalOf } from './AuthGuard.js';
+import { AuthGuard } from './AuthGuard.js';
 
 /**
  * The principal of the request being handled, for whichever provider needs it.
@@ -23,7 +23,7 @@ export class PrincipalService {
     public current(): Principal | undefined {
         const ctx = getContext<PlatformContext>();
 
-        return CommonUtils.isUndefined(ctx) ? undefined : principalOf(ctx);
+        return CommonUtils.isUndefined(ctx) ? undefined : AuthGuard.principalOf(ctx);
     }
 
     /**

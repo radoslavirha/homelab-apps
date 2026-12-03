@@ -5,7 +5,7 @@ import pg from 'pg';
 import type { EmbeddingModelConfig } from '../../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import { LOCK_MIGRATE } from './AdvisoryLock.js';
-import { ftsExpression, modelIndexName, modelLiteral } from './sql.js';
+import { PostgresSql } from './PostgresSql.js';
 
 /** `src/migrations` in development and tests, `dist/migrations` in the image. */
 export const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations', import.meta.url));
@@ -86,9 +86,9 @@ export class SchemaMigrator {
      */
     private async ensureModelIndex(model: EmbeddingModelConfig): Promise<void> {
         await this.client.query(
-            `CREATE INDEX IF NOT EXISTS ${modelIndexName(model.name, model.dimensions)} ON embeddings ` +
+            `CREATE INDEX IF NOT EXISTS ${PostgresSql.modelIndexName(model.name, model.dimensions)} ON embeddings ` +
             `USING hnsw ((embedding::vector(${model.dimensions})) vector_cosine_ops) ` +
-            `WHERE model = ${modelLiteral(model.name)}`
+            `WHERE model = ${PostgresSql.modelLiteral(model.name)}`
         );
     }
 
@@ -124,7 +124,7 @@ export class SchemaMigrator {
                 `Embedding model ${model.name} is configured with ${model.dimensions} dimensions, but vectors of another ` +
                 `size are stored under that name (index ${stale.map((index) => index.name).join(', ')}). A model's dimensions ` +
                 `cannot change under one name: add it as a new model entry, or delete its vectors ` +
-                `(DELETE FROM embeddings WHERE model = ${modelLiteral(model.name)}) and restart.`
+                `(DELETE FROM embeddings WHERE model = ${PostgresSql.modelLiteral(model.name)}) and restart.`
             );
         }
 
@@ -151,7 +151,7 @@ export class SchemaMigrator {
 
         if (CommonUtils.notNull(previous) && previous !== current) {
             const result = await this.client.query(
-                `UPDATE chunks c SET fts = ${ftsExpression('k.ts_config', 'd.title', 'c.heading', 'c.body')}
+                `UPDATE chunks c SET fts = ${PostgresSql.ftsExpression('k.ts_config', 'd.title', 'c.heading', 'c.body')}
                  FROM documents d JOIN knowledge_bases k ON k.id = d.kb
                  WHERE d.id = c.document_id AND d.kb = $1`,
                 [kb.id]
