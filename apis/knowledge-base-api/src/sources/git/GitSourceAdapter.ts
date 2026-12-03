@@ -206,10 +206,13 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
+    /** Under an `include` prefix, with one of the `extensions`, and under no `exclude` prefix. */
     private included(path: string): boolean {
-        const { include, extensions } = this.kb.git;
+        const { include, exclude, extensions } = this.kb.git;
 
-        return include.some((prefix) => path.startsWith(prefix)) && extensions.some((extension) => path.endsWith(extension));
+        return include.some((prefix) => path.startsWith(prefix))
+            && !exclude.some((prefix) => path.startsWith(prefix))
+            && extensions.some((extension) => path.endsWith(extension));
     }
 
     /** A blob's content as UTF-8 text. GitHub sends it base64-encoded. */

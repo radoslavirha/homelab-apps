@@ -30,7 +30,7 @@ export class SearchRepository {
         limit: number,
         withoutVectorFor?: string
     ): Promise<string[]> {
-        const filterSql = SearchRepository.metadataFilterSql(filter, 5);
+        const filterSql = PostgresSql.metadataFilterSql(filter, 5);
         const { rows } = await this.postgres.query<{ id: string }>(
             `WITH q AS (
                  SELECT k.id AS kb, ${SearchRepository.tsQuery(match)} AS query FROM knowledge_bases k WHERE k.id = ANY($1::text[])
@@ -65,7 +65,7 @@ export class SearchRepository {
     ): Promise<string[]> {
         const dims = model.dimensions;
         const distance = `e.embedding::vector(${dims}) <=> $2::vector(${dims})`;
-        const filterSql = SearchRepository.metadataFilterSql(filter, 4);
+        const filterSql = PostgresSql.metadataFilterSql(filter, 4);
 
         return this.postgres.transaction(async (client) => {
             await client.query(`SET LOCAL hnsw.ef_search = ${Math.min(Math.max(40, limit), MAX_EF_SEARCH)}`);
@@ -138,28 +138,5 @@ export class SearchRepository {
             ? 'websearch_to_tsquery(k.ts_config, $2)'
             : `(SELECT string_agg(quote_literal(lexeme), ' | ')
             FROM unnest(tsvector_to_array(to_tsvector(k.ts_config, $2))) AS lexeme)::tsquery`;
-    }
-
-    /**
-     * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
-     * field equal to it or an array field containing it.
-     */
-    public static metadataFilterSql(filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } {
-        const values: string[] = [];
-        const clauses: string[] = [];
-
-        for (const [key, accepted] of filter) {
-            const alternatives = accepted.flatMap((value) => {
-                values.push(JSON.stringify({ [key]: value }), JSON.stringify({ [key]: [value] }));
-
-                const scalar = firstIndex + values.length - 2;
-
-                return [`d.metadata @> $${scalar}::jsonb`, `d.metadata @> $${scalar + 1}::jsonb`];
-            });
-
-            clauses.push(` AND (${alternatives.join(' OR ')})`);
-        }
-
-        return { sql: clauses.join(''), values };
     }
 }

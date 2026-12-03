@@ -33,9 +33,11 @@ const KnowledgeBaseBaseSchema = z.object({
 export const GitSourceConfigSchema = z.object({
     branch: z.string().min(1).optional().describe('Branch to index. Defaults to the repository\'s default branch.'),
     include: z.array(z.string()).default(['raw/', 'work/', 'mirror/'])
-        .describe('Path prefixes to index. The first path segment becomes `metadata.area`.'),
+        .describe('Path prefixes to index. The first path segment becomes `metadata.area`. `\'\'` indexes the whole repository.'),
+    exclude: z.array(z.string()).default([])
+        .describe('Path prefixes never indexed, even under `include` — e.g. `.github/`, `.claude/` when `include` is `[\'\']`.'),
     extensions: z.array(z.string().startsWith('.')).default(['.md'])
-        .describe('File extensions to index, each starting with `.`. A file is indexed when its path matches both `include` and one of these.'),
+        .describe('File extensions to index, each starting with `.`. A file is indexed when its path matches `include` and one of these, and no `exclude` prefix.'),
     repository: z.string().regex(GITHUB_REPOSITORY_PATTERN).optional()
         .describe('`owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values.'),
     github: GitHubConfigSchema.optional()

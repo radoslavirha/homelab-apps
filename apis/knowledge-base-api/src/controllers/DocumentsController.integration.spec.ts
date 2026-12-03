@@ -92,6 +92,82 @@ describe('DocumentsController (integration)', () => {
         });
     });
 
+    describe('GET /documents/list', () => {
+        let request: SuperTest.Agent;
+
+        const list = async (query: Record<string, string | number>, token?: string): Promise<SuperTest.Response> =>
+            request.get('/documents/list').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
+        const sortedPaths = CORPUS.map((document) => document.externalId).sort();
+
+        beforeEach(async () => {
+            ({ request } = await TestServers.indexed());
+        });
+        afterEach(PlatformTest.reset);
+
+        it('lists every readable document in path order, without content', async () => {
+            expect.assertions(3);
+
+            const [note] = CORPUS;
+            const response = await list({});
+
+            expect(response.status).toBe(200);
+            expect(response.body.documents.map((document: { path: string }) => document.path)).toEqual(sortedPaths);
+            expect(response.body.documents.find((document: { path: string }) => document.path === note.externalId)).toEqual({
+                kb: 'development', path: note.externalId, title: note.title, version: 'c1', url: note.url, metadata: note.metadata
+            });
+        });
+
+        it('pages through all of them with nextCursor, null on the last page', async () => {
+            expect.assertions(2);
+
+            const seen: string[] = [];
+            let cursor: string | null = null;
+
+            do {
+                const response = await list({ limit: 3, ...(cursor === null ? {} : { cursor }) });
+
+                seen.push(...response.body.documents.map((document: { path: string }) => document.path));
+                ({ nextCursor: cursor } = response.body);
+            } while (cursor !== null);
+
+            expect(seen).toEqual(sortedPaths);
+            expect(seen).toHaveLength(CORPUS.length);
+        });
+
+        it('narrows by prefix and by metadata filter, as search filters', async () => {
+            expect.assertions(2);
+
+            const work = await list({ prefix: 'work/' });
+            const filtered = await list({ filter: 'area:raw,type:decision' });
+
+            expect(work.body.documents.map((document: { path: string }) => document.path))
+                .toEqual(sortedPaths.filter((path) => path.startsWith('work/')));
+            expect(filtered.body.documents.map((document: { path: string }) => document.path))
+                .toEqual(['raw/2026-01-05-backups-to-r2.md', 'raw/2026-01-06-backups-are-dumps.md']);
+        });
+
+        it('answers 400 for a filter that is not key:value and for a cursor it did not hand out', async () => {
+            expect.assertions(2);
+
+            expect((await list({ filter: 'area' })).status).toBe(400);
+            expect((await list({ cursor: 'not-a-cursor' })).status).toBe(400);
+        });
+
+        it('answers 404 for a knowledge base the caller cannot read, the same as for one that does not exist', async () => {
+            expect.assertions(2);
+
+            expect((await list({ kb: 'home' })).status).toBe(404);
+            expect((await list({ kb: 'development,nope' })).status).toBe(404);
+        });
+
+        it('refuses without a credential and without the reader role', async () => {
+            expect.assertions(2);
+
+            expect((await request.get('/documents/list')).status).toBe(401);
+            expect((await list({}, await TestTokens.noRole())).status).toBe(403);
+        });
+    });
+
     describe('PUT and DELETE /documents', () => {
         const ID = 'work/2026-10-20-kb-write-tool/spec.md';
         const SPEC = '---\nstatus: draft\nrepos: [homelab-apps]\ncreated: 2026-10-20\n---\n\n# Writing to the knowledge base\n\nText.\n';

@@ -10,6 +10,7 @@ import SuperTest from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
+import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import { NoteCreateResponseDTO } from '../endpoints/knowledge-base-api/dto/NoteCreateResponseDTO.js';
@@ -73,18 +74,18 @@ describe('Tools (integration, through MCP)', () => {
     };
     const listedNames = async (): Promise<string[]> => ((await call('tools/list')).tools as { name: string }[]).map(({ name }) => name).sort();
 
-    it('shows a reader the three reading tools only', async () => {
+    it('shows a reader the four reading tools only', async () => {
         expect.assertions(1);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'read', 'search']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'list', 'read', 'search']);
     });
 
-    it('shows an editor, who holds both roles, all six tools', async () => {
+    it('shows an editor, who holds both roles, all seven tools', async () => {
         expect.assertions(1);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'create_note', 'delete_document', 'read', 'search', 'write_document']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'create_note', 'delete_document', 'list', 'read', 'search', 'write_document']);
     });
 
     it('shows a caller holding only the editor role the writing tools only: exact strings, no hierarchy', async () => {
@@ -95,13 +96,13 @@ describe('Tools (integration, through MCP)', () => {
         await expect(listedNames()).resolves.toEqual(['create_note', 'delete_document', 'write_document']);
     });
 
-    it('lists the six tools, each with an input and an output schema, none taking a knowledge base', async () => {
+    it('lists the seven tools, each with an input and an output schema, none taking a knowledge base', async () => {
         expect.assertions(3);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
         const { tools: listed } = await call('tools/list') as { tools: { name: string; inputSchema: { properties?: object }; outputSchema?: object }[] };
 
-        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'create_note', 'delete_document', 'read', 'search', 'write_document']);
+        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'create_note', 'delete_document', 'list', 'read', 'search', 'write_document']);
         expect(listed.every((tool) => !Object.keys(tool.inputSchema.properties ?? {}).includes('kb'))).toBe(true);
         expect(listed.every((tool) => tool.inputSchema && tool.outputSchema)).toBe(true);
     });
@@ -115,6 +116,7 @@ describe('Tools (integration, through MCP)', () => {
         // MCP clients that ask before running a tool which changes something read these.
         expect(Object.fromEntries(listed.map(({ name, annotations }) => [name, [annotations.readOnlyHint, annotations.destructiveHint, annotations.openWorldHint]]))).toEqual({
             conventions: [true, undefined, false],
+            list: [true, undefined, false],
             read: [true, undefined, false],
             search: [true, undefined, false],
             create_note: [false, false, false],
@@ -470,6 +472,47 @@ describe('Tools (integration, through MCP)', () => {
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('filter');
+    });
+
+    it('list: one page of the endpoint\'s knowledge base, ids under `id`, with the cursor to the next page', async () => {
+        expect.assertions(3);
+
+        const list = vi.spyOn(api, 'list').mockResolvedValue(Serializer.deserialize({
+            documents: [{ kb: 'development', path: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: { area: 'raw' } }],
+            nextCursor: 'next-page'
+        }, DocumentListResponseDTO));
+
+        const result = await callTool('list', { filter: 'area:raw', prefix: 'raw/', cursor: 'this-page', limit: 1 });
+
+        expect(result.isError).toBeUndefined();
+        expect(list).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', filter: 'area:raw', prefix: 'raw/', cursor: 'this-page', limit: 1 }));
+        expect(result.structuredContent).toEqual({
+            documents: [{ id: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: { area: 'raw' } }],
+            nextCursor: 'next-page'
+        });
+    });
+
+    it('list: the last page has a null nextCursor, which the output schema accepts, and a caller cannot name another knowledge base', async () => {
+        expect.assertions(3);
+
+        const list = vi.spyOn(api, 'list').mockResolvedValue(Serializer.deserialize({ documents: [], nextCursor: null }, DocumentListResponseDTO));
+
+        const result = await callTool('list', { kb: 'home' });
+
+        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toEqual({ documents: [], nextCursor: null });
+        expect(list.mock.calls.map(([query]) => query.kb)).toEqual(['development']);
+    });
+
+    it('list: a bad filter or cursor is reported as the caller\'s mistake, not as the API failing', async () => {
+        expect.assertions(2);
+
+        vi.spyOn(api, 'list').mockRejectedValue(upstream(400, { name: 'BAD_REQUEST', message: 'Invalid cursor.' }));
+
+        const result = await callTool('list', { cursor: 'made-up' });
+
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toContain('nextCursor');
     });
 
     it('read: an error that is no HTTP exception at all reaches the caller as it is', async () => {

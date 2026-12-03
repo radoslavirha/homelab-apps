@@ -23,7 +23,7 @@ describe('ConfigSchema', () => {
         expect(config.knowledgeBases[0]).toMatchObject({
             contentType: 'MARKDOWN',
             chunking: { maxChars: 3000, overlapChars: 0 },
-            git: { include: ['raw/', 'work/', 'mirror/'], extensions: ['.md'] }
+            git: { include: ['raw/', 'work/', 'mirror/'], exclude: [], extensions: ['.md'] }
         });
         expect(config.database).toMatchObject({ sslMode: 'DISABLE', pool: { max: 5 } });
         expect(config.search).toMatchObject({ rrfK: 60, weights: { fullText: 0, vector: 1 }, fullTextMatch: 'ANY' });

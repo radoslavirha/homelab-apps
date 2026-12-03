@@ -4,6 +4,8 @@ import { Conflict } from '@tsed/exceptions';
 import type { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import type { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
+import type { DocumentListItemDTO } from '../endpoints/knowledge-base-api/dto/DocumentListItemDTO.js';
+import type { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import type { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import type { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
@@ -18,6 +20,8 @@ import { CreateNoteOutput } from '../models/CreateNoteOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import type { DeleteDocumentInput } from '../models/DeleteDocumentInput.js';
 import { DeleteDocumentOutput } from '../models/DeleteDocumentOutput.js';
+import { ListedDocument } from '../models/ListedDocument.js';
+import { ListOutput } from '../models/ListOutput.js';
 import { NoteType } from '../models/NoteType.enum.js';
 import { ReadOutput } from '../models/ReadOutput.js';
 import { SearchHit } from '../models/SearchHit.js';
@@ -39,6 +43,14 @@ export class KnowledgeBaseMapper extends MappingUtils {
     public toSearch(response: SearchResponseDTO): SearchOutput {
         return CommonUtils.buildModelStrict(SearchOutput, {
             hits: response.results.map((result) => this.toHit(result))
+        });
+    }
+
+    /** The document id under `id`, as `search` and `read` name it; no `kb`: the endpoint is the knowledge base. */
+    public toList(response: DocumentListResponseDTO): ListOutput {
+        return CommonUtils.buildModelStrict(ListOutput, {
+            documents: response.documents.map((document) => this.toListed(document)),
+            nextCursor: response.nextCursor
         });
     }
 
@@ -110,6 +122,16 @@ export class KnowledgeBaseMapper extends MappingUtils {
             code: CONFLICT_CODE,
             message,
             current: CommonUtils.buildModelStrict(CurrentDocument, { content, version })
+        });
+    }
+
+    private toListed(document: DocumentListItemDTO): ListedDocument {
+        return CommonUtils.buildModelStrict(ListedDocument, {
+            id: document.path,
+            title: document.title,
+            version: document.version,
+            url: document.url,
+            metadata: document.metadata
         });
     }
 

@@ -7,10 +7,18 @@ import {
     DOCUMENT_CHANGE_VALUE_UPSERT,
     type DocumentChange
 } from '../../otel/telemetry.js';
+import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import type { ChunkDTO } from './dto/ChunkDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
+import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
 import { PostgresService } from './PostgresService.js';
 import { PostgresSql } from './PostgresSql.js';
+
+/** Where a listing page starts: after this document, in `(kb, externalId)` order. */
+export interface DocumentListPosition {
+    readonly kb: string;
+    readonly externalId: string;
+}
 
 const DOCUMENT_COLUMNS = 'd.kb, d.external_id, d.title, d.date::text AS date, d.url, d.content, d.version, d.metadata';
 
@@ -100,6 +108,37 @@ export class DocumentRepository {
         );
 
         return Serializer.deserializeArray(rows, DocumentDTO);
+    }
+
+    /**
+     * Documents of the given KBs in `(kb, externalId)` order, without their content: those whose
+     * id starts with `prefix` and whose metadata matches `filter`, after `after`. Plain SQL over
+     * `documents` — no chunks, no embeddings.
+     */
+    public async list(
+        kbs: readonly string[],
+        filter: MetadataFilter,
+        prefix: string | null,
+        after: DocumentListPosition | null,
+        limit: number
+    ): Promise<DocumentListItemDTO[]> {
+        if (CommonUtils.isEmpty(kbs)) {
+            return [];
+        }
+
+        const filterSql = PostgresSql.metadataFilterSql(filter, 6);
+        const { rows } = await this.postgres.query(
+            `SELECT d.kb, d.external_id, d.title, d.url, d.version, d.metadata
+             FROM documents d
+             WHERE d.kb = ANY($1::text[])
+               AND ($2::text IS NULL OR starts_with(d.external_id, $2::text))
+               AND ($3::text IS NULL OR (d.kb, d.external_id) > ($3::text, $4::text))${filterSql.sql}
+             ORDER BY d.kb, d.external_id
+             LIMIT $5`,
+            [kbs, prefix, after?.kb ?? null, after?.externalId ?? null, limit, ...filterSql.values]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentListItemDTO);
     }
 
     private async reconcileChunks(
