@@ -1,6 +1,7 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConfigService } from '../services/ConfigService.js';
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
@@ -405,6 +406,94 @@ describe('DocumentsController (integration)', () => {
             expect.assertions(1);
 
             expect((await put({ content: SPEC, kb: 'home' })).status).toBe(404);
+        });
+    });
+
+    describe('PUT and DELETE /documents in a knowledge base with a content root', () => {
+        const ID = 'content/users/jdoe/a/b.md';
+        const DOCUMENT = '---\ntype: Note\n---\n\n# A nested note\n\nText.\n';
+
+        let server: WritableServer;
+
+        const put = async (body: object): Promise<SuperTest.Response> => server.request
+            .put('/documents')
+            .set('Authorization', `Bearer ${await TestTokens.editor()}`)
+            .set('On-Behalf-Of', 'akadmin')
+            .send({ kb: 'development', id: ID, content: DOCUMENT, ...body });
+
+        const remove = async (body: object): Promise<SuperTest.Response> => server.request
+            .delete('/documents')
+            .set('Authorization', `Bearer ${await TestTokens.editor()}`)
+            .set('On-Behalf-Of', 'akadmin')
+            .send({ kb: 'development', id: ID, reason: 'No longer needed.', ...body });
+
+        beforeEach(async () => {
+            server = await TestServers.writable();
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({
+                ...config,
+                knowledgeBases: config.knowledgeBases.map((kb) => ({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } }))
+            });
+        });
+        afterEach(PlatformTest.reset);
+        afterEach(() => vi.restoreAllMocks());
+
+        it('creates a nested document, rewrites it at its version and deletes it', async () => {
+            expect.assertions(7);
+
+            const created = await put({});
+            const rewritten = await put({ content: `${DOCUMENT}More.\n`, version: created.body.version });
+            const deleted = await remove({ version: rewritten.body.version });
+
+            expect(created.status).toBe(200);
+            expect(server.github.commits[0].message).toBe('kb: A nested note\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP');
+            expect(rewritten.status).toBe(200);
+            expect(rewritten.body.version).toBe(FakeGitHubEndpoint.blobSha(`${DOCUMENT}More.\n`));
+            expect(deleted.status).toBe(200);
+            expect(server.github.files.has(ID)).toBe(false);
+            expect(server.trigger).toHaveBeenCalledTimes(3);
+        });
+
+        it('answers 409 with the current document to a rewrite at a stale version', async () => {
+            expect.assertions(2);
+
+            const stale = server.github.seed(ID, DOCUMENT);
+
+            server.github.files.set(ID, `${DOCUMENT}Theirs.\n`);
+
+            const response = await put({ content: `${DOCUMENT}Mine.\n`, version: stale });
+
+            expect(response.status).toBe(409);
+            expect(response.body.errors[0]).toMatchObject({ name: 'CURRENT', content: `${DOCUMENT}Theirs.\n` });
+        });
+
+        it.each([
+            ['a path outside the content root', { id: 'work/2026-10-20-x/spec.md' }, 'must start with content/'],
+            ['a path under the mirror root', { id: 'mirror/homelab/a.md' }, 'mirror/ is generated'],
+            ['a path with ..', { id: 'content/../README.md' }, 'no . or .. segment'],
+            ['a path not ending in .md', { id: 'content/a.txt' }, 'must end in .md'],
+            ['a frontmatter that repeats a key', { content: '---\ntype: a\ntype: b\n---\n# T\n' }, 'Map keys must be unique']
+        ])('refuses %s with 400, and commits nothing', async (_case, body, message) => {
+            expect.assertions(3);
+
+            const response = await put(body);
+
+            expect(response.status).toBe(400);
+            expect(response.body.message).toContain(message);
+            expect(server.github.commits).toEqual([]);
+        });
+
+        it('refuses to delete under the mirror root', async () => {
+            expect.assertions(2);
+
+            const id = 'mirror/homelab/a.md';
+            const response = await remove({ id, version: server.github.seed(id, '# A\n') });
+
+            expect(response.status).toBe(400);
+            expect(server.github.files.has(id)).toBe(true);
         });
     });
 

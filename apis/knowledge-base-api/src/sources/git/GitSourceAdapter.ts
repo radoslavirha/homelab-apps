@@ -194,7 +194,7 @@ export class GitSourceAdapter implements SourceAdapter {
                     const blob = blobs[index];
                     const text = GitSourceAdapter.text(await this.github.getBlob(repository, blob.sha, workerSignal));
 
-                    documents[index] = this.parser.parse(blob.path, text, blob.sha, commit, repository);
+                    documents[index] = this.parser.parse(blob.path, text, blob.sha, commit, repository, this.kb.git);
                 }
             } catch (error) {
                 failure.abort(error);

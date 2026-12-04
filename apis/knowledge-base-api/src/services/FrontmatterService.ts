@@ -19,6 +19,7 @@ const FRONTMATTER = /^﻿?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?(?:---|\.\.\.)[ \t]*
  *
  * Parsed with the YAML 1.2 core schema, so `date: 2026-10-14` stays the string it was written
  * as — the 1.1 schema would turn it into a `Date` and the metadata would stop being plain JSON.
+ * A key written twice in one mapping is an error (`DUPLICATE_KEY`), not "the last one wins".
  *
  * A broken header never fails a document: it is reported in `error`, the document is indexed
  * without metadata, and the body is kept without the header so the YAML is not embedded.
@@ -36,7 +37,8 @@ export class FrontmatterService {
         const body = content.slice(match[0].length);
 
         try {
-            const data: unknown = parse(match[1] ?? '', { schema: 'core' });
+            // `uniqueKeys` is the library's default; spelled out because a duplicate key must stay an error.
+            const data: unknown = parse(match[1] ?? '', { schema: 'core', uniqueKeys: true });
 
             if (CommonUtils.isNil(data)) {
                 return { data: {}, body };

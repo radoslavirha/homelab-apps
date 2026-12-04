@@ -27,8 +27,8 @@ Every route but `/health*` and the API documentation (the Swagger landing page a
 | GET | `/documents` | One whole document. Query: `id` (an `externalId` or a result's `anchor`), `kb`. `404` when no readable KB holds it, `409` when several do and `kb` is omitted |
 | GET | `/documents/list` | Documents without content, every match, ordered by `kb` then path. Query: `kb`, `filter` (as `/search`), `prefix` (path prefix), `cursor`, `limit` (1–500, default 100). `200 { documents: [{ kb, path, title, version, url, metadata, computed }], nextCursor }`; `nextCursor` is null on the last page. Plain SQL, no embedding; `404` for an unreadable `kb`, `400` for a bad `filter` or `cursor` |
 | POST | `/notes` | A new `raw/` note, as fields — see *Writing*. Header `On-Behalf-Of: <username>`. Body: `kb`, `title` (one line), `type` (`DECISION`\|`CONTRACT`\|`GOTCHA`\|`NOTE`), `context`, `decisionOrFact`, `alternativesRejected[]` (required for a `DECISION`, refused otherwise), `howToApply?`, `links[]?`, `repos[]?`, `date?` (default today), `supersedes?` (must exist). `201 { id: raw/<date>-<slug>.md, version, commit }` |
-| PUT | `/documents` | A whole `work/` spec or plan. Header `On-Behalf-Of`. Body: `kb`, `id` (`work/<date>-<slug>/spec.md`\|`plan.md`), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }` |
-| DELETE | `/documents` | A `raw/` note or a `work/` document. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
+| PUT | `/documents` | A whole document: any `.md` path under `git.contentRoot`, or, in a KB without one, a `work/` spec or plan — see *Writing*. Header `On-Behalf-Of`. Body: `kb`, `id` (the path in the repository), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }` |
+| DELETE | `/documents` | A document under `git.contentRoot`, or, in a KB without one, a `raw/` note or a `work/` document. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
 | GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, path, markdown, version }`, all but `kb` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files |
 | GET | `/status` | Per readable KB: `contentRoot` and `mirrorRoot` (`null` when unset), cursor (git: indexed commit), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model embedded and pending chunks; plus this pod's loop state |
 | POST | `/reindex` | Starts a run. Query: `kb`, `full=true` (ignore the cursor and read everything — the recovery path). The only way to build a knowledge base for the first time or to embed a backlog above `indexer.maxScheduledEmbeddings`. Answers once it is known what happened: `202 { knowledgeBases, full, state: STARTED }` when this pod took the index lock; `202 { …, state: QUEUED }` when a run is in progress in this pod (this one follows it, merged with other queued requests); **`409`** when another pod holds the lock — nothing was started, try again when its run ends |
@@ -38,7 +38,7 @@ Every route but `/health*` and the API documentation (the Swagger landing page a
 `POST /notes`, `PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so:
 
 ```
-kb: <note title | spec title | delete <id>>
+kb: <note title | document title, else its path | delete <id>>
 
 <message, when given>
 
@@ -46,6 +46,10 @@ On-behalf-of: <username>
 Via: knowledge-base MCP
 Reason: <reason>            (deletes only)
 ```
+
+**A knowledge base with `git.contentRoot`** has no rights inside it: an `EDITOR` may create (`PUT` without `version`), rewrite (`PUT` with `version`) and delete any `.md` path under the content root, at any depth (`content/users/jdoe/a/b.md`). Refused with `400`: a path outside the content root, under `git.mirrorRoot`, with an empty, `.` or `..` segment, or not ending in `.md`. The content gets generic checks only: a frontmatter, when there is one, must be closed and parse as a YAML 1.2 mapping with no key written twice. `POST /notes` is not adapted to the content root.
+
+**A knowledge base without** keeps the development KB's own rules:
 
 | Area | Create | Rewrite | Delete |
 |------|--------|---------|--------|
@@ -107,7 +111,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 
 **A document Postgres cannot store does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. Editing the file puts it back in the next diff. Any other storage error still fails the run, so the next run retries it.
 
-Git documents get `metadata` from their frontmatter, exactly as written, and `computed` from their path: `area` (first path segment) and, under `mirror/<repo>/`, `repos: [<repo>]`. A filter key matches either, so `repos:homelab` finds notes naming the repo and the docs mirrored from it. `title` is the frontmatter `title`, else the first H1, else the file name; `date` from `date` or `created`; `version` the file's blob SHA; `url` at the indexed commit.
+Git documents get `metadata` from their frontmatter, exactly as written, and `computed` from their path. With `git.contentRoot`: `area` is the first folder inside the content root (none for a file directly in it); under `git.mirrorRoot`, `area` is the mirror root's last folder name and `<mirrorRoot><repo>/` gives `repos: [<repo>]`. Without: `area` is the first path segment and, under `mirror/<repo>/`, `repos: [<repo>]`. A filter key matches either, so `repos:homelab` finds notes naming the repo and the docs mirrored from it. `title` is the frontmatter `title`, else the first H1, else the file name; `date` from `date` or `created`; `version` the file's blob SHA; `url` at the indexed commit.
 
 ## Configuration
 

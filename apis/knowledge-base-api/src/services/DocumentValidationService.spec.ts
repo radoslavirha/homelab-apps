@@ -1,6 +1,8 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { BadRequest } from '@tsed/exceptions';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { ConfigService } from './ConfigService.js';
 import { DocumentValidationService } from './DocumentValidationService.js';
 
 const SPEC = '---\nstatus: in-progress\nrepos: [homelab, homelab-apps]\ncreated: 2026-10-20\n---\n\n```\n# not a title\n```\n\n# The title\n';
@@ -62,6 +64,72 @@ describe('DocumentValidationService', () => {
             ['work/2026-10-20-x/notes.md', 'Only a raw/ note']
         ])('refuses %s', (id, message) => {
             expect(() => validation.deletablePath(id)).toThrow(message);
+        });
+    });
+
+    describe('in a KB with a content root', () => {
+        let kb: KnowledgeBaseConfig;
+
+        beforeEach(() => {
+            const [development] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
+
+            kb = { ...development, git: { ...development.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } };
+        });
+
+        it('accepts any .md path under the content root, at any depth, and answers its title, else its H1, else its path', () => {
+            expect(validation.document(kb, 'content/users/jdoe/a/b.md', '---\ntitle: Field\n---\n# Heading\n')).toBe('Field');
+            expect(validation.document(kb, 'content/a.md', '# Heading\n')).toBe('Heading');
+            expect(validation.document(kb, 'content/x/y.md', 'No title, no frontmatter.\n')).toBe('content/x/y.md');
+            expect(validation.document(kb, 'content/x/z.md', '---\n---\ntext\n')).toBe('content/x/z.md');
+        });
+
+        it('applies none of the spec or plan rules', () => {
+            expect(validation.document(kb, 'content/work/kb/spec.md', '---\nstatus: wip\n---\n# T\n')).toBe('T');
+        });
+
+        it.each([
+            ['outside the content root', 'raw/2026-10-20-note.md', 'must start with content/'],
+            ['in a folder sharing only a name prefix', 'contents/a.md', 'must start with content/'],
+            ['under the mirror root', 'mirror/homelab/a.md', 'mirror/ is generated'],
+            ['with a .. segment', 'content/../raw/a.md', 'no . or .. segment'],
+            ['with a . segment', 'content/./a.md', 'no . or .. segment'],
+            ['with a leading /', '/content/a.md', 'no leading /'],
+            ['with an empty segment', 'content//a.md', 'no empty segment'],
+            ['not ending in .md', 'content/a.txt', 'must end in .md'],
+            ['the content root itself', 'content/', 'no empty segment']
+        ])('refuses a path %s, to write and to delete', (_case, id, message) => {
+            expect(() => validation.document(kb, id, '# T\n')).toThrow(BadRequest);
+            expect(() => validation.document(kb, id, '# T\n')).toThrow(message);
+            expect(() => validation.deletable(kb, id)).toThrow(message);
+        });
+
+        it('allows deleting any .md path under the content root', () => {
+            expect(() => validation.deletable(kb, 'content/users/jdoe/a/b.md')).not.toThrow();
+        });
+
+        it.each([
+            ['repeats a key', '---\ntype: a\ntype: b\n---\n# T\n', 'Map keys must be unique'],
+            ['repeats a nested key', '---\nx: { a: 1, a: 2 }\n---\n# T\n', 'Map keys must be unique'],
+            ['does not parse', '---\nrepos: [open\n---\n# T\n', 'not a YAML mapping'],
+            ['is a list, not a mapping', '---\n- a\n---\n# T\n', 'Frontmatter is not a mapping'],
+            ['is never closed', '---\ntype: a\n# T\n', 'never closes it']
+        ])('refuses a frontmatter that %s', (_case, content, message) => {
+            expect(() => validation.document(kb, 'content/a.md', content)).toThrow(message);
+        });
+
+        it('refuses a secret in the document', () => {
+            expect(() => validation.document(kb, 'content/a.md', '# T\npassword: hunter2hunter2\n')).toThrow(/holds a secret with its value/);
+        });
+    });
+
+    describe('in a KB without a content root', () => {
+        it('keeps the spec and plan rules for writes and the raw/ and work/ rules for deletes', () => {
+            const [kb] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
+
+            expect(validation.document(kb, 'work/2026-10-20-kb-write-tool/spec.md', SPEC)).toBe('The title');
+            expect(() => validation.document(kb, 'work/2026-10-20-x/notes.md', SPEC)).toThrow('spec.md or plan.md');
+            expect(() => validation.deletable(kb, 'raw/2026-10-20-note.md')).not.toThrow();
+            expect(() => validation.deletable(kb, 'README.md')).toThrow('Only a raw/ note');
         });
     });
 

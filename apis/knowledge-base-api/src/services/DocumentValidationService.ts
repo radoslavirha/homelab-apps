@@ -1,6 +1,9 @@
 import { ArrayUtils, CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
+import { GitRoot } from '../models/config/GitRoot.enum.js';
+import { GitRoots, type GitRootsConfig } from '../models/config/GitRoots.js';
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.js';
 import { FrontmatterService } from './FrontmatterService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
@@ -18,17 +21,25 @@ const MIRROR_REFUSED = 'mirror/ is generated from the repositories\' docs and ne
 
 const RAW_REWRITE_REFUSED = 'raw/ notes are append-only: to change what one says, create a new note (POST /notes) with supersedes pointing at it.';
 
+/** A line of `---` opening a YAML header. */
+const FRONTMATTER_OPENING = /^﻿?---[ \t]*\r?\n/;
+
 /**
- * The knowledge base's rules for what may be written where, and in which shape — the same rules
- * its own note checker applies, enforced here so an agent cannot get them wrong:
+ * What may be written where, and in which shape. Every refusal is a `400` that says what to
+ * change. Secrets are refused, not flagged.
+ *
+ * **A KB with `git.contentRoot`**: any `.md` path under the content root, at any depth, may be
+ * created, rewritten and deleted; nothing under the mirror root or outside the content root. The
+ * only checks on the content are generic: a frontmatter, when there is one, parses as a YAML 1.2
+ * mapping without duplicate keys.
+ *
+ * **A KB without** keeps the rules of the development KB's own note checker:
  *
  * | Area | Create | Rewrite | Delete |
  * |---|---|---|---|
  * | `raw/` | as fields, `POST /notes` | never — append-only | yes |
  * | `work/` | yes | yes | yes |
  * | `mirror/`, anything else | never | never | never |
- *
- * Every refusal is a `400` that says what to change. Secrets are refused, not flagged.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -49,6 +60,65 @@ export class DocumentValidationService {
         }
 
         return value;
+    }
+
+    /**
+     * A whole document for `PUT /documents`, by the rules of its KB. Returns the commit subject:
+     * its title, else its path.
+     */
+    public document(kb: KnowledgeBaseConfig, id: string, content: string): string {
+        if (CommonUtils.isUndefined(kb.git.contentRoot)) {
+            return this.workDocument(id, content);
+        }
+
+        this.contentPath(kb.git, id);
+
+        const { data, body, error } = this.frontmatter.parse(content);
+
+        if (FRONTMATTER_OPENING.test(content) && body === content) {
+            throw new BadRequest(`${id} opens a frontmatter with --- but never closes it with a --- line.`);
+        }
+
+        if (CommonUtils.notUndefined(error)) {
+            throw new BadRequest(`${id} has a frontmatter that is not a YAML mapping without duplicate keys: ${error}`);
+        }
+
+        this.refuseSecrets(content, id);
+
+        // Typed loosely so the guard can narrow it; a non-string title fails the guard.
+        const title = data.title as string | undefined;
+
+        return StringUtils.isNotEmpty(title) ? title.trim() : this.chunker.extractTitle(body) ?? id;
+    }
+
+    /** What `DELETE /documents` may delete, by the rules of its KB. */
+    public deletable(kb: KnowledgeBaseConfig, id: string): void {
+        if (CommonUtils.isUndefined(kb.git.contentRoot)) {
+            this.deletablePath(id);
+        } else {
+            this.contentPath(kb.git, id);
+        }
+    }
+
+    /** A `.md` path under the content root, at any depth: no empty, `.` or `..` segment, nothing under the mirror root. */
+    public contentPath(git: GitRootsConfig, id: string): void {
+        if (id.split('/').some((segment) => !StringUtils.isNotEmpty(segment) || segment === '.' || segment === '..')) {
+            throw new BadRequest('A path is relative to the repository: no leading /, no empty segment, no . or .. segment.');
+        }
+
+        if (!id.endsWith('.md')) {
+            throw new BadRequest('Only a markdown document can be written: the path must end in .md.');
+        }
+
+        const location = GitRoots.locate(git, id);
+
+        if (location?.root === GitRoot.Mirror) {
+            throw new BadRequest(`${git.mirrorRoot} is generated from other repositories' docs and never written here: change the doc in its repository.`);
+        }
+
+        if (CommonUtils.isNull(location)) {
+            throw new BadRequest(`A document of this knowledge base lives under its content root: the path must start with ${git.contentRoot}.`);
+        }
     }
 
     /** A whole `work/` document, valid as a spec or a plan. Returns its title (the first H1). */

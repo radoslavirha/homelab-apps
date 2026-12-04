@@ -4,6 +4,7 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
+import type { GitRootsConfig } from '../../models/config/GitRoots.js';
 import { GitDocumentParser } from './GitDocumentParser.js';
 
 const REPOSITORY = Serializer.deserialize({
@@ -47,6 +48,36 @@ describe('GitDocumentParser', () => {
 
     it('computes no area for a file at the repository root', () => {
         expect(parser.parse('README.md', '# R', 'b1', 'c1', REPOSITORY).computed).toEqual({});
+    });
+
+    describe('in a KB with roots', () => {
+        const git: GitRootsConfig = { contentRoot: 'content/', mirrorRoot: 'generated/copies/', include: [] };
+
+        it('computes the area from the first folder inside the content root, at any depth', () => {
+            expect(parser.parse('content/users/jdoe/a/b.md', '# B', 'b1', 'c1', REPOSITORY, git).computed).toEqual({ area: 'users' });
+        });
+
+        it('computes no area for a file directly in the content root', () => {
+            expect(parser.parse('content/index.md', '# I', 'b1', 'c1', REPOSITORY, git).computed).toEqual({});
+        });
+
+        it('computes repos from the folder under the configured mirror root, the area from its last folder', () => {
+            expect(parser.parse('generated/copies/homelab/docs/a.md', '# A', 'b1', 'c1', REPOSITORY, git).computed).toEqual({ area: 'copies', repos: ['homelab'] });
+            expect(parser.parse('generated/copies/a.md', '# A', 'b1', 'c1', REPOSITORY, git).computed).toEqual({ area: 'copies' });
+        });
+
+        it('does not treat a literal mirror/ folder as the mirror root', () => {
+            expect(parser.parse('content/mirror/homelab/a.md', '# A', 'b1', 'c1', REPOSITORY, git).computed).toEqual({ area: 'mirror' });
+        });
+
+        it('computes nothing for a path under neither root', () => {
+            expect(parser.parse('README.md', '# R', 'b1', 'c1', REPOSITORY, git).computed).toEqual({});
+        });
+
+        it('parses as a KB without roots when the content root is unset', () => {
+            expect(parser.parse('mirror/homelab/docs/a.md', '# A', 'b1', 'c1', REPOSITORY, { include: ['mirror/'] }).computed)
+                .toEqual({ area: 'mirror', repos: ['homelab'] });
+        });
     });
 
     it('titles a document by its title field, else its H1, else its file name', () => {

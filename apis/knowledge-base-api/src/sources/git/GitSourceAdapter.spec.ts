@@ -212,6 +212,20 @@ describe('GitSourceAdapter', () => {
             ]);
         });
 
+        it('computes area and repos from the configured roots', async () => {
+            expect.assertions(1);
+
+            vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
+
+            const changes = await adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } }).changes(null);
+
+            expect(changes.upserts.map((document) => [document.externalId, document.computed])).toEqual([
+                ['content/users/jdoe/a/b.md', { area: 'users' }],
+                ['content/drafts/x.md', { area: 'drafts' }],
+                ['mirror/homelab/docs/architecture.md', { area: 'mirror', repos: ['homelab'] }]
+            ]);
+        });
+
         it('indexes only the content root when no mirror root is set', async () => {
             expect.assertions(1);
 

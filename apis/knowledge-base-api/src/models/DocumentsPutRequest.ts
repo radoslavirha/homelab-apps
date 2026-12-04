@@ -1,7 +1,7 @@
 import { AdditionalProperties, Description, Example, MinLength, Optional, Pattern, Property, Required } from '@tsed/schema';
 import { KNOWLEDGE_BASE_ID_PATTERN } from './KnowledgeBaseId.js';
 
-@Description('A whole work/ document — a spec or a plan — to create or rewrite.')
+@Description('A whole document to create or rewrite: any .md path under the content root, or, in a knowledge base without one, a work/ spec or plan.')
 @AdditionalProperties(false)
 export class DocumentsPutRequest {
     @Description('Knowledge base id.')
@@ -10,13 +10,13 @@ export class DocumentsPutRequest {
     @Example('development')
     public kb: string;
 
-    @Description('work/<YYYY-MM-DD>-<kebab-slug>/spec.md or plan.md. The folder is created when it is new.')
+    @Description('The path in the repository. With a content root: any .md path under it, e.g. content/users/jdoe/a/b.md. Without: work/<YYYY-MM-DD>-<kebab-slug>/spec.md or plan.md. Folders are created when they are new.')
     @Required()
     @MinLength(1)
     @Example('work/2026-10-20-kb-write-tool/spec.md')
     public id: string;
 
-    @Description('The whole markdown, frontmatter included (status, repos, created).')
+    @Description('The whole markdown, frontmatter included (a spec or plan: status, repos, created).')
     @Required()
     @MinLength(1)
     public content: string;

@@ -19,11 +19,11 @@ export class DocumentsPutHandler {
         private readonly mapper: DocumentWriteMapper
     ) {}
 
-    /** Validates a whole spec or plan and commits it: a create without `version`, a rewrite with it. */
+    /** Validates a whole document by its KB's rules and commits it: a create without `version`, a rewrite with it. */
     public async execute(request: DocumentsPutRequest, header: string | undefined): Promise<DocumentsPutResponse> {
         const onBehalfOf = this.author.resolve(header);
         const [kb] = this.access.resolve(request.kb, KnowledgeBaseRole.Editor);
-        const title = this.validation.workDocument(request.id, request.content);
+        const title = this.validation.document(kb, request.id, request.content);
 
         this.validation.refuseSecrets(request.message ?? '', 'the message');
 
