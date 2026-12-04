@@ -14,6 +14,18 @@ export class KnowledgeBaseStatus {
     @Example('GIT')
     public source: string;
 
+    @Description('The folder whose content is indexed and, from a later version, writable; `null` when `include` decides what is indexed.')
+    @Required()
+    @Nullable(String)
+    @Example('content/')
+    public contentRoot: string | null;
+
+    @Description('The folder of read-only copies of other repositories\' docs, indexed beside `contentRoot`; `null` when unset.')
+    @Required()
+    @Nullable(String)
+    @Example('mirror/')
+    public mirrorRoot: string | null;
+
     @Description('Where the next run starts — for git, the indexed commit.')
     @Required()
     @Nullable(String)

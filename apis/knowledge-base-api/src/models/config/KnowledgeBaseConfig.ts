@@ -2,11 +2,17 @@ import z from 'zod';
 import { KNOWLEDGE_BASE_ID_PATTERN } from '../KnowledgeBaseId.js';
 import { ContentType } from './ContentType.enum.js';
 import { GitHubConfigSchema } from './GitHubConfig.js';
+import { GitRoots } from './GitRoots.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
 import { KnowledgeBaseRolesSchema } from './KnowledgeBaseRolesConfig.js';
 
 /** `owner/name`, in the characters GitHub allows in each. */
 const GITHUB_REPOSITORY_PATTERN = /^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
+
+/** A folder inside the repository: one or more segments, each ending in `/`, none `.` or `..`, no leading `/`. */
+const ROOT_PATTERN = /^(?:(?!\.\.?\/)[^/]+\/)+$/;
+
+const RootSchema = z.string().regex(ROOT_PATTERN, 'A folder inside the repository, ending in /, without a leading / and without . or .. segments.');
 
 export const ChunkingConfigSchema = z.object({
     maxChars: z.number().int().min(200).default(3000)
@@ -32,17 +38,21 @@ const KnowledgeBaseBaseSchema = z.object({
 
 export const GitSourceConfigSchema = z.object({
     branch: z.string().min(1).optional().describe('Branch to index. Defaults to the repository\'s default branch.'),
+    contentRoot: RootSchema.optional()
+        .describe('The folder holding this KB\'s content, e.g. `content/`; any structure inside it. When set, only `contentRoot` and `mirrorRoot` are indexed and `include` is ignored: the rest of the repository (generated HTML, `.ok/`, CI, README) is not. Unset: `include` decides.'),
+    mirrorRoot: RootSchema.optional()
+        .describe('A folder of read-only copies of other repositories\' docs, e.g. `mirror/`; indexed beside `contentRoot`. Needs `contentRoot`, and neither may lie inside the other.'),
     include: z.array(z.string()).default(['raw/', 'work/', 'mirror/'])
-        .describe('Path prefixes to index. The first path segment becomes the computed `area`. `\'\'` indexes the whole repository.'),
+        .describe('Path prefixes to index when `contentRoot` is unset; ignored when it is set. The first path segment becomes the computed `area`. `\'\'` indexes the whole repository.'),
     exclude: z.array(z.string()).default([])
-        .describe('Path prefixes never indexed, even under `include` — e.g. `.github/`, `.claude/` when `include` is `[\'\']`.'),
+        .describe('Path prefixes never indexed, even under `include` or a root — e.g. `.github/`, `.claude/` when `include` is `[\'\']`.'),
     extensions: z.array(z.string().startsWith('.')).default(['.md'])
-        .describe('File extensions to index, each starting with `.`. A file is indexed when its path matches `include` and one of these, and no `exclude` prefix.'),
+        .describe('File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot` (when `contentRoot` is set) or matches `include` (when not), ends in one of these, and is under no `exclude` prefix.'),
     repository: z.string().regex(GITHUB_REPOSITORY_PATTERN).optional()
         .describe('`owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values.'),
     github: GitHubConfigSchema.optional()
         .describe('The GitHub App or token of this knowledge base. Defaults to the root `github`.')
-}).prefault({});
+}).superRefine((git, context) => GitRoots.check(git, context)).prefault({});
 
 export const GitKnowledgeBaseConfigSchema = KnowledgeBaseBaseSchema.extend({
     source: z.literal(KnowledgeBaseSource.Git).describe('`GIT`: documents are read from a GitHub repository.'),

@@ -37,6 +37,8 @@ export class StatusMapper extends MappingUtils {
         return CommonUtils.buildModelStrict(KnowledgeBaseStatus, {
             id: config.id,
             source: config.source,
+            contentRoot: config.git.contentRoot ?? null,
+            mirrorRoot: config.git.mirrorRoot ?? null,
             cursor: row?.cursor ?? null,
             lastRun: CommonUtils.isNil(row?.lastRunStartedAt) ? null : CommonUtils.buildModelStrict(LastRunStatus, {
                 startedAt: row.lastRunStartedAt,

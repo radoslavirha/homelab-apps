@@ -54,6 +54,24 @@ const TREE = Serializer.deserialize({
     ]
 }, GitHubTreeDTO);
 
+/** A content root and a mirror root, with generated files outside both. */
+const ROOTED_TREE = Serializer.deserialize({
+    sha: 'head',
+    truncated: false,
+    tree: [
+        { path: 'README.md', type: 'blob', sha: 'sha-readme' },
+        { path: '.ok/notes.md', type: 'blob', sha: 'sha-ok' },
+        { path: 'site/index.md', type: 'blob', sha: 'sha-site' },
+        { path: 'site/content/copy.md', type: 'blob', sha: 'sha-site-copy' },
+        { path: 'raw/2026-01-09-note.md', type: 'blob', sha: 'sha-note' },
+        { path: 'content/users/jdoe/a/b.md', type: 'blob', sha: 'sha-spec' },
+        { path: 'content/drafts/x.md', type: 'blob', sha: 'sha-draft' },
+        { path: 'content/data.yaml', type: 'blob', sha: 'sha-yaml' },
+        { path: 'contents/stray.md', type: 'blob', sha: 'sha-stray' },
+        { path: 'mirror/homelab/docs/architecture.md', type: 'blob', sha: 'sha-mirror' }
+    ]
+}, GitHubTreeDTO);
+
 describe('GitSourceAdapter', () => {
     let github: GitHubEndpoint;
     let repositories: GitHubRepositoryService;
@@ -178,6 +196,32 @@ describe('GitSourceAdapter', () => {
             expect(changes.upserts.map((document) => document.externalId)).toEqual(['raw/2026-01-09-note.md']);
         });
 
+        it('indexes only the content root and the mirror root when a content root is set, ignoring include', async () => {
+            expect.assertions(1);
+
+            vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
+
+            const changes = await adapter({
+                ...kb,
+                git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/', include: [''], exclude: ['content/drafts/'] }
+            }).changes(null);
+
+            expect(changes.upserts.map((document) => document.externalId)).toEqual([
+                'content/users/jdoe/a/b.md',
+                'mirror/homelab/docs/architecture.md'
+            ]);
+        });
+
+        it('indexes only the content root when no mirror root is set', async () => {
+            expect.assertions(1);
+
+            vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
+
+            const changes = await adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/' } }).changes(null);
+
+            expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md', 'content/drafts/x.md']);
+        });
+
         it('uses the configured branch when one is set', async () => {
             expect.assertions(1);
 
@@ -244,6 +288,25 @@ describe('GitSourceAdapter', () => {
 
             expect(changes.upserts.map((document) => document.externalId)).toEqual(['raw/2026-01-09-note.md']);
             expect(changes.deletes).toEqual([]);
+        });
+
+        it('skips a changed or removed file outside the roots when a content root is set', async () => {
+            expect.assertions(2);
+
+            vi.spyOn(github, 'compare').mockResolvedValue(compare({
+                files: [
+                    { filename: 'content/users/jdoe/a/b.md', status: 'modified', sha: 'sha-spec' },
+                    { filename: 'site/index.md', status: 'modified', sha: 'sha-site' },
+                    { filename: 'raw/2026-01-09-note.md', status: 'modified', sha: 'sha-note' },
+                    { filename: 'mirror/homelab/gone.md', status: 'removed', sha: 'sha-gone' },
+                    { filename: 'site/old.md', status: 'removed', sha: 'sha-gone' }
+                ]
+            }));
+
+            const changes = await adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } }).changes('base');
+
+            expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md']);
+            expect(changes.deletes).toEqual(['mirror/homelab/gone.md']);
         });
 
         it('falls back to a complete listing when the indexed commit no longer exists', async () => {
