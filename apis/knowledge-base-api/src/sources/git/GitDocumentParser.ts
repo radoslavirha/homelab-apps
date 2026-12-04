@@ -16,10 +16,12 @@ const MIRROR_AREA = 'mirror';
 /**
  * Turns one file of a git knowledge base into a {@link SourceDocument}.
  *
- * - `metadata` is the frontmatter, plus `area` — the first path segment (`raw`, `work`,
- *   `mirror`) — and, under `mirror/<repo>/`, `repos: [<repo>]`, so a `repos:` filter finds a
- *   repo's mirrored docs the same way it finds notes that name the repo.
- * - `title` is the first H1, else a `title` field, else the file name.
+ * - `metadata` is the frontmatter, exactly as written.
+ * - `computed` is what the path says: `area` — the first path segment (`raw`, `work`, `mirror`)
+ *   — and, under `mirror/<repo>/`, `repos: [<repo>]`, so a `repos:` filter finds a repo's
+ *   mirrored docs the same way it finds notes that name the repo in their frontmatter. Kept apart
+ *   from `metadata`, so a frontmatter `area` or `repos` is never overwritten.
+ * - `title` is the frontmatter `title`, else the first H1, else the file name.
  * - `date` is the frontmatter `date` (notes) or `created` (specs), when it is a real date.
  * - `version` is the file's blob SHA: it changes exactly when the file does, and it is what
  *   GitHub's contents API compares on a write, so a version from `GET /documents` can be sent
@@ -47,24 +49,25 @@ export class GitDocumentParser {
         }
 
         const segments = path.split('/');
-        const metadata: Record<string, unknown> = { ...data };
+        const computed: Record<string, unknown> = {};
 
         if (segments.length > 1) {
-            metadata.area = segments[0];
+            computed.area = segments[0];
         }
 
         if (segments[0] === MIRROR_AREA && segments.length > 2) {
-            metadata.repos = [segments[1]];
+            computed.repos = [segments[1]];
         }
 
         return {
             externalId: path,
-            title: this.chunker.extractTitle(body) ?? GitDocumentParser.stringField(data.title) ?? GitDocumentParser.baseName(path),
+            title: GitDocumentParser.stringField(data.title) ?? this.chunker.extractTitle(body) ?? GitDocumentParser.baseName(path),
             date: GitDocumentParser.dateField(data.date) ?? GitDocumentParser.dateField(data.created),
             url: `${repository.htmlUrl}/blob/${commit}/${path.split('/').map(encodeURIComponent).join('/')}`,
             content: text,
             version: blob,
-            metadata,
+            metadata: { ...data },
+            computed,
             ...(segments[segments.length - 1] === HISTORY_FILE ? { chunking: ChunkingMode.Entries } : {})
         };
     }

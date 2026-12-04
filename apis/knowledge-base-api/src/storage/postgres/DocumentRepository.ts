@@ -20,7 +20,7 @@ export interface DocumentListPosition {
     readonly externalId: string;
 }
 
-const DOCUMENT_COLUMNS = 'd.kb, d.external_id, d.title, d.date::text AS date, d.url, d.content, d.version, d.metadata';
+const DOCUMENT_COLUMNS = 'd.kb, d.external_id, d.title, d.date::text AS date, d.url, d.content, d.version, d.metadata, d.computed';
 
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -58,15 +58,15 @@ export class DocumentRepository {
             }
 
             const { rows } = await client.query<{ id: string }>(
-                `INSERT INTO documents (kb, external_id, title, date, url, content, version, metadata)
-                 VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb)
+                `INSERT INTO documents (kb, external_id, title, date, url, content, version, metadata, computed)
+                 VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb)
                  ON CONFLICT (kb, external_id) DO UPDATE SET
                      title = EXCLUDED.title, date = EXCLUDED.date, url = EXCLUDED.url, content = EXCLUDED.content,
-                     version = EXCLUDED.version, metadata = EXCLUDED.metadata
+                     version = EXCLUDED.version, metadata = EXCLUDED.metadata, computed = EXCLUDED.computed
                  RETURNING id`,
                 [
                     document.kb, document.externalId, document.title, document.date, document.url,
-                    document.content, document.version, JSON.stringify(document.metadata)
+                    document.content, document.version, JSON.stringify(document.metadata), JSON.stringify(document.computed)
                 ]
             );
 
@@ -112,7 +112,7 @@ export class DocumentRepository {
 
     /**
      * Documents of the given KBs in `(kb, externalId)` order, without their content: those whose
-     * id starts with `prefix` and whose metadata matches `filter`, after `after`. Plain SQL over
+     * id starts with `prefix` and whose metadata or computed fields match `filter`, after `after`. Plain SQL over
      * `documents` — no chunks, no embeddings.
      */
     public async list(
@@ -128,7 +128,7 @@ export class DocumentRepository {
 
         const filterSql = PostgresSql.metadataFilterSql(filter, 6);
         const { rows } = await this.postgres.query(
-            `SELECT d.kb, d.external_id, d.title, d.url, d.version, d.metadata
+            `SELECT d.kb, d.external_id, d.title, d.url, d.version, d.metadata, d.computed
              FROM documents d
              WHERE d.kb = ANY($1::text[])
                AND ($2::text IS NULL OR starts_with(d.external_id, $2::text))
@@ -191,7 +191,8 @@ export class DocumentRepository {
         return stored.title === incoming.title &&
         stored.date === incoming.date &&
         stored.content === incoming.content &&
-        DocumentRepository.stableJson(stored.metadata) === DocumentRepository.stableJson(incoming.metadata);
+        DocumentRepository.stableJson(stored.metadata) === DocumentRepository.stableJson(incoming.metadata) &&
+        DocumentRepository.stableJson(stored.computed) === DocumentRepository.stableJson(incoming.computed);
     }
 
     private static sameHashes(stored: readonly string[], chunks: readonly ChunkDTO[]): boolean {

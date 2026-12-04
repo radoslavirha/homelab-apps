@@ -90,4 +90,16 @@ describe('KnowledgeBaseRepository', () => {
             embedded: [expect.objectContaining({ model: 'test-embed:v1', chunks: 1 })]
         }));
     });
+
+    it('counts areas by the computed area, not by a frontmatter area', async () => {
+        expect.assertions(1);
+
+        await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'x' } }), [TestSeed.chunkDTO(0, 'A', 'alpha')]);
+        await TestSeed.seedDocument(TestSeed.documentDTO('README.md', { computed: {} }), [TestSeed.chunkDTO(0, 'R', 'readme')]);
+
+        expect((await knowledgeBases.stats('development')).areas).toEqual([
+            expect.objectContaining({ area: '', documents: 1 }),
+            expect.objectContaining({ area: 'raw', documents: 1 })
+        ]);
+    });
 });

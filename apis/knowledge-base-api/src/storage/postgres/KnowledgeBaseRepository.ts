@@ -74,7 +74,7 @@ export class KnowledgeBaseRepository {
                 [id]
             ),
             this.postgres.query(
-                `SELECT coalesce(metadata->>'area', '') AS area, count(*)::int AS documents
+                `SELECT coalesce(computed->>'area', '') AS area, count(*)::int AS documents
                  FROM documents WHERE kb = $1 GROUP BY 1 ORDER BY 1`,
                 [id]
             ),

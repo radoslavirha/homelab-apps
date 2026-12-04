@@ -89,7 +89,8 @@ describe('SearchController (integration)', () => {
                 title: 'ConfigMap envFrom changes don\'t restart pods',
                 heading: 'Fact',
                 date: '2026-01-01',
-                metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] }
+                metadata: { type: 'gotcha', repos: ['homelab'] },
+                computed: { area: 'raw' }
             });
             expect(response.body.results[0].snippet).toContain('**');
             expect(response.body.results[0].score).toBeGreaterThan(0);

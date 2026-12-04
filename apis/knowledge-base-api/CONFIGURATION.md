@@ -1592,7 +1592,7 @@ Required.
 | --- | --- | --- | --- | --- |
 | `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
 | `knowledgeBases[].git.branch` | string (non-empty) |  |  | Branch to index. Defaults to the repository's default branch. |
-| `knowledgeBases[].git.include` | array of string |  | `["raw/","work/","mirror/"]` | Path prefixes to index. The first path segment becomes `metadata.area`. `''` indexes the whole repository. |
+| `knowledgeBases[].git.include` | array of string |  | `["raw/","work/","mirror/"]` | Path prefixes to index. The first path segment becomes the computed `area`. `''` indexes the whole repository. |
 | `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under `include` — e.g. `.github/`, `.claude/` when `include` is `['']`. |
 | `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path matches `include` and one of these, and no `exclude` prefix. |
 | `knowledgeBases[].git.repository` | string (pattern `^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$`) |  |  | `owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values. |

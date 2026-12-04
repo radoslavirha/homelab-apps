@@ -16,7 +16,8 @@ export class TestSeed {
             url: null,
             content: `content of ${externalId}`,
             version: 'c1',
-            metadata: { area: externalId.split('/')[0] },
+            metadata: {},
+            computed: { area: externalId.split('/')[0] },
             ...overrides
         });
     }

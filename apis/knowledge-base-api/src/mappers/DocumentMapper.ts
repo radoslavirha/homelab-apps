@@ -25,7 +25,8 @@ export class DocumentMapper extends MappingUtils {
             url: document.url,
             content: document.content,
             version: document.version,
-            metadata: ObjectUtils.cloneDeep(document.metadata)
+            metadata: ObjectUtils.cloneDeep(document.metadata),
+            computed: ObjectUtils.cloneDeep(document.computed)
         });
     }
 
@@ -38,6 +39,7 @@ export class DocumentMapper extends MappingUtils {
             url: document.url,
             version: document.version,
             metadata: document.metadata,
+            computed: document.computed,
             content: document.content
         });
     }
@@ -56,7 +58,8 @@ export class DocumentMapper extends MappingUtils {
             title: document.title,
             version: document.version,
             url: document.url,
-            metadata: document.metadata
+            metadata: document.metadata,
+            computed: document.computed
         });
     }
 }

@@ -1,6 +1,6 @@
 import { AdditionalProperties, Property } from '@tsed/schema';
 
-/** Documents of one knowledge base with one `metadata.area` value. */
+/** Documents of one knowledge base with one `computed.area` value. */
 @AdditionalProperties(false)
 export class AreaCountDTO {
     /** Empty for documents without an area. */

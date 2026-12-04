@@ -23,12 +23,13 @@ describe('sql', () => {
     });
 
     describe('metadataFilterSql', () => {
-        it('ORs the values of one key, ANDs the keys, and matches scalars and array members alike', () => {
+        it('ORs the values of one key, ANDs the keys, and matches scalars and array members alike, in metadata or computed', () => {
             const { sql, values } = PostgresSql.metadataFilterSql(new Map([['area', ['raw', 'work']], ['repos', ['homelab']]]), 4);
 
             expect(sql).toBe(
-                ' AND (d.metadata @> $4::jsonb OR d.metadata @> $5::jsonb OR d.metadata @> $6::jsonb OR d.metadata @> $7::jsonb)' +
-                ' AND (d.metadata @> $8::jsonb OR d.metadata @> $9::jsonb)'
+                ' AND (d.metadata @> $4::jsonb OR d.metadata @> $5::jsonb OR d.computed @> $4::jsonb OR d.computed @> $5::jsonb' +
+                ' OR d.metadata @> $6::jsonb OR d.metadata @> $7::jsonb OR d.computed @> $6::jsonb OR d.computed @> $7::jsonb)' +
+                ' AND (d.metadata @> $8::jsonb OR d.metadata @> $9::jsonb OR d.computed @> $8::jsonb OR d.computed @> $9::jsonb)'
             );
             expect(values).toEqual([
                 '{"area":"raw"}', '{"area":["raw"]}', '{"area":"work"}', '{"area":["work"]}',

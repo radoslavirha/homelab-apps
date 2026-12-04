@@ -27,7 +27,8 @@ export class TestFakes {
             url: `https://example.test/blob/${version}/${externalId}`,
             content,
             version,
-            metadata: { area: externalId.split('/')[0] },
+            metadata: {},
+            computed: { area: externalId.split('/')[0] },
             ...extra
         };
     }

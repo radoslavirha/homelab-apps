@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import pg from 'pg';
 import type { MetadataFilter } from '../../models/MetadataFilter.js';
 
+/** The `documents` columns a filter matches: what the document says, and what its source derived. */
+const FILTERED_COLUMNS = ['d.metadata', 'd.computed'] as const;
+
 export class PostgresSql {
     /**
      * The full-text vector of one chunk, in the KB's own text search configuration: title and
@@ -42,7 +45,9 @@ export class PostgresSql {
 
     /**
      * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
-     * field equal to it or an array field containing it.
+     * field equal to it or an array field containing it, in either `metadata` (what the document
+     * says) or `computed` (what the source derived): `repos:homelab` finds notes that name the
+     * repo and the docs mirrored from it, `area:raw` finds what lives under `raw/`.
      */
     public static metadataFilterSql(filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } {
         const values: string[] = [];
@@ -54,7 +59,7 @@ export class PostgresSql {
 
                 const scalar = firstIndex + values.length - 2;
 
-                return [`d.metadata @> $${scalar}::jsonb`, `d.metadata @> $${scalar + 1}::jsonb`];
+                return FILTERED_COLUMNS.flatMap((column) => [`${column} @> $${scalar}::jsonb`, `${column} @> $${scalar + 1}::jsonb`]);
             });
 
             clauses.push(` AND (${alternatives.join(' OR ')})`);

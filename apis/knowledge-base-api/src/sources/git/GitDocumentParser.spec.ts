@@ -23,20 +23,36 @@ describe('GitDocumentParser', () => {
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
 
-    it('takes metadata from the frontmatter and the area from the first path segment', () => {
+    it('takes metadata from the frontmatter and the computed area from the first path segment', () => {
         const document = parser.parse('raw/a.md', '---\ntype: decision\nrepos: [homelab]\n---\n# A\n', 'b1', 'c1', REPOSITORY);
 
-        expect(document.metadata).toEqual({ type: 'decision', repos: ['homelab'], area: 'raw' });
+        expect(document.metadata).toEqual({ type: 'decision', repos: ['homelab'] });
+        expect(document.computed).toEqual({ area: 'raw' });
         expect(document).toEqual(expect.objectContaining({ externalId: 'raw/a.md', version: 'b1', content: '---\ntype: decision\nrepos: [homelab]\n---\n# A\n' }));
     });
 
-    it('names the source repository of a mirrored document in repos', () => {
-        expect(parser.parse('mirror/homelab/docs/a.md', '# A', 'b1', 'c1', REPOSITORY).metadata).toEqual({ area: 'mirror', repos: ['homelab'] });
+    it('keeps a frontmatter area and repos as written, beside the computed ones', () => {
+        const document = parser.parse('mirror/homelab/docs/a.md', '---\narea: x\nrepos: [toolkit-hub]\n---\n# A\n', 'b1', 'c1', REPOSITORY);
+
+        expect(document.metadata).toEqual({ area: 'x', repos: ['toolkit-hub'] });
+        expect(document.computed).toEqual({ area: 'mirror', repos: ['homelab'] });
     });
 
-    it('titles a document by its H1, else a title field, else its file name', () => {
-        expect(parser.parse('raw/a.md', '---\ntitle: Field\n---\n# Heading\n', 'b1', 'c1', REPOSITORY).title).toBe('Heading');
-        expect(parser.parse('raw/a.md', '---\ntitle: Field\n---\ntext\n', 'b1', 'c1', REPOSITORY).title).toBe('Field');
+    it('names the source repository of a mirrored document in the computed repos', () => {
+        const document = parser.parse('mirror/homelab/docs/a.md', '# A', 'b1', 'c1', REPOSITORY);
+
+        expect(document.metadata).toEqual({});
+        expect(document.computed).toEqual({ area: 'mirror', repos: ['homelab'] });
+    });
+
+    it('computes no area for a file at the repository root', () => {
+        expect(parser.parse('README.md', '# R', 'b1', 'c1', REPOSITORY).computed).toEqual({});
+    });
+
+    it('titles a document by its title field, else its H1, else its file name', () => {
+        expect(parser.parse('raw/a.md', '---\ntitle: Field\n---\n# Heading\n', 'b1', 'c1', REPOSITORY).title).toBe('Field');
+        expect(parser.parse('raw/a.md', '---\ntitle: "  "\n---\n# Heading\n', 'b1', 'c1', REPOSITORY).title).toBe('Heading');
+        expect(parser.parse('raw/a.md', '# Heading\n', 'b1', 'c1', REPOSITORY).title).toBe('Heading');
         expect(parser.parse('raw/some-note.md', 'text', 'b1', 'c1', REPOSITORY).title).toBe('some-note');
     });
 
@@ -59,7 +75,8 @@ describe('GitDocumentParser', () => {
         const warn = vi.spyOn((parser as unknown as { log: BaseLogger }).log, 'warn');
         const document = parser.parse('raw/a.md', '---\nrepos: [unclosed\n---\n# A\n', 'b1', 'c1', REPOSITORY);
 
-        expect(document.metadata).toEqual({ area: 'raw' });
+        expect(document.metadata).toEqual({});
+        expect(document.computed).toEqual({ area: 'raw' });
         expect(warn).toHaveBeenCalledWith('Frontmatter ignored.', expect.objectContaining({ path: 'raw/a.md' }));
     });
 });
