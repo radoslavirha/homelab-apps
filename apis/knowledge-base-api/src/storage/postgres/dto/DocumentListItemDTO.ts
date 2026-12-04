@@ -9,4 +9,5 @@ export class DocumentListItemDTO {
     @Nullable(String) public url: string | null;
     @Property() public version: string;
     @Property(Object) public metadata: Record<string, unknown>;
+    @Property(Object) public computed: Record<string, unknown>;
 }

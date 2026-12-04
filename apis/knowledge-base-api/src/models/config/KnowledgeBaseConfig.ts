@@ -33,7 +33,7 @@ const KnowledgeBaseBaseSchema = z.object({
 export const GitSourceConfigSchema = z.object({
     branch: z.string().min(1).optional().describe('Branch to index. Defaults to the repository\'s default branch.'),
     include: z.array(z.string()).default(['raw/', 'work/', 'mirror/'])
-        .describe('Path prefixes to index. The first path segment becomes `metadata.area`. `\'\'` indexes the whole repository.'),
+        .describe('Path prefixes to index. The first path segment becomes the computed `area`. `\'\'` indexes the whole repository.'),
     exclude: z.array(z.string()).default([])
         .describe('Path prefixes never indexed, even under `include` — e.g. `.github/`, `.claude/` when `include` is `[\'\']`.'),
     extensions: z.array(z.string().startsWith('.')).default(['.md'])

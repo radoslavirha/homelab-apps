@@ -47,8 +47,13 @@ export class SearchResult {
     @Nullable(String)
     public url: string | null;
 
-    @Description('Source-specific fields, e.g. area, type, status, repos for the development knowledge base.')
+    @Description('What the document says about itself — for git, its frontmatter, as written: e.g. type, status, repos.')
     @Required()
     @Property(Object)
     public metadata: Record<string, unknown>;
+
+    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area` (first path segment) and, under `mirror/<repo>/`, `repos`. Filters match these as well.')
+    @Required()
+    @Property(Object)
+    public computed: Record<string, unknown>;
 }

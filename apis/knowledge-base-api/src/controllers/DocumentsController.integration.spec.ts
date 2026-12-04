@@ -35,6 +35,7 @@ describe('DocumentsController (integration)', () => {
                 url: note.url,
                 version: 'c1',
                 metadata: note.metadata,
+                computed: note.computed,
                 content: note.content
             });
         });
@@ -113,7 +114,7 @@ describe('DocumentsController (integration)', () => {
             expect(response.status).toBe(200);
             expect(response.body.documents.map((document: { path: string }) => document.path)).toEqual(sortedPaths);
             expect(response.body.documents.find((document: { path: string }) => document.path === note.externalId)).toEqual({
-                kb: 'development', path: note.externalId, title: note.title, version: 'c1', url: note.url, metadata: note.metadata
+                kb: 'development', path: note.externalId, title: note.title, version: 'c1', url: note.url, metadata: note.metadata, computed: note.computed
             });
         });
 

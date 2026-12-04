@@ -25,7 +25,13 @@ export class DocumentListItem {
     @Nullable(String)
     public url: string | null;
 
+    @Description('What the document says about itself — for git, its frontmatter, as written.')
     @Required()
     @Property(Object)
     public metadata: Record<string, unknown>;
+
+    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area` (first path segment) and, under `mirror/<repo>/`, `repos`. Filters match these as well.')
+    @Required()
+    @Property(Object)
+    public computed: Record<string, unknown>;
 }

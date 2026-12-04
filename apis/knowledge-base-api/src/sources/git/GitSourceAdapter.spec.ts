@@ -122,7 +122,7 @@ describe('GitSourceAdapter', () => {
             ]);
         });
 
-        it('builds documents with metadata, title, date, the blob SHA as version and a link to the indexed commit', async () => {
+        it('builds documents with metadata, computed fields, title, date, the blob SHA as version and a link to the indexed commit', async () => {
             expect.assertions(5);
 
             const { upserts } = await adapter().changes(null);
@@ -133,11 +133,12 @@ describe('GitSourceAdapter', () => {
                 date: '2026-10-13',
                 url: 'https://github.test/someone/kb/blob/head/raw/2026-01-09-note.md',
                 version: 'sha-note',
-                metadata: { area: 'raw', type: 'decision', repos: ['homelab'], date: '2026-10-13' }
+                metadata: { type: 'decision', repos: ['homelab'], date: '2026-10-13' },
+                computed: { area: 'raw' }
             });
             expect(note.chunking).toBeUndefined();
-            expect(spec).toMatchObject({ title: 'A spec', date: '2026-10-14', metadata: { area: 'work', status: 'draft' } });
-            expect(mirror).toMatchObject({ title: 'Architecture', date: null, metadata: { area: 'mirror', repos: ['homelab'] } });
+            expect(spec).toMatchObject({ title: 'A spec', date: '2026-10-14', metadata: { status: 'draft' }, computed: { area: 'work' } });
+            expect(mirror).toMatchObject({ title: 'Architecture', date: null, metadata: {}, computed: { area: 'mirror', repos: ['homelab'] } });
             expect(history.chunking).toBe(ChunkingMode.Entries);
         });
 

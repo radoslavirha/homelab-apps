@@ -56,6 +56,18 @@ describe('DocumentRepository', () => {
                 .toEqual([{ version: 'c2', url: 'https://git.test/blob/c2/raw/a.md' }]);
         });
 
+        it('rewrites a document whose computed fields changed even though its metadata did not', async () => {
+            expect.assertions(2);
+
+            const chunks = [TestSeed.chunkDTO(0, 'A', 'alpha')];
+
+            await documents.upsert(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'raw' }, computed: {} }), 'english', chunks);
+            const change = await documents.upsert(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'raw' }, computed: { area: 'raw' } }), 'english', chunks);
+
+            expect(change).toBe(DOCUMENT_CHANGE_VALUE_UPSERT);
+            expect((await postgres.query('SELECT metadata, computed FROM documents')).rows).toEqual([{ metadata: { area: 'raw' }, computed: { area: 'raw' } }]);
+        });
+
         it('rewrites a document whose chunking changed even though its content did not', async () => {
             expect.assertions(1);
 
@@ -228,6 +240,22 @@ describe('DocumentRepository', () => {
                 .toEqual(['development:work/a/spec.md', 'development:work/b/spec.md']);
             expect(paths(await documents.list(['development'], new Map([['area', ['work']], ['status', ['done']]]), 'work/a', null, 10))).toEqual(['development:work/a/spec.md']);
             expect(await documents.list(['development'], new Map([['type', ['decision']]]), null, null, 10)).toEqual([]);
+        });
+
+        it('matches a filter in the computed fields as well as in the metadata, each kept as stored', async () => {
+            expect.assertions(4);
+
+            await TestSeed.seedDocument(TestSeed.documentDTO('mirror/homelab/README.md', {
+                metadata: { area: 'x' },
+                computed: { area: 'mirror', repos: ['homelab'] }
+            }), [TestSeed.chunkDTO(0, 'A', 'mirrored')]);
+
+            expect(paths(await documents.list(['development'], new Map([['repos', ['homelab']]]), null, null, 10)))
+                .toEqual(['development:mirror/homelab/README.md', 'development:work/b/spec.md']);
+            expect(paths(await documents.list(['development'], new Map([['area', ['mirror']]]), null, null, 10))).toEqual(['development:mirror/homelab/README.md']);
+            expect(paths(await documents.list(['development'], new Map([['area', ['x']]]), null, null, 10))).toEqual(['development:mirror/homelab/README.md']);
+            expect((await documents.list(['development'], new Map([['area', ['mirror']]]), null, null, 10))[0])
+                .toEqual(expect.objectContaining({ metadata: { area: 'x' }, computed: { area: 'mirror', repos: ['homelab'] } }));
         });
     });
 });

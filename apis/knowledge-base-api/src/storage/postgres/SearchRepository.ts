@@ -109,7 +109,7 @@ export class SearchRepository {
                             'MaxWords=35, MinWords=15, MaxFragments=2, FragmentDelimiter=" … ", StartSel="**", StopSel="**"'),
                         left(c.body, 300)
                     ) AS snippet,
-                    d.date::text AS date, d.url, d.metadata,
+                    d.date::text AS date, d.url, d.metadata, d.computed,
                     (coalesce(d.metadata->>'status', '') = 'abandoned'
                         OR EXISTS (
                             SELECT 1 FROM documents s
