@@ -14,13 +14,12 @@ describe('DocumentValidationService', () => {
     });
     afterEach(PlatformTest.reset);
 
-    describe('in a KB with a content root', () => {
+    describe('document and deletable', () => {
         let kb: KnowledgeBaseConfig;
 
         beforeEach(() => {
-            const [development] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
-
-            kb = { ...development, git: { ...development.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } };
+            // config/test.json: content root content/, mirror root mirror/.
+            [kb] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
         });
 
         it('accepts any .md path under the content root, at any depth, and answers its title, else its H1, else its path', () => {
@@ -66,38 +65,6 @@ describe('DocumentValidationService', () => {
 
         it('refuses a secret in the document, saying on which line', () => {
             expect(() => validation.document(kb, 'content/a.md', '# T\npassword: hunter2hunter2\n')).toThrow(/holds a secret with its value \(line 2\)/);
-        });
-
-        it('refuses every note, pointing at PUT /documents under the content root', () => {
-            expect(() => validation.refuseNote(kb)).toThrow('create the note with PUT /documents under content/');
-        });
-    });
-
-    describe('in a KB without a content root', () => {
-        it('refuses every write, delete and note: the KB is read-only', () => {
-            const [kb] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
-            const readOnly = 'Knowledge base development has no content root (git.contentRoot), so it is read-only.';
-
-            expect(() => validation.document(kb, 'work/2026-10-20-kb-write-tool/spec.md', '# T\n')).toThrow(readOnly);
-            expect(() => validation.deletable(kb, 'raw/2026-10-20-note.md')).toThrow(readOnly);
-            expect(() => validation.refuseNote(kb)).toThrow(readOnly);
-        });
-    });
-
-    describe('isNoteId', () => {
-        it('is a raw/ note named after a real date', () => {
-            expect(validation.isNoteId('raw/2026-09-06-old-note.md')).toBe(true);
-            expect(validation.isNoteId('raw/2026-02-30-old.md')).toBe(false);
-            expect(validation.isNoteId('work/2026-09-06-old/spec.md')).toBe(false);
-        });
-    });
-
-    describe('isCalendarDate', () => {
-        it('is YYYY-MM-DD on a day that exists', () => {
-            expect(validation.isCalendarDate('2024-02-29')).toBe(true);
-            expect(validation.isCalendarDate('2026-02-29')).toBe(false);
-            expect(validation.isCalendarDate('2026-1-01')).toBe(false);
-            expect(validation.isCalendarDate(20261020)).toBe(false);
         });
     });
 

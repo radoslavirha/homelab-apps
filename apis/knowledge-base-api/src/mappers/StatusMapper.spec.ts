@@ -68,11 +68,11 @@ describe('StatusMapper', () => {
         expect(mapper.toKnowledgeBase({ config, row: undefined, stats, models })).toEqual(expect.objectContaining({ cursor: null, lastRun: null, lastSuccessAt: null }));
     });
 
-    it('shows the content root and mirror root, null when unset', () => {
-        const rooted = { ...config, git: { ...config.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } };
+    it('shows the content root and mirror root, the mirror root null when unset', () => {
+        const noMirror = { ...config, git: { ...config.git, mirrorRoot: undefined } };
 
-        expect(mapper.toKnowledgeBase({ config: rooted, row: row(), stats, models })).toEqual(expect.objectContaining({ contentRoot: 'content/', mirrorRoot: 'mirror/' }));
-        expect(mapper.toKnowledgeBase({ config, row: row(), stats, models })).toEqual(expect.objectContaining({ contentRoot: null, mirrorRoot: null }));
+        expect(mapper.toKnowledgeBase({ config, row: row(), stats, models })).toEqual(expect.objectContaining({ contentRoot: 'content/', mirrorRoot: 'mirror/' }));
+        expect(mapper.toKnowledgeBase({ config: noMirror, row: row(), stats, models })).toEqual(expect.objectContaining({ contentRoot: 'content/', mirrorRoot: null }));
     });
 
     it('builds the GET /status response', () => {

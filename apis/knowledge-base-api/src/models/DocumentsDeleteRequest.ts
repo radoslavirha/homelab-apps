@@ -12,7 +12,7 @@ export class DocumentsDeleteRequest {
 
     @Required()
     @MinLength(1)
-    @Example('raw/2026-10-20-mistaken-note.md')
+    @Example('content/notes/2026-10-20-mistaken-note.md')
     public id: string;
 
     @Description('The version being deleted — from GET /documents, the last write, or a 409\'s current document.')

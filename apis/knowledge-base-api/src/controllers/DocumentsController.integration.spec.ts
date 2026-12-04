@@ -404,43 +404,11 @@ describe('DocumentsController (integration)', () => {
         });
     });
 
-    describe('PUT and DELETE /documents in a knowledge base without a content root', () => {
-        let server: WritableServer;
-
-        beforeEach(async () => {
-            server = await TestServers.writable();
-            TestServers.roots({});
-        });
-        afterEach(PlatformTest.reset);
-        afterEach(() => vi.restoreAllMocks());
-
-        it('refuses writes and deletes with 400: the knowledge base is read-only', async () => {
-            expect.assertions(5);
-
-            const id = 'work/2026-10-20-x/spec.md';
-            const version = server.github.seed(id, '# A\n');
-            const send = async (method: 'put' | 'delete', body: object): Promise<SuperTest.Response> => server.request[method]('/documents')
-                .set('Authorization', `Bearer ${await TestTokens.editor()}`)
-                .set('On-Behalf-Of', 'akadmin')
-                .send({ kb: 'development', id, ...body });
-
-            const written = await send('put', { content: '# B\n', version });
-            const deleted = await send('delete', { version, reason: 'Gone.' });
-
-            expect(written.status).toBe(400);
-            expect(written.body.message).toBe('Knowledge base development has no content root (git.contentRoot), so it is read-only.');
-            expect(deleted.status).toBe(400);
-            expect(deleted.body.message).toBe(written.body.message);
-            expect(server.github.commits).toEqual([]);
-        });
-    });
-
     describe('on a source that cannot be written', () => {
         let request: SuperTest.Agent;
 
         beforeEach(async () => {
             ({ request } = await TestServers.indexed());
-            TestServers.roots({ contentRoot: 'content/' });
         });
         afterEach(PlatformTest.reset);
         afterEach(() => vi.restoreAllMocks());

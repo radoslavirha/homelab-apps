@@ -8,7 +8,7 @@ export class DocumentsGetResponse {
     public kb: string;
 
     @Required()
-    @Example('work/2026-01-07-example/spec.md')
+    @Example('content/specs/2026-01-07-example/spec.md')
     public externalId: string;
 
     @Required()
@@ -35,7 +35,7 @@ export class DocumentsGetResponse {
     @Property(Object)
     public metadata: Record<string, unknown>;
 
-    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area` (first path segment) and, under `mirror/<repo>/`, `repos`. Filters match these as well.')
+    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area` (the first folder inside the content root, or the mirror root\'s own name) and, under `<mirrorRoot><repo>/`, `repos`. Filters match these as well.')
     @Required()
     @Property(Object)
     public computed: Record<string, unknown>;

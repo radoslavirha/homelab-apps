@@ -11,7 +11,6 @@ export * from './KnowledgeBaseAccessService.js';
 export * from './MarkdownChunkerService.js';
 export * from './MetadataFilterService.js';
 export * from './OnBehalfOfService.js';
-export * from './NoteRenderService.js';
 export * from './RankFusionService.js';
 export * from './SearchService.js';
 export * from './SecretScanService.js';

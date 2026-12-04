@@ -32,27 +32,25 @@ const KnowledgeBaseBaseSchema = z.object({
     roles: KnowledgeBaseRolesSchema
         .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
     conventionsPath: z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.').optional()
-        .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none.'),
+        .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none.'),
     chunking: ChunkingConfigSchema
 });
 
 export const GitSourceConfigSchema = z.object({
     branch: z.string().min(1).optional().describe('Branch to index. Defaults to the repository\'s default branch.'),
-    contentRoot: RootSchema.optional()
-        .describe('The folder holding this KB\'s content, e.g. `content/`; any structure inside it. When set, only `contentRoot` and `mirrorRoot` are indexed and `include` is ignored: the rest of the repository (generated HTML, `.ok/`, CI, README) is not. Unset: `include` decides.'),
+    contentRoot: RootSchema
+        .describe('The folder holding this KB\'s content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`.'),
     mirrorRoot: RootSchema.optional()
-        .describe('A folder of read-only copies of other repositories\' docs, e.g. `mirror/`; indexed beside `contentRoot`. Needs `contentRoot`, and neither may lie inside the other.'),
-    include: z.array(z.string()).default(['raw/', 'work/', 'mirror/'])
-        .describe('Path prefixes to index when `contentRoot` is unset; ignored when it is set. The first path segment becomes the computed `area`. `\'\'` indexes the whole repository.'),
+        .describe('A folder of read-only copies of other repositories\' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other.'),
     exclude: z.array(z.string()).default([])
-        .describe('Path prefixes never indexed, even under `include` or a root — e.g. `.github/`, `.claude/` when `include` is `[\'\']`.'),
+        .describe('Path prefixes never indexed, even under a root — e.g. `content/drafts/`.'),
     extensions: z.array(z.string().startsWith('.')).default(['.md'])
-        .describe('File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot` (when `contentRoot` is set) or matches `include` (when not), ends in one of these, and is under no `exclude` prefix.'),
+        .describe('File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix.'),
     repository: z.string().regex(GITHUB_REPOSITORY_PATTERN).optional()
         .describe('`owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values.'),
     github: GitHubConfigSchema.optional()
         .describe('The GitHub App or token of this knowledge base. Defaults to the root `github`.')
-}).superRefine((git, context) => GitRoots.check(git, context)).prefault({});
+}).superRefine((git, context) => GitRoots.check(git, context));
 
 export const GitKnowledgeBaseConfigSchema = KnowledgeBaseBaseSchema.extend({
     source: z.literal(KnowledgeBaseSource.Git).describe('`GIT`: documents are read from a GitHub repository.'),

@@ -13,7 +13,7 @@ export interface ConventionsFile extends SourceFile {
 
 /**
  * Reads a knowledge base's conventions — the file its `conventionsPath` names — from the source,
- * not from the index: the file is usually outside `git.include` (a `README.md` at the root), and
+ * not from the index: the file is usually outside `git.contentRoot` (a `README.md` at the root), and
  * an agent asks for it rarely, before writing, so a live read costs little.
  */
 @Service()
