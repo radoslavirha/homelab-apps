@@ -5,8 +5,6 @@ import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.j
 import { ConfigService } from './ConfigService.js';
 import { DocumentValidationService } from './DocumentValidationService.js';
 
-const SPEC = '---\nstatus: in-progress\nrepos: [homelab, homelab-apps]\ncreated: 2026-10-20\n---\n\n```\n# not a title\n```\n\n# The title\n';
-
 describe('DocumentValidationService', () => {
     let validation: DocumentValidationService;
 
@@ -15,57 +13,6 @@ describe('DocumentValidationService', () => {
         validation = PlatformTest.get<DocumentValidationService>(DocumentValidationService);
     });
     afterEach(PlatformTest.reset);
-
-    describe('workDocument', () => {
-        it('accepts a spec or a plan and answers its title, the first H1 outside a fence', () => {
-            expect(validation.workDocument('work/2026-10-20-kb-write-tool/spec.md', SPEC)).toBe('The title');
-            expect(validation.workDocument('work/2026-10-20-kb-write-tool/plan.md', SPEC.replace('[homelab, homelab-apps]', '[]'))).toBe('The title');
-        });
-
-        it('accepts a block list of repos and a byte-order mark', () => {
-            expect(validation.workDocument('work/2026-10-20-x/spec.md', `﻿${SPEC.replace('[homelab, homelab-apps]', '\n  - homelab')}`)).toBe('The title');
-        });
-
-        it('names every problem at once', () => {
-            expect(() => validation.workDocument('work/2026-10-20-x/spec.md', '---\nstatus: wip\nrepos: [ ""]\n---\ntext\n')).toThrow(
-                'work/2026-10-20-x/spec.md is not a valid spec or plan: status: must be one of draft, approved, in-progress, done, abandoned, reference; '
-                + 'repos: must be a list of repository names, e.g. [homelab, homelab-apps], or []; created: must be a YYYY-MM-DD date; it needs a "# " title line.'
-            );
-        });
-
-        it('refuses a secret in the document', () => {
-            expect(() => validation.workDocument('work/2026-10-20-x/spec.md', `${SPEC}\npassword: hunter2hunter2\n`)).toThrow(/holds a secret with its value \(line 13\)/);
-        });
-    });
-
-    describe('writablePath', () => {
-        it.each([
-            ['mirror/homelab/docs/a.md', 'mirror/ is generated'],
-            ['raw/2026-10-20-note.md', 'raw/ notes are append-only'],
-            ['README.md', 'A spec or plan id must be'],
-            ['work/2026-10-20-Upper/spec.md', 'A spec or plan id must be'],
-            ['work/2026-13-01-x/spec.md', 'with a real date'],
-            ['work/2026-10-20-x/sub/spec.md', 'A spec or plan id must be']
-        ])('refuses %s', (id, message) => {
-            expect(() => validation.writablePath(id)).toThrow(BadRequest);
-            expect(() => validation.writablePath(id)).toThrow(message);
-        });
-    });
-
-    describe('deletablePath', () => {
-        it('allows a note and a work/ document', () => {
-            expect(() => validation.deletablePath('raw/2026-10-20-note.md')).not.toThrow();
-            expect(() => validation.deletablePath('work/2026-10-20-x/plan.md')).not.toThrow();
-        });
-
-        it.each([
-            ['mirror/homelab/docs/a.md', 'mirror/ is generated'],
-            ['raw/note.md', 'Only a raw/ note'],
-            ['work/2026-10-20-x/notes.md', 'Only a raw/ note']
-        ])('refuses %s', (id, message) => {
-            expect(() => validation.deletablePath(id)).toThrow(message);
-        });
-    });
 
     describe('in a KB with a content root', () => {
         let kb: KnowledgeBaseConfig;
@@ -117,19 +64,23 @@ describe('DocumentValidationService', () => {
             expect(() => validation.document(kb, 'content/a.md', content)).toThrow(message);
         });
 
-        it('refuses a secret in the document', () => {
-            expect(() => validation.document(kb, 'content/a.md', '# T\npassword: hunter2hunter2\n')).toThrow(/holds a secret with its value/);
+        it('refuses a secret in the document, saying on which line', () => {
+            expect(() => validation.document(kb, 'content/a.md', '# T\npassword: hunter2hunter2\n')).toThrow(/holds a secret with its value \(line 2\)/);
+        });
+
+        it('refuses every note, pointing at PUT /documents under the content root', () => {
+            expect(() => validation.refuseNote(kb)).toThrow('create the note with PUT /documents under content/');
         });
     });
 
     describe('in a KB without a content root', () => {
-        it('keeps the spec and plan rules for writes and the raw/ and work/ rules for deletes', () => {
+        it('refuses every write, delete and note: the KB is read-only', () => {
             const [kb] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
+            const readOnly = 'Knowledge base development has no content root (git.contentRoot), so it is read-only.';
 
-            expect(validation.document(kb, 'work/2026-10-20-kb-write-tool/spec.md', SPEC)).toBe('The title');
-            expect(() => validation.document(kb, 'work/2026-10-20-x/notes.md', SPEC)).toThrow('spec.md or plan.md');
-            expect(() => validation.deletable(kb, 'raw/2026-10-20-note.md')).not.toThrow();
-            expect(() => validation.deletable(kb, 'README.md')).toThrow('Only a raw/ note');
+            expect(() => validation.document(kb, 'work/2026-10-20-kb-write-tool/spec.md', '# T\n')).toThrow(readOnly);
+            expect(() => validation.deletable(kb, 'raw/2026-10-20-note.md')).toThrow(readOnly);
+            expect(() => validation.refuseNote(kb)).toThrow(readOnly);
         });
     });
 

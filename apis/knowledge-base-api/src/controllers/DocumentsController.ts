@@ -90,7 +90,7 @@ export class DocumentsController {
     }
 
     @Put('/')
-    @Description('Creates (no version) or rewrites (version) a whole document, one commit, then starts an indexing run. A knowledge base with a content root takes any .md path under it, at any depth; one without takes a work/ spec or plan. 409 when the document changed since version, or a create finds it existing — the current document in errors (name CURRENT: content, version); 404 when a rewrite finds it gone. 400 for a path the knowledge base does not let be written (outside the content root, under the mirror root, with a .. segment, not .md; without a content root: outside work/), a frontmatter that is not a YAML mapping or repeats a key, a spec or plan that breaks its rules, or anything that looks like a secret. 501 when the source cannot be written.')
+    @Description('Creates (no version) or rewrites (version) a whole document, one commit, then starts an indexing run. Any .md path under the knowledge base\'s content root, at any depth; a knowledge base without one is read-only. 409 when the document changed since version, or a create finds it existing — the current document in errors (name CURRENT: content, version); 404 when a rewrite finds it gone. 400 for a read-only knowledge base, a path outside the content root, under the mirror root, with a .. segment or not .md, a frontmatter that is not a YAML mapping or repeats a key, or anything that looks like a secret. 501 when the source cannot be written.')
     @Returns(200, DocumentsPutResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
@@ -113,7 +113,7 @@ export class DocumentsController {
     }
 
     @Delete('/')
-    @Description('Deletes a document at version, one commit with the reason in it, then starts an indexing run: any .md path under the content root, or, in a knowledge base without one, a raw/ note or a work/ document. 409 when it changed since version, the current document in errors (name CURRENT: content, version); 404 when it is gone. 400 for the mirror root, mirror/ or any other path. 501 when the source cannot be written.')
+    @Description('Deletes a document at version, one commit with the reason in it, then starts an indexing run: any .md path under the content root. 409 when it changed since version, the current document in errors (name CURRENT: content, version); 404 when it is gone. 400 for a read-only knowledge base (no content root), the mirror root or any path outside the content root. 501 when the source cannot be written.')
     @Returns(200, DocumentsDeleteResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
