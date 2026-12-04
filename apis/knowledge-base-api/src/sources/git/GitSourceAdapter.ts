@@ -7,6 +7,7 @@ import { GitHubCompareStatusDTO } from '../../endpoints/github/dto/GitHubCompare
 import { GitHubFileStatusDTO } from '../../endpoints/github/dto/GitHubFileStatusDTO.enum.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitHubTreeEntryTypeDTO } from '../../endpoints/github/dto/GitHubTreeEntryTypeDTO.enum.js';
+import { GitRoots } from '../../models/config/GitRoots.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
@@ -206,11 +207,11 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
-    /** Under an `include` prefix, with one of the `extensions`, and under no `exclude` prefix. */
+    /** Under a root (or an `include` prefix without roots), with one of the `extensions`, and under no `exclude` prefix. */
     private included(path: string): boolean {
-        const { include, exclude, extensions } = this.kb.git;
+        const { exclude, extensions } = this.kb.git;
 
-        return include.some((prefix) => path.startsWith(prefix))
+        return GitRoots.prefixes(this.kb.git).some((prefix) => path.startsWith(prefix))
             && !exclude.some((prefix) => path.startsWith(prefix))
             && extensions.some((extension) => path.endsWith(extension));
     }

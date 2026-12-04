@@ -154,6 +154,35 @@ describe('ConfigSchema', () => {
         });
     });
 
+    describe('git.contentRoot and git.mirrorRoot', () => {
+        const withGit = (git: Record<string, unknown>): Record<string, unknown> => {
+            const config = base();
+            const [kb] = config.knowledgeBases as Record<string, unknown>[];
+
+            config.knowledgeBases = [{ ...kb, git }];
+
+            return config;
+        };
+
+        it('are optional', () => {
+            const { git } = ConfigSchema.parse(base()).knowledgeBases[0];
+
+            expect([git.contentRoot, git.mirrorRoot]).toEqual([undefined, undefined]);
+        });
+
+        it.each(['content/', 'docs/content/', 'a.b/'])('accept the folder %s', (root) => {
+            expect(ConfigSchema.parse(withGit({ contentRoot: root })).knowledgeBases[0].git.contentRoot).toBe(root);
+        });
+
+        it.each(['', 'content', '/content/', 'content//', './content/', 'docs/../content/', '../content/'])('refuse "%s"', (root) => {
+            expect(issues(withGit({ contentRoot: root })).some((issue) => issue.startsWith('knowledgeBases.0.git.contentRoot'))).toBe(true);
+        });
+
+        it('fails at boot when a mirror root has no content root', () => {
+            expect(issues(withGit({ mirrorRoot: 'mirror/' }))).toContain('knowledgeBases.0.git.mirrorRoot: mirrorRoot needs contentRoot.');
+        });
+    });
+
     describe('auth', () => {
         const withIdp = (idp: Record<string, unknown>): Record<string, unknown> => ({ ...base(), auth: { IDP: idp } });
 
