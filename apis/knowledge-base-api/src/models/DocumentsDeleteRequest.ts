@@ -1,7 +1,7 @@
 import { AdditionalProperties, Description, Example, MinLength, Pattern, Required } from '@tsed/schema';
 import { KNOWLEDGE_BASE_ID_PATTERN } from './KnowledgeBaseId.js';
 
-@Description('A raw/ note or a work/ document to delete.')
+@Description('A document to delete, under the knowledge base\'s content root.')
 @AdditionalProperties(false)
 export class DocumentsDeleteRequest {
     @Description('Knowledge base id.')

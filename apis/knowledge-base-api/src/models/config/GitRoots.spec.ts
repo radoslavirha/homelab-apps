@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { GitRoot } from './GitRoot.enum.js';
 import { GitRoots, type GitRootsConfig } from './GitRoots.js';
 
 const INCLUDE = ['raw/', 'work/', 'mirror/'];
@@ -23,6 +24,21 @@ describe('GitRoots', () => {
 
         it('is the content root and the mirror root when both are set', () => {
             expect(GitRoots.prefixes({ contentRoot: 'content/', mirrorRoot: 'mirror/', include: INCLUDE })).toEqual(['content/', 'mirror/']);
+        });
+    });
+
+    describe('locate', () => {
+        const git: GitRootsConfig = { contentRoot: 'docs/content/', mirrorRoot: 'generated/mirror/', include: INCLUDE };
+
+        it('names the root a path is under and the path inside it', () => {
+            expect(GitRoots.locate(git, 'docs/content/users/jdoe/a/b.md')).toEqual({ root: GitRoot.Content, relative: 'users/jdoe/a/b.md' });
+            expect(GitRoots.locate(git, 'generated/mirror/homelab/a.md')).toEqual({ root: GitRoot.Mirror, relative: 'homelab/a.md' });
+        });
+
+        it('is null outside both roots, for a folder sharing only a name prefix, and in a KB without a content root', () => {
+            expect(GitRoots.locate(git, 'README.md')).toBeNull();
+            expect(GitRoots.locate(git, 'docs/contents/a.md')).toBeNull();
+            expect(GitRoots.locate({ include: INCLUDE }, 'raw/a.md')).toBeNull();
         });
     });
 

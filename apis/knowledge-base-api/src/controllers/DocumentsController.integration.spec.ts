@@ -1,6 +1,6 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
@@ -170,7 +170,8 @@ describe('DocumentsController (integration)', () => {
     });
 
     describe('PUT and DELETE /documents', () => {
-        const ID = 'work/2026-10-20-kb-write-tool/spec.md';
+        /** Nested under the content root: no folder name is special. */
+        const ID = 'content/users/jdoe/a/b.md';
         const SPEC = '---\nstatus: draft\nrepos: [homelab-apps]\ncreated: 2026-10-20\n---\n\n# Writing to the knowledge base\n\nText.\n';
 
         let server: WritableServer;
@@ -196,7 +197,7 @@ describe('DocumentsController (integration)', () => {
         });
         afterEach(PlatformTest.reset);
 
-        it('creates a spec without a version, and the version it answers makes the next rewrite succeed', async () => {
+        it('creates a nested document without a version, and the version it answers makes the next rewrite succeed', async () => {
             expect.assertions(6);
 
             const created = await put({ content: SPEC, message: 'First draft.' });
@@ -291,9 +292,9 @@ describe('DocumentsController (integration)', () => {
             expect.assertions(2);
 
             const responses = await Promise.all([
-                put({ content: SPEC, id: 'work/2026-10-20-one/spec.md' }),
-                put({ content: SPEC, id: 'work/2026-10-20-two/spec.md' }),
-                put({ content: SPEC, id: 'work/2026-10-20-three/plan.md' })
+                put({ content: SPEC, id: 'content/one.md' }),
+                put({ content: SPEC, id: 'content/two/spec.md' }),
+                put({ content: SPEC, id: 'content/three/a/plan.md' })
             ]);
 
             expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
@@ -301,17 +302,12 @@ describe('DocumentsController (integration)', () => {
         });
 
         it.each([
-            ['a raw/ note, which is append-only', { id: 'raw/2026-10-20-note.md' }, 'raw/ notes are append-only'],
-            ['mirror/, which is generated', { id: 'mirror/homelab/docs/a.md' }, 'mirror/ is generated'],
-            ['a folder not named YYYY-MM-DD-<slug>', { id: 'work/kb-write-tool/spec.md' }, 'work/YYYY-MM-DD-<kebab-slug>'],
-            ['a folder dated a day that does not exist', { id: 'work/2026-02-30-x/spec.md' }, 'with a real date'],
-            ['a file other than spec.md or plan.md', { id: 'work/2026-10-20-x/notes.md' }, 'spec.md or plan.md'],
-            ['no frontmatter', { content: '# Title\n' }, 'must start with --- frontmatter'],
-            ['frontmatter that does not parse', { content: '---\nrepos: [open\n---\n# T\n' }, 'does not parse'],
-            ['a status outside the lifecycle', { content: SPEC.replace('draft', 'wip') }, 'status: must be one of'],
-            ['repos that are not a list', { content: SPEC.replace('[homelab-apps]', 'homelab-apps') }, 'repos: must be a list'],
-            ['a created that is not a date', { content: SPEC.replace('2026-10-20', 'yesterday') }, 'created: must be a YYYY-MM-DD date'],
-            ['no title line', { content: SPEC.replace('# Writing', 'Writing') }, 'needs a "# " title line'],
+            ['a path outside the content root', { id: 'work/2026-10-20-x/spec.md' }, 'must start with content/'],
+            ['a path under the mirror root', { id: 'mirror/homelab/docs/a.md' }, 'mirror/ is generated'],
+            ['a path with ..', { id: 'content/../README.md' }, 'no . or .. segment'],
+            ['a path not ending in .md', { id: 'content/a.txt' }, 'must end in .md'],
+            ['frontmatter that does not parse', { content: '---\nrepos: [open\n---\n# T\n' }, 'not a YAML mapping'],
+            ['frontmatter that repeats a key', { content: '---\ntype: a\ntype: b\n---\n# T\n' }, 'Map keys must be unique'],
             ['a secret in the document', { content: `${SPEC}\n${['-----BEGIN RSA', 'PRIVATE KEY-----'].join(' ')}\n` }, 'holds a private key'],
             ['a secret in the message', { content: SPEC, message: `password: ${['hunter', '2hunter2'].join('')}` }, 'holds a secret with its value']
         ])('refuses %s with 400, and commits nothing', async (_case, body, message) => {
@@ -338,10 +334,10 @@ describe('DocumentsController (integration)', () => {
             );
         });
 
-        it('deletes a raw/ note, and answers 409 with the current document to a delete at a stale version', async () => {
+        it('answers 409 with the current document to a delete at a stale version', async () => {
             expect.assertions(3);
 
-            const note = 'raw/2026-10-20-mistake.md';
+            const note = 'content/notes/2026-10-20-mistake.md';
             const stale = server.github.seed(note, '# Old\n');
 
             server.github.files.set(note, '# New\n');
@@ -355,8 +351,8 @@ describe('DocumentsController (integration)', () => {
         });
 
         it.each([
-            ['mirror/', 'mirror/homelab/docs/a.md', 'mirror/ is generated'],
-            ['a path outside raw/ and work/', 'README.md', 'Only a raw/ note']
+            ['under the mirror root', 'mirror/homelab/docs/a.md', 'mirror/ is generated'],
+            ['outside the content root', 'README.md', 'must start with content/']
         ])('refuses to delete %s', async (_case, id, message) => {
             expect.assertions(3);
 
@@ -408,13 +404,46 @@ describe('DocumentsController (integration)', () => {
         });
     });
 
+    describe('PUT and DELETE /documents in a knowledge base without a content root', () => {
+        let server: WritableServer;
+
+        beforeEach(async () => {
+            server = await TestServers.writable();
+            TestServers.roots({});
+        });
+        afterEach(PlatformTest.reset);
+        afterEach(() => vi.restoreAllMocks());
+
+        it('refuses writes and deletes with 400: the knowledge base is read-only', async () => {
+            expect.assertions(5);
+
+            const id = 'work/2026-10-20-x/spec.md';
+            const version = server.github.seed(id, '# A\n');
+            const send = async (method: 'put' | 'delete', body: object): Promise<SuperTest.Response> => server.request[method]('/documents')
+                .set('Authorization', `Bearer ${await TestTokens.editor()}`)
+                .set('On-Behalf-Of', 'akadmin')
+                .send({ kb: 'development', id, ...body });
+
+            const written = await send('put', { content: '# B\n', version });
+            const deleted = await send('delete', { version, reason: 'Gone.' });
+
+            expect(written.status).toBe(400);
+            expect(written.body.message).toBe('Knowledge base development has no content root (git.contentRoot), so it is read-only.');
+            expect(deleted.status).toBe(400);
+            expect(deleted.body.message).toBe(written.body.message);
+            expect(server.github.commits).toEqual([]);
+        });
+    });
+
     describe('on a source that cannot be written', () => {
         let request: SuperTest.Agent;
 
         beforeEach(async () => {
             ({ request } = await TestServers.indexed());
+            TestServers.roots({ contentRoot: 'content/' });
         });
         afterEach(PlatformTest.reset);
+        afterEach(() => vi.restoreAllMocks());
 
         it('answers 501 to a write', async () => {
             expect.assertions(2);
@@ -423,7 +452,7 @@ describe('DocumentsController (integration)', () => {
                 .put('/documents')
                 .set('Authorization', `Bearer ${await TestTokens.editor()}`)
                 .set('On-Behalf-Of', 'akadmin')
-                .send({ kb: 'development', id: 'work/2026-10-20-x/spec.md', content: '---\nstatus: draft\nrepos: []\ncreated: 2026-10-20\n---\n# X\n' });
+                .send({ kb: 'development', id: 'content/x.md', content: '---\nstatus: draft\nrepos: []\ncreated: 2026-10-20\n---\n# X\n' });
 
             expect(response.status).toBe(501);
             expect(response.body.message).toBe('Knowledge base development has a GIT source, which cannot be written.');

@@ -21,7 +21,7 @@ export class NotesController {
     public constructor(private readonly handler: NotesPostHandler) {}
 
     @Post('/')
-    @Description('Renders a note from its fields and commits it as raw/<date>-<slug>.md, one commit, then starts an indexing run. 409 when the note already exists, the note as committed in errors (name CURRENT: content, version) — a retried create whose first try landed shows its own content. 400 for a field that breaks the note format or for anything that looks like a secret. 501 when the source cannot be written.')
+    @Description('Deprecated: refuses every note with 400, after the caller checks of any write. A knowledge base without a content root is read-only; one with a content root takes notes through PUT /documents. Removed once the knowledge bases are migrated.')
     @Returns(201, NotesPostResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)

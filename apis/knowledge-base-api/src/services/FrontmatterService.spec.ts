@@ -62,6 +62,11 @@ describe('FrontmatterService', () => {
         expect(parsed.error).toBeDefined();
     });
 
+    it('drops a header that repeats a key, at the top or nested, rather than keeping the last value', () => {
+        expect(frontmatter.parse('---\ntype: a\ntype: b\n---\nbody').error).toMatch(/Map keys must be unique/);
+        expect(frontmatter.parse('---\nx: { a: 1, a: 2 }\n---\nbody').error).toMatch(/Map keys must be unique/);
+    });
+
     it('drops a header that is not a mapping', () => {
         const parsed = frontmatter.parse('---\n- a\n- b\n---\nbody');
 
