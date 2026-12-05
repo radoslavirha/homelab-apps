@@ -172,13 +172,14 @@ export class GitHubEndpoint {
         return Serializer.deserialize(data, GitHubBlobDTO);
     }
 
-    /** One file on `ref` (a branch), with its blob SHA. A 404 when there is none. */
-    public async getContent(repo: GitHubRepositoryDTO, path: string, ref: string): Promise<GitHubContentDTO> {
+    /** One file on `ref` (a branch or a commit SHA), with its blob SHA. A 404 when there is none. */
+    public async getContent(repo: GitHubRepositoryDTO, path: string, ref: string, signal?: AbortSignal): Promise<GitHubContentDTO> {
         const { data } = await this.client(repo).rest.repos.getContent({
             owner: repo.owner.login,
             repo: repo.name,
             path,
-            ref
+            ref,
+            request: { signal }
         });
 
         return Serializer.deserialize(data, GitHubContentDTO);

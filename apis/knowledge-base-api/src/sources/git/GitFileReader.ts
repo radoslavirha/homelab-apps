@@ -6,8 +6,9 @@ import type { SourceFile } from '../SourceWriter.js';
 import type { GitHubRepositoryService } from './GitHubRepositoryService.js';
 
 /**
- * Reads one file of a git knowledge base as the branch holds it now, through GitHub's contents
- * API: its text and its blob SHA. Any path in the repository, not only what the roots index.
+ * Reads one file of a git knowledge base as the branch holds it now, or at a given commit, through
+ * GitHub's contents API: its text and its blob SHA. Any path in the repository, not only what the
+ * roots index.
  *
  * Not a DI provider: one per git knowledge base, owned by its `GitSourceAdapter` and its writer.
  */
@@ -18,13 +19,15 @@ export class GitFileReader {
         private readonly github: GitHubEndpoint
     ) {}
 
-    /** The file now, or `null` when the branch holds none at `path`. */
-    public async read(path: string): Promise<SourceFile | null> {
+    /**
+     * The file on the branch now, or at `commit` when given; `null` when there is none at `path`.
+     */
+    public async read(path: string, commit?: string, signal?: AbortSignal): Promise<SourceFile | null> {
         const repository = await this.repositories.repository(this.kb);
         let file: GitHubContentDTO;
 
         try {
-            file = await this.github.getContent(repository, path, this.kb.git.branch ?? repository.defaultBranch);
+            file = await this.github.getContent(repository, path, commit ?? this.kb.git.branch ?? repository.defaultBranch, signal);
         } catch (error) {
             if (GitHubEndpoint.isNotFound(error)) {
                 return null;

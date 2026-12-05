@@ -35,6 +35,7 @@ import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseReposi
 import { ConfigService } from './ConfigService.js';
 import { EmbeddingService } from './EmbeddingService.js';
 import { FrontmatterService } from './FrontmatterService.js';
+import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
 
 export interface IndexResult {
@@ -89,6 +90,7 @@ export class IndexerService {
         private readonly frontmatter: FrontmatterService,
         private readonly chunker: MarkdownChunkerService,
         private readonly documentMapper: DocumentMapper,
+        private readonly rules: KnowledgeBaseRulesService,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('INDEXER');
@@ -107,6 +109,11 @@ export class IndexerService {
             const instruments = KnowledgeBaseTelemetry.instruments();
             const cursor = options.full ? null : await this.knowledgeBases.getCursor(kb.id);
             const changes = await this.sources.get(kb).changes(cursor, options.signal);
+
+            // The rules at the commit being indexed; read once per commit, never failing the run.
+            await this.rules.at(kb, changes.cursor, options.signal);
+            options.signal?.throwIfAborted();
+
             let upserted = 0;
             let unchanged = 0;
 
