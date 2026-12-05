@@ -12,15 +12,12 @@ import { DocumentQueryDTO } from './dto/DocumentQueryDTO.js';
 import { DocumentResponseDTO } from './dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from './dto/DocumentWriteResponseDTO.js';
-import { NoteCreateRequestDTO } from './dto/NoteCreateRequestDTO.js';
-import { NoteCreateResponseDTO } from './dto/NoteCreateResponseDTO.js';
 import { SearchQueryDTO } from './dto/SearchQueryDTO.js';
 import { SearchResponseDTO } from './dto/SearchResponseDTO.js';
 
 const SEARCH_PATH = '/search';
 const DOCUMENTS_PATH = '/documents';
 const DOCUMENTS_LIST_PATH = '/documents/list';
-const NOTES_PATH = '/notes';
 const CONVENTIONS_PATH = '/conventions';
 
 /** Names the person a write is for; the API puts it in the commit. The caller is this server. */
@@ -71,12 +68,6 @@ export class KnowledgeBaseApiEndpoint {
     }
 
     /** A write is one commit. A refusal (`409`) carries the current document in its error body. */
-    public async createNote(request: NoteCreateRequestDTO, onBehalfOf: string): Promise<NoteCreateResponseDTO> {
-        const response = await this.client.post<object>(NOTES_PATH, Serializer.serialize(request, NoteCreateRequestDTO), KnowledgeBaseApiEndpoint.write(onBehalfOf));
-
-        return Serializer.deserialize(response, NoteCreateResponseDTO);
-    }
-
     public async writeDocument(request: DocumentWriteRequestDTO, onBehalfOf: string): Promise<DocumentWriteResponseDTO> {
         const response = await this.client.put<object>(DOCUMENTS_PATH, Serializer.serialize(request, DocumentWriteRequestDTO), KnowledgeBaseApiEndpoint.write(onBehalfOf));
 

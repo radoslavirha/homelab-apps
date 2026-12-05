@@ -1,13 +1,12 @@
 import { Description, Property, Required } from '@tsed/schema';
 
-@Description('The note was committed.')
-export class CreateNoteOutput {
-    @Description('The new note\'s id.')
+@Description('The document was committed.')
+export class WriteOutput {
     @Required()
     @Property()
     public id: string;
 
-    @Description('Its version. Notes are append-only: a later change is a new note that supersedes it.')
+    @Description('Its new version: pass it to the next write of this document. No need to `read` again.')
     @Required()
     @Property()
     public version: string;

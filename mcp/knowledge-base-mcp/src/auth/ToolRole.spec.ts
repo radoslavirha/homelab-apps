@@ -1,8 +1,8 @@
 import type { ResolvedTool } from '@tsed/platform-mcp';
 import { describe, expect, it } from 'vitest';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
-import { CreateNoteTool } from '../tools/CreateNoteTool.js';
 import { SearchTool } from '../tools/SearchTool.js';
+import { WriteTool } from '../tools/WriteTool.js';
 import { UnleveledTool } from '../test/UnleveledTool.js';
 import { ToolRole } from './ToolRole.js';
 
@@ -11,7 +11,7 @@ const classTool = (token: ResolvedTool['handler'], propertyKey: string): Resolve
 describe('ToolRole.of', () => {
     it('reads the level a tool method\'s @RequireRole declares', () => {
         expect(ToolRole.of(classTool(SearchTool, 'search'))).toBe(KnowledgeBaseRole.Reader);
-        expect(ToolRole.of(classTool(CreateNoteTool, 'createNote'))).toBe(KnowledgeBaseRole.Editor);
+        expect(ToolRole.of(classTool(WriteTool, 'write'))).toBe(KnowledgeBaseRole.Editor);
     });
 
     it('is undefined for a method without one, or with options that are no level', () => {

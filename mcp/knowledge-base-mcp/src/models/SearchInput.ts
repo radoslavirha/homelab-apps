@@ -7,7 +7,7 @@ export class SearchInput {
     @MaxLength(1000)
     public query: string;
 
-    @Description('Metadata filter, `key:value` pairs separated by commas: a repeated key means "or", different keys "and". E.g. `area:raw` (decision notes), `area:work` (specs and plans), `area:mirror` (repository docs), `repos:homelab`, `type:decision`.')
+    @Description('Metadata filter, `key:value` pairs separated by commas: a repeated key means "or", different keys "and". Matches frontmatter (`metadata`) and fields derived from the path (`computed`). E.g. `type:decision`, `status:draft`, `area:<first folder>`, `repos:<repository>`; `conventions` says which keys this knowledge base uses.')
     @Property()
     public filter?: string;
 

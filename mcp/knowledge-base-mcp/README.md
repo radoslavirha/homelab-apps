@@ -2,7 +2,7 @@
 
 MCP server for the knowledge bases in `knowledge-base-api`: search, read and write them from any MCP client (Claude Code, Claude on the web or phone, ChatGPT, Cursor, a CI agent). One app, one MCP endpoint per audience — today the development and the Loxone knowledge bases.
 
-**Status: phase 2 — login; deployed to production on server1.** Two MCP endpoints (Streamable HTTP, stateless), `/development` serving the `development` knowledge base and `/loxone` serving `loxone`, with the same four reading and three writing tools, answered from knowledge-base-api; every write is one commit to the knowledge base's git source, made for the signed-in user. Production's endpoints require a sign-in through Authentik (OAuth 2.1, the MCP authorization spec). An endpoint is its knowledge base: the one it serves is set in config, and a caller never names one. The app mounts one endpoint per entry in `mcpServers`; a knowledge base with another audience is one more entry.
+**Status: phase 2 — login; deployed to production on server1.** Two MCP endpoints (Streamable HTTP, stateless), `/development` serving the `development` knowledge base and `/loxone` serving `loxone`, with the same four reading and two writing tools, answered from knowledge-base-api; every write is one commit to the knowledge base's git source, made for the signed-in user. Production's endpoints require a sign-in through Authentik (OAuth 2.1, the MCP authorization spec). An endpoint is its knowledge base: the one it serves is set in config, and a caller never names one. The app mounts one endpoint per entry in `mcpServers`; a knowledge base with another audience is one more entry.
 
 ## Run it
 
@@ -35,7 +35,7 @@ Each endpoint is an OAuth resource server. A request without a valid token gets 
 
 The token is checked by `@radoslavirha/auth` (issuer, audience, signature, expiry), as in the APIs, then for one of the endpoint's roles. It never leaves this server: tools call knowledge-base-api with the server's own token (*Upstream token*).
 
-Each tool then requires its own level: `search`, `list`, `read` and `conventions` need `READER`; `create_note`, `write_document` and `delete_document` need `EDITOR`. Each endpoint maps the levels to IdP roles in `mcpServers[].auth.roles`, one role or a list per level (today `knowledge-base-mcp-<endpoint>.reader` / `.editor`, whose editors Authentik also gives the reader role). Each endpoint checks its own roles and audience: a token for one is refused on the other. A caller is shown only the tools of the levels it holds: a reader's `tools/list` has the four reading tools, an editor's all seven. A caller that calls a tool it was not shown gets the JSON-RPC error `Tool <name> not found` (`-32602`), the same as for a tool that does not exist, and the API is not called.
+Each tool then requires its own level: `search`, `list`, `read` and `conventions` need `READER`; `write` and `delete` need `EDITOR`. Each endpoint maps the levels to IdP roles in `mcpServers[].auth.roles`, one role or a list per level (today `knowledge-base-mcp-<endpoint>.reader` / `.editor`, whose editors Authentik also gives the reader role). Each endpoint checks its own roles and audience: a token for one is refused on the other. A caller is shown only the tools of the levels it holds: a reader's `tools/list` has the four reading tools, an editor's all six. A caller that calls a tool it was not shown gets the JSON-RPC error `Tool <name> not found` (`-32602`), the same as for a tool that does not exist, and the API is not called.
 
 Claude Code uses a pre-registered client with a fixed callback port:
 
@@ -50,24 +50,25 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 | Tool | Level | Input | Returns |
 |------|-------|-------|---------|
-| `search` | `READER` | `query`; optional `filter` (`key:value,…` on metadata), `limit` (1–50; the endpoint's `search.defaultLimit` when absent, lowered to its `search.maxLimit` — by default 8 and 50) | `hits[]`, best first: `id`, `anchor`, `title`, `heading`, `snippet`, `date` |
-| `list` | `READER` | optional `filter` (as for `search`), `prefix` (id prefix, e.g. `work/`), `cursor` (`nextCursor` of the previous page), `limit` (1–500, default 100) | `documents[]` ordered by id: `id`, `title`, `version`, `url`, `metadata` — no content; `nextCursor`, null on the last page. Complete, unlike `search`: every matching document across the pages |
-| `read` | `READER` | `id` (from a hit) | `id`, `title`, `date`, `metadata`, `version`, `markdown` — the whole document. An unknown id says to search first |
-| `conventions` | `READER` | none | `path` (e.g. `README.md`; `null` when none), `markdown` — the knowledge base's own house rules (areas, naming, frontmatter), read live from its source by knowledge-base-api. Empty `markdown` when the knowledge base publishes none |
-| `create_note` | `EDITOR` | `title`, `type` (`DECISION`, `CONTRACT`, `GOTCHA`, `NOTE`), `context`, `decisionOrFact`; optional `alternativesRejected[]` (required for a `DECISION`), `howToApply`, `links[]`, `repos[]`, `date`, `supersedes` | `id` (`raw/<date>-<slug>.md`), `version`, `commit` |
-| `write_document` | `EDITOR` | `id` (`work/<date>-<slug>/spec.md` or `plan.md`), `content` (the whole markdown, starting with frontmatter: `status` one of `draft`, `approved`, `in-progress`, `done`, `abandoned`, `reference`; `repos` a list; `created` `YYYY-MM-DD`), `version` (to rewrite; absent to create), optional `message` | `id`, `version`, `commit` |
-| `delete_document` | `EDITOR` | `id` (a `raw/` note or a `work/` document), `version`, `reason` | `id`, `commit` |
+| `search` | `READER` | `query`; optional `filter` (`key:value,…` on `metadata` and `computed`), `limit` (1–50; the endpoint's `search.defaultLimit` when absent, lowered to its `search.maxLimit` — by default 8 and 50) | `hits[]`, best first: `id`, `anchor`, `title`, `heading`, `snippet`, `date`, `computed` |
+| `list` | `READER` | optional `filter` (as for `search`), `prefix` (id prefix, e.g. `specs/`), `cursor` (`nextCursor` of the previous page), `limit` (1–500, default 100) | `documents[]` ordered by id: `id`, `title`, `version`, `url`, `metadata`, `computed` — no content; `nextCursor`, null on the last page. Complete, unlike `search`: every matching document across the pages |
+| `read` | `READER` | `id` (from a hit) | `id`, `title`, `date`, `metadata`, `computed`, `version`, `markdown` — the whole document. An unknown id says to search first |
+| `conventions` | `READER` | none | `path` (e.g. `README.md`; `null` when none), `markdown` — the knowledge base's own house rules (folders, naming, frontmatter), read live from its source by knowledge-base-api. Empty `markdown` when the knowledge base publishes none |
+| `write` | `EDITOR` | `id` (any `.md` path under the knowledge base's content root, at any depth), `content` (the whole markdown, frontmatter included), `version` (to rewrite; absent to create, and a create on an existing path is refused), optional `message` | `id`, `version`, `commit` |
+| `delete` | `EDITOR` | `id` (a document under the content root), `version`, `reason` | `id`, `commit` |
 
-`search`, `list`, `read` and `conventions` are read-only (`readOnlyHint`). The writing tools are not, and `delete_document` is destructive (`destructiveHint`), so clients that confirm such tools ask the user first. None is open-world.
+`metadata` is the document's frontmatter as written; `computed` is what knowledge-base-api derived from where the document lives (`area`, `repos`, …), kept apart so it never overwrites a key the author wrote. Paths and frontmatter are the knowledge base's own conventions (`conventions`); this server and its tool descriptions name none.
+
+`search`, `list`, `read` and `conventions` are read-only (`readOnlyHint`). The writing tools are not, and `delete` is destructive (`destructiveHint`), so clients that confirm such tools ask the user first. None is open-world.
 
 **Conventions.** Every endpoint sends MCP server `instructions` in its `initialize` result, which clients that support them hand to their agent: by default, to search first, to call `conventions` before writing or preparing files for a manual commit, and to get the user's yes on every write. `conventions` is how an agent facing an empty knowledge base learns what to produce; it describes, the API's write checks still decide. A knowledge base publishes conventions by naming the file in knowledge-base-api's `knowledgeBases[].conventionsPath`.
 
-**Writes.** knowledge-base-api renders and validates every write, refuses anything that looks like a secret, and makes one commit through its GitHub App or token; this server holds no key to the repository. The user a write is for is the caller's verified token's `sub` (their Authentik username), sent as `On-Behalf-Of` — never a tool argument. `version` is opaque: pass the newest one held — from `read`, or the one the last write of that document returned.
+**Writes.** knowledge-base-api validates every write (a `.md` path under the content root, frontmatter that parses), refuses anything that looks like a secret, and makes one commit through its GitHub App or token; this server holds no key to the repository. The user a write is for is the caller's verified token's `sub` (their Authentik username), sent as `On-Behalf-Of` — never a tool argument. `version` is opaque: pass the newest one held — from `read`, or the one the last write of that document returned.
 
 | Answer | When |
 |--------|------|
-| `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a note or document being created already exists. Apply the change to `current.content`, show the user again, retry with `current.version` |
-| `isError` with the API's message | `400` (a field breaks the format, a secret, a path the tool cannot write), `404` (the document is gone), `501` (the knowledge base's source cannot be written), or a `409` without the current document |
+| `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a document being created already exists. Apply the change to `current.content`, show the user again, retry with `current.version` |
+| `isError` with the API's message | `400` (broken frontmatter, a secret, a path outside the content root), `404` (the document is gone), `501` (the knowledge base's source cannot be written), or a `409` without the current document |
 
 ## Configuration
 

@@ -1,7 +1,7 @@
 import { Description, MinLength, Required } from '@tsed/schema';
 
-export class DeleteDocumentInput {
-    @Description('A `raw/` note or a `work/` spec or plan.')
+export class DeleteInput {
+    @Description('The document id: a document under the knowledge base\'s content root, as `search`, `list` or `read` name it.')
     @Required()
     @MinLength(1)
     public id: string;
