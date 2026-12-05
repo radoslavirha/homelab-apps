@@ -37,6 +37,7 @@ export const ATTR_SEARCH_MODE = 'knowledge_base.search.mode';
 export const ATTR_DOCUMENTS_UPSERTED = 'knowledge_base.documents.upserted';
 export const ATTR_DOCUMENTS_DELETED = 'knowledge_base.documents.deleted';
 export const ATTR_CHUNKS_EMBEDDED = 'knowledge_base.chunks.embedded';
+export const ATTR_RULES_FINDINGS = 'knowledge_base.rules.findings';
 
 export const EMBEDDING_OUTCOME_VALUE_SUCCESS = 'success';
 export const EMBEDDING_OUTCOME_VALUE_FAILURE = 'failure';
@@ -65,6 +66,14 @@ export const METRIC_CHUNKS_EMBEDDED = 'knowledge_base.chunks.embedded';
  * index — the number to alert on, since a loop that keeps failing still has a run rate.
  */
 export const METRIC_INDEX_LAST_SUCCESS = 'knowledge_base.index.last_success';
+
+/**
+ * Ways indexed documents break their KB's frontmatter schemas, counted as the indexer meets them
+ * (one per finding, each time a document is indexed), by KB. The documents are indexed anyway; the
+ * log line `INDEXER_RULES_FINDINGS` names each one. A rate above zero after a run means someone
+ * pushed past the rules or the rules changed.
+ */
+export const METRIC_RULES_FINDINGS = 'knowledge_base.rules.findings';
 
 /** Searches answered, by mode — `fulltext` rising means the embedder is unreachable (or no model is configured). */
 export const METRIC_SEARCHES = 'knowledge_base.searches';

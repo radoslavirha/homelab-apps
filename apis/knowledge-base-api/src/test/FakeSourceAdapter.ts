@@ -46,6 +46,11 @@ export class FakeSourceAdapter implements SourceAdapter {
         return Promise.resolve(CommonUtils.isUndefined(content) ? null : { content, version: `${revision}:${path}` });
     }
 
+    /** The source's tip: the cursor its next `changes` reports. */
+    public head(): Promise<string> {
+        return Promise.resolve(this.next.cursor);
+    }
+
     public changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {
         this.cursors.push(cursor);
 

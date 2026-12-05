@@ -7,6 +7,7 @@ import {
     METRIC_CHUNKS_EMBEDDED,
     METRIC_DOCUMENTS_INDEXED,
     METRIC_INDEX_LAST_SUCCESS,
+    METRIC_RULES_FINDINGS,
     METRIC_SEARCHES
 } from './telemetry.js';
 
@@ -14,6 +15,7 @@ export interface KnowledgeBaseInstruments {
     readonly documentsIndexed: Counter;
     readonly chunksEmbedded: Counter;
     readonly searches: Counter;
+    readonly rulesFindings: Counter;
     readonly lastSuccess: ObservableGauge;
 }
 
@@ -61,6 +63,10 @@ export class KnowledgeBaseTelemetry {
             searches: meter.createCounter(METRIC_SEARCHES, {
                 description: 'Searches answered, by whether the vector leg ran.',
                 unit: '{search}'
+            }),
+            rulesFindings: meter.createCounter(METRIC_RULES_FINDINGS, {
+                description: 'Ways indexed documents break their knowledge base\'s frontmatter schemas; the documents are indexed anyway.',
+                unit: '{finding}'
             }),
             lastSuccess
         };

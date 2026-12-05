@@ -62,6 +62,11 @@ export class GitSourceAdapter implements SourceAdapter {
         return this.reader.read(path, revision, signal);
     }
 
+    /** The branch tip's commit SHA. */
+    public async head(signal?: AbortSignal): Promise<string> {
+        return this.tip(await this.repositories.repository(this.kb), signal);
+    }
+
     public async changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {
         try {
             return await this.read(cursor, signal);
@@ -74,8 +79,7 @@ export class GitSourceAdapter implements SourceAdapter {
 
     private async read(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {
         const repository = await this.repositories.repository(this.kb);
-        const branch = await this.github.getBranch(repository, this.kb.git.branch ?? repository.defaultBranch, signal);
-        const head = branch.commit.sha;
+        const head = await this.tip(repository, signal);
 
         if (cursor === head) {
             return { upserts: [], deletes: [], cursor: head, complete: false };
@@ -105,6 +109,13 @@ export class GitSourceAdapter implements SourceAdapter {
             .map((entry) => ({ path: entry.path, sha: entry.sha }));
 
         return { upserts: await this.fetch(repository, head, blobs, signal), deletes: [], cursor: head, complete: true };
+    }
+
+    /** The commit the configured branch (default: the repository's default branch) points at. */
+    private async tip(repository: GitHubRepositoryDTO, signal?: AbortSignal): Promise<string> {
+        const branch = await this.github.getBranch(repository, this.kb.git.branch ?? repository.defaultBranch, signal);
+
+        return branch.commit.sha;
     }
 
     /** Changed and deleted paths from `base` to `head`, or `null` when a full listing is needed. */

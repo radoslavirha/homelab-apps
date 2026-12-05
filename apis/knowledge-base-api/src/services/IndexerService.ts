@@ -22,10 +22,12 @@ import {
     DOCUMENT_CHANGE_VALUE_UNCHANGED,
     EMBEDDING_OUTCOME_VALUE_FAILURE,
     EMBEDDING_OUTCOME_VALUE_SUCCESS,
+    ATTR_RULES_FINDINGS,
     INDEXER_TRACER_NAME,
     SPAN_EMBED_CHUNKS,
     SPAN_INDEX_KNOWLEDGE_BASE
 } from '../otel/telemetry.js';
+import type { KnowledgeBaseRules } from '../rules/KnowledgeBaseRules.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { ChunkDTO } from '../storage/postgres/dto/ChunkDTO.js';
@@ -34,6 +36,7 @@ import { EmbeddingRepository } from '../storage/postgres/EmbeddingRepository.js'
 import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseRepository.js';
 import { ConfigService } from './ConfigService.js';
 import { EmbeddingService } from './EmbeddingService.js';
+import { FrontmatterRulesService } from './FrontmatterRulesService.js';
 import { FrontmatterService } from './FrontmatterService.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
@@ -91,6 +94,7 @@ export class IndexerService {
         private readonly chunker: MarkdownChunkerService,
         private readonly documentMapper: DocumentMapper,
         private readonly rules: KnowledgeBaseRulesService,
+        private readonly frontmatterRules: FrontmatterRulesService,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('INDEXER');
@@ -111,11 +115,12 @@ export class IndexerService {
             const changes = await this.sources.get(kb).changes(cursor, options.signal);
 
             // The rules at the commit being indexed; read once per commit, never failing the run.
-            await this.rules.at(kb, changes.cursor, options.signal);
+            const rules = await this.rules.at(kb, changes.cursor, options.signal);
             options.signal?.throwIfAborted();
 
             let upserted = 0;
             let unchanged = 0;
+            let findings = 0;
 
             for (const document of changes.upserts) {
                 options.signal?.throwIfAborted();
@@ -132,6 +137,9 @@ export class IndexerService {
                     });
                     continue;
                 }
+
+                // A document that breaks the KB's schemas (pushed past the API) is reported, never skipped.
+                findings += this.report(kb, rules, document);
 
                 const change = await this.documents.upsert(
                     this.documentMapper.sourceToStorage(kb.id, document),
@@ -202,7 +210,8 @@ export class IndexerService {
             span.setAttributes({
                 [ATTR_DOCUMENTS_UPSERTED]: upserted,
                 [ATTR_DOCUMENTS_DELETED]: deleted,
-                [ATTR_CHUNKS_EMBEDDED]: Object.values(embedded).reduce((sum, count) => sum + count, 0)
+                [ATTR_CHUNKS_EMBEDDED]: Object.values(embedded).reduce((sum, count) => sum + count, 0),
+                [ATTR_RULES_FINDINGS]: findings
             });
 
             return {
@@ -236,6 +245,29 @@ export class IndexerService {
                     hash: chunk.hash
                 }));
         }
+    }
+
+    /**
+     * Logs and counts how the document's frontmatter breaks the KB's schemas at the indexed commit;
+     * returns how many findings there were.
+     */
+    private report(kb: KnowledgeBaseConfig, rules: KnowledgeBaseRules, document: SourceDocument): number {
+        const findings = this.frontmatterRules.findings(kb, rules, document.externalId, document.metadata);
+
+        if (CommonUtils.isEmpty(findings)) {
+            return 0;
+        }
+
+        this.log.warn('Document breaks the knowledge base\'s frontmatter rules; indexed anyway.', {
+            event: 'INDEXER_RULES_FINDINGS',
+            knowledgeBase: kb.id,
+            externalId: document.externalId,
+            commit: rules.commit,
+            findings: findings.map((finding) => `${finding.file} ${finding.path}: ${finding.message}`)
+        });
+        KnowledgeBaseTelemetry.instruments().rulesFindings.add(findings.length, { [ATTR_KNOWLEDGE_BASE_ID]: kb.id });
+
+        return findings.length;
     }
 
     /** Whether any text of the document, its metadata keys and values included, holds a NUL byte. */
