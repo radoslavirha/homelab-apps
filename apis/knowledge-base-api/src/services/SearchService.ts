@@ -136,7 +136,7 @@ export class SearchService {
             fullTextAnswered = true;
         }
 
-        // Cut to the limit before demoting: a superseded note that is a top match is still
+        // Cut to the limit before demoting: a deprecated document that is a top match is still
         // returned, last. Demoting first would push it behind every candidate, out of the window.
         const fused = this.rankFusion.fuse(rankings, config.rrfK).slice(0, query.limit);
         const details = new Map((await this.searchRepository.details(fused.map((hit) => hit.id), query.question))

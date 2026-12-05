@@ -138,13 +138,13 @@ describe('DocumentsController (integration)', () => {
         it('narrows by prefix and by metadata filter, as search filters', async () => {
             expect.assertions(2);
 
-            const work = await list({ prefix: 'work/' });
-            const filtered = await list({ filter: 'area:raw,type:decision' });
+            const specs = await list({ prefix: 'content/specs/' });
+            const filtered = await list({ filter: 'area:notes,type:decision' });
 
-            expect(work.body.documents.map((document: { path: string }) => document.path))
-                .toEqual(sortedPaths.filter((path) => path.startsWith('work/')));
+            expect(specs.body.documents.map((document: { path: string }) => document.path))
+                .toEqual(sortedPaths.filter((path) => path.startsWith('content/specs/')));
             expect(filtered.body.documents.map((document: { path: string }) => document.path))
-                .toEqual(['raw/2026-01-05-backups-to-r2.md', 'raw/2026-01-06-backups-are-dumps.md']);
+                .toEqual(['content/notes/backups-are-dumps.md', 'content/notes/backups-to-r2.md']);
         });
 
         it('answers 400 for a filter that is not key:value and for a cursor it did not hand out', async () => {

@@ -92,7 +92,9 @@ export class SearchRepository {
      * (or the start of the chunk when none of them occur — a vector-only hit).
      *
      * `demoted` marks what search moves to the end of its results without dropping it: a document
-     * whose `status` is `abandoned`, and one another document names in `supersedes`.
+     * whose `status` is `deprecated`, or that names its replacement in `superseded_by` (OKF v0.3
+     * §5.4: the key sits on the old document; a scalar or a list, null and `''` count as absent).
+     * The replacement it names is not demoted, and the path is not resolved.
      */
     public async details(ids: readonly string[], question: string): Promise<SearchHitDTO[]> {
         if (CommonUtils.isEmpty(ids)) {
@@ -110,11 +112,15 @@ export class SearchRepository {
                         left(c.body, 300)
                     ) AS snippet,
                     d.date::text AS date, d.url, d.metadata, d.computed,
-                    (coalesce(d.metadata->>'status', '') = 'abandoned'
-                        OR EXISTS (
-                            SELECT 1 FROM documents s
-                            WHERE s.kb = d.kb AND s.id <> d.id AND s.metadata->'supersedes' @> to_jsonb(d.external_id)
-                        )) AS demoted
+                    (coalesce(d.metadata->>'status', '') = 'deprecated'
+                        OR CASE jsonb_typeof(d.metadata->'superseded_by')
+                            WHEN 'string' THEN d.metadata->>'superseded_by' <> ''
+                            WHEN 'array' THEN EXISTS (
+                                SELECT 1 FROM jsonb_array_elements(d.metadata->'superseded_by') e
+                                WHERE e NOT IN ('null'::jsonb, '""'::jsonb)
+                            )
+                            ELSE false
+                        END) AS demoted
              FROM chunks c
              JOIN documents d ON d.id = c.document_id
              JOIN knowledge_bases k ON k.id = d.kb
