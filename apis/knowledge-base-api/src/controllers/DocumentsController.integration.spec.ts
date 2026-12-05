@@ -231,8 +231,8 @@ describe('DocumentsController (integration)', () => {
                 name: 'BAD_REQUEST',
                 message: expect.stringContaining(`${ID} breaks the knowledge base's frontmatter rules: `),
                 errors: [
-                    { name: 'RULES_FINDING', file: '.ok/schemas/spec.schema.json', path: 'status', message: expect.any(String) },
-                    { name: 'RULES_FINDING', file: '.ok/schemas/spec.schema.json', path: 'type', message: 'Required, but missing.' }
+                    { name: 'RULES_FINDING', file: '.ok/schemas/spec.schema.json', path: 'type', message: 'must have required property \'type\'' },
+                    { name: 'RULES_FINDING', file: '.ok/schemas/spec.schema.json', path: 'status', message: expect.any(String) }
                 ]
             });
             expect(server.github.commits).toEqual([]);

@@ -189,7 +189,7 @@ describe('KnowledgeBaseRulesService', () => {
         const rules = await service.at(kb, 'c1');
 
         expect([...rules.validators.keys()]).toEqual(['.ok/schemas/note.schema.json', '.ok/schemas/spec.schema.json']);
-        expect(rules.validators.get('.ok/schemas/note.schema.json')?.safeParse({}).success).toBe(false);
+        expect(rules.validators.get('.ok/schemas/note.schema.json')?.issues({})).toHaveLength(1);
         expect(rules.mappings[1]?.scope.matches('specs/auth/spec')).toBe(true);
         expect(rules.mappings[1]?.scope.matches('specs/auth/index')).toBe(false);
     });
@@ -216,7 +216,7 @@ describe('KnowledgeBaseRulesService', () => {
         expect(rules.mappings[0]?.scope.matches('specs/a')).toBe(true);
     });
 
-    it('reports a schema using a keyword the validator would ignore or refuses, and builds no validator for it', async () => {
+    it('reports a schema the validator refuses, and builds no validator for it', async () => {
         expect.assertions(3);
 
         sources.adapter.seed('c1', OK_CONFIG_PATH, [
@@ -224,22 +224,16 @@ describe('KnowledgeBaseRulesService', () => {
             '  frontmatter:',
             '    schemas:',
             '      - file: .ok/schemas/ok.schema.json',
-            '      - file: .ok/schemas/typo.schema.json',
-            '      - file: .ok/schemas/conditional.schema.json'
+            '      - file: .ok/schemas/typo.schema.json'
         ].join('\n'));
-        sources.adapter.seed('c1', '.ok/schemas/ok.schema.json', '{ "type": "object", "required": ["type"] }');
+        sources.adapter.seed('c1', '.ok/schemas/ok.schema.json', '{ "type": "object", "required": ["type"], "if": { "required": ["a"] }, "then": { "required": ["b"] } }');
         sources.adapter.seed('c1', '.ok/schemas/typo.schema.json', '{ "type": "object", "requird": ["type"] }');
-        sources.adapter.seed('c1', '.ok/schemas/conditional.schema.json', '{ "type": "object", "if": { "required": ["a"] }, "then": { "required": ["b"] } }');
 
         const rules = await service.at(kb, 'c1');
 
-        expect([...rules.schemas.keys()]).toHaveLength(3);
+        expect([...rules.schemas.keys()]).toHaveLength(2);
         expect([...rules.validators.keys()]).toEqual(['.ok/schemas/ok.schema.json']);
-        expect(rules.errors.map((error) => error.file)).toEqual([
-            '.ok/schemas/typo.schema.json',
-            '.ok/schemas/conditional.schema.json',
-            '.ok/schemas/conditional.schema.json'
-        ]);
+        expect(rules.errors).toEqual([{ file: '.ok/schemas/typo.schema.json', message: expect.stringContaining('unknown keyword: "requird"') }]);
     });
 
     it('reports a source failure and reads again next time, since the rules may be fine', async () => {

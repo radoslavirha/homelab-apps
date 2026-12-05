@@ -167,8 +167,8 @@ describe('IndexerService', () => {
             externalId: 'content/notes/bad.md',
             commit: 'c1',
             findings: [
-                expect.stringMatching(/^\.ok\/schemas\/note\.schema\.json type: /),
-                '.ok/schemas/note.schema.json status: Required, but missing.'
+                '.ok/schemas/note.schema.json status: must have required property \'status\'',
+                expect.stringMatching(/^\.ok\/schemas\/note\.schema\.json type: /)
             ]
         }));
         expect(add).toHaveBeenCalledWith(2, { 'knowledge_base.id': 'development' });

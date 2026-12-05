@@ -51,6 +51,7 @@
     "@tsed/schema": "catalog:tsed",
     "@tsed/swagger": "catalog:tsed",
     "ajv": "catalog:tsed",
+    "ajv-formats": "^3.0.1",
     "body-parser": "catalog:express",
     "compression": "catalog:express",
     "cookie-parser": "catalog:express",

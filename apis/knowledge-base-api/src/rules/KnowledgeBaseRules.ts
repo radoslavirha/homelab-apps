@@ -1,5 +1,5 @@
-import type { z } from 'zod';
 import type { AppliesTo } from './AppliesTo.js';
+import type { JsonSchemaValidator } from './JsonSchemaValidator.js';
 
 /** A JSON Schema as a KB's schema file holds it: an object, or `true` / `false`. */
 export type JsonSchema = Record<string, unknown> | boolean;
@@ -49,10 +49,7 @@ export interface KnowledgeBaseRules {
     readonly mappings: readonly RulesMapping[];
     /** Each schema file that was read and parsed, by path. */
     readonly schemas: ReadonlyMap<string, JsonSchema>;
-    /**
-     * Each schema converted to Zod, by path. A schema the converter refuses, or one using a keyword
-     * it would ignore, is in `errors` instead and validates nothing.
-     */
-    readonly validators: ReadonlyMap<string, z.ZodType>;
+    /** Each schema compiled, by path. One ajv refuses is in `errors` instead and validates nothing. */
+    readonly validators: ReadonlyMap<string, JsonSchemaValidator>;
     readonly errors: readonly RulesError[];
 }

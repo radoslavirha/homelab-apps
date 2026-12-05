@@ -56,8 +56,8 @@ describe('FrontmatterRulesService', () => {
             const at = await rules.at(kb, 'c1');
 
             expect(service.findings(kb, at, 'content/notes/a.md', { status: 'gone', tags: [1] })).toEqual([
+                { file: '.ok/schemas/note.schema.json', path: 'type', message: 'must have required property \'type\'' },
                 { file: '.ok/schemas/note.schema.json', path: 'status', message: expect.any(String) },
-                { file: '.ok/schemas/note.schema.json', path: 'type', message: 'Required, but missing.' },
                 { file: '.ok/schemas/tags.schema.json', path: 'tags.0', message: expect.any(String) }
             ]);
             expect(service.findings(kb, at, 'content/notes/index.md', { tags: ['a'] })).toEqual([]);
@@ -91,8 +91,8 @@ describe('FrontmatterRulesService', () => {
         it('validates nothing by a schema that did not load', async () => {
             expect.assertions(2);
 
-            sources.adapter.seed('c1', OK_CONFIG_PATH, config(true, ['      - file: .ok/schemas/if.schema.json']));
-            sources.adapter.seed('c1', '.ok/schemas/if.schema.json', '{ "if": { "required": ["a"] }, "then": { "required": ["b"] } }');
+            sources.adapter.seed('c1', OK_CONFIG_PATH, config(true, ['      - file: .ok/schemas/typo.schema.json']));
+            sources.adapter.seed('c1', '.ok/schemas/typo.schema.json', '{ "type": "object", "requird": ["b"] }');
 
             const at = await rules.at(kb, 'c1');
 
@@ -112,10 +112,10 @@ describe('FrontmatterRulesService', () => {
 
             expect(refusal).toBeInstanceOf(BadRequest);
             expect(refusal).toMatchObject({
-                message: expect.stringMatching(/^content\/a\.md breaks the knowledge base's frontmatter rules: status: .+ \(\.ok\/schemas\/note\.schema\.json\); type: Required, but missing\. \(\.ok\/schemas\/note\.schema\.json\)$/),
+                message: expect.stringMatching(/^content\/a\.md breaks the knowledge base's frontmatter rules: type: must have required property 'type' \(\.ok\/schemas\/note\.schema\.json\); status: .+ \(\.ok\/schemas\/note\.schema\.json\)$/),
                 errors: [
-                    { name: RULES_FINDING_ERROR_NAME, file: '.ok/schemas/note.schema.json', path: 'status', message: expect.any(String) },
-                    { name: RULES_FINDING_ERROR_NAME, file: '.ok/schemas/note.schema.json', path: 'type', message: 'Required, but missing.' }
+                    { name: RULES_FINDING_ERROR_NAME, file: '.ok/schemas/note.schema.json', path: 'type', message: 'must have required property \'type\'' },
+                    { name: RULES_FINDING_ERROR_NAME, file: '.ok/schemas/note.schema.json', path: 'status', message: expect.any(String) }
                 ]
             });
             expect(sources.adapter.fileReads.every((read) => read.revision === 'c7')).toBe(true);

@@ -1,8 +1,8 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { AppliesTo } from '../rules/AppliesTo.js';
+import { JsonSchemaValidator } from '../rules/JsonSchemaValidator.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { RunOutcome } from '../models/RunOutcome.enum.js';
@@ -87,7 +87,7 @@ describe('StatusMapper', () => {
                 { file: '.ok/schemas/gone.schema.json', appliesTo: [], enabled: false, scope: AppliesTo.compile([], []) }
             ],
             schemas: new Map([['.ok/schemas/spec.schema.json', { type: 'object' }]]),
-            validators: new Map([['.ok/schemas/spec.schema.json', z.object({})]]),
+            validators: new Map([['.ok/schemas/spec.schema.json', JsonSchemaValidator.compile({ type: 'object' })]]),
             errors: [{ file: '.ok/schemas/gone.schema.json', message: 'Not found at this commit.' }]
         };
 

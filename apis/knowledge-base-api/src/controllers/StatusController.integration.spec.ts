@@ -147,7 +147,7 @@ describe('StatusController (integration): knowledge base rules', () => {
         });
     });
 
-    it('reports a glob that does not compile and a schema the validator would partly ignore, and the run still succeeds', async () => {
+    it('reports a glob that does not compile and a schema the validator refuses, and the run still succeeds', async () => {
         expect.assertions(2);
 
         const kb = await status({
@@ -161,7 +161,7 @@ describe('StatusController (integration): knowledge base rules', () => {
                 '      - file: .ok/schemas/loose.schema.json'
             ].join('\n'),
             '.ok/schemas/spec.schema.json': '{ "type": "object" }',
-            '.ok/schemas/loose.schema.json': '{ "type": "object", "properties": { "created": { "type": "string", "format": "uri-reference" } } }'
+            '.ok/schemas/loose.schema.json': '{ "type": "object", "properties": { "created": { "type": "string", "format": "colour" } } }'
         });
 
         expect(kb.lastRun.outcome).toBe(RunOutcome.Success);
@@ -172,7 +172,7 @@ describe('StatusController (integration): knowledge base rules', () => {
             ],
             errors: [
                 { file: '.ok/config.yml', message: expect.stringMatching(/^contentRules\.frontmatter\.schemas\[0\]: appliesTo glob "notes\/\[draft" does not compile/) },
-                { file: '.ok/schemas/loose.schema.json', message: expect.stringMatching(/^#\/properties\/created: format uri-reference is not checked/) }
+                { file: '.ok/schemas/loose.schema.json', message: expect.stringContaining('unknown format "colour"') }
             ]
         });
     });

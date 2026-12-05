@@ -1,9 +1,7 @@
 import { posix } from 'node:path';
-import { ZodValidator } from '@radoslavirha/tsed-common';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
-import { z } from 'zod';
 import { GitRoot } from '../models/config/GitRoot.enum.js';
 import { GitRoots } from '../models/config/GitRoots.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
@@ -56,7 +54,7 @@ export class FrontmatterRulesService {
 
             // A schema that did not load is reported in the rules' errors; it validates nothing.
             if (CommonUtils.notUndefined(validator)) {
-                findings.push(...this.validate(file, validator, frontmatter));
+                findings.push(...validator.issues(frontmatter).map((issue) => ({ file, ...issue })));
             }
         }
 
@@ -87,25 +85,6 @@ export class FrontmatterRulesService {
         throw Object.assign(new BadRequest(`${id} breaks the knowledge base's frontmatter rules: ${listed}`), {
             errors: findings.map((finding) => ({ name: RULES_FINDING_ERROR_NAME, ...finding }))
         });
-    }
-
-    private validate(file: string, validator: z.ZodType, frontmatter: Readonly<Record<string, unknown>>): RulesFinding[] {
-        try {
-            ZodValidator.validate(validator, frontmatter);
-
-            return [];
-        } catch (error) {
-            if (!(error instanceof z.ZodError)) {
-                throw error;
-            }
-
-            return error.issues.map((issue) => ({ file, path: issue.path.map(String).join('.'), message: FrontmatterRulesService.message(issue) }));
-        }
-    }
-
-    /** Zod's message, except for a missing required key, which it words as "expected nonoptional". */
-    private static message(issue: z.core.$ZodIssue): string {
-        return issue.code === 'invalid_type' && issue.expected === 'nonoptional' ? 'Required, but missing.' : issue.message;
     }
 
     private static where(finding: RulesFinding): string {
