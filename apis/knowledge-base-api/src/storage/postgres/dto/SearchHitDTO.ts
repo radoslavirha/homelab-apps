@@ -15,6 +15,6 @@ export class SearchHitDTO {
     @Nullable(String) public url: string | null;
     @Property(Object) public metadata: Record<string, unknown>;
     @Property(Object) public computed: Record<string, unknown>;
-    /** An abandoned spec, or a note another note supersedes: moved to the end of the results, not dropped. */
+    /** `status: deprecated`, or naming its replacement in `superseded_by`: moved to the end of the results, not dropped. */
     @Property() public demoted: boolean;
 }

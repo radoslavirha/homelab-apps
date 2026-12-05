@@ -34,8 +34,8 @@ describe('StatusController (integration)', () => {
             chunks: CORPUS.length,
             areas: [
                 { area: 'mirror', documents: 1 },
-                { area: 'raw', documents: 4 },
-                { area: 'work', documents: 2 }
+                { area: 'notes', documents: 4 },
+                { area: 'specs', documents: 2 }
             ],
             models: [{ name: 'test-embed:v1', dimensions: 4, active: true, embedded: CORPUS.length, pending: 0 }]
         });

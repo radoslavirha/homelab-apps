@@ -22,15 +22,15 @@ describe('SearchRepository', () => {
         await TestSeed.truncateIndex();
 
         const configmap = await TestSeed.seedDocument(
-            TestSeed.documentDTO('raw/configmap.md', { metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] } }),
+            TestSeed.documentDTO('content/configmap.md', { metadata: { type: 'gotcha', repos: ['homelab'], superseded_by: '/new.md' } }),
             [TestSeed.chunkDTO(0, 'Fact', 'A pod keeps the environment it booted with after a ConfigMap edit.')]
         );
         const traefik = await TestSeed.seedDocument(
-            TestSeed.documentDTO('work/traefik/spec.md', { metadata: { area: 'work', status: 'abandoned', repos: ['homelab', 'homelab-apps'] } }),
+            TestSeed.documentDTO('content/traefik/spec.md', { metadata: { status: 'deprecated', repos: ['homelab', 'homelab-apps'] } }),
             [TestSeed.chunkDTO(0, 'Scope', 'The kubelet probes Traefik on port 8080.')]
         );
         const successor = await TestSeed.seedDocument(
-            TestSeed.documentDTO('raw/new.md', { metadata: { area: 'raw', supersedes: 'raw/configmap.md' } }),
+            TestSeed.documentDTO('content/new.md', { metadata: { status: 'stable' } }),
             [TestSeed.chunkDTO(0, 'Decision', 'Restart the pod after editing a ConfigMap.')]
         );
 
@@ -68,7 +68,7 @@ describe('SearchRepository', () => {
         it('keeps to chunks the given model has no vector for, when asked', async () => {
             expect.assertions(2);
 
-            const pending = await TestSeed.seedDocument(TestSeed.documentDTO('raw/pending.md'), [TestSeed.chunkDTO(0, 'Fact', 'The pod waits for its vector.')]);
+            const pending = await TestSeed.seedDocument(TestSeed.documentDTO('content/pending.md'), [TestSeed.chunkDTO(0, 'Fact', 'The pod waits for its vector.')]);
 
             expect(await search.fullText(['development'], 'pod', FullTextMatch.Any, NO_FILTER, 10, 'test-embed:v1')).toEqual([pending.Fact]);
             expect(await search.fullText(['development'], 'pod', FullTextMatch.Any, NO_FILTER, 10, 'other-model:v1'))
@@ -144,15 +144,48 @@ describe('SearchRepository', () => {
             expect(byId.get(ids.traefik)?.snippet).toContain('The kubelet probes Traefik');
         });
 
-        it('marks an abandoned document and a superseded one as demoted', async () => {
+        it('demotes a deprecated document and one naming its replacement in superseded_by, not the replacement', async () => {
             expect.assertions(1);
 
             const hits = await search.details([ids.configmap, ids.traefik, ids.successor], 'pod');
 
             expect(Object.fromEntries(hits.map((hit) => [hit.externalId, hit.demoted]))).toEqual({
-                'raw/configmap.md': true,
-                'work/traefik/spec.md': true,
-                'raw/new.md': false
+                'content/configmap.md': true,
+                'content/traefik/spec.md': true,
+                'content/new.md': false
+            });
+        });
+
+        it('reads superseded_by as a list too, and an empty or null value as absent', async () => {
+            expect.assertions(1);
+
+            const documents: [string, Record<string, unknown>][] = [
+                ['content/list.md', { superseded_by: ['/new.md'] }],
+                ['content/list-with-empty.md', { superseded_by: ['', '/new.md'] }],
+                ['content/empty-list.md', { superseded_by: [] }],
+                ['content/empty-items.md', { superseded_by: ['', null] }],
+                ['content/empty.md', { superseded_by: '' }],
+                ['content/null.md', { superseded_by: null }],
+                ['content/draft.md', { status: 'draft' }]
+            ];
+            const seeded: string[] = [];
+
+            for (const [id, metadata] of documents) {
+                const chunks = await TestSeed.seedDocument(TestSeed.documentDTO(id, { metadata }), [TestSeed.chunkDTO(0, 'Fact', 'A pod.')]);
+
+                seeded.push(chunks.Fact);
+            }
+
+            const hits = await search.details(seeded, 'pod');
+
+            expect(Object.fromEntries(hits.map((hit) => [hit.externalId, hit.demoted]))).toEqual({
+                'content/list.md': true,
+                'content/list-with-empty.md': true,
+                'content/empty-list.md': false,
+                'content/empty-items.md': false,
+                'content/empty.md': false,
+                'content/null.md': false,
+                'content/draft.md': false
             });
         });
 

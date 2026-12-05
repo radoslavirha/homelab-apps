@@ -84,13 +84,13 @@ describe('SearchController (integration)', () => {
             expect(response.body.models).toEqual(['test-embed:v1']);
             expect(response.body.results[0]).toMatchObject({
                 kb: 'development',
-                externalId: 'raw/2026-01-01-configmap-env-restart.md',
-                anchor: 'raw/2026-01-01-configmap-env-restart.md#fact',
+                externalId: 'content/notes/configmap-env-restart.md',
+                anchor: 'content/notes/configmap-env-restart.md#fact',
                 title: 'ConfigMap envFrom changes don\'t restart pods',
                 heading: 'Fact',
                 date: '2026-01-01',
                 metadata: { type: 'gotcha', repos: ['homelab'] },
-                computed: { area: 'raw' }
+                computed: { area: 'notes' }
             });
             expect(response.body.results[0].snippet).toContain('**');
             expect(response.body.results[0].score).toBeGreaterThan(0);
@@ -104,7 +104,7 @@ describe('SearchController (integration)', () => {
 
             expect(response.status).toBe(200);
 
-            expect(ids(response.body)[0]).toBe('raw/2026-01-01-configmap-env-restart.md');
+            expect(ids(response.body)[0]).toBe('content/notes/configmap-env-restart.md');
         });
 
         it('sends the question through the model\'s query template', async () => {
@@ -124,7 +124,7 @@ describe('SearchController (integration)', () => {
 
             expect(response.status).toBe(200);
             expect(response.body.mode).toBe(SearchMode.Hybrid);
-            expect(ids(response.body)[0]).toBe('raw/2026-01-01-configmap-env-restart.md');
+            expect(ids(response.body)[0]).toBe('content/notes/configmap-env-restart.md');
         });
 
         it('answers from full-text alone when the vector leg is weighted out', async () => {
@@ -133,7 +133,7 @@ describe('SearchController (integration)', () => {
             const response = await search({ q: 'traefik probes', vectorWeight: 0, fullTextWeight: 1 });
 
             expect(response.body.mode).toBe(SearchMode.FullText);
-            expect(ids(response.body)[0]).toBe('raw/2026-01-02-traefik-probe-port.md');
+            expect(ids(response.body)[0]).toBe('content/notes/traefik-probe-port.md');
         });
     });
 
@@ -149,22 +149,23 @@ describe('SearchController (integration)', () => {
 
             expect(response.body.mode).toBe(SearchMode.FullText);
             expect(response.body.models).toEqual([]);
-            expect(ids(response.body)[0]).toBe('raw/2026-01-01-configmap-env-restart.md');
+            expect(ids(response.body)[0]).toBe('content/notes/configmap-env-restart.md');
         });
     });
 
     describe('ranking', () => {
-        it('ranks an abandoned spec and a superseded note last, but still returns them', async () => {
-            expect.assertions(3);
+        it('ranks a deprecated spec and a superseded note last, but still returns them and not their replacement', async () => {
+            expect.assertions(4);
 
             const response = await search({ q: 'Where do Longhorn backups go? dumps' });
 
             expect(response.status).toBe(200);
             const found = ids(response.body);
-            const demoted = ['work/2026-01-04-volume-backup-target/spec.md', 'raw/2026-01-05-backups-to-r2.md'];
+            const demoted = ['content/specs/volume-backup-target.md', 'content/notes/backups-to-r2.md'];
 
             expect(found).toEqual(expect.arrayContaining(demoted));
             expect(found.slice(-2).sort()).toEqual([...demoted].sort());
+            expect(found.slice(0, -2)).toContain('content/notes/backups-are-dumps.md');
         });
 
         it('returns at most limit results', async () => {
@@ -182,11 +183,11 @@ describe('SearchController (integration)', () => {
         it('narrows by a scalar metadata field', async () => {
             expect.assertions(3);
 
-            const response = await search({ q: 'backup longhorn', filter: 'area:work' });
+            const response = await search({ q: 'backup longhorn', filter: 'area:specs' });
 
             expect(response.status).toBe(200);
 
-            expect(ids(response.body).every((id) => id.startsWith('work/'))).toBe(true);
+            expect(ids(response.body).every((id) => id.startsWith('content/specs/'))).toBe(true);
             expect(response.body.results.length).toBeGreaterThan(0);
         });
 
