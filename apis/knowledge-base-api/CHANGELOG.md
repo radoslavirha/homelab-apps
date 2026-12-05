@@ -1,5 +1,23 @@
 # knowledge-base-api
 
+## 1.0.0
+
+### Major Changes
+
+- [#466](https://github.com/radoslavirha/homelab-apps/pull/466) [`1df1cf5`](https://github.com/radoslavirha/homelab-apps/commit/1df1cf5e84c730d26c861822048f95416bb6d327) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `git.contentRoot` is required on every knowledge base and `git.include` is gone: a knowledge base is indexed from its content root and optional mirror root only, minus `exclude`, and a config without a content root fails at boot. `POST /notes` is removed; write notes with `PUT /documents` under the content root. Computed `area` and `repos` come only from the roots.
+
+### Minor Changes
+
+- [#462](https://github.com/radoslavirha/homelab-apps/pull/462) [`c9451c4`](https://github.com/radoslavirha/homelab-apps/commit/c9451c480351cf2f2e82d546f5f7421850ffa258) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Computed `area` and `repos` live in their own `computed` field and no longer overwrite the frontmatter; filters match either, and the title prefers the frontmatter `title` over the first H1.
+
+- [#464](https://github.com/radoslavirha/homelab-apps/pull/464) [`e62552f`](https://github.com/radoslavirha/homelab-apps/commit/e62552f04cce4e862138291fb21d3cc7652293f8) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Optional `git.contentRoot` and `git.mirrorRoot` per knowledge base: when a content root is set, only it and the mirror root are indexed and `include` is ignored; `GET /status` shows both roots.
+
+- [#465](https://github.com/radoslavirha/homelab-apps/pull/465) [`48dcfc7`](https://github.com/radoslavirha/homelab-apps/commit/48dcfc70340bc5b68ac8898a80bd87f951fbd250) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Writes are generic: a knowledge base with `git.contentRoot` takes `PUT` / `DELETE /documents` on any `.md` path under it, at any depth, with generic frontmatter checks; one without is read-only, and `POST /notes` refuses every note. Computed `area` and `repos` follow the configured roots.
+
+- [#469](https://github.com/radoslavirha/homelab-apps/pull/469) [`676a2c0`](https://github.com/radoslavirha/homelab-apps/commit/676a2c0b5abfe5f94c9367690780fc2fc293bfde) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Each index run reads the knowledge base's rules from its repository at the indexed commit — `.ok/config.yml` (`contentRules.frontmatter`) and the JSON Schema files it names — once per commit; `GET /status` shows them per knowledge base (`rules`: commit, mappings with their globs and whether each schema loaded, errors). A missing config means no rules; a broken one is reported and logged, and the run goes on. Documents are not validated yet.
+
+- [#470](https://github.com/radoslavirha/homelab-apps/pull/470) [`52a86b1`](https://github.com/radoslavirha/homelab-apps/commit/52a86b1ad562b5ec4bc3011e41af8427f8283355) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Frontmatter is validated by the knowledge base's own JSON Schemas (`.ok/config.yml`, as OpenKnowledge applies them): `PUT /documents` refuses a finding with `400` and one `RULES_FINDING` entry each, an index run logs and counts findings (`knowledge_base.rules.findings`) and still indexes the document. Schemas are compiled with ajv in strict mode; a glob that does not compile and a schema ajv refuses are reported in `GET /status`.
+
 ## 0.8.0
 
 ### Minor Changes
