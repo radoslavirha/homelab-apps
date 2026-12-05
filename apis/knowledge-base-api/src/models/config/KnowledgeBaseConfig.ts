@@ -33,7 +33,9 @@ const KnowledgeBaseBaseSchema = z.object({
         .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
     conventionsPath: z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.').optional()
         .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none.'),
-    chunking: ChunkingConfigSchema
+    chunking: ChunkingConfigSchema,
+    okf: z.boolean().default(false)
+        .describe('The content root is an OKF v0.3 bundle: `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed. A file without `type` is still indexed. Every other OKF rule comes from the KB\'s schemas.')
 });
 
 export const GitSourceConfigSchema = z.object({

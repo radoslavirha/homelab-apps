@@ -7,8 +7,10 @@ import { GitHubCompareStatusDTO } from '../../endpoints/github/dto/GitHubCompare
 import { GitHubFileStatusDTO } from '../../endpoints/github/dto/GitHubFileStatusDTO.enum.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitHubTreeEntryTypeDTO } from '../../endpoints/github/dto/GitHubTreeEntryTypeDTO.enum.js';
+import { GitRoot } from '../../models/config/GitRoot.enum.js';
 import { GitRoots } from '../../models/config/GitRoots.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
+import { OkfBundle } from '../OkfBundle.js';
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import type { SourceDocument } from '../SourceDocument.js';
@@ -219,13 +221,28 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
-    /** Under a root, with one of the `extensions`, and under no `exclude` prefix. */
+    /**
+     * Under a root, with one of the `extensions`, and under no `exclude` prefix. In an OKF KB, also
+     * not a path OKF leaves out of the bundle (the content root); the mirror root is no bundle.
+     */
     private included(path: string): boolean {
         const { exclude, extensions } = this.kb.git;
 
         return GitRoots.prefixes(this.kb.git).some((prefix) => path.startsWith(prefix))
             && !exclude.some((prefix) => path.startsWith(prefix))
-            && extensions.some((extension) => path.endsWith(extension));
+            && extensions.some((extension) => path.endsWith(extension))
+            && !this.outsideBundle(path);
+    }
+
+    /** In an OKF KB, a path under the content root that OKF does not read as content. */
+    private outsideBundle(path: string): boolean {
+        if (!this.kb.okf) {
+            return false;
+        }
+
+        const location = GitRoots.locate(this.kb.git, path);
+
+        return location?.root === GitRoot.Content && OkfBundle.excludes(location.relative);
     }
 
     /** A blob's content as UTF-8 text. GitHub sends it base64-encoded. */
