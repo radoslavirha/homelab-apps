@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 1.0.0
+
+### Major Changes
+
+- [#467](https://github.com/radoslavirha/homelab-apps/pull/467) [`1d01d67`](https://github.com/radoslavirha/homelab-apps/commit/1d01d678177446c926eeea478928d206a25d49b0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Writing tools are generic: `write` creates (no `version`) or rewrites any `.md` path under the knowledge base's content root, at any depth, and `delete` removes one. `write_document`, `delete_document` and `create_note` are removed. `search`, `list` and `read` return the API's `computed` fields (`area`, `repos`, …) beside `metadata`, which is now the frontmatter as written.
+
 ## 0.11.0
 
 ### Minor Changes
