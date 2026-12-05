@@ -8,6 +8,10 @@ import { IndexerStatus } from '../models/IndexerStatus.js';
 import { KnowledgeBaseStatus } from '../models/KnowledgeBaseStatus.js';
 import { LastRunStatus } from '../models/LastRunStatus.js';
 import { ModelStatus } from '../models/ModelStatus.js';
+import { RulesErrorStatus } from '../models/RulesErrorStatus.js';
+import { RulesMappingStatus } from '../models/RulesMappingStatus.js';
+import { RulesStatus } from '../models/RulesStatus.js';
+import type { KnowledgeBaseRules } from '../rules/KnowledgeBaseRules.js';
 import { StatusGetResponse } from '../models/StatusGetResponse.js';
 import type { KnowledgeBaseDTO } from '../storage/postgres/dto/KnowledgeBaseDTO.js';
 import type { KnowledgeBaseStatsDTO } from '../storage/postgres/dto/KnowledgeBaseStatsDTO.js';
@@ -18,6 +22,8 @@ export interface KnowledgeBaseState {
     readonly row: KnowledgeBaseDTO | undefined;
     readonly stats: KnowledgeBaseStatsDTO;
     readonly models: readonly EmbeddingModelConfig[];
+    /** At the stored cursor; `null` before the first run. */
+    readonly rules: KnowledgeBaseRules | null;
 }
 
 /** Index state to the `GET /status` response. Read-only. */
@@ -31,7 +37,22 @@ export class StatusMapper extends MappingUtils {
         });
     }
 
-    public toKnowledgeBase({ config, row, stats, models }: KnowledgeBaseState): KnowledgeBaseStatus {
+    public toRules(rules: KnowledgeBaseRules): RulesStatus {
+        return CommonUtils.buildModelStrict(RulesStatus, {
+            commit: rules.commit,
+            config: rules.config,
+            enabled: rules.enabled,
+            mappings: rules.mappings.map((mapping) => CommonUtils.buildModelStrict(RulesMappingStatus, {
+                file: mapping.file,
+                appliesTo: [...mapping.appliesTo],
+                enabled: mapping.enabled,
+                loaded: rules.schemas.has(mapping.file)
+            })),
+            errors: rules.errors.map((error) => CommonUtils.buildModelStrict(RulesErrorStatus, { file: error.file, message: error.message }))
+        });
+    }
+
+    public toKnowledgeBase({ config, row, stats, models, rules }: KnowledgeBaseState): KnowledgeBaseStatus {
         const embedded = new Map(stats.embedded.map((entry) => [entry.model, entry.chunks]));
 
         return CommonUtils.buildModelStrict(KnowledgeBaseStatus, {
@@ -40,6 +61,7 @@ export class StatusMapper extends MappingUtils {
             contentRoot: config.git.contentRoot,
             mirrorRoot: config.git.mirrorRoot ?? null,
             cursor: row?.cursor ?? null,
+            rules: CommonUtils.isNull(rules) ? null : this.toRules(rules),
             lastRun: CommonUtils.isNil(row?.lastRunStartedAt) ? null : CommonUtils.buildModelStrict(LastRunStatus, {
                 startedAt: row.lastRunStartedAt,
                 finishedAt: row.lastRunFinishedAt,

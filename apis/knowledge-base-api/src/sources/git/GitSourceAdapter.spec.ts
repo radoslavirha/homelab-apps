@@ -108,8 +108,8 @@ describe('GitSourceAdapter', () => {
         expect(adapter().writer).toBeInstanceOf(GitSourceWriter);
     });
 
-    it('reads any one file on the branch, indexed or not', async () => {
-        expect.assertions(2);
+    it('reads any one file on the branch, indexed or not, or at the commit it is given', async () => {
+        expect.assertions(3);
 
         const get = vi.spyOn(github, 'getContent').mockResolvedValue(Serializer.deserialize({
             type: 'file',
@@ -120,7 +120,11 @@ describe('GitSourceAdapter', () => {
         }, GitHubContentDTO));
 
         expect(await adapter().file('README.md')).toEqual({ content: '# Conventions\n', version: 'sha-readme' });
-        expect(get).toHaveBeenCalledWith(REPOSITORY, 'README.md', 'main');
+        expect(get).toHaveBeenCalledWith(REPOSITORY, 'README.md', 'main', undefined);
+
+        await adapter().file('.ok/config.yml', 'a1b2c3');
+
+        expect(get).toHaveBeenLastCalledWith(REPOSITORY, '.ok/config.yml', 'a1b2c3', undefined);
     });
 
     describe('first run', () => {

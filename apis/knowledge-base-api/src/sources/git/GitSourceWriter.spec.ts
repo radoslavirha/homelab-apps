@@ -62,7 +62,7 @@ describe('GitSourceWriter', () => {
             const get = vi.spyOn(github, 'getContent').mockResolvedValue(content({}));
 
             expect(await writer().read(ID)).toEqual({ content: '# Spec\n', version: 'blob' });
-            expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'main');
+            expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'main', undefined);
         });
     });
 

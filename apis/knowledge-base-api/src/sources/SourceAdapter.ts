@@ -15,8 +15,12 @@ import type { SourceFile, SourceWriter } from './SourceWriter.js';
 export interface SourceAdapter {
     readonly writer?: SourceWriter;
 
-    /** One file as the source holds it now — any path, indexed or not — or `null` when there is none. */
-    file?(path: string): Promise<SourceFile | null>;
+    /**
+     * One file — any path, indexed or not — or `null` when there is none. As the source holds it
+     * now, or at `revision` (a cursor this source reported; for git, a commit SHA) when given.
+     * `signal` cancels the read.
+     */
+    file?(path: string, revision?: string, signal?: AbortSignal): Promise<SourceFile | null>;
 
     /** `signal` cancels the read: the adapter stops between files and aborts the call in flight. */
     changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges>;

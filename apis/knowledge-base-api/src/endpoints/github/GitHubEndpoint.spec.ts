@@ -486,18 +486,20 @@ describe('GitHubEndpoint', () => {
             expect(blob).toMatchObject({ sha: 'b', content: 'IyBUaXRsZQ==', encoding: 'base64' });
         });
 
-        it('reads a file at a branch, with its blob SHA', async () => {
+        it('reads a file at a branch or commit, with its blob SHA, passing the abort signal on', async () => {
             expect.assertions(3);
+
+            const signal = new AbortController().signal;
 
             octokit.rest.repos.getContent.mockResolvedValue({
                 data: { type: 'file', path: 'raw/a.md', sha: 'blob', size: 7, content: 'IyBUaXRsZQ==\n', encoding: 'base64', html_url: 'x' }
             });
 
-            const file = await github.getContent(repository, 'raw/a.md', 'main');
+            const file = await github.getContent(repository, 'raw/a.md', 'main', signal);
 
             expect(file).toBeInstanceOf(GitHubContentDTO);
             expect(file).toEqual(expect.objectContaining({ type: GitHubContentTypeDTO.File, path: 'raw/a.md', sha: 'blob', encoding: 'base64' }));
-            expect(octokit.rest.repos.getContent).toHaveBeenCalledWith({ owner: 'someone', repo: 'kb', path: 'raw/a.md', ref: 'main' });
+            expect(octokit.rest.repos.getContent).toHaveBeenCalledWith({ owner: 'someone', repo: 'kb', path: 'raw/a.md', ref: 'main', request: { signal } });
         });
 
         it('writes a file with the serialized request, sha only when replacing', async () => {

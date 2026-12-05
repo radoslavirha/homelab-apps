@@ -8,6 +8,7 @@ export * from './FrontmatterService.js';
 export * from './IndexerService.js';
 export * from './IndexingLoopService.js';
 export * from './KnowledgeBaseAccessService.js';
+export * from './KnowledgeBaseRulesService.js';
 export * from './MarkdownChunkerService.js';
 export * from './MetadataFilterService.js';
 export * from './OnBehalfOfService.js';

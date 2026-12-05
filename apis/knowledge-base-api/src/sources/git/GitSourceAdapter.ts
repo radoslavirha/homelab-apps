@@ -57,8 +57,9 @@ export class GitSourceAdapter implements SourceAdapter {
         this.reader = new GitFileReader(kb, repositories, github);
     }
 
-    public file(path: string): Promise<SourceFile | null> {
-        return this.reader.read(path);
+    /** `revision` is a commit SHA: the cursor this adapter reports. */
+    public file(path: string, revision?: string, signal?: AbortSignal): Promise<SourceFile | null> {
+        return this.reader.read(path, revision, signal);
     }
 
     public async changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {

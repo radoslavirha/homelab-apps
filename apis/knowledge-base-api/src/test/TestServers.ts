@@ -28,12 +28,20 @@ export interface WritableServer {
 
 /** Boots the server for an integration spec, on stubbed collaborators. */
 export class TestServers {
-    /** Boots the server on the stubbed embedder and source, with {@link CORPUS} indexed as commit `c1`. */
-    public static async indexed(): Promise<IndexedServer> {
+    /**
+     * Boots the server on the stubbed embedder and source, with {@link CORPUS} indexed as commit `c1`.
+     * `files` (path → content) are what the source holds at `c1` besides the corpus, read by the
+     * run: `.ok/config.yml` and its schemas, say.
+     */
+    public static async indexed(files: Record<string, string> = {}): Promise<IndexedServer> {
         const ollama = new FakeOllamaEndpoint();
         const sources = new FakeSourceAdapterFactory();
 
         sources.adapter.next = { upserts: CORPUS, deletes: [], cursor: 'c1', complete: true };
+
+        for (const [path, content] of Object.entries(files)) {
+            sources.adapter.seed('c1', path, content);
+        }
 
         await PlatformTest.bootstrap(Server, {
             imports: [{ token: OllamaEndpoint, use: ollama }, { token: SourceAdapterFactory, use: sources }]

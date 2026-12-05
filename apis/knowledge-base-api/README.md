@@ -29,7 +29,7 @@ Every route but `/health*` and the API documentation (the Swagger landing page a
 | PUT | `/documents` | A whole document: any `.md` path under `git.contentRoot` — see *Writing*. Header `On-Behalf-Of`. Body: `kb`, `id` (the path in the repository), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }` |
 | DELETE | `/documents` | A document under `git.contentRoot`. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
 | GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, path, markdown, version }`, all but `kb` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files |
-| GET | `/status` | Per readable KB: `contentRoot` and `mirrorRoot` (`null` when unset), cursor (git: indexed commit), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model embedded and pending chunks; plus this pod's loop state |
+| GET | `/status` | Per readable KB: `contentRoot` and `mirrorRoot` (`null` when unset), cursor (git: indexed commit), `rules` at that commit (see *Rules*; `null` before the first run), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model embedded and pending chunks; plus this pod's loop state |
 | POST | `/reindex` | Starts a run. Query: `kb`, `full=true` (ignore the cursor and read everything — the recovery path). The only way to build a knowledge base for the first time or to embed a backlog above `indexer.maxScheduledEmbeddings`. Answers once it is known what happened: `202 { knowledgeBases, full, state: STARTED }` when this pod took the index lock; `202 { …, state: QUEUED }` when a run is in progress in this pod (this one follows it, merged with other queued requests); **`409`** when another pod holds the lock — nothing was started, try again when its run ends |
 
 ## Writing
@@ -71,6 +71,14 @@ A knowledge base can name one file in its source as its conventions — `knowled
 - **Unset is a normal answer** (`200`, nulls). A named file the source does not hold is a configuration mistake and answers `500`, rather than reading as "none".
 - **It informs, it does not enforce.** Indexing takes any markdown under `git.contentRoot` and `git.mirrorRoot`, and the write routes check their own rules (*Writing*), whatever the file says.
 
+## Rules
+
+A knowledge base's rules live in its own repository, in the files OpenKnowledge reads: `.ok/config.yml` at the repository root (`contentRules.frontmatter`: `enabled`, and `schemas`, each entry a JSON Schema `file` relative to the repository root, `appliesTo` a glob or a list of globs where a leading `!` excludes and none means every document, and `enabled: false` to park it) and the schema files it names. Nothing about a particular knowledge base is written in the API.
+
+- **Read at each index run, at the commit being indexed, once per commit.** The pod keeps the last commit's rules per knowledge base; a run on an unchanged commit, and `GET /status` on a pod that ran it, fetch nothing. Another pod reads them once, at the stored cursor, when asked.
+- **No `.ok/config.yml` means no rules.** Anything else wrong — YAML that does not parse, a section of the wrong shape, a malformed mapping, a schema file missing at that commit or not JSON — is listed in `/status` under `rules.errors` and logged (`KB_RULES_INVALID`) once per commit; the rest is kept and **the index run goes on**. A source that does not answer is reported the same way and read again next time.
+- **Read, not yet applied**: documents are not validated against the schemas.
+
 ## Search
 
 Two legs merged with weighted reciprocal rank fusion: full-text (the question's lexemes ORed, `ts_rank_cd`) and vector (cosine distance on the model's HNSW index). **Default weights are vector only** — in the model measurement vector alone beat plain RRF — and full-text answers whatever the vector leg cannot: a knowledge base without a model, chunks the model has no vector for yet (a deferred backlog, a failed batch — `mode: HYBRID`), or every knowledge base when the question cannot be embedded (`mode: FULLTEXT`). Measure a blend before configuring it:
@@ -86,6 +94,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
   for each knowledge base:
     source.changes(cursor)            git: compare cursor…branch tip; full tree listing on the first
                                       run, a force-push, diverged history or ≥300 changed files
+    rules at the new cursor           .ok/config.yml + its schema files, once per commit; never fails the run
     chunk                             markdown: H2/H3 sections, heading path on each, split at
                                       paragraphs over maxChars (tables keep their header row);
                                       _history.md (a generated docs history): one chunk
@@ -150,7 +159,7 @@ A knowledge base in its own repository, its content under `git.contentRoot`:
 
 Spans: `index knowledge bases` (root) › `index knowledge base` › `embed chunks`; Postgres queries (`@opentelemetry/instrumentation-pg`, parameters never recorded) and GitHub calls (`@opentelemetry/instrumentation-undici`) underneath.
 
-Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content.
+Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit.
 
 ## Health
 

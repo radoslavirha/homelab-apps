@@ -43,6 +43,14 @@ describe('StatusController (integration)', () => {
         expect(new Date(kb.lastRun.finishedAt).getTime()).toBeGreaterThanOrEqual(new Date(kb.lastRun.startedAt).getTime());
     });
 
+    it('has no rules for a repository without .ok/config.yml', async () => {
+        expect.assertions(1);
+
+        const response = await request.get('/status').set('Authorization', `Bearer ${await TestTokens.reader()}`);
+
+        expect(response.body.knowledgeBases[0].rules).toEqual({ commit: 'c1', config: false, enabled: false, mappings: [], errors: [] });
+    });
+
     it('lists the knowledge bases a caller holding only their own reader role may read', async () => {
         expect.assertions(2);
 
@@ -70,5 +78,72 @@ describe('StatusController (integration)', () => {
             expect(response.status, reason).toBe(401);
             expect(JSON.stringify(response.body), reason).not.toContain(TestTokens.FOREIGN_AUDIENCE);
         }
+    });
+});
+
+describe('StatusController (integration): knowledge base rules', () => {
+    afterEach(PlatformTest.reset);
+
+    const status = async (files: Record<string, string>): Promise<{ rules: unknown; lastRun: { outcome: string } }> => {
+        const { request } = await TestServers.indexed(files);
+        const response = await request.get('/status').set('Authorization', `Bearer ${await TestTokens.reader()}`);
+
+        return response.body.knowledgeBases[0];
+    };
+
+    it('shows the rules of the indexed commit: each mapping, its globs and whether its schema loaded', async () => {
+        expect.assertions(2);
+
+        const kb = await status({
+            '.ok/config.yml': [
+                'contentRules:',
+                '  frontmatter:',
+                '    enabled: true',
+                '    schemas:',
+                '      - appliesTo: "**"',
+                '        file: .ok/schemas/okf.schema.json',
+                '      - appliesTo: ["specs/**", "!**/index"]',
+                '        file: .ok/schemas/spec.schema.json'
+            ].join('\n'),
+            '.ok/schemas/okf.schema.json': '{ "type": "object", "required": ["type"] }',
+            '.ok/schemas/spec.schema.json': '{ "type": "object" }'
+        });
+
+        expect(kb.lastRun.outcome).toBe(RunOutcome.Success);
+        expect(kb.rules).toEqual({
+            commit: 'c1',
+            config: true,
+            enabled: true,
+            mappings: [
+                { file: '.ok/schemas/okf.schema.json', appliesTo: ['**'], enabled: true, loaded: true },
+                { file: '.ok/schemas/spec.schema.json', appliesTo: ['specs/**', '!**/index'], enabled: true, loaded: true }
+            ],
+            errors: []
+        });
+    });
+
+    it('reports a broken config and a missing schema file, and the run still succeeds', async () => {
+        expect.assertions(4);
+
+        const broken = await status({ '.ok/config.yml': 'contentRules: [unclosed\n' });
+
+        expect(broken.lastRun.outcome).toBe(RunOutcome.Success);
+        expect(broken.rules).toEqual({
+            commit: 'c1',
+            config: true,
+            enabled: false,
+            mappings: [],
+            errors: [{ file: '.ok/config.yml', message: expect.any(String) }]
+        });
+
+        await PlatformTest.reset();
+
+        const missing = await status({ '.ok/config.yml': 'contentRules:\n  frontmatter:\n    schemas:\n      - file: .ok/schemas/gone.schema.json\n' });
+
+        expect(missing.lastRun.outcome).toBe(RunOutcome.Success);
+        expect(missing.rules).toMatchObject({
+            mappings: [{ file: '.ok/schemas/gone.schema.json', appliesTo: [], enabled: true, loaded: false }],
+            errors: [{ file: '.ok/schemas/gone.schema.json', message: 'Not found at this commit.' }]
+        });
     });
 });

@@ -102,6 +102,34 @@ describe('IndexerService', () => {
         expect(sources.adapter.cursors).toEqual([null, 'c1', null]);
     });
 
+    it('reads the rules at the commit it indexes, and not again while that commit stays', async () => {
+        expect.assertions(2);
+
+        sources.adapter.seed('c1', '.ok/config.yml', 'contentRules: {}\n');
+        sources.adapter.seed('c2', '.ok/config.yml', 'contentRules: {}\n');
+        sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
+        await indexer.index(dev, MANUAL);
+        await indexer.index(dev, MANUAL);
+        sources.adapter.next = { upserts: [], deletes: [], cursor: 'c2', complete: false };
+        await indexer.index(dev, MANUAL);
+
+        expect(sources.adapter.fileReads).toEqual([
+            { path: '.ok/config.yml', revision: 'c1' },
+            { path: '.ok/config.yml', revision: 'c2' }
+        ]);
+        expect(await count("SELECT count(*) AS n FROM knowledge_bases WHERE id = 'development' AND cursor = 'c2'")).toBe(1);
+    });
+
+    it('indexes as usual when the rules are broken', async () => {
+        expect.assertions(2);
+
+        sources.adapter.seed('c1', '.ok/config.yml', 'contentRules: [unclosed\n');
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+
+        expect(await indexer.index(dev, MANUAL)).toMatchObject({ cursor: 'c1', upserted: 1 });
+        expect(sources.adapter.fileReads).toEqual([{ path: '.ok/config.yml', revision: 'c1' }]);
+    });
+
     it('re-embeds only the section that changed, and keeps the rows of the others', async () => {
         expect.assertions(5);
 
@@ -284,6 +312,24 @@ describe('IndexerService', () => {
             await expect(indexer.index(dev, { ...MANUAL, signal: stop.signal })).rejects.toBe(SHUTDOWN);
             expect(await count('SELECT count(*) AS n FROM documents')).toBe(0);
             expect(await PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository).getCursor('development')).toBeNull();
+        });
+
+        it('cancels the rules read, and reads them again on the next run since nothing was kept', async () => {
+            expect.assertions(2);
+
+            const stop = new AbortController();
+
+            stop.abort(SHUTDOWN);
+            sources.adapter.seed('c1', '.ok/config.yml', 'contentRules: {}\n');
+            sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
+
+            await expect(indexer.index(dev, { ...MANUAL, signal: stop.signal })).rejects.toBe(SHUTDOWN);
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.fileReads).toEqual([
+                { path: '.ok/config.yml', revision: 'c1' },
+                { path: '.ok/config.yml', revision: 'c1' }
+            ]);
         });
 
         it('stops embedding mid-way as an interruption, not an embedder failure, keeping what it stored', async () => {

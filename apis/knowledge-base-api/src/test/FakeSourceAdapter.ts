@@ -1,10 +1,12 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import type { SourceChanges } from '../sources/SourceChanges.js';
+import type { SourceFile } from '../sources/SourceWriter.js';
 
 /**
  * A source whose next answer the test sets, recording the cursors it was asked with. With
- * `hanging`, a read never answers until its signal aborts — a long first build, stopped.
+ * `hanging`, a read never answers until its signal aborts — a long first build, stopped. Single
+ * files (`file`) come from what the test seeds per revision, and every read is recorded.
  */
 export class FakeSourceAdapter implements SourceAdapter {
     public readonly cursors: (string | null)[] = [];
@@ -13,6 +15,36 @@ export class FakeSourceAdapter implements SourceAdapter {
     public hanging = false;
     /** Reads in progress: a test waits for one before stopping it. */
     public reading = 0;
+    /** Files `file` serves, by revision and then path. A revision not here holds no files. */
+    public readonly files = new Map<string, Map<string, string>>();
+    /** Every `file` call, in order. */
+    public readonly fileReads: { path: string; revision: string | undefined }[] = [];
+    /** When set, `file` rejects with it: the source unreachable. */
+    public fileFailure: Error | undefined;
+
+    /** The test puts `content` at `path` in `revision`. */
+    public seed(revision: string, path: string, content: string): void {
+        const files = this.files.get(revision) ?? new Map<string, string>();
+
+        files.set(path, content);
+        this.files.set(revision, files);
+    }
+
+    public file(path: string, revision?: string, signal?: AbortSignal): Promise<SourceFile | null> {
+        this.fileReads.push({ path, revision });
+
+        if (signal?.aborted) {
+            return Promise.reject(signal.reason);
+        }
+
+        if (CommonUtils.notUndefined(this.fileFailure)) {
+            return Promise.reject(this.fileFailure);
+        }
+
+        const content = this.files.get(revision ?? this.next.cursor)?.get(path);
+
+        return Promise.resolve(CommonUtils.isUndefined(content) ? null : { content, version: `${revision}:${path}` });
+    }
 
     public changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {
         this.cursors.push(cursor);

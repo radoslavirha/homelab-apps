@@ -2,6 +2,7 @@ import { AdditionalProperties, CollectionOf, Description, Example, Format, Nulla
 import { AreaCount } from './AreaCount.js';
 import { LastRunStatus } from './LastRunStatus.js';
 import { ModelStatus } from './ModelStatus.js';
+import { RulesStatus } from './RulesStatus.js';
 
 @Description('Index state of one knowledge base.')
 @AdditionalProperties(false)
@@ -29,6 +30,11 @@ export class KnowledgeBaseStatus {
     @Required()
     @Nullable(String)
     public cursor: string | null;
+
+    @Description('The rules at `cursor`; `null` before the first run.')
+    @Required()
+    @Nullable(RulesStatus)
+    public rules: RulesStatus | null;
 
     @Required()
     @Nullable(LastRunStatus)
