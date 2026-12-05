@@ -4,7 +4,7 @@ import { AdditionalProperties, Description, Example, Required } from '@tsed/sche
 @AdditionalProperties(false)
 export class DocumentsPutResponse {
     @Required()
-    @Example('work/2026-10-20-kb-write-tool/spec.md')
+    @Example('content/specs/2026-10-20-kb-write-tool/spec.md')
     public id: string;
 
     @Description('Its new version (for git, the blob SHA): what the next rewrite passes. No need to wait for indexing.')

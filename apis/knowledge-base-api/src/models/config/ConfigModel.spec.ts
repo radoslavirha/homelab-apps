@@ -23,7 +23,7 @@ describe('ConfigSchema', () => {
         expect(config.knowledgeBases[0]).toMatchObject({
             contentType: 'MARKDOWN',
             chunking: { maxChars: 3000, overlapChars: 0 },
-            git: { include: ['raw/', 'work/', 'mirror/'], exclude: [], extensions: ['.md'] }
+            git: { contentRoot: 'content/', mirrorRoot: 'mirror/', exclude: [], extensions: ['.md'] }
         });
         expect(config.database).toMatchObject({ sslMode: 'DISABLE', pool: { max: 5 } });
         expect(config.search).toMatchObject({ rrfK: 60, weights: { fullText: 0, vector: 1 }, fullTextMatch: 'ANY' });
@@ -54,7 +54,7 @@ describe('ConfigSchema', () => {
         const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
         delete config.github;
-        config.knowledgeBases = [{ ...kb, git: { github } }];
+        config.knowledgeBases = [{ ...kb, git: { contentRoot: 'content/', github } }];
 
         expect(issues(config)).toEqual([]);
     });
@@ -64,7 +64,7 @@ describe('ConfigSchema', () => {
         const withKb = (config: Record<string, unknown>, git: Record<string, unknown>): Record<string, unknown> => {
             const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
-            return { ...config, knowledgeBases: [{ ...kb, git }] };
+            return { ...config, knowledgeBases: [{ ...kb, git: { contentRoot: 'content/', ...git } }] };
         };
 
         it('reads an App entry written before tokens, without type, as an App', () => {
@@ -136,7 +136,7 @@ describe('ConfigSchema', () => {
             const config = base();
             const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
-            config.knowledgeBases = [{ ...kb, git: { repository } }];
+            config.knowledgeBases = [{ ...kb, git: { contentRoot: 'content/', repository } }];
 
             return config;
         };
@@ -164,10 +164,18 @@ describe('ConfigSchema', () => {
             return config;
         };
 
-        it('are optional', () => {
-            const { git } = ConfigSchema.parse(base()).knowledgeBases[0];
+        it('fails at boot when a knowledge base has no content root, or no git at all', () => {
+            const config = base();
+            const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
-            expect([git.contentRoot, git.mirrorRoot]).toEqual([undefined, undefined]);
+            delete kb.git;
+
+            expect(issues(withGit({ mirrorRoot: 'mirror/' }))).toContain('knowledgeBases.0.git.contentRoot: Invalid input: expected string, received undefined');
+            expect(issues(config)).toContain('knowledgeBases.0.git: Invalid input: expected object, received undefined');
+        });
+
+        it('takes the mirror root as optional', () => {
+            expect(ConfigSchema.parse(withGit({ contentRoot: 'content/' })).knowledgeBases[0].git.mirrorRoot).toBeUndefined();
         });
 
         it.each(['content/', 'docs/content/', 'a.b/'])('accept the folder %s', (root) => {
@@ -176,10 +184,6 @@ describe('ConfigSchema', () => {
 
         it.each(['', 'content', '/content/', 'content//', './content/', 'docs/../content/', '../content/'])('refuse "%s"', (root) => {
             expect(issues(withGit({ contentRoot: root })).some((issue) => issue.startsWith('knowledgeBases.0.git.contentRoot'))).toBe(true);
-        });
-
-        it('fails at boot when a mirror root has no content root', () => {
-            expect(issues(withGit({ mirrorRoot: 'mirror/' }))).toContain('knowledgeBases.0.git.mirrorRoot: mirrorRoot needs contentRoot.');
         });
     });
 

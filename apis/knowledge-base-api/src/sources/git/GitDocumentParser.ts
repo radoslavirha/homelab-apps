@@ -12,9 +12,6 @@ import type { SourceDocument } from '../SourceDocument.js';
 /** File name of a generated docs history: one H2 per commit, one chunk per H2. */
 const HISTORY_FILE = '_history.md';
 
-/** Without roots: the area whose second path segment names the repository a document was mirrored from. */
-const MIRROR_AREA = 'mirror';
-
 /**
  * Turns one file of a git knowledge base into a {@link SourceDocument}.
  *
@@ -22,12 +19,9 @@ const MIRROR_AREA = 'mirror';
  * - `computed` is what the path says, kept apart from `metadata` so a frontmatter `area` or
  *   `repos` is never overwritten. `repos` names the repository a mirrored doc came from, so a
  *   `repos:` filter finds a repo's mirrored docs the same way it finds notes that name the repo in
- *   their frontmatter.
- *   - A KB with `contentRoot`: `area` is the first folder inside the content root (none for a file
- *     directly in it). Under `mirrorRoot`, `area` is the mirror root's last folder name and
- *     `repos: [<repo>]` comes from `<mirrorRoot><repo>/`.
- *   - A KB without: `area` is the first path segment (`raw`, `work`, `mirror`), and under
- *     `mirror/<repo>/`, `repos: [<repo>]`.
+ *   their frontmatter. Under `contentRoot`, `area` is the first folder inside it (none for a file
+ *   directly in it). Under `mirrorRoot`, `area` is the mirror root's last folder name and
+ *   `repos: [<repo>]` comes from `<mirrorRoot><repo>/`.
  * - `title` is the frontmatter `title`, else the first H1, else the file name.
  * - `date` is the frontmatter `date` (notes) or `created` (specs), when it is a real date.
  * - `version` is the file's blob SHA: it changes exactly when the file does, and it is what
@@ -48,8 +42,8 @@ export class GitDocumentParser {
         this.log = logger.child('GIT_SOURCE');
     }
 
-    /** `git` gives the KB's roots; absent, the document is parsed as in a KB without roots. */
-    public parse(path: string, text: string, blob: string, commit: string, repository: GitHubRepositoryDTO, git?: GitRootsConfig): SourceDocument {
+    /** `git` gives the KB's roots, from which `computed` is derived. */
+    public parse(path: string, text: string, blob: string, commit: string, repository: GitHubRepositoryDTO, git: GitRootsConfig): SourceDocument {
         const { data, body, error } = this.frontmatter.parse(text);
 
         if (CommonUtils.notUndefined(error)) {
@@ -57,9 +51,7 @@ export class GitDocumentParser {
         }
 
         const segments = path.split('/');
-        const computed = CommonUtils.isUndefined(git) || CommonUtils.isUndefined(git.contentRoot)
-            ? GitDocumentParser.computedWithoutRoots(segments)
-            : GitDocumentParser.computedInRoots(git, path);
+        const computed = GitDocumentParser.computed(git, path);
 
         return {
             externalId: path,
@@ -74,21 +66,7 @@ export class GitDocumentParser {
         };
     }
 
-    private static computedWithoutRoots(segments: readonly string[]): Record<string, unknown> {
-        const computed: Record<string, unknown> = {};
-
-        if (segments.length > 1) {
-            computed.area = segments[0];
-        }
-
-        if (segments[0] === MIRROR_AREA && segments.length > 2) {
-            computed.repos = [segments[1]];
-        }
-
-        return computed;
-    }
-
-    private static computedInRoots(git: GitRootsConfig, path: string): Record<string, unknown> {
+    private static computed(git: GitRootsConfig, path: string): Record<string, unknown> {
         const location = GitRoots.locate(git, path);
 
         if (CommonUtils.isNull(location)) {

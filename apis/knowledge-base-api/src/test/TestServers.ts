@@ -2,7 +2,6 @@ import { Server } from '../Server.js';
 import { GitHubEndpoint } from '../endpoints/github/GitHubEndpoint.js';
 import { OllamaEndpoint } from '../endpoints/ollama/OllamaEndpoint.js';
 import { RunStart } from '../models/RunStart.enum.js';
-import { ConfigService } from '../services/ConfigService.js';
 import { IndexingLoopService } from '../services/IndexingLoopService.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { PostgresService } from '../storage/postgres/PostgresService.js';
@@ -13,12 +12,6 @@ import { CORPUS } from './corpus.js';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
 import { type MockInstance, vi } from 'vitest';
-
-/** The content root {@link TestServers.writable} gives every knowledge base. */
-export const CONTENT_ROOT = 'content/';
-
-/** The mirror root {@link TestServers.writable} gives every knowledge base. */
-export const MIRROR_ROOT = 'mirror/';
 
 export interface IndexedServer {
     readonly request: SuperTest.Agent;
@@ -54,9 +47,8 @@ export class TestServers {
     /**
      * Boots the server on the real git source, with GitHub replaced at the endpoint boundary by
      * {@link FakeGitHubEndpoint} — so the adapter, its writer and the refusal handling all run.
-     * Every knowledge base gets {@link CONTENT_ROOT} and {@link MIRROR_ROOT}, since only a KB with
-     * a content root is writable. `imports` adds or replaces further providers (e.g.
-     * `UnauthenticatedAuth.provider` for the auth config).
+     * The knowledge base's roots are `config/test.json`'s: `content/` and `mirror/`. `imports`
+     * adds or replaces further providers (e.g. `UnauthenticatedAuth.provider` for the auth config).
      */
     public static async writable(imports: { token: unknown; use: unknown }[] = []): Promise<WritableServer> {
         const github = new FakeGitHubEndpoint();
@@ -65,21 +57,8 @@ export class TestServers {
             imports: [{ token: OllamaEndpoint, use: new FakeOllamaEndpoint() }, { token: GitHubEndpoint, use: github }, ...imports]
         })();
 
-        TestServers.roots({ contentRoot: CONTENT_ROOT, mirrorRoot: MIRROR_ROOT });
-
         const trigger = vi.spyOn(PlatformTest.get<IndexingLoopService>(IndexingLoopService), 'trigger').mockResolvedValue(RunStart.Started);
 
         return { request: SuperTest.agent(PlatformTest.callback()), github, trigger };
-    }
-
-    /** Sets the roots of every configured knowledge base; `{}` takes them away, leaving it read-only. */
-    public static roots(roots: { contentRoot?: string; mirrorRoot?: string }): void {
-        const configService = PlatformTest.get<ConfigService>(ConfigService);
-        const { config } = configService;
-
-        vi.spyOn(configService, 'config', 'get').mockReturnValue({
-            ...config,
-            knowledgeBases: config.knowledgeBases.map((kb) => ({ ...kb, git: { ...kb.git, contentRoot: undefined, mirrorRoot: undefined, ...roots } }))
-        });
     }
 }

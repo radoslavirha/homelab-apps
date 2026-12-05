@@ -50,7 +50,11 @@
                 "EDITOR": ["knowledge-base-development.editor", "knowledge-base-api.editor"],
                 "ADMIN": ["knowledge-base-development.admin", "knowledge-base-api.admin"]
             },
-            "conventionsPath": "README.md"
+            "conventionsPath": "README.md",
+            "git": {
+                "contentRoot": "content/",
+                "mirrorRoot": "mirror/"
+            }
         }
     ],
     "indexer": {

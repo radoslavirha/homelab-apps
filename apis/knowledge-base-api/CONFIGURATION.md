@@ -62,7 +62,10 @@ Only the required keys, with placeholder values. Everything else falls back to i
           "<string>"
         ]
       },
-      "source": "GIT"
+      "source": "GIT",
+      "git": {
+        "contentRoot": "<string>"
+      }
     }
   ],
   "auth": {
@@ -1552,10 +1555,10 @@ Required.
 | `knowledgeBases[].tsConfig` | string (pattern `^[a-z_]+$`) |  | `"english"` | Postgres text search configuration for this KB's full-text index, e.g. `english`, `simple`. |
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
 | `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
-| `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none. |
+| `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
-| `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
+| `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 
 <details>
 <summary><code>knowledgeBases[].roles</code> — Who may do what in this KB: each level (<code>READER</code>, <code>EDITOR</code>, <code>ADMIN</code>) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.</summary>
@@ -1590,13 +1593,12 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
+| `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 | `knowledgeBases[].git.branch` | string (non-empty) |  |  | Branch to index. Defaults to the repository's default branch. |
-| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. When set, only `contentRoot` and `mirrorRoot` are indexed and `include` is ignored: the rest of the repository (generated HTML, `.ok/`, CI, README) is not. Unset: `include` decides. |
-| `knowledgeBases[].git.mirrorRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | A folder of read-only copies of other repositories' docs, e.g. `mirror/`; indexed beside `contentRoot`. Needs `contentRoot`, and neither may lie inside the other. |
-| `knowledgeBases[].git.include` | array of string |  | `["raw/","work/","mirror/"]` | Path prefixes to index when `contentRoot` is unset; ignored when it is set. The first path segment becomes the computed `area`. `''` indexes the whole repository. |
-| `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under `include` or a root — e.g. `.github/`, `.claude/` when `include` is `['']`. |
-| `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot` (when `contentRoot` is set) or matches `include` (when not), ends in one of these, and is under no `exclude` prefix. |
+| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) | yes |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. |
+| `knowledgeBases[].git.mirrorRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | A folder of read-only copies of other repositories' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other. |
+| `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under a root — e.g. `content/drafts/`. |
+| `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix. |
 | `knowledgeBases[].git.repository` | string (pattern `^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$`) |  |  | `owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values. |
 | `knowledgeBases[].git.github` | one of (see below) |  |  | The GitHub App or token of this knowledge base. Defaults to the root `github`. |
 

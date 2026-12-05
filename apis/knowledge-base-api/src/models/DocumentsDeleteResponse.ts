@@ -4,7 +4,7 @@ import { AdditionalProperties, Description, Example, Required } from '@tsed/sche
 @AdditionalProperties(false)
 export class DocumentsDeleteResponse {
     @Required()
-    @Example('raw/2026-10-20-mistaken-note.md')
+    @Example('content/notes/2026-10-20-mistaken-note.md')
     public id: string;
 
     @Description('The commit the delete made.')

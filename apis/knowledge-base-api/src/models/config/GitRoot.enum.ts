@@ -1,4 +1,4 @@
-/** The roots of a git knowledge base with `contentRoot` set. */
+/** The roots of a git knowledge base. */
 export enum GitRoot {
     /** Indexed and writable; any structure inside. */
     Content = 'CONTENT',

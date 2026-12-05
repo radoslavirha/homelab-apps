@@ -207,7 +207,7 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
-    /** Under a root (or an `include` prefix without roots), with one of the `extensions`, and under no `exclude` prefix. */
+    /** Under a root, with one of the `extensions`, and under no `exclude` prefix. */
     private included(path: string): boolean {
         const { exclude, extensions } = this.kb.git;
 

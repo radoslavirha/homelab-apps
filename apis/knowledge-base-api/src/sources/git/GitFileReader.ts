@@ -7,7 +7,7 @@ import type { GitHubRepositoryService } from './GitHubRepositoryService.js';
 
 /**
  * Reads one file of a git knowledge base as the branch holds it now, through GitHub's contents
- * API: its text and its blob SHA. Any path in the repository, not only what `git.include` indexes.
+ * API: its text and its blob SHA. Any path in the repository, not only what the roots index.
  *
  * Not a DI provider: one per git knowledge base, owned by its `GitSourceAdapter` and its writer.
  */

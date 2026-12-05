@@ -43,10 +43,10 @@ const TREE = Serializer.deserialize({
     sha: 'head',
     truncated: false,
     tree: [
-        { path: 'raw', type: 'tree', sha: 'sha-dir' },
+        { path: 'content/raw', type: 'tree', sha: 'sha-dir' },
         { path: 'README.md', type: 'blob', sha: 'sha-readme' },
-        { path: 'raw/2026-01-09-note.md', type: 'blob', sha: 'sha-note' },
-        { path: 'work/2026-01-10-x/spec.md', type: 'blob', sha: 'sha-spec' },
+        { path: 'content/raw/2026-01-09-note.md', type: 'blob', sha: 'sha-note' },
+        { path: 'content/work/2026-01-10-x/spec.md', type: 'blob', sha: 'sha-spec' },
         { path: 'mirror/homelab/docs/architecture.md', type: 'blob', sha: 'sha-mirror' },
         { path: 'mirror/homelab/_history.md', type: 'blob', sha: 'sha-history' },
         { path: 'mirror/iot-esphome/relays.yaml', type: 'blob', sha: 'sha-yaml' },
@@ -63,7 +63,7 @@ const ROOTED_TREE = Serializer.deserialize({
         { path: '.ok/notes.md', type: 'blob', sha: 'sha-ok' },
         { path: 'site/index.md', type: 'blob', sha: 'sha-site' },
         { path: 'site/content/copy.md', type: 'blob', sha: 'sha-site-copy' },
-        { path: 'raw/2026-01-09-note.md', type: 'blob', sha: 'sha-note' },
+        { path: 'notes/2026-01-09-note.md', type: 'blob', sha: 'sha-note' },
         { path: 'content/users/jdoe/a/b.md', type: 'blob', sha: 'sha-spec' },
         { path: 'content/drafts/x.md', type: 'blob', sha: 'sha-draft' },
         { path: 'content/data.yaml', type: 'blob', sha: 'sha-yaml' },
@@ -133,8 +133,8 @@ describe('GitSourceAdapter', () => {
             expect(changes.complete).toBe(true);
             expect(changes.cursor).toBe('head');
             expect(changes.upserts.map((document) => document.externalId)).toEqual([
-                'raw/2026-01-09-note.md',
-                'work/2026-01-10-x/spec.md',
+                'content/raw/2026-01-09-note.md',
+                'content/work/2026-01-10-x/spec.md',
                 'mirror/homelab/docs/architecture.md',
                 'mirror/homelab/_history.md'
             ]);
@@ -149,7 +149,7 @@ describe('GitSourceAdapter', () => {
             expect(note).toMatchObject({
                 title: 'A note',
                 date: '2026-10-13',
-                url: 'https://github.test/someone/kb/blob/head/raw/2026-01-09-note.md',
+                url: 'https://github.test/someone/kb/blob/head/content/raw/2026-01-09-note.md',
                 version: 'sha-note',
                 metadata: { type: 'decision', repos: ['homelab'], date: '2026-10-13' },
                 computed: { area: 'raw' }
@@ -180,31 +180,12 @@ describe('GitSourceAdapter', () => {
             expect(vi.mocked(github.getBlob).mock.calls.length).toBeLessThanOrEqual(2);
         });
 
-        it('indexes the whole repository with an empty include prefix, skipping each exclude prefix', async () => {
-            expect.assertions(1);
-
-            const changes = await adapter({ ...kb, git: { ...kb.git, include: [''], exclude: ['mirror/homelab/', 'work/'] } }).changes(null);
-
-            expect(changes.upserts.map((document) => document.externalId)).toEqual(['README.md', 'raw/2026-01-09-note.md']);
-        });
-
-        it('treats an exclude prefix outside every include prefix as nothing to skip', async () => {
-            expect.assertions(1);
-
-            const changes = await adapter({ ...kb, git: { ...kb.git, include: ['raw/'], exclude: ['.github/'] } }).changes(null);
-
-            expect(changes.upserts.map((document) => document.externalId)).toEqual(['raw/2026-01-09-note.md']);
-        });
-
-        it('indexes only the content root and the mirror root when a content root is set, ignoring include', async () => {
+        it('indexes only the content root and the mirror root, skipping each exclude prefix', async () => {
             expect.assertions(1);
 
             vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
 
-            const changes = await adapter({
-                ...kb,
-                git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/', include: [''], exclude: ['content/drafts/'] }
-            }).changes(null);
+            const changes = await adapter({ ...kb, git: { ...kb.git, exclude: ['content/drafts/'] } }).changes(null);
 
             expect(changes.upserts.map((document) => document.externalId)).toEqual([
                 'content/users/jdoe/a/b.md',
@@ -217,7 +198,7 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } }).changes(null);
+            const changes = await adapter().changes(null);
 
             expect(changes.upserts.map((document) => [document.externalId, document.computed])).toEqual([
                 ['content/users/jdoe/a/b.md', { area: 'users' }],
@@ -231,7 +212,7 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/' } }).changes(null);
+            const changes = await adapter({ ...kb, git: { ...kb.git, mirrorRoot: undefined } }).changes(null);
 
             expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md', 'content/drafts/x.md']);
         });
@@ -261,9 +242,9 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'compare').mockResolvedValue(compare({
                 files: [
-                    { filename: 'raw/2026-01-09-note.md', status: 'added', sha: 'sha-note' },
-                    { filename: 'work/2026-01-10-x/spec.md', status: 'modified', sha: 'sha-spec' },
-                    { filename: 'raw/gone.md', status: 'removed', sha: 'sha-gone' },
+                    { filename: 'content/raw/2026-01-09-note.md', status: 'added', sha: 'sha-note' },
+                    { filename: 'content/work/2026-01-10-x/spec.md', status: 'modified', sha: 'sha-spec' },
+                    { filename: 'content/raw/gone.md', status: 'removed', sha: 'sha-gone' },
                     {
                         filename: 'mirror/homelab/docs/architecture.md',
                         status: 'renamed',
@@ -271,7 +252,7 @@ describe('GitSourceAdapter', () => {
                         previous_filename: 'mirror/homelab/docs/old.md'
                     },
                     { filename: 'README.md', status: 'modified', sha: 'sha-readme' },
-                    { filename: 'raw/submodule.md', status: 'added', sha: null }
+                    { filename: 'content/raw/submodule.md', status: 'added', sha: null }
                 ]
             }));
 
@@ -280,11 +261,11 @@ describe('GitSourceAdapter', () => {
             expect(github.compare).toHaveBeenCalledWith(REPOSITORY, 'base', 'head', undefined);
             expect(changes.complete).toBe(false);
             expect(changes.upserts.map((document) => document.externalId)).toEqual([
-                'raw/2026-01-09-note.md',
-                'work/2026-01-10-x/spec.md',
+                'content/raw/2026-01-09-note.md',
+                'content/work/2026-01-10-x/spec.md',
                 'mirror/homelab/docs/architecture.md'
             ]);
-            expect(changes.deletes).toEqual(['raw/gone.md', 'mirror/homelab/docs/old.md']);
+            expect(changes.deletes).toEqual(['content/raw/gone.md', 'mirror/homelab/docs/old.md']);
         });
 
         it('skips a changed or removed file under an exclude prefix', async () => {
@@ -292,32 +273,32 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'compare').mockResolvedValue(compare({
                 files: [
-                    { filename: 'raw/2026-01-09-note.md', status: 'modified', sha: 'sha-note' },
-                    { filename: '.claude/rules/x.md', status: 'modified', sha: 'sha-readme' },
-                    { filename: '.github/gone.md', status: 'removed', sha: 'sha-gone' }
+                    { filename: 'content/raw/2026-01-09-note.md', status: 'modified', sha: 'sha-note' },
+                    { filename: 'content/.claude/rules/x.md', status: 'modified', sha: 'sha-readme' },
+                    { filename: 'content/.github/gone.md', status: 'removed', sha: 'sha-gone' }
                 ]
             }));
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, include: [''], exclude: ['.claude/', '.github/'] } }).changes('base');
+            const changes = await adapter({ ...kb, git: { ...kb.git, exclude: ['content/.claude/', 'content/.github/'] } }).changes('base');
 
-            expect(changes.upserts.map((document) => document.externalId)).toEqual(['raw/2026-01-09-note.md']);
+            expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/raw/2026-01-09-note.md']);
             expect(changes.deletes).toEqual([]);
         });
 
-        it('skips a changed or removed file outside the roots when a content root is set', async () => {
+        it('skips a changed or removed file outside the roots', async () => {
             expect.assertions(2);
 
             vi.spyOn(github, 'compare').mockResolvedValue(compare({
                 files: [
                     { filename: 'content/users/jdoe/a/b.md', status: 'modified', sha: 'sha-spec' },
                     { filename: 'site/index.md', status: 'modified', sha: 'sha-site' },
-                    { filename: 'raw/2026-01-09-note.md', status: 'modified', sha: 'sha-note' },
+                    { filename: 'notes/2026-01-09-note.md', status: 'modified', sha: 'sha-note' },
                     { filename: 'mirror/homelab/gone.md', status: 'removed', sha: 'sha-gone' },
                     { filename: 'site/old.md', status: 'removed', sha: 'sha-gone' }
                 ]
             }));
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } }).changes('base');
+            const changes = await adapter().changes('base');
 
             expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md']);
             expect(changes.deletes).toEqual(['mirror/homelab/gone.md']);
@@ -343,7 +324,7 @@ describe('GitSourceAdapter', () => {
             expect.assertions(1);
 
             vi.spyOn(github, 'compare').mockResolvedValue(compare({
-                files: Array.from({ length: GITHUB_COMPARE_FILE_LIMIT }, (_, i) => ({ filename: `raw/${i}.md`, status: 'added', sha: 'sha-note' }))
+                files: Array.from({ length: GITHUB_COMPARE_FILE_LIMIT }, (_, i) => ({ filename: `content/raw/${i}.md`, status: 'added', sha: 'sha-note' }))
             }));
 
             expect((await adapter().changes('base')).complete).toBe(true);

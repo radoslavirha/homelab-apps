@@ -47,7 +47,7 @@ export class PostgresSql {
      * `AND (…)` clauses for a metadata filter, numbered from `firstIndex`. A value matches a scalar
      * field equal to it or an array field containing it, in either `metadata` (what the document
      * says) or `computed` (what the source derived): `repos:homelab` finds notes that name the
-     * repo and the docs mirrored from it, `area:raw` finds what lives under `raw/`.
+     * repo and the docs mirrored from it, `area:notes` finds what lives under `<contentRoot>notes/`.
      */
     public static metadataFilterSql(filter: MetadataFilter, firstIndex: number): { sql: string; values: string[] } {
         const values: string[] = [];
