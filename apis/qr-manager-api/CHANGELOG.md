@@ -1,5 +1,11 @@
 # qr-manager-api
 
+## 0.10.15
+
+### Patch Changes
+
+- [#468](https://github.com/radoslavirha/homelab-apps/pull/468) [`e4961db`](https://github.com/radoslavirha/homelab-apps/commit/e4961db9880067d0e312a4ea7c91dfa5df4eec21) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add a `dist/cli.js migrate up` command entry point (no-op for now) for the future migration Job.
+
 ## 0.10.14
 
 ### Patch Changes
