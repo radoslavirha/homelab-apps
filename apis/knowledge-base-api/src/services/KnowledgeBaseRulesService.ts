@@ -6,6 +6,8 @@ import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { AppliesTo } from '../rules/AppliesTo.js';
+import { JsonSchemaKeywords } from '../rules/JsonSchemaKeywords.js';
 import type { JsonSchema, KnowledgeBaseRules, RulesError, RulesMapping } from '../rules/KnowledgeBaseRules.js';
 import { OK_CONFIG_PATH, OkConfigSchema, OkSchemaMappingSchema } from '../rules/OkConfigSchema.js';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
@@ -27,8 +29,12 @@ interface CachedRules {
  * nothing, and a new commit replaces the old entry. The index run asks at the commit it indexed;
  * `GET /status` asks at the stored cursor, which on a pod that ran the index is already here.
  *
- * Never fails: a missing config means no rules; a broken config, a malformed mapping, a missing or
- * unparseable schema file is an entry in `errors`, logged once per commit, and the rest is kept.
+ * Each schema is converted to Zod and each `appliesTo` compiled here, once per commit, so a write
+ * and an index run only apply them.
+ *
+ * Never fails: a missing config means no rules; a broken config, a malformed mapping, a glob that
+ * does not compile, a missing or unparseable schema file, a schema the validator refuses or would
+ * partly ignore is an entry in `errors`, logged once per commit, and the rest is kept.
  * When the source itself fails (GitHub unreachable), that is reported the same way but not kept, so
  * the next call reads again.
  */
@@ -131,16 +137,25 @@ export class KnowledgeBaseRulesService {
         });
 
         const schemas = new Map<string, JsonSchema>();
+        const validators = new Map<string, z.ZodType>();
 
         for (const path of new Set(mappings.map((mapping) => mapping.file))) {
             const schema = this.schema(path, await source.file(path, commit, signal), errors);
 
-            if (CommonUtils.notNull(schema)) {
-                schemas.set(path, schema);
+            if (CommonUtils.isNull(schema)) {
+                continue;
+            }
+
+            schemas.set(path, schema);
+
+            const validator = this.validator(path, schema, errors);
+
+            if (CommonUtils.notNull(validator)) {
+                validators.set(path, validator);
             }
         }
 
-        return { commit, config: true, enabled: frontmatter?.enabled ?? false, mappings, schemas, errors };
+        return { commit, config: true, enabled: frontmatter?.enabled ?? false, mappings, schemas, validators, errors };
     }
 
     /** One `schemas` entry, its `file` normalised; `null` (and an error) when it is malformed. */
@@ -163,12 +178,41 @@ export class KnowledgeBaseRulesService {
             return null;
         }
 
-        return {
-            file,
-            // An absent or empty `appliesTo` means every document, as OpenKnowledge reads it.
-            appliesTo: CommonUtils.isNil(mapping.appliesTo) ? [] : ArrayUtils.toArray(mapping.appliesTo),
-            enabled: mapping.enabled ?? true
-        };
+        // An absent or empty `appliesTo` means every document, as OpenKnowledge reads it.
+        const appliesTo = CommonUtils.isNil(mapping.appliesTo) ? [] : ArrayUtils.toArray(mapping.appliesTo);
+        const problems: string[] = [];
+        const scope = AppliesTo.compile(appliesTo, problems);
+
+        for (const problem of problems) {
+            errors.push({ file: OK_CONFIG_PATH, message: `${where}: ${problem}` });
+        }
+
+        return { file, appliesTo, enabled: mapping.enabled ?? true, scope };
+    }
+
+    /**
+     * A schema converted with `z.fromJSONSchema()`; `null` (and an error per problem) when the
+     * converter refuses it or would drop a keyword it uses ({@link JsonSchemaKeywords}).
+     */
+    private validator(path: string, schema: JsonSchema, errors: RulesError[]): z.ZodType | null {
+        const problems = JsonSchemaKeywords.problems(schema);
+
+        if (!CommonUtils.isEmpty(problems)) {
+            for (const problem of problems) {
+                errors.push({ file: path, message: problem });
+            }
+
+            return null;
+        }
+
+        try {
+            // A registry of its own: the global one would keep every converted schema's metadata.
+            return z.fromJSONSchema(JsonSchemaKeywords.withRequiredProperties(schema), { registry: z.registry() });
+        } catch (error) {
+            errors.push({ file: path, message: `Not accepted by the validator: ${KnowledgeBaseRulesService.message(error)}` });
+
+            return null;
+        }
     }
 
     /** A schema file's JSON; `null` (and an error) when it is missing or is not a JSON Schema. */
@@ -199,7 +243,7 @@ export class KnowledgeBaseRulesService {
     }
 
     private none(commit: string, config: boolean, errors: RulesError[]): KnowledgeBaseRules {
-        return { commit, config, enabled: false, mappings: [], schemas: new Map(), errors };
+        return { commit, config, enabled: false, mappings: [], schemas: new Map(), validators: new Map(), errors };
     }
 
     private static message(error: unknown): string {

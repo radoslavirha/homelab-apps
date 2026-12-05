@@ -18,7 +18,7 @@ export class RulesMappingStatus {
     @Required()
     public enabled: boolean;
 
-    @Description('Whether the schema file was read and parsed; when not, `errors` says why.')
+    @Description('Whether the schema file was read, parsed and accepted by the validator, so it validates; when not, `errors` says why.')
     @Required()
     public loaded: boolean;
 }

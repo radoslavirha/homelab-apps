@@ -211,6 +211,34 @@ describe('DocumentsController (integration)', () => {
             expect(server.trigger).toHaveBeenCalledTimes(2);
         });
 
+        it('answers 400 listing each finding to a write that breaks the KB\'s frontmatter schemas, and commits nothing', async () => {
+            expect.assertions(4);
+
+            server.github.seed('.ok/config.yml', [
+                'contentRules:',
+                '  frontmatter:',
+                '    enabled: true',
+                '    schemas:',
+                '      - file: .ok/schemas/spec.schema.json',
+                '        appliesTo: "users/**"'
+            ].join('\n'));
+            server.github.seed('.ok/schemas/spec.schema.json', '{ "type": "object", "required": ["type"], "properties": { "status": { "enum": ["stable"] } } }');
+
+            const response = await put({ content: SPEC });
+
+            expect(response.status).toBe(400);
+            expect(response.body).toMatchObject({
+                name: 'BAD_REQUEST',
+                message: expect.stringContaining(`${ID} breaks the knowledge base's frontmatter rules: `),
+                errors: [
+                    { name: 'RULES_FINDING', file: '.ok/schemas/spec.schema.json', path: 'status', message: expect.any(String) },
+                    { name: 'RULES_FINDING', file: '.ok/schemas/spec.schema.json', path: 'type', message: 'Required, but missing.' }
+                ]
+            });
+            expect(server.github.commits).toEqual([]);
+            expect((await put({ content: SPEC.replace('status: draft', 'type: spec\nstatus: stable') })).status).toBe(200);
+        });
+
         it('answers 409 with the document as it is now when the version is stale, and starts no run', async () => {
             expect.assertions(4);
 

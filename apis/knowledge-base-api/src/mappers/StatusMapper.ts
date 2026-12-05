@@ -46,7 +46,7 @@ export class StatusMapper extends MappingUtils {
                 file: mapping.file,
                 appliesTo: [...mapping.appliesTo],
                 enabled: mapping.enabled,
-                loaded: rules.schemas.has(mapping.file)
+                loaded: rules.validators.has(mapping.file)
             })),
             errors: rules.errors.map((error) => CommonUtils.buildModelStrict(RulesErrorStatus, { file: error.file, message: error.message }))
         });

@@ -1,3 +1,4 @@
+import type { BaseLogger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OllamaEndpoint } from '../endpoints/ollama/OllamaEndpoint.js';
@@ -11,6 +12,7 @@ import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { FakeOllamaEndpoint } from '../test/FakeOllamaEndpoint.js';
 import { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
 import { TestFakes } from '../test/TestFakes.js';
+import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import { ConfigService } from './ConfigService.js';
 import { IndexerService } from './IndexerService.js';
 
@@ -128,6 +130,48 @@ describe('IndexerService', () => {
 
         expect(await indexer.index(dev, MANUAL)).toMatchObject({ cursor: 'c1', upserted: 1 });
         expect(sources.adapter.fileReads).toEqual([{ path: '.ok/config.yml', revision: 'c1' }]);
+    });
+
+    it('indexes a document that breaks the KB\'s schemas, and logs and counts each finding', async () => {
+        expect.assertions(4);
+
+        sources.adapter.seed('c1', '.ok/config.yml', [
+            'contentRules:',
+            '  frontmatter:',
+            '    enabled: true',
+            '    schemas:',
+            '      - file: .ok/schemas/note.schema.json',
+            '        appliesTo: "notes/**"'
+        ].join('\n'));
+        sources.adapter.seed('c1', '.ok/schemas/note.schema.json', '{ "type": "object", "required": ["status"], "properties": { "type": { "enum": ["note"] } } }');
+        sources.adapter.next = {
+            upserts: [
+                TestFakes.sourceDocument('content/notes/bad.md', NOTE, { metadata: { type: 'gotcha' } }),
+                TestFakes.sourceDocument('content/notes/good.md', NOTE, { metadata: { type: 'note', status: 'draft' } }),
+                TestFakes.sourceDocument('content/specs/other.md', NOTE),
+                TestFakes.sourceDocument('mirror/notes/copy.md', NOTE)
+            ],
+            deletes: [],
+            cursor: 'c1',
+            complete: true
+        };
+
+        const warn = vi.spyOn((indexer as unknown as { log: BaseLogger }).log, 'warn');
+        const add = vi.spyOn(KnowledgeBaseTelemetry.instruments().rulesFindings, 'add');
+
+        expect(await indexer.index(dev, MANUAL)).toMatchObject({ cursor: 'c1', upserted: 4 });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+            event: 'INDEXER_RULES_FINDINGS',
+            knowledgeBase: 'development',
+            externalId: 'content/notes/bad.md',
+            commit: 'c1',
+            findings: [
+                expect.stringMatching(/^\.ok\/schemas\/note\.schema\.json type: /),
+                '.ok/schemas/note.schema.json status: Required, but missing.'
+            ]
+        }));
+        expect(add).toHaveBeenCalledWith(2, { 'knowledge_base.id': 'development' });
     });
 
     it('re-embeds only the section that changed, and keeps the rows of the others', async () => {

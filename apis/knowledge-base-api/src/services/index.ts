@@ -4,6 +4,7 @@ export * from './DocumentListService.js';
 export * from './DocumentValidationService.js';
 export * from './DocumentWriteService.js';
 export * from './EmbeddingService.js';
+export * from './FrontmatterRulesService.js';
 export * from './FrontmatterService.js';
 export * from './IndexerService.js';
 export * from './IndexingLoopService.js';

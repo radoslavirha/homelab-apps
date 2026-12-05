@@ -146,4 +146,34 @@ describe('StatusController (integration): knowledge base rules', () => {
             errors: [{ file: '.ok/schemas/gone.schema.json', message: 'Not found at this commit.' }]
         });
     });
+
+    it('reports a glob that does not compile and a schema the validator would partly ignore, and the run still succeeds', async () => {
+        expect.assertions(2);
+
+        const kb = await status({
+            '.ok/config.yml': [
+                'contentRules:',
+                '  frontmatter:',
+                '    enabled: true',
+                '    schemas:',
+                '      - appliesTo: ["notes/[draft", "specs/**"]',
+                '        file: .ok/schemas/spec.schema.json',
+                '      - file: .ok/schemas/loose.schema.json'
+            ].join('\n'),
+            '.ok/schemas/spec.schema.json': '{ "type": "object" }',
+            '.ok/schemas/loose.schema.json': '{ "type": "object", "properties": { "created": { "type": "string", "format": "uri-reference" } } }'
+        });
+
+        expect(kb.lastRun.outcome).toBe(RunOutcome.Success);
+        expect(kb.rules).toMatchObject({
+            mappings: [
+                { file: '.ok/schemas/spec.schema.json', appliesTo: ['notes/[draft', 'specs/**'], enabled: true, loaded: true },
+                { file: '.ok/schemas/loose.schema.json', appliesTo: [], enabled: true, loaded: false }
+            ],
+            errors: [
+                { file: '.ok/config.yml', message: expect.stringMatching(/^contentRules\.frontmatter\.schemas\[0\]: appliesTo glob "notes\/\[draft" does not compile/) },
+                { file: '.ok/schemas/loose.schema.json', message: expect.stringMatching(/^#\/properties\/created: format uri-reference is not checked/) }
+            ]
+        });
+    });
 });

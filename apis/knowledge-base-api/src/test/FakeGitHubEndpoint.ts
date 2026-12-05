@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Serializer } from '@radoslavirha/tsed-common';
 import { CommonUtils } from '@radoslavirha/utils';
 import { RequestError } from 'octokit';
+import { GitHubBranchDTO } from '../endpoints/github/dto/GitHubBranchDTO.js';
 import type { GitHubContentDeleteRequestDTO } from '../endpoints/github/dto/GitHubContentDeleteRequestDTO.js';
 import { GitHubContentCommitDTO } from '../endpoints/github/dto/GitHubContentCommitDTO.js';
 import { GitHubContentDTO } from '../endpoints/github/dto/GitHubContentDTO.js';
@@ -49,11 +50,22 @@ export class FakeGitHubEndpoint {
         return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
     }
 
+    /** Files seeded so far: each is a push from elsewhere, so it moves the branch tip too. */
+    private seeds = 0;
+
     /** The version a test holds for a file it seeded. */
     public seed(path: string, content: string): string {
         this.files.set(path, content);
+        this.seeds++;
 
         return FakeGitHubEndpoint.blobSha(content);
+    }
+
+    /** The branch tip: a SHA that moves with every commit and every seeded file. Contents reads ignore `ref` here: the fake holds the tip only. */
+    public getBranch(_repo: GitHubRepositoryDTO, branch: string): Promise<GitHubBranchDTO> {
+        const sha = createHash('sha1').update(`tip ${this.commits.length} ${this.seeds}`).digest('hex');
+
+        return Promise.resolve(Serializer.deserialize({ name: branch, commit: { sha } }, GitHubBranchDTO));
     }
 
     public listRepositories(): Promise<GitHubRepositoryDTO[]> {

@@ -22,6 +22,13 @@ export interface SourceAdapter {
      */
     file?(path: string, revision?: string, signal?: AbortSignal): Promise<SourceFile | null>;
 
+    /**
+     * The revision the source is at now, in the form {@link changes} reports as its cursor (git:
+     * the branch tip's commit SHA). Optional: a write checks the KB's rules at this revision, and a
+     * source without it has no rules to check.
+     */
+    head?(signal?: AbortSignal): Promise<string>;
+
     /** `signal` cancels the read: the adapter stops between files and aborts the call in flight. */
     changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges>;
 }

@@ -9,7 +9,7 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 | Name | Type | Purpose |
 |------|------|---------|
 | `interactive-map-feeder-api` | API | Fetches ČHMÚ precipitation radar, composites image layers, serves city LED RGB values for LaskaKit IoT map |
-| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits documents under each knowledge base's content root back to a writable source |
+| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`) |
 | `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per audience (`/development`, `/loxone`), sign-in through Authentik; `search`, `list` (complete, by metadata filter and path prefix), `read` and `conventions` (the knowledge base's own house rules) for readers, `write` and `delete` (any document under the knowledge base's content root) for editors, each write one commit made for the signed-in user |
 | `miot-bridge-api` | API | Gateway between home automation controllers and Xiaomi MIoT devices. Manages device registry, translates commands, polls properties, dispatches change notifications |
 | `qr-manager-api` | API | QR code redirect manager: allocates slugs, stores slug→URL, resolves via 302 redirect, renders QR images |

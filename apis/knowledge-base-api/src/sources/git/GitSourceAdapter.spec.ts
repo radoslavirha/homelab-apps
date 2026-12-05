@@ -127,6 +127,15 @@ describe('GitSourceAdapter', () => {
         expect(get).toHaveBeenLastCalledWith(REPOSITORY, '.ok/config.yml', 'a1b2c3', undefined);
     });
 
+    it('names the branch tip as its head, the cursor changes would report', async () => {
+        expect.assertions(2);
+
+        const signal = new AbortController().signal;
+
+        expect(await adapter().head(signal)).toBe('head');
+        expect(github.getBranch).toHaveBeenCalledWith(REPOSITORY, 'main', signal);
+    });
+
     describe('first run', () => {
         it('lists the whole tree at the branch tip and reports a complete snapshot of the included files', async () => {
             expect.assertions(4);
