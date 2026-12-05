@@ -31,4 +31,9 @@ export class SearchHit {
     @Description("The document's date, when it has one.")
     @Nullable(String)
     public date: string | null;
+
+    @Description('What the knowledge base derived from where the document lives (`area`, `repos`, …); `filter` matches these too. The frontmatter as written is in `read`.')
+    @Required()
+    @Property(Object)
+    public computed: Record<string, unknown>;
 }

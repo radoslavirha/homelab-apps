@@ -3,12 +3,11 @@ import { runInContext } from '@tsed/di';
 import { Forbidden } from '@tsed/exceptions';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CreateNoteHandler } from '../handlers/CreateNoteHandler.js';
-import { CreateNoteInput } from '../models/CreateNoteInput.js';
-import { CreateNoteOutput } from '../models/CreateNoteOutput.js';
-import { NoteType } from '../models/NoteType.enum.js';
+import { WriteHandler } from '../handlers/WriteHandler.js';
+import { WriteInput } from '../models/WriteInput.js';
+import { WriteOutput } from '../models/WriteOutput.js';
 import { TEST_ROLES } from '../test/fixtures.js';
-import { CreateNoteTool } from '../tools/CreateNoteTool.js';
+import { WriteTool } from '../tools/WriteTool.js';
 
 /** Runs `fn` as a request to /development by a caller holding `roles`, as platform-mcp's dispatch would. */
 const asCallerWith = <T>(roles: string[], fn: () => T): Promise<T> => {
@@ -18,20 +17,20 @@ const asCallerWith = <T>(roles: string[], fn: () => T): Promise<T> => {
     return runInContext(ctx, fn);
 };
 
-const NOTE = CommonUtils.buildModelPartial(CreateNoteInput, { title: 'A gotcha', type: NoteType.Gotcha, context: 'c', decisionOrFact: 'd' });
+const DOCUMENT = CommonUtils.buildModelPartial(WriteInput, { id: 'notes/x.md', content: '# X' });
 
 /**
  * The per-call check behind `tools/list`'s filter: a caller is never shown a tool above its level,
  * so through MCP the tool is simply not there. Called on the tool itself, the check still holds.
  */
 describe('RoleInterceptor', () => {
-    let tool: CreateNoteTool;
-    let handler: CreateNoteHandler;
+    let tool: WriteTool;
+    let handler: WriteHandler;
 
     beforeEach(PlatformTest.create);
     beforeEach(() => {
-        tool = PlatformTest.get<CreateNoteTool>(CreateNoteTool);
-        handler = PlatformTest.get<CreateNoteHandler>(CreateNoteHandler);
+        tool = PlatformTest.get<WriteTool>(WriteTool);
+        handler = PlatformTest.get<WriteHandler>(WriteHandler);
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
@@ -41,16 +40,16 @@ describe('RoleInterceptor', () => {
 
         const execute = vi.spyOn(handler, 'execute');
 
-        await expect(asCallerWith([TEST_ROLES.READER], () => tool.createNote(NOTE))).rejects.toThrow(new Forbidden('Insufficient permissions.'));
+        await expect(asCallerWith([TEST_ROLES.READER], () => tool.write(DOCUMENT))).rejects.toThrow(new Forbidden('Insufficient permissions.'));
         expect(execute).not.toHaveBeenCalled();
     });
 
     it('lets a caller holding the tool\'s level through to its handler', async () => {
         expect.assertions(1);
 
-        const execute = vi.spyOn(handler, 'execute').mockResolvedValue(CommonUtils.buildModelStrict(CreateNoteOutput, { id: 'raw/x.md', version: 'b1', commit: 'c1' }));
+        const execute = vi.spyOn(handler, 'execute').mockResolvedValue(CommonUtils.buildModelStrict(WriteOutput, { id: 'notes/x.md', version: 'b1', commit: 'c1' }));
 
-        await asCallerWith([TEST_ROLES.EDITOR], () => tool.createNote(NOTE));
+        await asCallerWith([TEST_ROLES.EDITOR], () => tool.write(DOCUMENT));
 
         expect(execute).toHaveBeenCalledTimes(1);
     });

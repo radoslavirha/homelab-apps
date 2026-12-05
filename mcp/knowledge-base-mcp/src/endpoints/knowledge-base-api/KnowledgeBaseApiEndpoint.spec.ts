@@ -15,9 +15,6 @@ import { DocumentQueryDTO } from './dto/DocumentQueryDTO.js';
 import { DocumentResponseDTO } from './dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from './dto/DocumentWriteResponseDTO.js';
-import { NoteCreateRequestDTO } from './dto/NoteCreateRequestDTO.js';
-import { NoteCreateResponseDTO } from './dto/NoteCreateResponseDTO.js';
-import { NoteTypeDTO } from './dto/NoteTypeDTO.enum.js';
 import { SearchQueryDTO } from './dto/SearchQueryDTO.js';
 import { SearchResponseDTO } from './dto/SearchResponseDTO.js';
 import { KnowledgeBaseApiEndpoint } from './KnowledgeBaseApiEndpoint.js';
@@ -32,13 +29,13 @@ const RESULT = {
     score: 0.016393,
     date: '2026-01-01',
     url: null,
-    metadata: { area: 'raw', type: 'gotcha' }
+    metadata: { type: 'gotcha' },
+    computed: { area: 'raw' }
 };
 
 describe('KnowledgeBaseApiEndpoint', () => {
     let endpoint: KnowledgeBaseApiEndpoint;
     let get: ReturnType<typeof vi.spyOn>;
-    let post: ReturnType<typeof vi.spyOn>;
     let put: ReturnType<typeof vi.spyOn>;
     let request: ReturnType<typeof vi.spyOn>;
 
@@ -47,7 +44,6 @@ describe('KnowledgeBaseApiEndpoint', () => {
         const client = PlatformTest.get<HttpProviderService<ExternalApi>>(HttpProviderService).get(ExternalApi.KnowledgeBaseApi);
 
         get = vi.spyOn(client, 'get');
-        post = vi.spyOn(client, 'post');
         put = vi.spyOn(client, 'put');
         request = vi.spyOn(client, 'request');
         endpoint = PlatformTest.get<KnowledgeBaseApiEndpoint>(KnowledgeBaseApiEndpoint);
@@ -64,7 +60,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
 
         expect(get).toHaveBeenCalledWith('/search', { params: { q: 'why does the pod keep its env?', limit: 8 } });
         expect(response).toBeInstanceOf(SearchResponseDTO);
-        expect(response.results[0]).toEqual(expect.objectContaining({ anchor: RESULT.anchor, snippet: RESULT.snippet, metadata: RESULT.metadata }));
+        expect(response.results[0]).toEqual(expect.objectContaining({ anchor: RESULT.anchor, snippet: RESULT.snippet, metadata: RESULT.metadata, computed: RESULT.computed }));
     });
 
     it('sends the endpoint\'s model and weights as query-string parameters', async () => {
@@ -90,20 +86,20 @@ describe('KnowledgeBaseApiEndpoint', () => {
     it('reads a whole document by id and knowledge base', async () => {
         expect.assertions(3);
 
-        get.mockResolvedValue({ kb: 'development', externalId: RESULT.externalId, title: 'A note', date: null, url: null, version: 'c1', metadata: {}, content: '# A note' });
+        get.mockResolvedValue({ kb: 'development', externalId: RESULT.externalId, title: 'A note', date: null, url: null, version: 'c1', metadata: {}, computed: { area: 'raw' }, content: '# A note' });
 
         const document = await endpoint.document(CommonUtils.buildModelStrict(DocumentQueryDTO, { id: RESULT.externalId, kb: 'development' }));
 
         expect(get).toHaveBeenCalledWith('/documents', { params: { id: RESULT.externalId, kb: 'development' } });
         expect(document).toBeInstanceOf(DocumentResponseDTO);
-        expect(document.content).toBe('# A note');
+        expect(document).toEqual(expect.objectContaining({ content: '# A note', computed: { area: 'raw' } }));
     });
 
     it('lists a page of documents with the query as query-string parameters, leaving unset ones out', async () => {
-        expect.assertions(3);
+        expect.assertions(4);
 
         get.mockResolvedValue({
-            documents: [{ kb: 'development', path: RESULT.externalId, title: 'A note', version: 'c1', url: null, metadata: { area: 'raw' }, content: 'not declared' }],
+            documents: [{ kb: 'development', path: RESULT.externalId, title: 'A note', version: 'c1', url: null, metadata: {}, computed: { area: 'raw' }, content: 'not declared' }],
             nextCursor: null
         });
 
@@ -115,6 +111,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
             documents: [expect.not.objectContaining({ content: expect.anything() })],
             nextCursor: null
         }));
+        expect(page.documents[0].computed).toEqual({ area: 'raw' });
     });
 
     it('reads a knowledge base\'s conventions by its id, a knowledge base that names none answering nulls', async () => {
@@ -127,24 +124,6 @@ describe('KnowledgeBaseApiEndpoint', () => {
         expect(get).toHaveBeenCalledWith('/conventions', { params: { kb: 'development' } });
         expect(conventions).toBeInstanceOf(ConventionsResponseDTO);
         expect(conventions).toEqual(expect.objectContaining({ path: null, markdown: null }));
-    });
-
-    it('creates a note with its fields as the body, naming the user it is for in On-Behalf-Of, sent once', async () => {
-        expect.assertions(3);
-
-        post.mockResolvedValue({ id: 'raw/2026-10-20-a.md', version: 'b1', commit: 'c1' });
-
-        const response = await endpoint.createNote(CommonUtils.buildModelStrict(NoteCreateRequestDTO, {
-            kb: 'development', title: 'A', type: NoteTypeDTO.Gotcha, context: 'c', decisionOrFact: 'd'
-        }), 'radoslav');
-
-        expect(post).toHaveBeenCalledWith(
-            '/notes',
-            { kb: 'development', title: 'A', type: 'GOTCHA', context: 'c', decisionOrFact: 'd' },
-            { headers: { 'On-Behalf-Of': 'radoslav' }, retry: false }
-        );
-        expect(response).toBeInstanceOf(NoteCreateResponseDTO);
-        expect(response).toEqual(expect.objectContaining({ id: 'raw/2026-10-20-a.md', version: 'b1', commit: 'c1' }));
     });
 
     it('writes a whole document, naming the user it is for in On-Behalf-Of, sent once', async () => {

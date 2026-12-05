@@ -12,5 +12,8 @@ export class SearchResultDTO {
     @Property() public score: number;
     @Nullable(String) public date: string | null;
     @Nullable(String) public url: string | null;
+    /** Frontmatter as written. */
     @Property(Object) public metadata: Record<string, unknown>;
+    /** What the source derived from the document's path (`area`, `repos`, …). */
+    @Property(Object) public computed: Record<string, unknown>;
 }

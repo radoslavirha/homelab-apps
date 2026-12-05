@@ -13,7 +13,6 @@ import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/D
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
-import { NoteCreateResponseDTO } from '../endpoints/knowledge-base-api/dto/NoteCreateResponseDTO.js';
 import { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
 import { KnowledgeBaseApiEndpoint } from '../endpoints/knowledge-base-api/KnowledgeBaseApiEndpoint.js';
 import { McpSettings } from '../mcp/McpSettings.js';
@@ -29,9 +28,8 @@ const MCP_HEADERS = { Accept: 'application/json, text/event-stream', 'Content-Ty
 
 /** The arguments each writing tool takes, enough to call it. */
 const WRITES: [string, object][] = [
-    ['create_note', { title: 'A gotcha', type: 'GOTCHA', context: 'c', decisionOrFact: 'd' }],
-    ['write_document', { id: 'work/2026-10-20-x/spec.md', content: '# X', version: 'b1' }],
-    ['delete_document', { id: 'raw/2026-01-01-a-note.md', version: 'b1', reason: 'a mistake' }]
+    ['write', { id: 'users/jdoe/a/b.md', content: '# X', version: 'b1' }],
+    ['delete', { id: 'users/jdoe/a/b.md', version: 'b1', reason: 'a mistake' }]
 ];
 
 /** As http-provider reports an upstream answer: a BadGateway whose origin is the Axios error. */
@@ -40,7 +38,10 @@ const upstream = (status: number, data: object): BadGateway => new BadGateway(
     Object.assign(new Error(`Request failed with status code ${status}`), { response: { status, data } })
 );
 
-const DOCUMENT = { kb: 'development', externalId: 'raw/2026-01-01-a-note.md', title: 'A note', date: '2026-01-01', url: null, version: 'c1', metadata: { area: 'raw' }, content: '# A note\n\nBody.' };
+const DOCUMENT = {
+    kb: 'development', externalId: 'notes/2026-01-01-a-note.md', title: 'A note', date: '2026-01-01', url: null, version: 'c1',
+    metadata: { type: 'gotcha' }, computed: { area: 'notes' }, content: '# A note\n\nBody.'
+};
 
 describe('Tools (integration, through MCP)', () => {
     let request: SuperTest.Agent;
@@ -80,12 +81,12 @@ describe('Tools (integration, through MCP)', () => {
         await expect(listedNames()).resolves.toEqual(['conventions', 'list', 'read', 'search']);
     });
 
-    it('shows an editor, who holds both roles, all seven tools', async () => {
+    it('shows an editor, who holds both roles, all six tools', async () => {
         expect.assertions(1);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'create_note', 'delete_document', 'list', 'read', 'search', 'write_document']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'list', 'read', 'search', 'write']);
     });
 
     it('shows a caller holding only the editor role the writing tools only: exact strings, no hierarchy', async () => {
@@ -93,16 +94,16 @@ describe('Tools (integration, through MCP)', () => {
 
         await signInWith([TEST_ROLES.EDITOR]);
 
-        await expect(listedNames()).resolves.toEqual(['create_note', 'delete_document', 'write_document']);
+        await expect(listedNames()).resolves.toEqual(['delete', 'write']);
     });
 
-    it('lists the seven tools, each with an input and an output schema, none taking a knowledge base', async () => {
+    it('lists the six tools, each with an input and an output schema, none taking a knowledge base', async () => {
         expect.assertions(3);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
         const { tools: listed } = await call('tools/list') as { tools: { name: string; inputSchema: { properties?: object }; outputSchema?: object }[] };
 
-        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'create_note', 'delete_document', 'list', 'read', 'search', 'write_document']);
+        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'list', 'read', 'search', 'write']);
         expect(listed.every((tool) => !Object.keys(tool.inputSchema.properties ?? {}).includes('kb'))).toBe(true);
         expect(listed.every((tool) => tool.inputSchema && tool.outputSchema)).toBe(true);
     });
@@ -119,9 +120,8 @@ describe('Tools (integration, through MCP)', () => {
             list: [true, undefined, false],
             read: [true, undefined, false],
             search: [true, undefined, false],
-            create_note: [false, false, false],
-            write_document: [false, false, false],
-            delete_document: [false, true, false]
+            write: [false, false, false],
+            delete: [false, true, false]
         });
     });
 
@@ -150,7 +150,7 @@ describe('Tools (integration, through MCP)', () => {
     it.each(WRITES)('%s: a reader who calls it anyway, though not shown it, is refused before the API is called', async (name, args) => {
         expect.assertions(2);
 
-        const calls = [vi.spyOn(api, 'createNote'), vi.spyOn(api, 'writeDocument'), vi.spyOn(api, 'deleteDocument')];
+        const calls = [vi.spyOn(api, 'writeDocument'), vi.spyOn(api, 'deleteDocument')];
 
         await expect(send('tools/call', { name, arguments: args })).resolves.toEqual(expect.objectContaining({ error: { code: -32602, message: `Tool ${name} not found` } }));
         expect(calls.filter((spy) => spy.mock.calls.length > 0)).toEqual([]);
@@ -162,69 +162,69 @@ describe('Tools (integration, through MCP)', () => {
                 .set('Authorization', `Bearer ${await TestTokens.user({ subject: 'radoslav', claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } })}`);
         });
 
-        it('create_note: commits the note in the endpoint\'s knowledge base for the token\'s user, its type as the API spells it', async () => {
+        it('write: creates a nested document without a version, in the endpoint\'s knowledge base, for the token\'s user', async () => {
             expect.assertions(3);
 
-            const create = vi.spyOn(api, 'createNote').mockResolvedValue(Serializer.deserialize({ id: 'raw/2026-10-27-a-gotcha.md', version: 'b1', commit: 'c1' }, NoteCreateResponseDTO));
+            const write = vi.spyOn(api, 'writeDocument').mockResolvedValue(Serializer.deserialize({ id: 'users/jdoe/a/b.md', version: 'b1', commit: 'c1' }, DocumentWriteResponseDTO));
 
-            const result = await callTool('create_note', { ...WRITES[0][1], author: 'someone-else' });
+            const result = await callTool('write', { id: 'users/jdoe/a/b.md', content: '# B', author: 'someone-else' });
 
             expect(result.isError).toBeUndefined();
             // An `author` argument is no input: the user comes from the verified token only.
-            expect(create).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', title: 'A gotcha', type: 'GOTCHA' }), 'radoslav');
-            expect(result.structuredContent).toEqual({ id: 'raw/2026-10-27-a-gotcha.md', version: 'b1', commit: 'c1' });
+            expect(write).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', id: 'users/jdoe/a/b.md', content: '# B', version: undefined }), 'radoslav');
+            expect(result.structuredContent).toEqual({ id: 'users/jdoe/a/b.md', version: 'b1', commit: 'c1' });
         });
 
-        it('write_document: commits the whole document at the caller\'s version, and returns the new one', async () => {
+        it('write: commits the whole document at the caller\'s version, and returns the new one', async () => {
             expect.assertions(3);
 
-            const write = vi.spyOn(api, 'writeDocument').mockResolvedValue(Serializer.deserialize({ id: 'work/2026-10-20-x/spec.md', version: 'b2', commit: 'c2' }, DocumentWriteResponseDTO));
+            const write = vi.spyOn(api, 'writeDocument').mockResolvedValue(Serializer.deserialize({ id: 'users/jdoe/a/b.md', version: 'b2', commit: 'c2' }, DocumentWriteResponseDTO));
 
-            const result = await callTool('write_document', { ...WRITES[1][1], kb: 'home' });
+            const result = await callTool('write', { ...WRITES[0][1], kb: 'home' });
 
             expect(result.isError).toBeUndefined();
-            expect(write).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', id: 'work/2026-10-20-x/spec.md', content: '# X', version: 'b1' }), 'radoslav');
-            expect(result.structuredContent).toEqual({ id: 'work/2026-10-20-x/spec.md', version: 'b2', commit: 'c2' });
+            expect(write).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', id: 'users/jdoe/a/b.md', content: '# X', version: 'b1' }), 'radoslav');
+            expect(result.structuredContent).toEqual({ id: 'users/jdoe/a/b.md', version: 'b2', commit: 'c2' });
         });
 
-        it('delete_document: deletes at the caller\'s version with the reason', async () => {
+        it('delete: deletes at the caller\'s version with the reason', async () => {
             expect.assertions(3);
 
-            const remove = vi.spyOn(api, 'deleteDocument').mockResolvedValue(Serializer.deserialize({ id: 'raw/2026-01-01-a-note.md', commit: 'c3' }, DocumentDeleteResponseDTO));
+            const remove = vi.spyOn(api, 'deleteDocument').mockResolvedValue(Serializer.deserialize({ id: 'users/jdoe/a/b.md', commit: 'c3' }, DocumentDeleteResponseDTO));
 
-            const result = await callTool('delete_document', WRITES[2][1]);
+            const result = await callTool('delete', WRITES[1][1]);
 
             expect(result.isError).toBeUndefined();
-            expect(remove).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', id: 'raw/2026-01-01-a-note.md', version: 'b1', reason: 'a mistake' }), 'radoslav');
-            expect(result.structuredContent).toEqual({ id: 'raw/2026-01-01-a-note.md', commit: 'c3' });
+            expect(remove).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', id: 'users/jdoe/a/b.md', version: 'b1', reason: 'a mistake' }), 'radoslav');
+            expect(result.structuredContent).toEqual({ id: 'users/jdoe/a/b.md', commit: 'c3' });
         });
 
-        it('write_document: the request log carries no tool arguments — a document is knowledge-base content and may hold a secret the API refuses', async () => {
+        it('write: the request log carries no tool arguments — a document is knowledge-base content and may hold a secret the API refuses', async () => {
             expect.assertions(2);
 
-            vi.spyOn(api, 'writeDocument').mockResolvedValue(Serializer.deserialize({ id: 'work/2026-10-20-x/spec.md', version: 'b2', commit: 'c2' }, DocumentWriteResponseDTO));
+            vi.spyOn(api, 'writeDocument').mockResolvedValue(Serializer.deserialize({ id: 'users/jdoe/a/b.md', version: 'b2', commit: 'c2' }, DocumentWriteResponseDTO));
             const httpLog = (PlatformTest.get<Logger>(Logger) as unknown as { httpLog: { info: (...args: unknown[]) => void } }).httpLog;
             const info = vi.spyOn(httpLog, 'info');
 
-            await callTool('write_document', { ...WRITES[1][1], content: '# X\n\ntoken: ghp_SECRETSECRETSECRETSECRETSECRETSECRET' });
+            await callTool('write', { ...WRITES[0][1], content: '# X\n\ntoken: ghp_SECRETSECRETSECRETSECRETSECRETSECRET' });
 
             expect(info).toHaveBeenCalledWith('Request completed', expect.objectContaining({ url: '/development' }));
             expect(JSON.stringify(info.mock.calls)).not.toContain('ghp_SECRET');
         });
 
-        it('write_document: a refusal reaches the caller with the document as it is now, to apply the change to and retry with', async () => {
+        it('write: a refusal reaches the caller with the document as it is now, to apply the change to and retry with', async () => {
             expect.assertions(2);
 
             const body = {
                 name: 'CONFLICT',
-                message: 'work/2026-10-20-x/spec.md has changed since version b1. Apply your change to the current document and write it with its version.',
+                message: 'users/jdoe/a/b.md has changed since version b1. Apply your change to the current document and write it with its version.',
                 status: 409,
                 errors: [{ name: 'CURRENT', message: 'The document as the source holds it now.', content: '# X, edited elsewhere', version: 'b7' }]
             };
 
             vi.spyOn(api, 'writeDocument').mockRejectedValue(upstream(409, body));
 
-            const result = await callTool('write_document', WRITES[1][1]);
+            const result = await callTool('write', WRITES[0][1]);
 
             expect(result.isError).toBe(true);
             expect(JSON.parse((result.content as { text: string }[])[0].text)).toEqual({
@@ -232,34 +232,34 @@ describe('Tools (integration, through MCP)', () => {
             });
         });
 
-        it('create_note: a note that already exists reaches the caller as a refusal holding it', async () => {
+        it('write: a create on a path that already exists reaches the caller as a refusal holding it', async () => {
             expect.assertions(2);
 
-            // A retried create whose first try landed: the note as committed.
+            // A retried create whose first try landed: the document as committed.
             const body = {
                 name: 'CONFLICT',
-                message: 'raw/2026-10-27-a-gotcha.md already exists. Apply your change to the current document and write it with its version.',
+                message: 'users/jdoe/a/b.md already exists. Apply your change to the current document and write it with its version.',
                 status: 409,
                 errors: [{ name: 'CURRENT', message: 'The document as the source holds it now.', content: '---\ntype: gotcha\n---\n# A gotcha', version: 'b1' }]
             };
 
-            vi.spyOn(api, 'createNote').mockRejectedValue(upstream(409, body));
+            vi.spyOn(api, 'writeDocument').mockRejectedValue(upstream(409, body));
 
-            const result = await callTool('create_note', WRITES[0][1]);
+            const result = await callTool('write', { id: 'users/jdoe/a/b.md', content: '# A gotcha' });
 
             expect(result.isError).toBe(true);
             expect(JSON.parse((result.content as { text: string }[])[0].text)).toEqual(expect.objectContaining({ current: { content: body.errors[0].content, version: 'b1' } }));
         });
 
-        it('delete_document: a document that is gone says so', async () => {
+        it('delete: a document that is gone says so', async () => {
             expect.assertions(2);
 
-            vi.spyOn(api, 'deleteDocument').mockRejectedValue(upstream(404, { name: 'NOT_FOUND', message: 'raw/2026-01-01-a-note.md no longer exists.', status: 404, errors: [] }));
+            vi.spyOn(api, 'deleteDocument').mockRejectedValue(upstream(404, { name: 'NOT_FOUND', message: 'users/jdoe/a/b.md no longer exists.', status: 404, errors: [] }));
 
-            const result = await callTool('delete_document', WRITES[2][1]);
+            const result = await callTool('delete', WRITES[1][1]);
 
             expect(result.isError).toBe(true);
-            expect(JSON.stringify(result.content)).toContain('raw/2026-01-01-a-note.md no longer exists.');
+            expect(JSON.stringify(result.content)).toContain('users/jdoe/a/b.md no longer exists.');
         });
     });
 
@@ -269,16 +269,19 @@ describe('Tools (integration, through MCP)', () => {
         const search = vi.spyOn(api, 'search').mockResolvedValue(Serializer.deserialize({
             mode: 'VECTOR',
             models: [],
-            results: [{ kb: 'development', externalId: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.', score: 0.5, date: '2026-01-01', url: null, metadata: {} }]
+            results: [{
+                kb: 'development', externalId: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.',
+                score: 0.5, date: '2026-01-01', url: null, metadata: DOCUMENT.metadata, computed: DOCUMENT.computed
+            }]
         }, SearchResponseDTO));
 
-        const result = await callTool('search', { query: 'what is the note about?', filter: 'area:raw' });
+        const result = await callTool('search', { query: 'what is the note about?', filter: 'area:notes' });
 
         expect(result.isError).toBeUndefined();
         // No `search` block in config/test.json: the defaults, the weights sent all the same.
-        expect(search).toHaveBeenCalledWith(expect.objectContaining({ q: 'what is the note about?', kb: 'development', filter: 'area:raw', limit: 8, fullTextWeight: 0, vectorWeight: 1 }));
+        expect(search).toHaveBeenCalledWith(expect.objectContaining({ q: 'what is the note about?', kb: 'development', filter: 'area:notes', limit: 8, fullTextWeight: 0, vectorWeight: 1 }));
         expect(result.structuredContent).toEqual({
-            hits: [{ id: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.', date: '2026-01-01' }]
+            hits: [{ id: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.', date: '2026-01-01', computed: { area: 'notes' } }]
         });
     });
 
@@ -289,7 +292,7 @@ describe('Tools (integration, through MCP)', () => {
         vi.spyOn(api, 'search').mockResolvedValue(Serializer.deserialize({
             mode: 'VECTOR',
             models: [],
-            results: [{ kb: 'development', externalId: DOCUMENT.externalId, anchor: DOCUMENT.externalId, title: 'A note', heading: '', snippet: 'Intro.', score: 0.5, date: null, url: null, metadata: {} }]
+            results: [{ kb: 'development', externalId: DOCUMENT.externalId, anchor: DOCUMENT.externalId, title: 'A note', heading: '', snippet: 'Intro.', score: 0.5, date: null, url: null, metadata: {}, computed: {} }]
         }, SearchResponseDTO));
 
         const result = await callTool('search', { query: 'q' });
@@ -420,7 +423,7 @@ describe('Tools (integration, through MCP)', () => {
         expect(result.isError).toBeUndefined();
         expect(document).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, kb: 'development' }));
         expect(result.structuredContent).toEqual({
-            id: DOCUMENT.externalId, title: 'A note', date: '2026-01-01', metadata: { area: 'raw' }, version: 'c1', markdown: '# A note\n\nBody.'
+            id: DOCUMENT.externalId, title: 'A note', date: '2026-01-01', metadata: { type: 'gotcha' }, computed: { area: 'notes' }, version: 'c1', markdown: '# A note\n\nBody.'
         });
     });
 
@@ -454,7 +457,7 @@ describe('Tools (integration, through MCP)', () => {
 
         vi.spyOn(api, 'document').mockRejectedValue(new BadGateway('External API KNOWLEDGE_BASE_API responded with 404', upstream));
 
-        const result = await callTool('read', { id: 'raw/missing.md' });
+        const result = await callTool('read', { id: 'notes/missing.md' });
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('Take the id from a search hit');
@@ -478,16 +481,16 @@ describe('Tools (integration, through MCP)', () => {
         expect.assertions(3);
 
         const list = vi.spyOn(api, 'list').mockResolvedValue(Serializer.deserialize({
-            documents: [{ kb: 'development', path: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: { area: 'raw' } }],
+            documents: [{ kb: 'development', path: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: DOCUMENT.metadata, computed: DOCUMENT.computed }],
             nextCursor: 'next-page'
         }, DocumentListResponseDTO));
 
-        const result = await callTool('list', { filter: 'area:raw', prefix: 'raw/', cursor: 'this-page', limit: 1 });
+        const result = await callTool('list', { filter: 'area:notes', prefix: 'notes/', cursor: 'this-page', limit: 1 });
 
         expect(result.isError).toBeUndefined();
-        expect(list).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', filter: 'area:raw', prefix: 'raw/', cursor: 'this-page', limit: 1 }));
+        expect(list).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', filter: 'area:notes', prefix: 'notes/', cursor: 'this-page', limit: 1 }));
         expect(result.structuredContent).toEqual({
-            documents: [{ id: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: { area: 'raw' } }],
+            documents: [{ id: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: { type: 'gotcha' }, computed: { area: 'notes' } }],
             nextCursor: 'next-page'
         });
     });
@@ -540,7 +543,7 @@ describe('Tools (integration, through MCP)', () => {
 
 describe('Writing tools (integration, through MCP to a fake knowledge-base-api)', () => {
     /** What the fake API received, per call. */
-    const received: { method: string | undefined; url: string | undefined; headers: IncomingHttpHeaders }[] = [];
+    const received: { method: string | undefined; url: string | undefined; headers: IncomingHttpHeaders; body: Record<string, unknown> }[] = [];
     let upstreamServer: HttpServer;
     let callerToken: string;
     let refuseClient = false;
@@ -563,9 +566,15 @@ describe('Writing tools (integration, through MCP to a fake knowledge-base-api)'
                 return;
             }
 
-            received.push({ method: req.method, url: req.url, headers: req.headers });
-            res.statusCode = 201;
-            res.end(JSON.stringify({ id: 'raw/2026-10-27-a-gotcha.md', version: 'b1', commit: 'c1' }));
+            const chunks: Buffer[] = [];
+
+            req.on('data', (chunk: Buffer) => chunks.push(chunk));
+            req.on('end', () => {
+                const body = JSON.parse(Buffer.concat(chunks).toString() || '{}') as Record<string, unknown>;
+
+                received.push({ method: req.method, url: req.url, headers: req.headers, body });
+                res.end(JSON.stringify({ id: body.id, version: 'b1', commit: 'c1' }));
+            });
         });
         await new Promise<void>((resolve) => upstreamServer.listen(0, '127.0.0.1', resolve));
 
@@ -595,18 +604,39 @@ describe('Writing tools (integration, through MCP to a fake knowledge-base-api)'
         callerToken = await TestTokens.user({ subject: 'radoslav', claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } });
     });
     afterEach(PlatformTest.reset);
+    afterEach(() => {
+        received.length = 0;
+    });
+
+    const callTool = (name: string, args: object): Promise<SuperTest.Response> => SuperTest(PlatformTest.callback()).post('/development').set(MCP_HEADERS)
+        .set('Authorization', `Bearer ${callerToken}`)
+        .send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
 
     it('calls the API with the server\'s own token, never the caller\'s, naming the token\'s user in On-Behalf-Of', async () => {
         expect.assertions(5);
 
-        const response = await SuperTest(PlatformTest.callback()).post('/development').set(MCP_HEADERS).set('Authorization', `Bearer ${callerToken}`)
-            .send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_note', arguments: { title: 'A gotcha', type: 'GOTCHA', context: 'c', decisionOrFact: 'd' } } });
+        const response = await callTool('write', { id: 'users/jdoe/a/b.md', content: '# B' });
 
         expect(response.body.result.isError).toBeUndefined();
-        expect(received.map(({ method, url }) => `${method} ${url}`)).toEqual(['POST /notes']);
+        expect(received.map(({ method, url }) => `${method} ${url}`)).toEqual(['PUT /documents']);
         expect(received[0].headers.authorization).toBe('Bearer server-own-token');
         expect(received[0].headers['on-behalf-of']).toBe('radoslav');
         expect(JSON.stringify(received)).not.toContain(callerToken);
+    });
+
+    it('write then delete a nested path under the content root, each one request to the API in the endpoint\'s knowledge base', async () => {
+        expect.assertions(4);
+
+        const written = (await callTool('write', { id: 'users/jdoe/a/b.md', content: '---\ntype: note\n---\n# B\n' })).body.result;
+        const deleted = (await callTool('delete', { id: 'users/jdoe/a/b.md', version: written.structuredContent.version, reason: 'a test' })).body.result;
+
+        expect(written.structuredContent).toEqual({ id: 'users/jdoe/a/b.md', version: 'b1', commit: 'c1' });
+        expect(deleted.structuredContent).toEqual({ id: 'users/jdoe/a/b.md', commit: 'c1' });
+        expect(received.map(({ method, url }) => `${method} ${url}`)).toEqual(['PUT /documents', 'DELETE /documents']);
+        expect(received.map(({ body }) => body)).toEqual([
+            { kb: 'development', id: 'users/jdoe/a/b.md', content: '---\ntype: note\n---\n# B\n' },
+            { kb: 'development', id: 'users/jdoe/a/b.md', version: 'b1', reason: 'a test' }
+        ]);
     });
 
     it('a token endpoint refusing the server\'s own client is not reported as the caller\'s bad input', async () => {
@@ -614,16 +644,13 @@ describe('Writing tools (integration, through MCP to a fake knowledge-base-api)'
 
         refuseClient = true;
 
-        const send = (name: string, args: object) => SuperTest(PlatformTest.callback()).post('/development').set(MCP_HEADERS).set('Authorization', `Bearer ${callerToken}`)
-            .send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
-
-        const search = (await send('search', { query: 'pods' })).body.result;
-        const note = (await send('create_note', { title: 'A gotcha', type: 'GOTCHA', context: 'c', decisionOrFact: 'd' })).body.result;
+        const search = (await callTool('search', { query: 'pods' })).body.result;
+        const written = (await callTool('write', { id: 'users/jdoe/a/b.md', content: '# B' })).body.result;
 
         refuseClient = false;
 
         expect(search.isError).toBe(true);
         expect(JSON.stringify(search.content)).not.toContain('check `filter`');
-        expect(note.structuredContent.status_code).not.toBe(400);
+        expect(written.structuredContent.status_code).not.toBe(400);
     });
 });

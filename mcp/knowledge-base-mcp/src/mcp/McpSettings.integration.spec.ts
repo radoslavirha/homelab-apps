@@ -89,12 +89,12 @@ describe('two MCP endpoints in one app (integration)', () => {
     it('checks a tool\'s level against the roles of the endpoint it was called on', async () => {
         expect.assertions(2);
 
-        const note = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_note', arguments: { title: 'A gotcha', type: 'GOTCHA', context: 'c', decisionOrFact: 'd' } } };
-        const response = await post('/loxone', await loxoneToken(), note);
+        const write = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'write', arguments: { id: 'notes/a-gotcha.md', content: '# A gotcha' } } };
+        const response = await post('/loxone', await loxoneToken(), write);
 
-        // A loxone reader: create_note is not on its server, whatever it holds on /development.
+        // A loxone reader: write is not on its server, whatever it holds on /development.
         expect(response.body.result).toBeUndefined();
-        expect(response.body.error).toEqual({ code: -32602, message: 'Tool create_note not found' });
+        expect(response.body.error).toEqual({ code: -32602, message: 'Tool write not found' });
     });
 
     it.each(Object.entries(TEST_SERVERS))('mounts %s from config, with its own Protected Resource Metadata', async (_key, server) => {

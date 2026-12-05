@@ -10,7 +10,7 @@ export class ListedDocument {
     @Nullable(String)
     public title: string | null;
 
-    @Description('Its version: what `write_document` or `delete_document` passes to change it. Opaque.')
+    @Description('Its version: what `write` or `delete` passes to change it. Opaque.')
     @Required()
     @Property()
     public version: string;
@@ -19,8 +19,13 @@ export class ListedDocument {
     @Nullable(String)
     public url: string | null;
 
-    @Description('Source-specific fields: area, type, status, repos, supersedes, …')
+    @Description('Its frontmatter, as written.')
     @Required()
     @Property(Object)
     public metadata: Record<string, unknown>;
+
+    @Description('What the knowledge base derived from where the document lives, kept apart from `metadata`: `area`, `repos`, … Filters match these too.')
+    @Required()
+    @Property(Object)
+    public computed: Record<string, unknown>;
 }

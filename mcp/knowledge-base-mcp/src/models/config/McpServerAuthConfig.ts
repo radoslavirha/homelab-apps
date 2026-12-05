@@ -15,7 +15,7 @@ const REQUIRED_SCOPES = ['profile', 'roles'];
 /** The IdP roles of each `KnowledgeBaseRole`, every level required: a tool may ask for any of them. */
 const ROLE_DESCRIPTIONS: Record<KnowledgeBaseRole, string> = {
     [KnowledgeBaseRole.Reader]: 'IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools.',
-    [KnowledgeBaseRole.Editor]: 'IdP role, or list of roles, that grants the `EDITOR` level: the `create_note`, `write_document` and `delete_document` tools.'
+    [KnowledgeBaseRole.Editor]: 'IdP role, or list of roles, that grants the `EDITOR` level: the `write` and `delete` tools.'
 };
 
 const RolesSchema = RoleMapping.schema(Object.values(KnowledgeBaseRole), ROLE_DESCRIPTIONS);
