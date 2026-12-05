@@ -1557,6 +1557,7 @@ Required.
 | `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
 | `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
+| `knowledgeBases[].okf` | boolean |  | `false` | The content root is an OKF v0.3 bundle: `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed. A file without `type` is still indexed. Every other OKF rule comes from the KB's schemas. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
 | `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 
