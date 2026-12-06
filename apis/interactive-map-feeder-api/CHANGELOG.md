@@ -1,5 +1,11 @@
 # interactive-map-feeder
 
+## 0.16.17
+
+### Patch Changes
+
+- [`391df4b`](https://github.com/radoslavirha/homelab-apps/commit/391df4bb048c940e4b28d1d649d3e656f6b18696) Thanks [@radoslavirha](https://github.com/radoslavirha)! - READMEs carry YAML frontmatter: `type`, `description`, `tags` and `component`.
+
 ## 0.16.16
 
 ### Patch Changes
