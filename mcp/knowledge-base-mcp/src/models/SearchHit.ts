@@ -32,7 +32,12 @@ export class SearchHit {
     @Nullable(String)
     public date: string | null;
 
-    @Description('What the knowledge base derived from where the document lives (`area`, `repos`, …); `filter` matches these too. The frontmatter as written is in `read`.')
+    @Description("The document's frontmatter, as written: enough to judge a hit without reading it.")
+    @Required()
+    @Property(Object)
+    public metadata: Record<string, unknown>;
+
+    @Description('What the knowledge base derived from where the document lives, kept apart from `metadata`: `area`, `repos`, … `filter` matches these too.')
     @Required()
     @Property(Object)
     public computed: Record<string, unknown>;

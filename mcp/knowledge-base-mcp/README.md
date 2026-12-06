@@ -50,7 +50,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 | Tool | Level | Input | Returns |
 |------|-------|-------|---------|
-| `search` | `READER` | `query`; optional `filter` (`key:value,…` on `metadata` and `computed`), `limit` (1–50; the endpoint's `search.defaultLimit` when absent, lowered to its `search.maxLimit` — by default 8 and 50) | `hits[]`, best first: `id`, `anchor`, `title`, `heading`, `snippet`, `date`, `computed` |
+| `search` | `READER` | `query`; optional `filter` (`key:value,…` on `metadata` and `computed`), `limit` (1–50; the endpoint's `search.defaultLimit` when absent, lowered to its `search.maxLimit` — by default 8 and 50) | `hits[]`, best first: `id`, `anchor`, `title`, `heading`, `snippet`, `date`, `metadata`, `computed` |
 | `list` | `READER` | optional `filter` (as for `search`), `prefix` (id prefix, e.g. `specs/`), `cursor` (`nextCursor` of the previous page), `limit` (1–500, default 100) | `documents[]` ordered by id: `id`, `title`, `version`, `url`, `metadata`, `computed` — no content; `nextCursor`, null on the last page. Complete, unlike `search`: every matching document across the pages |
 | `read` | `READER` | `id` (from a hit) | `id`, `title`, `date`, `metadata`, `computed`, `version`, `markdown` — the whole document. An unknown id says to search first |
 | `conventions` | `READER` | none | `path` (e.g. `README.md`; `null` when none), `markdown` — the knowledge base's own house rules (folders, naming, frontmatter), read live from its source by knowledge-base-api. Empty `markdown` when the knowledge base publishes none |
