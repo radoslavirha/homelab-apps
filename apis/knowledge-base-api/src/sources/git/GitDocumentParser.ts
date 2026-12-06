@@ -16,12 +16,12 @@ const HISTORY_FILE = '_history.md';
  * Turns one file of a git knowledge base into a {@link SourceDocument}.
  *
  * - `metadata` is the frontmatter, exactly as written.
- * - `computed` is what the path says, kept apart from `metadata` so a frontmatter `area` or
- *   `repos` is never overwritten. `repos` names the repository a mirrored doc came from, so a
- *   `repos:` filter finds a repo's mirrored docs the same way it finds notes that name the repo in
- *   their frontmatter. Under `contentRoot`, `area` is the first folder inside it (none for a file
- *   directly in it). Under `mirrorRoot`, `area` is the mirror root's last folder name and
- *   `repos: [<repo>]` comes from `<mirrorRoot><repo>/`.
+ * - `computed` is what the path says about where the document sits in this KB, kept apart from
+ *   `metadata` so a frontmatter `area` is never overwritten. It holds `area` only: under
+ *   `contentRoot`, the first folder inside it (none for a file directly in it); under
+ *   `mirrorRoot`, the mirror root's last folder name. What a document is about, the repository a
+ *   mirrored doc came from included, is frontmatter: the mirror writes `repos` into each copied
+ *   doc, so the path is never read for it.
  * - `title` is the frontmatter `title`, else the first H1, else the file name.
  * - `date` is the frontmatter `date` (notes) or `created` (specs), when it is a real date.
  * - `version` is the file's blob SHA: it changes exactly when the file does, and it is what
@@ -73,15 +73,13 @@ export class GitDocumentParser {
             return {};
         }
 
-        const inside = location.relative.split('/');
-
         if (location.root === GitRoot.Content) {
+            const inside = location.relative.split('/');
+
             return inside.length > 1 ? { area: inside[0] } : {};
         }
 
-        const area = git.mirrorRoot!.split('/').filter((segment) => StringUtils.isNotEmpty(segment)).pop();
-
-        return inside.length > 1 ? { area, repos: [inside[0]] } : { area };
+        return { area: git.mirrorRoot!.split('/').filter((segment) => StringUtils.isNotEmpty(segment)).pop() };
     }
 
     private static stringField(value: unknown): string | null {

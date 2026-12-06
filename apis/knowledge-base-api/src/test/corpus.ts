@@ -86,7 +86,8 @@ export const CORPUS: readonly SourceDocument[] = [
         'APIs and UIs.'
     ].join('\n'), {
         title: 'homelab-apps',
-        metadata: {},
-        computed: { area: 'mirror', repos: ['homelab-apps'] }
+        // `repos` as the mirror stamps it into a copied doc's frontmatter.
+        metadata: { repos: ['homelab-apps'] },
+        computed: { area: 'mirror' }
     })
 ];

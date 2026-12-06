@@ -30,7 +30,7 @@ export class DocumentListItem {
     @Property(Object)
     public metadata: Record<string, unknown>;
 
-    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area` (the first folder inside the content root, or the mirror root\'s own name) and, under `<mirrorRoot><repo>/`, `repos`. Filters match these as well.')
+    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area`: the first folder inside the content root, or the mirror root\'s own name. Filters match these as well.')
     @Required()
     @Property(Object)
     public computed: Record<string, unknown>;
