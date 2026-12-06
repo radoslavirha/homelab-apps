@@ -2,6 +2,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import type { z } from 'zod';
 import type { SourceLocation } from '../../sources/SourceLocation.js';
 import { SourceRoot } from '../../sources/SourceRoot.enum.js';
+import type { SourceRootPrefixes } from '../../sources/SourceRootPrefixes.js';
 
 /** The fields of `git` that say which parts of a repository are indexed. */
 export interface GitRootsConfig {
@@ -14,9 +15,11 @@ export interface GitRootsConfig {
  * `contentRoot` and, when set, `mirrorRoot`. Nothing else in the repository is indexed.
  */
 export class GitRoots {
-    /** The roots that are configured: the content root, and the mirror root when set. */
-    public static roots(git: GitRootsConfig): readonly SourceRoot[] {
-        return CommonUtils.isUndefined(git.mirrorRoot) ? [SourceRoot.Content] : [SourceRoot.Content, SourceRoot.Mirror];
+    /** The roots that are configured, by prefix: the content root, and the mirror root when set. */
+    public static roots(git: GitRootsConfig): SourceRootPrefixes {
+        return CommonUtils.isUndefined(git.mirrorRoot)
+            ? { [SourceRoot.Content]: git.contentRoot }
+            : { [SourceRoot.Content]: git.contentRoot, [SourceRoot.Mirror]: git.mirrorRoot };
     }
 
     /** The path prefixes a file must be under to be indexed, before `exclude` and `extensions`. */

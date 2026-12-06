@@ -1,12 +1,16 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import type { SourceChanges } from '../sources/SourceChanges.js';
+import type { SourceLocation } from '../sources/SourceLocation.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
+import type { SourceRootPrefixes } from '../sources/SourceRootPrefixes.js';
 import type { SourceFile } from '../sources/SourceWriter.js';
 
 /**
  * A source whose next answer the test sets, recording the cursors it was asked with. With
  * `hanging`, a read never answers until its signal aborts — a long first build, stopped. Single
- * files (`file`) come from what the test seeds per revision, and every read is recorded.
+ * files (`file`) come from what the test seeds per revision, and every read is recorded. Its roots
+ * are `config/test.json`'s, so the layers above locate ids as they would on the git source.
  */
 export class FakeSourceAdapter implements SourceAdapter {
     public readonly cursors: (string | null)[] = [];
@@ -21,6 +25,22 @@ export class FakeSourceAdapter implements SourceAdapter {
     public readonly fileReads: { path: string; revision: string | undefined }[] = [];
     /** When set, `file` rejects with it: the source unreachable. */
     public fileFailure: Error | undefined;
+
+    /** `config/test.json`'s roots. */
+    public readonly roots: SourceRootPrefixes = { [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' };
+
+    /** Which of {@link roots} `id` starts with, and the rest of it. */
+    public locate(id: string): SourceLocation | null {
+        for (const root of [SourceRoot.Content, SourceRoot.Mirror]) {
+            const prefix = this.roots[root];
+
+            if (CommonUtils.notUndefined(prefix) && id.startsWith(prefix)) {
+                return { root, relative: id.slice(prefix.length) };
+            }
+        }
+
+        return null;
+    }
 
     /** The test puts `content` at `path` in `revision`. */
     public seed(revision: string, path: string, content: string): void {

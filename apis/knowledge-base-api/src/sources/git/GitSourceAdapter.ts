@@ -13,7 +13,7 @@ import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import type { SourceDocument } from '../SourceDocument.js';
 import type { SourceLocation } from '../SourceLocation.js';
-import type { SourceRoot } from '../SourceRoot.enum.js';
+import type { SourceRootPrefixes } from '../SourceRootPrefixes.js';
 import type { SourceFile, SourceWriter } from '../SourceWriter.js';
 import type { GitDocumentParser } from './GitDocumentParser.js';
 import { GitFileReader } from './GitFileReader.js';
@@ -45,7 +45,7 @@ interface BlobRef {
  */
 export class GitSourceAdapter implements SourceAdapter {
     public readonly writer: SourceWriter;
-    public readonly roots: readonly SourceRoot[];
+    public readonly roots: SourceRootPrefixes;
     private readonly reader: GitFileReader;
 
     public constructor(

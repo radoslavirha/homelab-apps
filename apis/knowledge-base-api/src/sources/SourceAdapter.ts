@@ -1,6 +1,6 @@
 import type { SourceChanges } from './SourceChanges.js';
 import type { SourceLocation } from './SourceLocation.js';
-import type { SourceRoot } from './SourceRoot.enum.js';
+import type { SourceRootPrefixes } from './SourceRootPrefixes.js';
 import type { SourceFile, SourceWriter } from './SourceWriter.js';
 
 /**
@@ -20,8 +20,11 @@ import type { SourceFile, SourceWriter } from './SourceWriter.js';
 export interface SourceAdapter {
     readonly writer?: SourceWriter;
 
-    /** The roots this source indexes. Optional: a source without roots has one flat space of ids. */
-    readonly roots?: readonly SourceRoot[];
+    /**
+     * The roots this source indexes, by id prefix. Optional: a source without roots has one flat
+     * space of ids.
+     */
+    readonly roots?: SourceRootPrefixes;
 
     /** Which root `id` lies under, or `null` when it is under none. Optional, with {@link roots}. */
     locate?(id: string): SourceLocation | null;

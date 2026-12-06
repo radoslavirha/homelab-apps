@@ -4,6 +4,7 @@ export * from './SourceChanges.js';
 export * from './SourceDocument.js';
 export * from './SourceLocation.js';
 export * from './SourceRoot.enum.js';
+export * from './SourceRootPrefixes.js';
 export * from './SourceWriteNote.js';
 export * from './SourceWriteRefusedError.js';
 export * from './SourceWriter.js';

@@ -361,8 +361,8 @@ describe('GitSourceAdapter', () => {
 
     describe('an OKF bundle as the content root, read as it is', () => {
         /** The OKF repo's `acme_retail` example under `content/`, plus the cases it lacks. */
-        const okfFiles = (): Record<string, string> => {
-            const bundle = fileURLToPath(new URL('../../test/okf/acme_retail/', import.meta.url));
+        const bundleFiles = (): Record<string, string> => {
+            const bundle = fileURLToPath(new URL('../../test/bundles/acme_retail/', import.meta.url));
             const copied = readdirSync(bundle, { recursive: true, encoding: 'utf-8' })
                 .filter((path) => path.endsWith('.md'))
                 .map((path) => [`content/${path.split(sep).join('/')}`, readFileSync(join(bundle, path), 'utf-8')]);
@@ -383,7 +383,7 @@ describe('GitSourceAdapter', () => {
         let files: Record<string, string>;
 
         beforeEach(() => {
-            files = okfFiles();
+            files = bundleFiles();
 
             vi.spyOn(github, 'getTree').mockResolvedValue(Serializer.deserialize({
                 sha: 'head',
@@ -408,7 +408,7 @@ describe('GitSourceAdapter', () => {
                 .toMatchObject({ type: 'Metric', status: 'deprecated', superseded_by: '/metrics/gross-margin.md' });
         });
 
-        it('reads every .md file under the roots when no layout is set, as before', async () => {
+        it('reads every .md file under the roots, reserved names included: the layout is applied above the source', async () => {
             expect.assertions(1);
 
             const changes = await adapter().changes(null);
@@ -423,7 +423,7 @@ describe('GitSourceAdapter', () => {
 
             const git = adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } });
 
-            expect(git.roots).toEqual([SourceRoot.Content, SourceRoot.Mirror]);
+            expect(git.roots).toEqual({ [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' });
             expect(git.locate('content/a/b.md')).toEqual({ root: SourceRoot.Content, relative: 'a/b.md' });
             expect(git.locate('mirror/x.md')).toEqual({ root: SourceRoot.Mirror, relative: 'x.md' });
             expect(git.locate('other/x.md')).toBeNull();

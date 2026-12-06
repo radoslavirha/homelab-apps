@@ -1,7 +1,9 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import { RunOutcome } from '../models/RunOutcome.enum.js';
+import { ConfigService } from '../services/ConfigService.js';
 import { TestServers } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { TestTokens } from '../test/TestTokens.js';
@@ -14,6 +16,7 @@ describe('StatusController (integration)', () => {
         ({ request } = await TestServers.indexed());
     });
     afterEach(PlatformTest.reset);
+    afterEach(() => vi.restoreAllMocks());
 
     it('reports the indexed revision, the last run, counts per area and embedding progress', async () => {
         expect.assertions(5);
@@ -41,6 +44,26 @@ describe('StatusController (integration)', () => {
         });
         expect(new Date(kb.lastSuccessAt).getTime()).toBeGreaterThan(0);
         expect(new Date(kb.lastRun.finishedAt).getTime()).toBeGreaterThanOrEqual(new Date(kb.lastRun.startedAt).getTime());
+    });
+
+    it('names the source\'s roots and the layout, null when the knowledge base sets none', async () => {
+        expect.assertions(2);
+
+        const unset = await request.get('/status').set('Authorization', `Bearer ${await TestTokens.reader()}`);
+
+        expect(unset.body.knowledgeBases[0]).toMatchObject({ contentRoot: 'content/', mirrorRoot: 'mirror/', layout: null });
+
+        const configService = PlatformTest.get<ConfigService>(ConfigService);
+        const config = configService.config;
+
+        vi.spyOn(configService, 'config', 'get').mockReturnValue({
+            ...config,
+            knowledgeBases: config.knowledgeBases.map((kb) => ({ ...kb, layout: KnowledgeBaseLayout.Okf }))
+        });
+
+        const set = await request.get('/status').set('Authorization', `Bearer ${await TestTokens.reader()}`);
+
+        expect(set.body.knowledgeBases[0].layout).toBe(KnowledgeBaseLayout.Okf);
     });
 
     it('has no rules for a repository without .ok/config.yml', async () => {
@@ -101,11 +124,11 @@ describe('StatusController (integration): knowledge base rules', () => {
                 '    enabled: true',
                 '    schemas:',
                 '      - appliesTo: "**"',
-                '        file: .ok/schemas/okf.schema.json',
+                '        file: .ok/schemas/concept.schema.json',
                 '      - appliesTo: ["specs/**", "!**/index"]',
                 '        file: .ok/schemas/spec.schema.json'
             ].join('\n'),
-            '.ok/schemas/okf.schema.json': '{ "type": "object", "required": ["type"] }',
+            '.ok/schemas/concept.schema.json': '{ "type": "object", "required": ["type"] }',
             '.ok/schemas/spec.schema.json': '{ "type": "object" }'
         });
 
@@ -115,7 +138,7 @@ describe('StatusController (integration): knowledge base rules', () => {
             config: true,
             enabled: true,
             mappings: [
-                { file: '.ok/schemas/okf.schema.json', appliesTo: ['**'], enabled: true, loaded: true },
+                { file: '.ok/schemas/concept.schema.json', appliesTo: ['**'], enabled: true, loaded: true },
                 { file: '.ok/schemas/spec.schema.json', appliesTo: ['specs/**', '!**/index'], enabled: true, loaded: true }
             ],
             errors: []
@@ -143,7 +166,7 @@ describe('StatusController (integration): knowledge base rules', () => {
         expect(missing.lastRun.outcome).toBe(RunOutcome.Success);
         expect(missing.rules).toMatchObject({
             mappings: [{ file: '.ok/schemas/gone.schema.json', appliesTo: [], enabled: true, loaded: false }],
-            errors: [{ file: '.ok/schemas/gone.schema.json', message: 'Not found at this commit.' }]
+            errors: [{ file: '.ok/schemas/gone.schema.json', message: 'Not found at this revision.' }]
         });
     });
 

@@ -1,9 +1,13 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { BaseLogger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OllamaEndpoint } from '../endpoints/ollama/OllamaEndpoint.js';
 import { ChunkingMode } from '../models/ChunkingMode.enum.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 import { EmbeddingRepository } from '../storage/postgres/EmbeddingRepository.js';
@@ -165,7 +169,7 @@ describe('IndexerService', () => {
             event: 'INDEXER_RULES_FINDINGS',
             knowledgeBase: 'development',
             externalId: 'content/notes/bad.md',
-            commit: 'c1',
+            revision: 'c1',
             findings: [
                 '.ok/schemas/note.schema.json status: must have required property \'status\'',
                 expect.stringMatching(/^\.ok\/schemas\/note\.schema\.json type: /)
@@ -328,6 +332,52 @@ describe('IndexerService', () => {
 
         await expect(indexer.index(dev, MANUAL)).resolves.toMatchObject({ cursor: 'c1', upserted: 1 });
         expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows).toEqual([{ external_id: 'raw/note.md' }]);
+    });
+
+    describe('an OKF bundle as the content root', () => {
+        /** The OKF repo's `acme_retail` example under `content/`, plus the cases it lacks. */
+        const bundle = (): Record<string, string> => {
+            const root = fileURLToPath(new URL('../test/bundles/acme_retail/', import.meta.url));
+            const copied = readdirSync(root, { recursive: true, encoding: 'utf-8' })
+                .filter((path) => path.endsWith('.md'))
+                .map((path) => [`content/${path.split(sep).join('/')}`, readFileSync(join(root, path), 'utf-8')]);
+
+            return {
+                ...Object.fromEntries(copied),
+                'content/README.md': '# How this bundle is kept\n',
+                'content/notes/tagged.md': '---\ntype: Note\ntags: finance\n---\n# Tagged\n',
+                'content/.drafts/x.md': '---\ntype: Metric\n---\n# Draft\n',
+                'content/metrics/.wip.md': '---\ntype: Metric\n---\n# Work in progress\n',
+                'mirror/homelab/index.md': '# Homelab docs\n'
+            };
+        };
+
+        it('never stores a reserved file the source reports: index.md, log.md or anything under a dot name in the content root', async () => {
+            expect.assertions(2);
+
+            sources.adapter.next = {
+                upserts: Object.entries(bundle()).map(([path, content]) => TestFakes.sourceDocument(path, content)),
+                deletes: [],
+                cursor: 'c1',
+                complete: true
+            };
+
+            expect(await indexer.index({ ...dev, layout: KnowledgeBaseLayout.Okf }, MANUAL)).toMatchObject({ upserted: 12 });
+            expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows.map((row) => row.external_id).sort()).toEqual([
+                'content/README.md',
+                'content/computations/gross-margin-period.md',
+                'content/computations/revenue-ytd.md',
+                'content/metrics/gross-margin-legacy.md',
+                'content/metrics/gross-margin.md',
+                'content/metrics/revenue.md',
+                'content/notes/tagged.md',
+                'content/policies/margin-standard.md',
+                'content/policies/revenue-recognition.md',
+                'content/skills/run-on-bq.md',
+                'content/tables/orders.md',
+                'mirror/homelab/index.md'
+            ]);
+        });
     });
 
     it('fails the run and keeps the cursor when storing a document fails for any other reason', async () => {

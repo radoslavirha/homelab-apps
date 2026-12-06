@@ -3,7 +3,6 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
 import { SourceRoot } from '../sources/SourceRoot.enum.js';
-import { GitRoots } from '../models/config/GitRoots.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import type { KnowledgeBaseRules, RulesFinding } from '../rules/KnowledgeBaseRules.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
@@ -20,8 +19,8 @@ export const RULES_FINDING_ERROR_NAME = 'RULES_FINDING';
  * {@link KnowledgeBaseRulesService}) to one document, as OpenKnowledge does: when
  * `contentRules.frontmatter.enabled` is set, every enabled mapping whose `appliesTo` matches the
  * document's path validates its frontmatter, and a schema in scope through several mappings
- * validates once. The path is the one inside `git.contentRoot`, without extension; a document
- * outside the content root (the mirror root) is in no scope.
+ * validates once. The path is the one inside the source's content root (`locate`), without
+ * extension; a document outside it (the mirror root), or of a source without roots, is in no scope.
  *
  * A write is refused on any finding ({@link check}); the indexer only reports them.
  */
@@ -39,7 +38,7 @@ export class FrontmatterRulesService {
             return [];
         }
 
-        const location = GitRoots.locate(kb.git, id);
+        const location = this.sources.get(kb).locate?.(id) ?? null;
 
         if (location?.root !== SourceRoot.Content) {
             return [];

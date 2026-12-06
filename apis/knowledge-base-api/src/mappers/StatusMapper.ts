@@ -12,12 +12,16 @@ import { RulesErrorStatus } from '../models/RulesErrorStatus.js';
 import { RulesMappingStatus } from '../models/RulesMappingStatus.js';
 import { RulesStatus } from '../models/RulesStatus.js';
 import type { KnowledgeBaseRules } from '../rules/KnowledgeBaseRules.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
+import type { SourceRootPrefixes } from '../sources/SourceRootPrefixes.js';
 import { StatusGetResponse } from '../models/StatusGetResponse.js';
 import type { KnowledgeBaseDTO } from '../storage/postgres/dto/KnowledgeBaseDTO.js';
 import type { KnowledgeBaseStatsDTO } from '../storage/postgres/dto/KnowledgeBaseStatsDTO.js';
 
 export interface KnowledgeBaseState {
     readonly config: KnowledgeBaseConfig;
+    /** The roots of the KB's source, by id prefix; empty for a source without roots. */
+    readonly roots: SourceRootPrefixes;
     /** Undefined until the first boot has written the row. */
     readonly row: KnowledgeBaseDTO | undefined;
     readonly stats: KnowledgeBaseStatsDTO;
@@ -39,7 +43,7 @@ export class StatusMapper extends MappingUtils {
 
     public toRules(rules: KnowledgeBaseRules): RulesStatus {
         return CommonUtils.buildModelStrict(RulesStatus, {
-            commit: rules.commit,
+            commit: rules.revision,
             config: rules.config,
             enabled: rules.enabled,
             mappings: rules.mappings.map((mapping) => CommonUtils.buildModelStrict(RulesMappingStatus, {
@@ -52,14 +56,15 @@ export class StatusMapper extends MappingUtils {
         });
     }
 
-    public toKnowledgeBase({ config, row, stats, models, rules }: KnowledgeBaseState): KnowledgeBaseStatus {
+    public toKnowledgeBase({ config, roots, row, stats, models, rules }: KnowledgeBaseState): KnowledgeBaseStatus {
         const embedded = new Map(stats.embedded.map((entry) => [entry.model, entry.chunks]));
 
         return CommonUtils.buildModelStrict(KnowledgeBaseStatus, {
             id: config.id,
             source: config.source,
-            contentRoot: config.git.contentRoot,
-            mirrorRoot: config.git.mirrorRoot ?? null,
+            contentRoot: roots[SourceRoot.Content] ?? null,
+            mirrorRoot: roots[SourceRoot.Mirror] ?? null,
+            layout: config.layout ?? null,
             cursor: row?.cursor ?? null,
             rules: CommonUtils.isNull(rules) ? null : this.toRules(rules),
             lastRun: CommonUtils.isNil(row?.lastRunStartedAt) ? null : CommonUtils.buildModelStrict(LastRunStatus, {
