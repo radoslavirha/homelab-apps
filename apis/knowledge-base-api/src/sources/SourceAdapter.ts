@@ -1,4 +1,6 @@
 import type { SourceChanges } from './SourceChanges.js';
+import type { SourceLocation } from './SourceLocation.js';
+import type { SourceRoot } from './SourceRoot.enum.js';
 import type { SourceFile, SourceWriter } from './SourceWriter.js';
 
 /**
@@ -11,9 +13,18 @@ import type { SourceFile, SourceWriter } from './SourceWriter.js';
  * Reading one named file is optional too: {@link file} serves a knowledge base's
  * `conventionsPath`, which need not be indexed. Without it, `GET /conventions` answers `501` for a
  * knowledge base that names one.
+ *
+ * A source that lays its documents out under {@link roots} says where an id lies with
+ * {@link locate}; the layers above decide what a root means and never read the source's own config.
  */
 export interface SourceAdapter {
     readonly writer?: SourceWriter;
+
+    /** The roots this source indexes. Optional: a source without roots has one flat space of ids. */
+    readonly roots?: readonly SourceRoot[];
+
+    /** Which root `id` lies under, or `null` when it is under none. Optional, with {@link roots}. */
+    locate?(id: string): SourceLocation | null;
 
     /**
      * One file — any path, indexed or not — or `null` when there is none. As the source holds it

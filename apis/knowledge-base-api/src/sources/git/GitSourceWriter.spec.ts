@@ -8,6 +8,7 @@ import { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepository
 import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../../services/ConfigService.js';
+import type { SourceWriteNote } from '../SourceWriteNote.js';
 import { SourceWriteRefusedError } from '../SourceWriteRefusedError.js';
 import { GitHubRepositoryService } from './GitHubRepositoryService.js';
 import { GitSourceWriter } from './GitSourceWriter.js';
@@ -18,6 +19,8 @@ const REPOSITORY = Serializer.deserialize({
     default_branch: 'main',
     html_url: 'https://github.test/someone/kb'
 }, GitHubRepositoryDTO);
+
+const NOTE: SourceWriteNote = { subject: 'Spec', onBehalfOf: 'akadmin', via: 'knowledge-base MCP' };
 
 const requestError = (status: number): RequestError => new RequestError('x', status, { request: { method: 'PUT', url: 'x', headers: {} } });
 
@@ -66,14 +69,38 @@ describe('GitSourceWriter', () => {
         });
     });
 
+    describe('the commit message', () => {
+        it('is the subject, then the trailers', async () => {
+            expect.assertions(1);
+
+            const put = vi.spyOn(github, 'putContent').mockResolvedValue(committed('new-blob'));
+
+            await writer().write(ID, '# Spec\n', null, NOTE);
+
+            expect(put.mock.calls[0][2].message).toBe('kb: Spec\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP');
+        });
+
+        it('puts a body between them, and the reason on one line among the trailers', async () => {
+            expect.assertions(1);
+
+            const remove = vi.spyOn(github, 'deleteContent').mockResolvedValue(committed(null));
+
+            await writer().delete(ID, 'blob', { ...NOTE, subject: 'delete\nX', body: ' Why.\n\nMore. ', reason: 'Merged\ninto Y.' });
+
+            expect(remove.mock.calls[0][2].message).toBe(
+                'kb: delete X\n\nWhy.\n\nMore.\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP\nReason: Merged into Y.'
+            );
+        });
+    });
+
     describe('write', () => {
         it('creates without a sha, the content base64-encoded, and answers the new blob and the commit', async () => {
             expect.assertions(2);
 
             const put = vi.spyOn(github, 'putContent').mockResolvedValue(committed('new-blob'));
 
-            expect(await writer().write(ID, '# Spec\n', null, 'kb: Spec')).toEqual({ version: 'new-blob', commit: 'commit' });
-            expect(put.mock.calls[0][2]).toEqual({ message: 'kb: Spec', content: Buffer.from('# Spec\n').toString('base64'), branch: 'main' });
+            expect(await writer().write(ID, '# Spec\n', null, NOTE)).toEqual({ version: 'new-blob', revision: 'commit' });
+            expect(put.mock.calls[0][2]).toEqual({ message: 'kb: Spec\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP', content: Buffer.from('# Spec\n').toString('base64'), branch: 'main' });
         });
 
         it('replaces with the version as sha', async () => {
@@ -81,7 +108,7 @@ describe('GitSourceWriter', () => {
 
             const put = vi.spyOn(github, 'putContent').mockResolvedValue(committed('new-blob'));
 
-            await writer().write(ID, '# Spec\n', 'old-blob', 'kb: Spec');
+            await writer().write(ID, '# Spec\n', 'old-blob', NOTE);
 
             expect(put.mock.calls[0][2]).toMatchObject({ sha: 'old-blob' });
         });
@@ -91,7 +118,7 @@ describe('GitSourceWriter', () => {
 
             vi.spyOn(github, 'putContent').mockRejectedValue(requestError(status));
 
-            const failure = writer().write(ID, '# Spec\n', 'old-blob', 'kb: Spec');
+            const failure = writer().write(ID, '# Spec\n', 'old-blob', NOTE);
 
             await expect(failure).rejects.toBeInstanceOf(SourceWriteRefusedError);
             await expect(failure).rejects.toMatchObject({ cause: expect.objectContaining({ status }) });
@@ -102,7 +129,7 @@ describe('GitSourceWriter', () => {
 
             vi.spyOn(github, 'putContent').mockRejectedValue(requestError(500));
 
-            await expect(writer().write(ID, '# Spec\n', null, 'kb: Spec')).rejects.toBeInstanceOf(RequestError);
+            await expect(writer().write(ID, '# Spec\n', null, NOTE)).rejects.toBeInstanceOf(RequestError);
         });
     });
 
@@ -112,8 +139,8 @@ describe('GitSourceWriter', () => {
 
             const remove = vi.spyOn(github, 'deleteContent').mockResolvedValue(committed(null));
 
-            expect(await writer().delete(ID, 'blob', 'kb: delete')).toEqual({ commit: 'commit' });
-            expect(remove).toHaveBeenCalledWith(REPOSITORY, ID, expect.objectContaining({ message: 'kb: delete', sha: 'blob', branch: 'main' }));
+            expect(await writer().delete(ID, 'blob', { ...NOTE, subject: 'delete' })).toEqual({ revision: 'commit' });
+            expect(remove).toHaveBeenCalledWith(REPOSITORY, ID, expect.objectContaining({ message: 'kb: delete\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP', sha: 'blob', branch: 'main' }));
         });
 
         it('turns a refusal into a refusal', async () => {
@@ -121,7 +148,7 @@ describe('GitSourceWriter', () => {
 
             vi.spyOn(github, 'deleteContent').mockRejectedValue(requestError(409));
 
-            await expect(writer().delete(ID, 'blob', 'kb: delete')).rejects.toBeInstanceOf(SourceWriteRefusedError);
+            await expect(writer().delete(ID, 'blob', NOTE)).rejects.toBeInstanceOf(SourceWriteRefusedError);
         });
     });
 });

@@ -14,14 +14,14 @@ describe('DocumentWriteMapper', () => {
     afterEach(PlatformTest.reset);
 
     it('answers a written document with its id, new version and commit', () => {
-        const response = mapper.toDocumentsPutResponse('work/2026-10-20-a/spec.md', { version: 'b1', commit: 'c1' });
+        const response = mapper.toDocumentsPutResponse('work/2026-10-20-a/spec.md', { version: 'b1', revision: 'c1' });
 
         expect(response).toBeInstanceOf(DocumentsPutResponse);
         expect(response).toEqual({ id: 'work/2026-10-20-a/spec.md', version: 'b1', commit: 'c1' });
     });
 
     it('answers a delete with its id and commit', () => {
-        const response = mapper.toDocumentsDeleteResponse('raw/2026-10-20-a.md', { commit: 'c1' });
+        const response = mapper.toDocumentsDeleteResponse('raw/2026-10-20-a.md', { revision: 'c1' });
 
         expect(response).toBeInstanceOf(DocumentsDeleteResponse);
         expect(response).toEqual({ id: 'raw/2026-10-20-a.md', commit: 'c1' });

@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
-import { GitRoot } from '../models/config/GitRoot.enum.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import { GitRoots } from '../models/config/GitRoots.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import type { KnowledgeBaseRules, RulesFinding } from '../rules/KnowledgeBaseRules.js';
@@ -41,7 +41,7 @@ export class FrontmatterRulesService {
 
         const location = GitRoots.locate(kb.git, id);
 
-        if (location?.root !== GitRoot.Content) {
+        if (location?.root !== SourceRoot.Content) {
             return [];
         }
 

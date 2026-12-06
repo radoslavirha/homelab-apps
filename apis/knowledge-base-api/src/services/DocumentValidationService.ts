@@ -1,7 +1,7 @@
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
-import { GitRoot } from '../models/config/GitRoot.enum.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import { GitRoots, type GitRootsConfig } from '../models/config/GitRoots.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.js';
@@ -84,7 +84,7 @@ export class DocumentValidationService {
 
         const location = GitRoots.locate(git, id);
 
-        if (location?.root === GitRoot.Mirror) {
+        if (location?.root === SourceRoot.Mirror) {
             throw new BadRequest(`${git.mirrorRoot} is generated from other repositories' docs and never written here: change the doc in its repository.`);
         }
 
