@@ -119,6 +119,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
             heading: result.heading,
             snippet: result.snippet,
             date: result.date,
+            metadata: result.metadata,
             computed: result.computed
         });
     }

@@ -31,7 +31,7 @@ describe('KnowledgeBaseMapper', () => {
     });
     afterEach(PlatformTest.reset);
 
-    it('turns search results into hits, the document id under `id`, `computed` kept, and no `kb`: the endpoint is the knowledge base', () => {
+    it('turns search results into hits, the document id under `id`, `metadata` and `computed` kept apart, and no `kb`: the endpoint is the knowledge base', () => {
         const response = Serializer.deserialize({
             mode: 'VECTOR',
             models: [],
@@ -45,7 +45,7 @@ describe('KnowledgeBaseMapper', () => {
 
         expect(output).toBeInstanceOf(SearchOutput);
         expect(output.hits).toEqual([expect.objectContaining({
-            id: 'notes/a.md', anchor: 'notes/a.md#fact', title: 'A', heading: 'Fact', snippet: 's', date: '2026-01-01', computed: { area: 'notes' }
+            id: 'notes/a.md', anchor: 'notes/a.md#fact', title: 'A', heading: 'Fact', snippet: 's', date: '2026-01-01', metadata: { type: 'gotcha' }, computed: { area: 'notes' }
         })]);
         expect(output.hits[0]).not.toHaveProperty('kb');
     });

@@ -281,7 +281,7 @@ describe('Tools (integration, through MCP)', () => {
         // No `search` block in config/test.json: the defaults, the weights sent all the same.
         expect(search).toHaveBeenCalledWith(expect.objectContaining({ q: 'what is the note about?', kb: 'development', filter: 'area:notes', limit: 8, fullTextWeight: 0, vectorWeight: 1 }));
         expect(result.structuredContent).toEqual({
-            hits: [{ id: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.', date: '2026-01-01', computed: { area: 'notes' } }]
+            hits: [{ id: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.', date: '2026-01-01', metadata: { type: 'gotcha' }, computed: { area: 'notes' } }]
         });
     });
 
