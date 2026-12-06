@@ -64,7 +64,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 | `write` | `EDITOR` | `id` (any `.md` path under the knowledge base's content root, at any depth), `content` (the whole markdown, frontmatter included), `version` (to rewrite; absent to create, and a create on an existing path is refused), optional `message` | `id`, `version`, `commit` |
 | `delete` | `EDITOR` | `id` (a document under the content root), `version`, `reason` | `id`, `commit` |
 
-`metadata` is the document's frontmatter as written; `computed` is what knowledge-base-api derived from where the document lives (`area`, `repos`, …), kept apart so it never overwrites a key the author wrote. Paths and frontmatter are the knowledge base's own conventions (`conventions`); this server and its tool descriptions name none.
+`metadata` is the document's frontmatter as written; `computed` is what knowledge-base-api derived from where the document lives (`area`), kept apart so it never overwrites a key the author wrote. Paths and frontmatter are the knowledge base's own conventions (`conventions`); this server and its tool descriptions name none.
 
 `search`, `list`, `read` and `conventions` are read-only (`readOnlyHint`). The writing tools are not, and `delete` is destructive (`destructiveHint`), so clients that confirm such tools ask the user first. None is open-world.
 
