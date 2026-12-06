@@ -35,6 +35,7 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 | `@radoslavirha/tsed-auth` | Ts.ED wiring for `auth` — the request guard, `@Authenticate` / `@Anonymous` / `@CurrentPrincipal`, `PrincipalService`, OpenAPI security metadata, and a SuperTest helper |
 | `@radoslavirha/tsed-health` | Ts.ED wiring for `health` — `/health/live`, `/health/ready`, `/health`, a `HEALTH_CHECKS` provider-type registry, and the SIGTERM drain sequence. Ships `MongoHealthCheck` on the `/mongoose` subpath (optional peers, so database-free apps never resolve mongoose) |
 | `@radoslavirha/tsed-http-provider` | Ts.ED wiring for `http-provider` — builds clients from `externalApis` config and adds redacted outbound request/response logging |
+| `@radoslavirha/tsed-migrations` | Forward-only migrations for Ts.ED apps — one `up` / `pending` / `verify` contract, run events, and a `MigrationsBootStep` that applies (`APPLY`) or verifies (`VERIFY`) at boot. The MongoDB engine (umzug, lease lock, order check, create-only index reconcile) is on the `/mongodb` subpath (optional peers) |
 | `@radoslavirha/tsed-resilience` | Ts.ED `@RequestSignal()` decorator — an `AbortSignal` tied to the HTTP request lifecycle |
 | `@radoslavirha/ui-auth` | OIDC authorization-code + PKCE login for the browser apps. Public client, **access token in memory only**, and **no iframe anywhere** — Authentik sets `X-Frame-Options: DENY`, so session recovery and renewal are top-level `prompt=none` redirects |
 | `@radoslavirha/ui-kit` | Shared design system and UI components for the UIs |
