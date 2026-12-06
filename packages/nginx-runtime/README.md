@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/nginx-runtime"
+description: "Shared nginx assets copied into the SPA images: the health probe endpoint and a runtime config guard."
+tags: [ui, health, deployment]
+---
+
 # @radoslavirha/nginx-runtime
 
 Shared nginx assets for the SPA images in this repo. Ships **no JavaScript** — these

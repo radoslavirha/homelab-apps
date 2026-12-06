@@ -1,3 +1,10 @@
+---
+type: component
+component: knowledge-base-mcp
+description: "MCP server that lets any MCP client search, read and write the knowledge bases served by knowledge-base-api, one endpoint per knowledge base."
+tags: [knowledge-base, mcp, auth, authentik]
+---
+
 # knowledge-base-mcp
 
 MCP server for the knowledge bases in `knowledge-base-api`: search, read and write them from any MCP client (Claude Code, Claude on the web or phone, ChatGPT, Cursor, a CI agent). One app, one MCP endpoint per audience — today the development and the Loxone knowledge bases.

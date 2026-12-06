@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/tsed-resilience"
+description: "Ts.ED request cancellation: an AbortSignal tied to the HTTP request lifecycle, injected with @RequestSignal()."
+tags: [resilience, tsed]
+---
+
 # @radoslavirha/tsed-resilience
 
 Ts.ED request cancellation: a `@RequestSignal()` parameter decorator that injects an

@@ -1,3 +1,9 @@
+---
+type: guide
+description: "How each app records its deployment metadata and the externalApis ConfigMap shape it expects, for onboarding to the homelab cluster."
+tags: [deployment, config, http-client, miot, mqtt, mongodb]
+---
+
 # App Section Template
 
 The `onboarding-to-homelab` skill reads this to discover deployment metadata without parsing code.

@@ -1,3 +1,10 @@
+---
+type: component
+component: knowledge-base-api
+description: "Indexes knowledge bases from git sources into Postgres with pgvector, serves hybrid search over REST and commits schema-checked document writes back to the source."
+tags: [knowledge-base, postgres, ollama, github, auth, health, observability]
+---
+
 # knowledge-base-api
 
 Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pgvector, one HNSW index per embedding model) — and serves hybrid search over an internal REST API. Sources are pluggable: each knowledge base names one, and the first is a git repository read through the GitHub API, as a GitHub App or with a token. Chunking, embedding (Ollama) and search are shared by every source. A writable source (git) also takes writes — a whole document anywhere under the knowledge base's content root, or a delete — each one commit, checked against the version the caller last saw and against the knowledge base's own frontmatter schemas (`.ok/config.yml`). Nothing about a particular knowledge base — its folders, its document types, its frontmatter — is written in the code: one deployment serves any number of knowledge bases, each from its own repository.

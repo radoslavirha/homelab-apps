@@ -1,3 +1,10 @@
+---
+type: component
+component: qr-manager-api
+description: "QR code redirect manager that stores slug-to-URL mappings in MongoDB, resolves slugs with a 302 redirect and renders QR images."
+tags: [qr-codes, mongodb, auth, authentik, health]
+---
+
 # qr-manager-api
 
 Generic QR code redirect manager. Allocates 4-char slugs (nanoid), stores slug→URL mappings in MongoDB, resolves slugs via HTTP 302 redirect, and renders QR images.

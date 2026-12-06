@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/tsed-auth"
+description: "Ts.ED wiring for @radoslavirha/auth: the request guard, the endpoint decorators and the injectable Principal."
+tags: [auth, tsed, openapi, testing]
+---
+
 # @radoslavirha/tsed-auth
 
 Ts.ED wiring for [`@radoslavirha/auth`](../auth): the request guard, the endpoint decorators, and the

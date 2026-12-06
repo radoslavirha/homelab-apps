@@ -1,3 +1,10 @@
+---
+type: component
+component: miot-bridge-api
+description: "Gateway between home automation controllers (Loxone and others) and Xiaomi devices over the MIoT protocol, driven over HTTP and MQTT."
+tags: [iot, miot, loxone, mqtt, mongodb, auth, health]
+---
+
 # miot-bridge-api
 
 Gateway between home automation controllers (Loxone and others) and Xiaomi devices via the [MIoT binary protocol](https://github.com/OpenMiHome/mihome-binary-protocol/blob/master/doc/PROTOCOL.md).

@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/tsed-http-provider"
+description: "Ts.ED wiring for @radoslavirha/http-provider that turns the externalApis configuration into injectable, resilient, logged HTTP clients."
+tags: [http-client, tsed, observability, redaction]
+---
+
 # @radoslavirha/tsed-http-provider
 
 Ts.ED wiring for [`@radoslavirha/http-provider`](../http-provider): one injectable

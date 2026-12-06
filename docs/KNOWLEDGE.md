@@ -1,3 +1,9 @@
+---
+type: reference
+description: "Current overview of every app and shared package: purpose, auth, telemetry routing, how they communicate and what they depend on."
+tags: [auth, observability, health, iot, knowledge-base, authentik, mqtt, mongodb, postgres, ollama, miot, loxone]
+---
+
 # Homelab Apps — Knowledge Base
 
 > Maintained by `/updating-docs` skill. Last updated: 2026-12-06.

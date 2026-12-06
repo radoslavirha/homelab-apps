@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/auth"
+description: "Framework-agnostic authentication: the Principal, the accept and refuse vocabulary, the configuration schema, the JWT verifier and a shared test kit."
+tags: [auth, config, testing]
+---
+
 # @radoslavirha/auth
 
 Framework-agnostic authentication: the `Principal` every mechanism resolves to, the vocabulary for why

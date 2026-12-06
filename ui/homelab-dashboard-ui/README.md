@@ -1,3 +1,10 @@
+---
+type: component
+component: homelab-dashboard-ui
+description: "Dashboard of homelab services that reads static DNS records from UniFi and renders clickable tiles grouped by server."
+tags: [ui, unifi]
+---
+
 # homelab-dashboard-ui
 
 Visual dashboard for the homelab network. Reads static DNS records from UniFi, groups services by server, and renders clickable tiles per cluster.

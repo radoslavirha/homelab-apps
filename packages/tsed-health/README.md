@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/tsed-health"
+description: "Kubernetes probe endpoints for a Ts.ED API backed by a DI-registered check registry, plus a graceful-shutdown drain."
+tags: [health, tsed, kubernetes, mongodb]
+---
+
 # @radoslavirha/tsed-health
 
 Kubernetes probe endpoints for a Ts.ED API — `/health/live`, `/health/ready` and

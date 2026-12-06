@@ -1,3 +1,9 @@
+---
+type: agent-guide
+description: "Rules for agents working in this repository: layout, coding conventions, testing, auth, health checks, telemetry, configuration and releases."
+tags: [agent-guidance, tsed, testing, auth, health, observability, config, deployment, dependencies]
+---
+
 # AGENTS.md — AI Agent Instructions
 
 All agentic tools (skills, instructions, agents, …) authored **in this repository** live in `.apm/`:
@@ -383,6 +389,19 @@ must then be deploy work only (values, a database, secrets), never a code change
   run its migrations on production's schema).
 - **Role names are fixed** (`<app>.reader`, …): they are the Authentik contract. Environments are
   told apart by the token's audience, which is configurable.
+
+## Doc frontmatter
+
+`README.md`, `AGENTS.md`, `docs/*.md` and every app and package `README.md` start with YAML
+frontmatter. Keep it true when you change the doc, and add it to a new one:
+
+- `type`: one of `repository` (root README), `agent-guide` (AGENTS.md), `component` (an app or
+  package README), `reference`, `guide`, `proposal`.
+- `description`: one sentence saying what the doc covers today.
+- `tags`: lowercase kebab-case list of what the doc covers: capabilities (`auth`, `observability`)
+  and systems it talks to (`miot`, `authentik`, `postgres`, `mqtt`). Reuse a tag another doc uses.
+- `component`: the package or app name (`miot-bridge-api`, `"@radoslavirha/otel"`), only with
+  `type: component`.
 
 ## Versioning & Changesets
 
