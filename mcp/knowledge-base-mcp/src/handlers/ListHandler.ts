@@ -32,7 +32,7 @@ export class ListHandler {
         } catch (error) {
             // http-provider reports the API's 400 as a bad gateway; the agent's input is what was wrong.
             if (this.errors.status(error) === BadRequest.STATUS) {
-                throw new BadRequest('The listing was rejected: check `filter` (`key:value` pairs separated by commas, e.g. `area:work,status:draft`) and pass `cursor` exactly as `nextCursor` returned it.');
+                throw new BadRequest('The listing was rejected: check `filter` (`key:value` pairs separated by commas, e.g. `type:spec,status:draft`) and pass `cursor` exactly as `nextCursor` returned it.');
             }
 
             throw error;

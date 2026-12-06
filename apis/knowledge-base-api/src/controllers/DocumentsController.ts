@@ -67,7 +67,7 @@ export class DocumentsController {
         kb?: string,
 
         @Description('Comma-separated key:value metadata filters, as in GET /search: a repeated key means "or", different keys "and".')
-        @Example('area:work,status:draft')
+        @Example('type:spec,status:draft')
         @QueryParams('filter')
         filter?: string,
 
