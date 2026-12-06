@@ -5,7 +5,7 @@ export class ListInput {
     @Property()
     public filter?: string;
 
-    @Description('Only documents whose id starts with this, e.g. a folder with its trailing `/`: `specs/`.')
+    @Description('Only documents whose id starts with this, e.g. a folder with its trailing `/`: `<folder>/`.')
     @Property()
     public prefix?: string;
 
