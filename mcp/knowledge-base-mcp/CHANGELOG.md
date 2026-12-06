@@ -1,5 +1,21 @@
 # knowledge-base
 
+## 1.1.0
+
+### Minor Changes
+
+- [#476](https://github.com/radoslavirha/homelab-apps/pull/476) [`af76ffb`](https://github.com/radoslavirha/homelab-apps/commit/af76ffb0c49d2213af7196883dc3391b51c7257c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `search` hits carry the document's frontmatter as `metadata`, next to `computed`, so an agent can judge a hit's `type`, `status` or `superseded_by` without reading it.
+
+### Patch Changes
+
+- [`391df4b`](https://github.com/radoslavirha/homelab-apps/commit/391df4bb048c940e4b28d1d649d3e656f6b18696) Thanks [@radoslavirha](https://github.com/radoslavirha)! - READMEs carry YAML frontmatter: `type`, `description`, `tags` and `component`.
+
+- [#477](https://github.com/radoslavirha/homelab-apps/pull/477) [`5be211f`](https://github.com/radoslavirha/homelab-apps/commit/5be211f080f519fa3bca411a275e88f85e3e1952) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Docs match 1.0.0: index and write flow diagrams, per-knowledge-base Authentik roles, `unauthenticated` auth, and a `list` prefix example that names no folder.
+
+- [#474](https://github.com/radoslavirha/homelab-apps/pull/474) [`3630635`](https://github.com/radoslavirha/homelab-apps/commit/3630635ff3fe2bed4154aaa6115180f879c0ba4c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Filter examples in the OpenAPI docs and MCP error messages use `type:` instead of the retired `area:raw` / `area:work` values.
+
+- [#479](https://github.com/radoslavirha/homelab-apps/pull/479) [`442387c`](https://github.com/radoslavirha/homelab-apps/commit/442387cea15b2f840072a23b9ceeffe519bed6ae) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A mirrored doc's `repos` comes from its frontmatter, which the mirror writes, no longer from its path: `computed` holds `area` only. A full reindex moves existing rows.
+
 ## 1.0.0
 
 ### Major Changes
