@@ -1,6 +1,6 @@
 # knowledge-base-api
 
-Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pgvector, one HNSW index per embedding model) — and serves hybrid search over an internal REST API. Sources are pluggable: each knowledge base names one, and the first is a git repository read through the GitHub API, as a GitHub App or with a token. Chunking, embedding (Ollama) and search are shared by every source. A writable source (git) also takes writes — a note, a whole spec or plan, a delete — each one commit, checked against the version the caller last saw.
+Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pgvector, one HNSW index per embedding model) — and serves hybrid search over an internal REST API. Sources are pluggable: each knowledge base names one, and the first is a git repository read through the GitHub API, as a GitHub App or with a token. Chunking, embedding (Ollama) and search are shared by every source. A writable source (git) also takes writes — a whole document anywhere under the knowledge base's content root, or a delete — each one commit, checked against the version the caller last saw and against the knowledge base's own frontmatter schemas (`.ok/config.yml`). Nothing about a particular knowledge base — its folders, its document types, its frontmatter — is written in the code: one deployment serves any number of knowledge bases, each from its own repository.
 
 ## Consumed By
 
@@ -29,12 +29,30 @@ Every route but `/health*` and the API documentation (the Swagger landing page a
 | PUT | `/documents` | A whole document: any `.md` path under `git.contentRoot` — see *Writing*. Header `On-Behalf-Of`. Body: `kb`, `id` (the path in the repository), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }`; `400` with one `RULES_FINDING` per way the frontmatter breaks the KB's schemas |
 | DELETE | `/documents` | A document under `git.contentRoot`. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
 | GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, path, markdown, version }`, all but `kb` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files |
-| GET | `/status` | Per readable KB: `contentRoot` and `mirrorRoot` (`null` when unset), cursor (git: indexed commit), `rules` at that commit (see *Rules*; `null` before the first run), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model embedded and pending chunks; plus this pod's loop state |
+| GET | `/status` | Per readable KB: `contentRoot` and `mirrorRoot` (`null` when unset), cursor (git: indexed commit), `rules` at that commit (see *Rules*; `null` before the first run), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model its `dimensions`, whether it is `active` (answers questions) and its embedded and pending chunks; plus this pod's loop state |
 | POST | `/reindex` | Starts a run. Query: `kb`, `full=true` (ignore the cursor and read everything — the recovery path). The only way to build a knowledge base for the first time or to embed a backlog above `indexer.maxScheduledEmbeddings`. Answers once it is known what happened: `202 { knowledgeBases, full, state: STARTED }` when this pod took the index lock; `202 { …, state: QUEUED }` when a run is in progress in this pod (this one follows it, merged with other queued requests); **`409`** when another pod holds the lock — nothing was started, try again when its run ends |
 
 ## Writing
 
-`PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so:
+`PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so. The header is required, except under an `unauthenticated` auth entry, where a missing one falls back to that entry's subject.
+
+```mermaid
+sequenceDiagram
+    participant C as Caller (knowledge-base-mcp)
+    participant A as knowledge-base-api
+    participant G as GitHub contents API
+    participant I as Indexer
+    C->>A: PUT /documents (kb, id, content, version) + On-Behalf-Of
+    A->>A: EDITOR level, path under contentRoot, frontmatter parses, no secret
+    A->>G: read .ok/config.yml + schemas at the branch tip
+    A->>A: schemas in scope validate the frontmatter (finding = 400)
+    A->>G: PUT the file, sha = version
+    G-->>A: commit, or refused (blob changed, file exists)
+    A-->>C: 200 {id, version, commit}, or 409 with the CURRENT document
+    A-)I: incremental run for that KB, not awaited
+```
+
+The commit message (`Via` is fixed text, on every write, whoever the caller is):
 
 ```
 kb: <document title, else its path | delete <id>>
@@ -79,7 +97,7 @@ A knowledge base's rules live in its own repository, in the files OpenKnowledge 
 - **No `.ok/config.yml` means no rules.** Anything else wrong — YAML that does not parse, a section of the wrong shape, a malformed mapping, a glob that does not compile, a schema file missing at that commit or not JSON, a schema the validator refuses or would partly ignore (below) — is listed in `/status` under `rules.errors` and logged (`KB_RULES_INVALID`) once per commit; the rest is kept and **the index run goes on**. A source that does not answer is reported the same way and read again next time. A mapping's `loaded` in `/status` says whether its schema validates.
 - **Applied as OpenKnowledge applies them**, only when `contentRules.frontmatter.enabled` is `true` (its default is `false`); a mapping with `enabled: false` validates nothing. `appliesTo` globs match the path inside `git.contentRoot` without extension (`specs/auth/spec` for `content/specs/auth/spec.md`); a document is in scope when it matches a positive glob and no `!` one, a list with only `!` globs gains an implicit `**`, and none means every document. A glob that does not compile (an empty one, an unclosed `[`, `(` or `{`) matches nothing. Every schema in scope validates the frontmatter, each once however many mappings bring it in; no frontmatter, or one that does not parse, validates as `{}`. Documents under `git.mirrorRoot` are in no scope.
 - **On a write** the rules at the branch tip apply, and a finding refuses it (*Writing*). **At an index run** the rules at the indexed commit apply, and a document that breaks them (pushed past the API) is **still indexed**: each finding is logged (`INDEXER_RULES_FINDINGS`) and counted (`knowledge_base.rules.findings`).
-- **Schemas are JSON Schema, validated by ajv** (`JsonSchemaValidator`, compiled once per commit): draft 2020-12, or draft-07 when `$schema` names it; `ajv-formats` formats. In **strict mode**, so whatever ajv would otherwise skip is a rules error instead: an unknown keyword (a typo, an `x-` key), a type-specific keyword without its `type` (`properties` without `type: object`), an unknown `format`. `required` naming a key without a property schema and lists of types stay allowed. A finding's `message` is ajv's (`must have required property 'type'`).
+- **Schemas are JSON Schema, validated by ajv** (`JsonSchemaValidator`, compiled once per commit): draft 2020-12, or draft-07 when `$schema` names draft-07 or draft-06; `ajv-formats` formats. In **strict mode**, so whatever ajv would otherwise skip is a rules error instead: an unknown keyword (a typo, an `x-` key), a type-specific keyword without its `type` (`properties` without `type: object`), an unknown `format`. `required` naming a key without a property schema and lists of types stay allowed. A finding's `message` is ajv's (`must have required property 'type'`).
 
 ## Search
 
@@ -91,11 +109,27 @@ KB_API_URL=http://localhost:4003 KB_API_TOKEN=… node scripts/evaluate-search.m
 
 ## Indexing
 
+```mermaid
+flowchart TD
+    T["timer (intervalMs), POST /reindex, or a write"] --> L{"Postgres advisory lock"}
+    L -->|"held by another pod"| S["skip: overrun (POST /reindex: 409)"]
+    L -->|"taken"| KB["for each knowledge base"]
+    KB --> CH["source.changes(cursor): compare or full tree"]
+    CH --> RU["rules at the new commit: .ok/config.yml + schemas"]
+    RU --> PA["parse: metadata, computed, title, version"]
+    PA --> VA["validate frontmatter: findings logged, document still indexed"]
+    VA --> UP["chunk + upsert documents and chunks"]
+    UP --> DE["delete what is gone"]
+    DE --> CU["store cursor"]
+    CU --> EM["embed pending chunks (Ollama)"]
+```
+
 ```
 every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), incremental only:
   for each knowledge base:
     source.changes(cursor)            git: compare cursor…branch tip; full tree listing on the first
-                                      run, a force-push, diverged history or ≥300 changed files
+                                      run, a force-push, diverged history, or a comparison of
+                                      ≥300 files (counted before roots and extensions filter them)
     rules at the new cursor           .ok/config.yml + its schema files, once per commit; never fails the run
     validate frontmatter              by the schemas in scope; findings logged and counted, never skipped
     chunk                             markdown: H2/H3 sections, heading path on each, split at
@@ -134,8 +168,10 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 | `search` | `defaultLimit`, `candidates` per leg, `rrfK`, `weights` (`fullText` default 0, `vector` default 1), `fullTextMatch` (`ANY` ORs the question's lexemes; `ALL` is `websearch_to_tsquery`) |
 | `externalApis.OLLAMA` | Indexing: base URL, timeout, retry, circuit breaker. A batch of chunks on a CPU needs a long budget (60 s) |
 | `externalApis.OLLAMA_SEARCH` | The same Ollama for a question at search time: a short timeout (5 s), no retry. Past it, search answers from full-text. A timeout does not trip the circuit breaker, so a slow Ollama costs every search this timeout |
-| `auth.IDP` | Trusted issuers |
+| `auth.IDP` | Trusted issuers; or an `unauthenticated` entry (no IdP, trusted networks only: `defaultSubject`, `subjectHeader`, the roles it grants) |
 | `logger` | `@radoslavirha/tsed-logger` options: `level`, `requests.headers`, `requests.query`, `requests.ignorePaths`, … `requests.request` and `requests.response` are forced off in code — a value here is ignored |
+| `health` | Health endpoint configuration (optional) |
+| `otel` | OpenTelemetry exporters (optional) |
 
 A missing `git.contentRoot` or a cross-field mistake (a KB naming an undeclared model, a git KB with neither `git.github` nor `github`, a git KB on a token without `git.repository`) fails the boot.
 
@@ -165,7 +201,7 @@ A knowledge base in its own repository, its content under `git.contentRoot`:
 
 Spans: `index knowledge bases` (root) › `index knowledge base` › `embed chunks`; Postgres queries (`@opentelemetry/instrumentation-pg`, parameters never recorded) and GitHub calls (`@opentelemetry/instrumentation-undici`) underneath.
 
-Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: schema, key and message each) per document that breaks them.
+Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
 
 ## Health
 
@@ -179,4 +215,4 @@ Checks: `postgres` (**critical**, a `SELECT 1`), `upstream-apis` (non-critical: 
 
 ## Shared Packages
 
-`@radoslavirha/auth`, `@radoslavirha/tsed-auth`, `@radoslavirha/tsed-health`, `@radoslavirha/tsed-http-provider`, `@radoslavirha/otel`.
+In this repo: `@radoslavirha/auth`, `@radoslavirha/tsed-auth`, `@radoslavirha/tsed-health`, `@radoslavirha/tsed-http-provider`, `@radoslavirha/otel`. From toolkit-hub: `@radoslavirha/tsed-common`, `@radoslavirha/tsed-configuration`, `@radoslavirha/tsed-logger`, `@radoslavirha/tsed-platform`, `@radoslavirha/tsed-swagger`, `@radoslavirha/utils`.
