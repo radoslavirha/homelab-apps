@@ -12,15 +12,14 @@ export default defineConfig(mergeConfig(defaultConfig, {
         globalSetup: [import.meta.resolve('@tsed/testcontainers-mongo/vitest/setup')],
         coverage: {
             exclude: ['src/test/**'],
-            // Below the 90 of the other packages on purpose: the first tests cover the runs the
-            // plan asked for (fresh, re-run, two runners, verify behind/ahead, .ts/.js names).
-            // Lease timeout, takeover and a lost heartbeat, and a failing order check, come with
-            // the hardening phase; raise these with them.
+            // Branches sit below the 90 of the other packages. Not covered: a migration folder with
+            // two files of one name, a file without `up`, a lease insert failing with an error other
+            // than a duplicate key, and the boot step's "no pending migrations" log line.
             thresholds: {
-                branches: 60,
-                functions: 80,
-                lines: 80,
-                statements: 79
+                branches: 80,
+                functions: 90,
+                lines: 95,
+                statements: 95
             }
         }
     }
