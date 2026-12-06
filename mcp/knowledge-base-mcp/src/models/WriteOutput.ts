@@ -1,6 +1,6 @@
 import { Description, Property, Required } from '@tsed/schema';
 
-@Description('The document was committed.')
+@Description('The document was written.')
 export class WriteOutput {
     @Required()
     @Property()
@@ -11,7 +11,7 @@ export class WriteOutput {
     @Property()
     public version: string;
 
-    @Description('The commit the write made.')
+    @Description('The change the write made (git: the commit SHA).')
     @Required()
     @Property()
     public commit: string;

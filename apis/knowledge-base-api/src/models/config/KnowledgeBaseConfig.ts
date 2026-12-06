@@ -27,7 +27,7 @@ const KnowledgeBaseBaseSchema = z.object({
         .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none.'),
     chunking: ChunkingConfigSchema,
     layout: z.enum(KnowledgeBaseLayout).optional()
-        .describe('The convention the content follows. `OKF`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB\'s schemas. Unset: no convention. Needs a source whose documents have paths.')
+        .describe('The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB\'s schemas. Unset: no convention. Needs a source whose documents have paths.')
 });
 
 export const GitKnowledgeBaseConfigSchema = KnowledgeBaseBaseSchema.extend({

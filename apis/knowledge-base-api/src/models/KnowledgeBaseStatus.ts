@@ -32,7 +32,7 @@ export class KnowledgeBaseStatus {
     @Required()
     @Nullable(String)
     @Enum(KnowledgeBaseLayout)
-    @Example(KnowledgeBaseLayout.Okf)
+    @Example(KnowledgeBaseLayout.OkfV03)
     public layout: KnowledgeBaseLayout | null;
 
     @Description('Where the next run starts — for git, the indexed commit.')

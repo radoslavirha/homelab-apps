@@ -58,12 +58,12 @@ describe('StatusController (integration)', () => {
 
         vi.spyOn(configService, 'config', 'get').mockReturnValue({
             ...config,
-            knowledgeBases: config.knowledgeBases.map((kb) => ({ ...kb, layout: KnowledgeBaseLayout.Okf }))
+            knowledgeBases: config.knowledgeBases.map((kb) => ({ ...kb, layout: KnowledgeBaseLayout.OkfV03 }))
         });
 
         const set = await request.get('/status').set('Authorization', `Bearer ${await TestTokens.reader()}`);
 
-        expect(set.body.knowledgeBases[0].layout).toBe(KnowledgeBaseLayout.Okf);
+        expect(set.body.knowledgeBases[0].layout).toBe(KnowledgeBaseLayout.OkfV03);
     });
 
     it('has no rules for a repository without .ok/config.yml', async () => {

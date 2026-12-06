@@ -8,7 +8,7 @@ Knowledge Format, copied unchanged from
 
 Copyright the Open Knowledge Format authors, licensed under the Apache License 2.0.
 
-`IndexerService.spec.ts` serves it under a content root to check the `layout: OKF` consumer rules,
+`IndexerService.spec.ts` serves it under a content root to check the `layout: OKF_V0_3` consumer rules,
 and `GitSourceAdapter.spec.ts` to check the adapter reads it as it is. Cases the bundle lacks (a
 dot-folder, a file without `type`) are added in those specs, not here, so this folder stays a
 faithful copy.

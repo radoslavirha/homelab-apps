@@ -4,5 +4,5 @@
  */
 export enum KnowledgeBaseLayout {
     /** An OKF v0.3 bundle: `index.md` and `log.md` at any level, and dot-files and dot-folders, are not indexed. */
-    Okf = 'OKF'
+    OkfV03 = 'OKF_V0_3'
 }

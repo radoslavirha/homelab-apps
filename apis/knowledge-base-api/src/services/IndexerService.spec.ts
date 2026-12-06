@@ -362,7 +362,7 @@ describe('IndexerService', () => {
                 complete: true
             };
 
-            expect(await indexer.index({ ...dev, layout: KnowledgeBaseLayout.Okf }, MANUAL)).toMatchObject({ upserted: 12 });
+            expect(await indexer.index({ ...dev, layout: KnowledgeBaseLayout.OkfV03 }, MANUAL)).toMatchObject({ upserted: 12 });
             expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows.map((row) => row.external_id).sort()).toEqual([
                 'content/README.md',
                 'content/computations/gross-margin-period.md',

@@ -14,7 +14,7 @@ describe('LayoutRules', () => {
                 'metrics/.wip.md',
                 'a/.hidden/b/c.md'
             ])('leaves %s out of the bundle', (path) => {
-                expect(LayoutRules.excludes(KnowledgeBaseLayout.Okf, path)).toBe(true);
+                expect(LayoutRules.excludes(KnowledgeBaseLayout.OkfV03, path)).toBe(true);
             });
 
             it.each([
@@ -26,7 +26,7 @@ describe('LayoutRules', () => {
                 'metrics/index.md.md',
                 'Index.md'
             ])('keeps %s in the bundle', (path) => {
-                expect(LayoutRules.excludes(KnowledgeBaseLayout.Okf, path)).toBe(false);
+                expect(LayoutRules.excludes(KnowledgeBaseLayout.OkfV03, path)).toBe(false);
             });
         });
 

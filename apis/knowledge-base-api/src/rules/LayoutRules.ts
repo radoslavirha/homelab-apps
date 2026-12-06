@@ -14,7 +14,7 @@ export class LayoutRules {
 
     /**
      * Whether `layout` leaves a path, relative to the content root, out of the content. No layout
-     * excludes nothing. `OKF`: a reserved file name (`index.md`, `log.md`) at any level (§3.1), or a
+     * excludes nothing. `OKF_V0_3`: a reserved file name (`index.md`, `log.md`) at any level (§3.1), or a
      * file or folder whose name starts with `.` (§3.2: not part of the bundle).
      */
     public static excludes(layout: KnowledgeBaseLayout | undefined, relative: string): boolean {
@@ -23,7 +23,7 @@ export class LayoutRules {
         }
 
         switch (layout) {
-            case KnowledgeBaseLayout.Okf:
+            case KnowledgeBaseLayout.OkfV03:
                 return LayoutRules.excludesFromOkf(relative);
         }
     }

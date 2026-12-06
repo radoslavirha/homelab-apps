@@ -2,14 +2,14 @@ import { AdditionalProperties, CollectionOf, Description, Required } from '@tsed
 import { RulesErrorStatus } from './RulesErrorStatus.js';
 import { RulesMappingStatus } from './RulesMappingStatus.js';
 
-@Description('The rules a knowledge base\'s repository holds at the indexed commit: `.ok/config.yml` (`contentRules.frontmatter`) and the JSON Schema files it names. Read, not yet applied to documents.')
+@Description('The rules a knowledge base\'s repository holds at the indexed revision: `.ok/config.yml` (`contentRules.frontmatter`) and the JSON Schema files it names. Read, not yet applied to documents.')
 @AdditionalProperties(false)
 export class RulesStatus {
-    @Description('The commit the rules were read at.')
+    @Description('The revision the rules were read at (git: the commit SHA).')
     @Required()
     public commit: string;
 
-    @Description('Whether the repository holds `.ok/config.yml` at that commit; without it there are no rules.')
+    @Description('Whether the repository holds `.ok/config.yml` at that revision; without it there are no rules.')
     @Required()
     public config: boolean;
 
