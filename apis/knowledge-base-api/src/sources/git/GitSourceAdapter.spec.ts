@@ -15,6 +15,7 @@ import { GitHubTreeDTO } from '../../endpoints/github/dto/GitHubTreeDTO.js';
 import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
+import { KnowledgeBaseLayout } from '../../models/config/KnowledgeBaseLayout.enum.js';
 import { ConfigService } from '../../services/ConfigService.js';
 import { GitDocumentParser } from './GitDocumentParser.js';
 import { GitHubRepositoryService } from './GitHubRepositoryService.js';
@@ -399,7 +400,7 @@ describe('GitSourceAdapter', () => {
         it('indexes concepts, files without type and the mirror root; never index.md, log.md or anything under a dot name', async () => {
             expect.assertions(1);
 
-            const changes = await adapter({ ...kb, okf: true }).changes(null);
+            const changes = await adapter({ ...kb, layout: KnowledgeBaseLayout.Okf }).changes(null);
 
             expect(ids(changes.upserts)).toEqual([
                 'content/README.md',
@@ -421,14 +422,14 @@ describe('GitSourceAdapter', () => {
         it('keeps the frontmatter as written: a scalar tags stays a scalar, lifecycle keys pass through', async () => {
             expect.assertions(2);
 
-            const { upserts } = await adapter({ ...kb, okf: true }).changes(null);
+            const { upserts } = await adapter({ ...kb, layout: KnowledgeBaseLayout.Okf }).changes(null);
 
             expect(upserts.find((document) => document.externalId === 'content/notes/tagged.md')?.metadata).toEqual({ type: 'Note', tags: 'finance' });
             expect(upserts.find((document) => document.externalId === 'content/metrics/gross-margin-legacy.md')?.metadata)
                 .toMatchObject({ type: 'Metric', status: 'deprecated', superseded_by: '/metrics/gross-margin.md' });
         });
 
-        it('reads every .md file under the roots when okf is off, as before', async () => {
+        it('reads every .md file under the roots when no layout is set, as before', async () => {
             expect.assertions(1);
 
             const changes = await adapter().changes(null);
@@ -450,7 +451,7 @@ describe('GitSourceAdapter', () => {
                 ]
             }));
 
-            const changes = await adapter({ ...kb, okf: true }).changes('base');
+            const changes = await adapter({ ...kb, layout: KnowledgeBaseLayout.Okf }).changes('base');
 
             expect(ids(changes.upserts)).toEqual(['content/metrics/revenue.md', 'content/tables/orders.md']);
             expect(changes.deletes).toEqual(['content/policies/old.md']);

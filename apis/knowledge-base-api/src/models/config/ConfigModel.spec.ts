@@ -302,6 +302,20 @@ describe('ConfigSchema', () => {
     });
 });
 
+describe('layout', () => {
+    it('parses without a layout', () => {
+        expect(ConfigSchema.parse(base()).knowledgeBases[0].layout).toBeUndefined();
+    });
+
+    it('refuses a layout value that is not known', () => {
+        const config = base();
+
+        (config.knowledgeBases as { layout?: string }[])[0].layout = 'WIKI';
+
+        expect(issues(config).some((issue) => issue.startsWith('knowledgeBases.0.layout'))).toBe(true);
+    });
+});
+
 describe('CONFIGURATION.md', () => {
     it('Should match the configuration schema', async () => {
         expect.assertions(1);

@@ -10,6 +10,7 @@ import { GitHubTreeEntryTypeDTO } from '../../endpoints/github/dto/GitHubTreeEnt
 import { GitRoot } from '../../models/config/GitRoot.enum.js';
 import { GitRoots } from '../../models/config/GitRoots.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
+import { KnowledgeBaseLayout } from '../../models/config/KnowledgeBaseLayout.enum.js';
 import { OkfBundle } from '../OkfBundle.js';
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
@@ -236,7 +237,7 @@ export class GitSourceAdapter implements SourceAdapter {
 
     /** In an OKF KB, a path under the content root that OKF does not read as content. */
     private outsideBundle(path: string): boolean {
-        if (!this.kb.okf) {
+        if (this.kb.layout !== KnowledgeBaseLayout.Okf) {
             return false;
         }
 
