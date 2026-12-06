@@ -39,7 +39,7 @@ export class SearchController {
         kb?: string,
 
         @Description('Comma-separated key:value metadata filters; a repeated key means "or", different keys "and".')
-        @Example('area:raw,repos:homelab')
+        @Example('type:decision,repos:homelab')
         @QueryParams('filter')
         filter?: string,
 

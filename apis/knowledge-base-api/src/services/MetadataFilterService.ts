@@ -7,7 +7,7 @@ const KEY = /^[A-Za-z0-9_.-]+$/;
 
 /**
  * Parses the `filter` query parameter: `key:value` pairs separated by commas, e.g.
- * `area:work,repos:homelab`. A repeated key lists alternatives (`type:decision,type:gotcha`);
+ * `type:spec,repos:homelab`. A repeated key lists alternatives (`type:decision,type:gotcha`);
  * different keys must all match. A value may contain `:` (`superseded_by:/notes/x.md`), not `,`.
  */
 @Service()
