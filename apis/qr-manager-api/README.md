@@ -2,7 +2,7 @@
 type: component
 component: qr-manager-api
 description: "QR code redirect manager that stores slug-to-URL mappings in MongoDB, resolves slugs with a 302 redirect and renders QR images."
-tags: [qr-codes, mongodb, auth, authentik, health]
+tags: [qr-codes, mongodb, migrations, auth, authentik, health]
 ---
 
 # qr-manager-api
@@ -84,8 +84,8 @@ Hidden from Swagger, excluded from traces and request logs. See
 
 ## Commands
 
-`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server and
-opens no database connection. It needs the same rendered config as the server.
+`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server. It
+needs the same rendered config as the server, `mongodb` enabled.
 
 ```bash
 node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
@@ -93,10 +93,16 @@ node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
 
 | Command | Description |
 |---------|-------------|
-| `migrate up` | No-op for now: logs `No migrations yet.` (`event: DB_MIGRATION`) and exits `0` |
+| `migrate up` | Applies every pending migration in `dist/migrations/mongo/` under a lease lock (`migrations`, `migrations_lock` collections), then creates the indexes the models declare (never drops one). Connects with `autoIndex: false`. Logs with `event: DB_MIGRATION` |
 
-Exit codes: `0` done, `1` the command failed (including a config that does not parse), `2` unknown
-command or option.
+Exit codes: `0` done, `1` the command failed (including a config that does not parse, MongoDB
+disabled or unreachable), `2` unknown command or option.
+
+At start the server runs the same migrations by `migrations.mode`: `APPLY` (default) applies them
+and creates the declared indexes; `VERIFY` applies nothing and refuses to start while one is
+pending. A migration is a file in `src/migrations/mongo/` that uses the raw driver it receives,
+never the app's code (a lint rule enforces it); see
+[`@radoslavirha/tsed-migrations`](../../packages/tsed-migrations/README.md).
 
 ## Record Shape
 

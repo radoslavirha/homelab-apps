@@ -6,6 +6,7 @@ import { LoggerOptionsSchema } from '@radoslavirha/tsed-logger';
 import { OtelConfigSchema } from '@radoslavirha/otel';
 import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
 import { AuthMethod } from './AuthMethod.enum.js';
+import { MigrationsConfigSchema } from '@radoslavirha/tsed-migrations';
 import { RedirectConfigSchema } from './RedirectConfig.js';
 
 export const ConfigSchema = BaseConfig.extend({
@@ -16,6 +17,9 @@ export const ConfigSchema = BaseConfig.extend({
     health: HealthConfigSchema.optional().describe('Health endpoint configuration.'),
     logger: LoggerOptionsSchema.optional(),
     otel: OtelConfigSchema.optional().describe('OpenTelemetry configuration.'),
+    // Every key is defaulted, so a config without the block still parses: additive, safe for a
+    // rolling deploy where an old pod reads a new ConfigMap or the reverse.
+    migrations: MigrationsConfigSchema.prefault({}).describe('Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.'),
     /**
      * Required, and tied to the methods this API's routes actually ask for.
      *
