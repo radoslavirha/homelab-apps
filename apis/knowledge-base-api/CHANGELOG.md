@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.2.1
+
+### Patch Changes
+
+- [`454cf90`](https://github.com/radoslavirha/homelab-apps/commit/454cf90b32881fd1a751439c5897a5d48b272c1a) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Docs: why knowledge-base-api checks one audience for every knowledge base while each knowledge-base-mcp endpoint checks its knowledge base's own, and that both check the same per-knowledge-base roles.
+
 ## 1.2.0
 
 ### Minor Changes
