@@ -77,3 +77,12 @@ export const METRIC_RULES_FINDINGS = 'knowledge_base.rules.findings';
 
 /** Searches answered, by mode — `fulltext` rising means the embedder is unreachable (or no model is configured). */
 export const METRIC_SEARCHES = 'knowledge_base.searches';
+
+/** Instrumentation scope for database migrations. */
+export const MIGRATIONS_TRACER_NAME = 'migrations';
+
+/** Root span of the `migrate up` command. */
+export const SPAN_MIGRATE_UP = 'migrate up';
+
+/** `job.name` of the `migrate up` command. `snake_case`: it is a metric attribute value. */
+export const JOB_MIGRATE_UP = 'migrate_up';

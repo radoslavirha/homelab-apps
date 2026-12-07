@@ -33,7 +33,7 @@ export const ConfigSchema = z.preprocess((value) => UnauthenticatedRoles.fill(va
         .describe('External APIs this service calls — base URL, auth, resilience and logging per API.'),
     database: DatabaseConfigSchema.describe('The Postgres database this service owns: schema, index and search.'),
     // Defaulted, so a ConfigMap without it keeps today's behaviour: apply at boot.
-    migrations: MigrationsConfigSchema.prefault({}).describe('Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs.'),
+    migrations: MigrationsConfigSchema.prefault({}).describe('Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs. The `migrate up` command always applies.'),
     github: GitHubConfigSchema.optional().describe('GitHub credentials — an App or a token — for every knowledge base with source GIT that has no `git.github` of its own.'),
     embeddings: EmbeddingsConfigSchema.describe('Embedding models served by Ollama.'),
     knowledgeBases: z.array(KnowledgeBaseConfigSchema).min(1).describe('Every knowledge base this service indexes and serves.'),
