@@ -12,3 +12,6 @@ export * from './MigrationsBehindError.js';
 export * from './MigrationsConfigSchema.js';
 export * from './MigrationVerifyResult.js';
 export * from './Migrator.js';
+export * from './ReconcileDrift.js';
+export * from './ReconcileDriftError.js';
+export * from './Reconciler.js';

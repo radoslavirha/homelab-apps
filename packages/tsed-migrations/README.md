@@ -1,8 +1,8 @@
 ---
 type: component
 component: "@radoslavirha/tsed-migrations"
-description: "Forward-only database migrations for Ts.ED apps: an up/pending/verify contract, a MongoDB engine on umzug with a lease lock and an order check, a create-only index reconcile, and a boot step that applies or verifies."
-tags: [migrations, tsed, mongodb, mongoose]
+description: "Forward-only database migrations for Ts.ED apps: an up/pending/verify contract, a MongoDB engine on umzug with a lease lock, a PostgreSQL engine on node-pg-migrate, an order check, reconcilers that the Job applies and the pod checks, and a boot step that applies or verifies."
+tags: [migrations, tsed, mongodb, mongoose, postgres]
 ---
 
 # @radoslavirha/tsed-migrations
@@ -12,8 +12,9 @@ Forward-only migrations for Ts.ED apps. A Kubernetes Job applies them before eac
 
 | Import | What |
 | --- | --- |
-| `@radoslavirha/tsed-migrations` | `src/core/` (no Ts.ED imports): `MigrationsConfigSchema`, `MigrationMode`, the `Migrator` contract, `MigrationEvents`, the errors. Plus `MigrationsBootStep`. |
+| `@radoslavirha/tsed-migrations` | `src/core/` (no Ts.ED imports): `MigrationsConfigSchema`, `MigrationMode`, the `Migrator` and `Reconciler` contracts, `MigrationEvents`, the errors. Plus `MigrationsBootStep`. |
 | `@radoslavirha/tsed-migrations/mongodb` | `MongoMigrator` (umzug + `MongoDBStorage`), `MongoLeaseLock`, `MongoIndexReconciler`. `umzug` and `mongoose` are optional peers, needed only here. |
+| `@radoslavirha/tsed-migrations/postgres` | `PostgresMigrator` (node-pg-migrate's `runner`). `node-pg-migrate` and `pg` are optional peers, needed only here. |
 
 ## 🚀 Quick Reference for AI Agents
 
@@ -47,14 +48,33 @@ export const ConfigSchema = BaseConfig.extend({
 ```
 
 **3. The boot step**: subclass `MigrationsBootStep` once in the app (its JSDoc has the full
-example). `$onInit` runs `apply()` (migrations, then `reconcile()`) in `APPLY` and `verify()` in
-`VERIFY`. The migration command does not use it: `injector().load()` runs every registered
-provider's `$onInit`, so in `VERIFY` a command that registered the boot step would refuse to start
-before applying anything. The command runs the engine's `up()` and the reconcile itself; put the
-engine and the reconcile in one app service both use (qr-manager-api: `MongoMigrationsService`).
+example). `$onInit` runs `apply()` in `APPLY` (`up()`, then every reconciler's `apply()`) and
+`verify()` in `VERIFY` (`verify()`, then every reconciler's `check()`). The migration command does
+not use it: `injector().load()` runs every registered provider's `$onInit`, so in `VERIFY` a
+command that registered the boot step would refuse to start before applying anything. The command
+runs the engine's `up()` and every reconciler's `apply()` itself; put the engine and the
+reconcilers in one app service both use (qr-manager-api: `MongoMigrationsService`).
 
 **4. Instrument** through `MigrationEvents` (run started, migration applied, run finished, run
 failed), passed to the engine as `events`. This package does not depend on the app's telemetry.
+
+## Reconcilers
+
+State the code or config declares and no migration records (Mongo indexes from decorators, a row
+or an index per configured item) is a `Reconciler`: `apply()` creates what is missing, idempotent
+and create-only; `check()` is read-only and returns the `ReconcileDrift` it finds.
+
+- The Job applies them (the command, after `up()`); a pod in `APPLY` applies them at boot.
+- A pod in `VERIFY` only checks them. Any drift fails boot with `ReconcileDriftError`, as a
+  database that is behind fails with `MigrationsBehindError`. A `VERIFY` pod runs no DDL.
+- Extra state, such as an index a newer release created, is not drift: only missing or different
+  state is, the same rule as "a database ahead is accepted".
+- Return them from the boot step's `createReconcilers()` (none by default), taken from the app
+  service the command uses too.
+
+`/mongodb` ships `MongoIndexReconciler(models)`: `apply()` awaits `createIndexes()` per model and
+never drops; `check()` reports what mongoose's `diffIndexes()` would create. `/postgres` ships
+none: Postgres has no declared-index metadata to read, so apps write their own.
 
 ## How the MongoDB engine behaves
 
@@ -68,11 +88,40 @@ failed), passed to the engine as `events`. This package does not depend on the a
   `MigrationOrderError`; rename it to sort last.
 - **Applied** is read from the `migrations` collection itself. `umzug.executed()` would hide
   records with no file, so a database that is ahead would look up to date.
-- **Indexes**: `MongoIndexReconciler.ensureDeclaredIndexes(models)` awaits `createIndexes()` per
-  model. It never drops; dropping an index is a numbered migration. Run the app's command with
-  mongoose `autoIndex: false`, or index builds race the process exit.
+- **Indexes**: `MongoIndexReconciler` (see *Reconcilers*). Dropping an index is a numbered
+  migration. Run the app with mongoose `autoIndex: false`, or index builds race the process exit
+  and a `VERIFY` pod builds indexes itself.
 - **Driver types** come from mongoose's re-export (`import type { mongo } from 'mongoose'`), so
   they always match the driver mongoose loads. There is no direct `mongodb` dependency.
+
+## How the PostgreSQL engine behaves
+
+```ts
+// src/migrations/postgres/1767225600000_documents-add-archived.ts
+import type { MigrationBuilder } from 'node-pg-migrate';
+
+export const up = (pgm: MigrationBuilder): void => {
+    pgm.sql('ALTER TABLE documents ADD COLUMN archived boolean NOT NULL DEFAULT false');
+};
+```
+
+```ts
+new PostgresMigrator({ connection, directory, events }); // also: migrationsTable, lockTimeoutMs
+```
+
+- **Session**: each call opens its own `pg.Client` from `connection` and ends it, never a client
+  of the app's pool. It sets `lock_timeout` (default 10 s, `lockTimeoutMs`) and
+  `statement_timeout = 0`: a migration that waits for a table lock fails instead of stalling the
+  queries queued behind it, and a long one is bounded by the Job's deadline.
+- **`up()`** is node-pg-migrate's `runner` with `checkOrder`, `singleTransaction` (every pending
+  migration commits together or none does) and `advisoryLockMode: 'wait'` on its default lock key.
+  A second runner waits for the first, then finds nothing pending; `lock_timeout` bounds that wait
+  too, and a runner that waits longer fails with "canceling statement due to lock timeout".
+- **`pending()` and `verify()`** read the migrations table (`pgmigrations`) directly and run the
+  same order check as the MongoDB engine.
+- **Names** are the basename without extension, as in the MongoDB engine. The runner sorts by the
+  leading timestamp: keep every prefix one width (`node-pg-migrate create` writes `Date.now()`).
+- **Events**: `RunFinished` and `RunFailed` only; the runner reports nothing per migration.
 
 ## Pitfalls
 

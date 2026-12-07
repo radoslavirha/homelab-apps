@@ -4,6 +4,8 @@ import { Schema } from 'mongoose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MigrationMode } from '../core/MigrationMode.enum.js';
 import { MigrationsBehindError } from '../core/MigrationsBehindError.js';
+import { ReconcileDriftError } from '../core/ReconcileDriftError.js';
+import type { Reconciler } from '../core/Reconciler.js';
 import { MongoMigrator } from '../mongodb/MongoMigrator.js';
 import { TestDatabase } from '../test/TestDatabase.js';
 import { TestMigrations } from '../test/TestMigrations.js';
@@ -22,22 +24,33 @@ describe('MigrationsBootStep (real MongoDB)', () => {
     afterEach(() => PlatformTest.reset());
 
     // `PlatformTest.invoke` builds the provider and runs its `$onInit`, as the platform does at boot.
-    const boot = (mode: MigrationMode, directory: string, models: TestDatabase['connection']['models'][string][] = []): Promise<TestMigrationsBootStep> => {
-        TestMigrationsBootStep.configure({ config: { mode }, database, directory, models });
+    const boot = (
+        mode: MigrationMode,
+        directory: string,
+        models: TestDatabase['connection']['models'][string][] = [],
+        reconcilers: Reconciler[] = []
+    ): Promise<TestMigrationsBootStep> => {
+        TestMigrationsBootStep.configure({ config: { mode }, database, directory, models, reconcilers });
 
         return PlatformTest.invoke<TestMigrationsBootStep>(TestMigrationsBootStep);
     };
 
-    describe('APPLY', () => {
-        it('Should apply the migrations, then create the declared indexes', async () => {
-            expect.assertions(3);
-            const things = database.connection.model('Thing', new Schema({ slug: { type: String, unique: true } }));
+    const thingModel = () =>
+        database.connection.model('Thing', new Schema({ slug: { type: String, unique: true } }));
 
-            await boot(MigrationMode.Apply, TestMigrations.ALL, [things]);
+    describe('APPLY', () => {
+        it('Should apply the migrations, then every reconciler, and check none', async () => {
+            expect.assertions(5);
+            const things = thingModel();
+            const other = { name: 'other', apply: vi.fn(() => Promise.resolve()), check: vi.fn(() => Promise.resolve([])) };
+
+            await boot(MigrationMode.Apply, TestMigrations.ALL, [things], [other]);
 
             expect(await database.runs()).toEqual(['first', 'second']);
             expect(await things.diffIndexes()).toEqual({ toDrop: [], toCreate: [] });
             expect((await things.collection.indexes()).map((index) => index.name)).toContain('slug_1');
+            expect(other.apply).toHaveBeenCalledOnce();
+            expect(other.check).not.toHaveBeenCalled();
         });
     });
 
@@ -63,6 +76,34 @@ describe('MigrationsBootStep (real MongoDB)', () => {
             // VERIFY applies nothing.
             expect(await database.runs()).toEqual(['first', 'second']);
             expect(await new MongoMigrator({ db: database.db, directory: TestMigrations.ALL }).pending()).toEqual([]);
+        });
+
+        it('Should refuse to boot when a declared index is missing, naming it, and create nothing', async () => {
+            expect.assertions(3);
+            await new MongoMigrator({ db: database.db, directory: TestMigrations.ALL }).up();
+            const things = thingModel();
+
+            const booting = boot(MigrationMode.Verify, TestMigrations.ALL, [things]);
+
+            await expect(booting).rejects.toBeInstanceOf(ReconcileDriftError);
+            await expect(booting).rejects.toMatchObject({
+                drift: { 'mongo-indexes': [{ subject: 'Thing', detail: expect.stringContaining('slug') }] }
+            });
+            expect((await things.diffIndexes()).toCreate).toEqual([{ slug: 1 }]);
+        });
+
+        it('Should boot when the database holds more than the reconcilers declare', async () => {
+            expect.assertions(1);
+            await new MongoMigrator({ db: database.db, directory: TestMigrations.ALL }).up();
+            const things = thingModel();
+            await things.createIndexes();
+            // An index a newer release declares.
+            await things.collection.createIndex({ name: 1 });
+            const info = vi.spyOn(Logger.prototype, 'info');
+
+            await boot(MigrationMode.Verify, TestMigrations.ALL, [things]);
+
+            expect(info).toHaveBeenCalledWith('Database verified.', expect.objectContaining({ reconcilers: ['mongo-indexes'] }));
         });
     });
 
