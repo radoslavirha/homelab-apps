@@ -1,5 +1,16 @@
 # qr-manager-api
 
+## 0.12.0
+
+### Minor Changes
+
+- [#488](https://github.com/radoslavirha/homelab-apps/pull/488) [`91be48b`](https://github.com/radoslavirha/homelab-apps/commit/91be48bf6263e09a7820f0d9c3ee709b26d1471c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Pods in `VERIFY` check the indexes the models declare and refuse to boot when one is missing; the `migrate up` command applies them through the same reconciler.
+
+### Patch Changes
+
+- Updated dependencies [[`61811d2`](https://github.com/radoslavirha/homelab-apps/commit/61811d2aeb60f7695458ee47038cb9702a1727af), [`91be48b`](https://github.com/radoslavirha/homelab-apps/commit/91be48bf6263e09a7820f0d9c3ee709b26d1471c)]:
+  - @radoslavirha/tsed-migrations@0.3.0
+
 ## 0.11.0
 
 ### Minor Changes
