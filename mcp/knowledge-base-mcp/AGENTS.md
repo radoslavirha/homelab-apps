@@ -5,7 +5,7 @@
 
 ## What it does
 
-An MCP server in front of `knowledge-base-api`, so that any MCP client can search, read and write its knowledge bases — one endpoint per audience, not one app per knowledge base. **Today:** as many MCP endpoints as `mcpServers` has — production mounts `/development` and `/loxone` (via `@tsed/platform-mcp`, stateless Streamable HTTP; built in `src/index.ts` from `ConfigService` by `toMcpSettings`) and the shared health endpoints, with four reading tools (`src/tools/`, `search`, `list`, `read` and `conventions`) and two writing ones (`write`, `delete`: any document under the knowledge base's content root), answered from knowledge-base-api through `KnowledgeBaseApiEndpoint`.
+An MCP server in front of `knowledge-base-api`, so that any MCP client can search, read and write its knowledge bases — one endpoint per knowledge base, all in one app. **Today:** as many MCP endpoints as `mcpServers` has — production mounts `/development` and `/loxone` (via `@tsed/platform-mcp`, stateless Streamable HTTP; built in `src/index.ts` from `ConfigService` by `toMcpSettings`) and the shared health endpoints, with four reading tools (`src/tools/`, `search`, `list`, `read` and `conventions`) and two writing ones (`write`, `delete`: any document under the knowledge base's content root), answered from knowledge-base-api through `KnowledgeBaseApiEndpoint`.
 
 ## Rules
 
