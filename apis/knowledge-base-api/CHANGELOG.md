@@ -1,5 +1,13 @@
 # knowledge-base-api
 
+## 1.3.0
+
+### Minor Changes
+
+- [#492](https://github.com/radoslavirha/homelab-apps/pull/492) [`ea03094`](https://github.com/radoslavirha/homelab-apps/commit/ea030942477be1484a243cbf3ceec765edc09b39) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `migrate up` command entry point (`dist/cli.js`): applies pending migrations, then each model's HNSW index and each knowledge base's row, for a migration Job.
+
+- [#489](https://github.com/radoslavirha/homelab-apps/pull/489) [`d7a7372`](https://github.com/radoslavirha/homelab-apps/commit/d7a7372c9757cb1e1f0269b86db43602413baefe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Migrations run through `@radoslavirha/tsed-migrations`: a boot step applies or verifies them (`migrations.mode`), and reconcilers create the model indexes and knowledge base rows.
+
 ## 1.2.1
 
 ### Patch Changes
