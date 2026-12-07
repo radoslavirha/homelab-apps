@@ -18,6 +18,7 @@ import { ExternalApi } from './ExternalApi.enum.js';
 import { GitHubConfigSchema } from './GitHubConfig.js';
 import { IndexerConfigSchema } from './IndexerConfig.js';
 import { KnowledgeBaseConfigSchema } from './KnowledgeBaseConfig.js';
+import { KnowledgeBaseSourceCapabilities } from './KnowledgeBaseSourceCapabilities.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
 import { SearchConfigSchema } from './SearchConfig.js';
 
@@ -61,6 +62,14 @@ export const ConfigSchema = z.preprocess((value) => UnauthenticatedRoles.fill(va
             ctx.addIssue({ code: 'custom', path: ['knowledgeBases', index, 'id'], message: `Duplicate knowledge base id "${kb.id}".` });
         }
         ids.add(kb.id);
+
+        if (CommonUtils.notUndefined(kb.layout) && !KnowledgeBaseSourceCapabilities.of(kb.source).paths) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['knowledgeBases', index, 'layout'],
+                message: `Knowledge base "${kb.id}" has source ${kb.source}, whose documents have no paths, so it cannot have a layout.`
+            });
+        }
 
         kb.models.forEach((model, modelIndex) => {
             if (!models.has(model)) {

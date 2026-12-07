@@ -28,8 +28,11 @@ import {
     SPAN_INDEX_KNOWLEDGE_BASE
 } from '../otel/telemetry.js';
 import type { KnowledgeBaseRules } from '../rules/KnowledgeBaseRules.js';
+import { LayoutRules } from '../rules/LayoutRules.js';
+import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import { ChunkDTO } from '../storage/postgres/dto/ChunkDTO.js';
 import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 import { EmbeddingRepository } from '../storage/postgres/EmbeddingRepository.js';
@@ -112,9 +115,12 @@ export class IndexerService {
         }, async (span) => {
             const instruments = KnowledgeBaseTelemetry.instruments();
             const cursor = options.full ? null : await this.knowledgeBases.getCursor(kb.id);
-            const changes = await this.sources.get(kb).changes(cursor, options.signal);
+            const source = this.sources.get(kb);
+            const changes = await source.changes(cursor, options.signal);
+            // What the KB's layout leaves out is never stored; a complete run then deletes it if stored before.
+            const upserts = changes.upserts.filter((document) => !this.excluded(kb, source, document.externalId));
 
-            // The rules at the commit being indexed; read once per commit, never failing the run.
+            // The rules at the revision being indexed; read once per revision, never failing the run.
             const rules = await this.rules.at(kb, changes.cursor, options.signal);
             options.signal?.throwIfAborted();
 
@@ -122,7 +128,7 @@ export class IndexerService {
             let unchanged = 0;
             let findings = 0;
 
-            for (const document of changes.upserts) {
+            for (const document of upserts) {
                 options.signal?.throwIfAborted();
 
                 // Postgres refuses a NUL byte in text and jsonb on every run, so one such file (a
@@ -164,9 +170,9 @@ export class IndexerService {
 
             options.signal?.throwIfAborted();
 
-            const upsertedIds = changes.upserts.map((document) => document.externalId);
-            // A path can be both: git pairs a rewritten file with another as a rename, so the
-            // source of the rename is reported deleted while it still exists at head.
+            const upsertedIds = upserts.map((document) => document.externalId);
+            // A path can be both: a source may report a rewrite as a rename (git pairs a rewritten
+            // file with another), so the old path is reported deleted while it still exists.
             const deleted = changes.complete
                 ? await this.documents.deleteAllExcept(kb.id, upsertedIds)
                 : await this.documents.delete(kb.id, changes.deletes.filter((id) => !upsertedIds.includes(id)));
@@ -227,6 +233,13 @@ export class IndexerService {
         });
     }
 
+    /** Whether the KB's `layout` leaves the document at `id` out: only ever inside the content root. */
+    private excluded(kb: KnowledgeBaseConfig, source: SourceAdapter, id: string): boolean {
+        const location = source.locate?.(id) ?? null;
+
+        return location?.root === SourceRoot.Content && LayoutRules.excludes(kb.layout, location.relative);
+    }
+
     /** Chunks one document the way its KB's content type says. */
     public chunk(kb: KnowledgeBaseConfig, document: SourceDocument): ChunkDTO[] {
         switch (kb.contentType) {
@@ -248,7 +261,7 @@ export class IndexerService {
     }
 
     /**
-     * Logs and counts how the document's frontmatter breaks the KB's schemas at the indexed commit;
+     * Logs and counts how the document's frontmatter breaks the KB's schemas at the indexed revision;
      * returns how many findings there were.
      */
     private report(kb: KnowledgeBaseConfig, rules: KnowledgeBaseRules, document: SourceDocument): number {
@@ -262,7 +275,7 @@ export class IndexerService {
             event: 'INDEXER_RULES_FINDINGS',
             knowledgeBase: kb.id,
             externalId: document.externalId,
-            commit: rules.commit,
+            revision: rules.revision,
             findings: findings.map((finding) => `${finding.file} ${finding.path}: ${finding.message}`)
         });
         KnowledgeBaseTelemetry.instruments().rulesFindings.add(findings.length, { [ATTR_KNOWLEDGE_BASE_ID]: kb.id });

@@ -1,10 +1,10 @@
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
-import { GitRoot } from '../models/config/GitRoot.enum.js';
-import { GitRoots, type GitRootsConfig } from '../models/config/GitRoots.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.js';
+import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import { FrontmatterService } from './FrontmatterService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
 import { SecretScanService } from './SecretScanService.js';
@@ -16,10 +16,10 @@ const FRONTMATTER_OPENING = /^﻿?---[ \t]*\r?\n/;
  * What may be written where, and in which shape. Every refusal is a `400` that says what to
  * change. Secrets are refused, not flagged.
  *
- * An `EDITOR` may create, rewrite and delete any `.md` path under the KB's `git.contentRoot`, at
- * any depth; nothing under the mirror root or outside the content root. The only checks on the
- * content are generic: a frontmatter, when there is one, is closed and parses as a YAML 1.2
- * mapping without duplicate keys.
+ * An `EDITOR` may create, rewrite and delete any `.md` path under the content root of the KB's
+ * source, at any depth; nothing under the mirror root or outside the content root. Where an id
+ * lies is the source's to say (`locate`). The only checks on the content are generic: a
+ * frontmatter, when there is one, is closed and parses as a YAML 1.2 mapping without duplicate keys.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -27,7 +27,8 @@ export class DocumentValidationService {
     public constructor(
         private readonly frontmatter: FrontmatterService,
         private readonly chunker: MarkdownChunkerService,
-        private readonly secrets: SecretScanService
+        private readonly secrets: SecretScanService,
+        private readonly sources: SourceAdapterFactory
     ) {}
 
     /**
@@ -47,7 +48,7 @@ export class DocumentValidationService {
      * else its first H1, else its path.
      */
     public document(kb: KnowledgeBaseConfig, id: string, content: string): string {
-        this.contentPath(kb.git, id);
+        this.contentPath(kb, id);
 
         const { data, body, error } = this.frontmatter.parse(content);
 
@@ -69,11 +70,11 @@ export class DocumentValidationService {
 
     /** What `DELETE /documents` may delete: any `.md` path under the content root. */
     public deletable(kb: KnowledgeBaseConfig, id: string): void {
-        this.contentPath(kb.git, id);
+        this.contentPath(kb, id);
     }
 
     /** A `.md` path under the content root, at any depth: no empty, `.` or `..` segment, nothing under the mirror root. */
-    public contentPath(git: GitRootsConfig, id: string): void {
+    public contentPath(kb: KnowledgeBaseConfig, id: string): void {
         if (id.split('/').some((segment) => !StringUtils.isNotEmpty(segment) || segment === '.' || segment === '..')) {
             throw new BadRequest('A path is relative to the repository: no leading /, no empty segment, no . or .. segment.');
         }
@@ -82,14 +83,15 @@ export class DocumentValidationService {
             throw new BadRequest('Only a markdown document can be written: the path must end in .md.');
         }
 
-        const location = GitRoots.locate(git, id);
+        const source = this.sources.get(kb);
+        const location = source.locate?.(id) ?? null;
 
-        if (location?.root === GitRoot.Mirror) {
-            throw new BadRequest(`${git.mirrorRoot} is generated from other repositories' docs and never written here: change the doc in its repository.`);
+        if (location?.root === SourceRoot.Mirror) {
+            throw new BadRequest(`${source.roots?.[SourceRoot.Mirror]} is generated from other repositories' docs and never written here: change the doc in its repository.`);
         }
 
-        if (CommonUtils.isNull(location)) {
-            throw new BadRequest(`A document of this knowledge base lives under its content root: the path must start with ${git.contentRoot}.`);
+        if (location?.root !== SourceRoot.Content) {
+            throw new BadRequest(`A document of this knowledge base lives under its content root: the path must start with ${source.roots?.[SourceRoot.Content]}.`);
         }
     }
 

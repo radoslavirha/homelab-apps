@@ -16,6 +16,7 @@ import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../../services/ConfigService.js';
+import { SourceRoot } from '../SourceRoot.enum.js';
 import { GitDocumentParser } from './GitDocumentParser.js';
 import { GitHubRepositoryService } from './GitHubRepositoryService.js';
 import { GITHUB_COMPARE_FILE_LIMIT, GitSourceAdapter } from './GitSourceAdapter.js';
@@ -358,10 +359,10 @@ describe('GitSourceAdapter', () => {
         });
     });
 
-    describe('an OKF bundle as the content root', () => {
+    describe('an OKF bundle as the content root, read as it is', () => {
         /** The OKF repo's `acme_retail` example under `content/`, plus the cases it lacks. */
-        const okfFiles = (): Record<string, string> => {
-            const bundle = fileURLToPath(new URL('../../test/okf/acme_retail/', import.meta.url));
+        const bundleFiles = (): Record<string, string> => {
+            const bundle = fileURLToPath(new URL('../../test/bundles/acme_retail/', import.meta.url));
             const copied = readdirSync(bundle, { recursive: true, encoding: 'utf-8' })
                 .filter((path) => path.endsWith('.md'))
                 .map((path) => [`content/${path.split(sep).join('/')}`, readFileSync(join(bundle, path), 'utf-8')]);
@@ -382,7 +383,7 @@ describe('GitSourceAdapter', () => {
         let files: Record<string, string>;
 
         beforeEach(() => {
-            files = okfFiles();
+            files = bundleFiles();
 
             vi.spyOn(github, 'getTree').mockResolvedValue(Serializer.deserialize({
                 sha: 'head',
@@ -396,64 +397,36 @@ describe('GitSourceAdapter', () => {
             }, GitHubBlobDTO)));
         });
 
-        it('indexes concepts, files without type and the mirror root; never index.md, log.md or anything under a dot name', async () => {
-            expect.assertions(1);
-
-            const changes = await adapter({ ...kb, okf: true }).changes(null);
-
-            expect(ids(changes.upserts)).toEqual([
-                'content/README.md',
-                'content/computations/gross-margin-period.md',
-                'content/computations/revenue-ytd.md',
-                'content/metrics/gross-margin-legacy.md',
-                'content/metrics/gross-margin.md',
-                'content/metrics/revenue.md',
-                'content/notes/tagged.md',
-                'content/policies/margin-standard.md',
-                'content/policies/revenue-recognition.md',
-                'content/skills/run-on-bq.md',
-                'content/tables/orders.md',
-                'mirror/homelab/index.md'
-            ]);
-        });
-
         // The filter SQL matches a scalar and a list member alike (DocumentRepository.spec, PostgresSql.spec).
         it('keeps the frontmatter as written: a scalar tags stays a scalar, lifecycle keys pass through', async () => {
             expect.assertions(2);
 
-            const { upserts } = await adapter({ ...kb, okf: true }).changes(null);
+            const { upserts } = await adapter().changes(null);
 
             expect(upserts.find((document) => document.externalId === 'content/notes/tagged.md')?.metadata).toEqual({ type: 'Note', tags: 'finance' });
             expect(upserts.find((document) => document.externalId === 'content/metrics/gross-margin-legacy.md')?.metadata)
                 .toMatchObject({ type: 'Metric', status: 'deprecated', superseded_by: '/metrics/gross-margin.md' });
         });
 
-        it('reads every .md file under the roots when okf is off, as before', async () => {
+        it('reads every .md file under the roots, reserved names included: the layout is applied above the source', async () => {
             expect.assertions(1);
 
             const changes = await adapter().changes(null);
 
             expect(ids(changes.upserts)).toEqual(Object.keys(files).sort());
         });
+    });
 
-        it('skips a changed or removed index.md, log.md or dot-named file in a later run', async () => {
-            expect.assertions(2);
+    describe('roots', () => {
+        it('names the configured roots and says which one an id lies under', () => {
+            expect.assertions(4);
 
-            vi.spyOn(github, 'compare').mockResolvedValue(compare({
-                files: [
-                    { filename: 'content/metrics/revenue.md', status: 'modified', sha: 'content/metrics/revenue.md' },
-                    { filename: 'content/metrics/index.md', status: 'modified', sha: 'content/metrics/index.md' },
-                    { filename: 'content/log.md', status: 'removed', sha: 'gone' },
-                    { filename: 'content/tables/orders.md', status: 'renamed', sha: 'content/tables/orders.md', previous_filename: 'content/.drafts/orders.md' },
-                    { filename: 'content/.drafts/x.md', status: 'added', sha: 'content/.drafts/x.md' },
-                    { filename: 'content/policies/old.md', status: 'removed', sha: 'gone' }
-                ]
-            }));
+            const git = adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } });
 
-            const changes = await adapter({ ...kb, okf: true }).changes('base');
-
-            expect(ids(changes.upserts)).toEqual(['content/metrics/revenue.md', 'content/tables/orders.md']);
-            expect(changes.deletes).toEqual(['content/policies/old.md']);
+            expect(git.roots).toEqual({ [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' });
+            expect(git.locate('content/a/b.md')).toEqual({ root: SourceRoot.Content, relative: 'a/b.md' });
+            expect(git.locate('mirror/x.md')).toEqual({ root: SourceRoot.Mirror, relative: 'x.md' });
+            expect(git.locate('other/x.md')).toBeNull();
         });
     });
 

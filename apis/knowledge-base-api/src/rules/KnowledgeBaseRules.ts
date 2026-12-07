@@ -35,13 +35,13 @@ export interface RulesError {
 }
 
 /**
- * The rules a knowledge base's repository holds at one commit: `.ok/config.yml` and the schema
+ * The rules a knowledge base's source holds at one revision: `.ok/config.yml` and the schema
  * files it names. A broken part is an entry in `errors`, and whatever else could be read is kept.
  */
 export interface KnowledgeBaseRules {
-    /** The revision the rules were read at: the indexed commit. */
-    readonly commit: string;
-    /** Whether the repository holds `.ok/config.yml` at that commit. Without one there are no rules. */
+    /** The revision the rules were read at (git: the indexed commit SHA). Opaque: compared, never parsed. */
+    readonly revision: string;
+    /** Whether the source holds `.ok/config.yml` at that revision. Without one there are no rules. */
     readonly config: boolean;
     /** `contentRules.frontmatter.enabled`; OpenKnowledge's default is `false`. */
     readonly enabled: boolean;

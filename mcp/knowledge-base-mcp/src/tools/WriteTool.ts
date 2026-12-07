@@ -14,7 +14,7 @@ export class WriteTool {
 
     @Tool('write', { title: 'Write a document', annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } })
     @Description(
-        'Create or rewrite one whole markdown document in the knowledge base: one commit, made for the signed-in user. ' +
+        'Create or rewrite one whole markdown document in the knowledge base: one change, made for the signed-in user. ' +
         'The id is any `.md` path under the knowledge base\'s content root, at any depth; the knowledge base\'s conventions ' +
         'decide paths and frontmatter, so call `conventions` once before writing and follow them. ' +
         'Not for what the code or its own docs already say, not for progress updates, and never for anything personal or ' +

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { GitRoot } from './GitRoot.enum.js';
+import { SourceRoot } from '../../sources/SourceRoot.enum.js';
 import { GitRoots, type GitRootsConfig } from './GitRoots.js';
 
 /** The messages `check` reports for one config, run through a schema the way the config schema runs it. */
@@ -25,8 +25,8 @@ describe('GitRoots', () => {
         const git: GitRootsConfig = { contentRoot: 'docs/content/', mirrorRoot: 'generated/mirror/' };
 
         it('names the root a path is under and the path inside it', () => {
-            expect(GitRoots.locate(git, 'docs/content/users/jdoe/a/b.md')).toEqual({ root: GitRoot.Content, relative: 'users/jdoe/a/b.md' });
-            expect(GitRoots.locate(git, 'generated/mirror/homelab/a.md')).toEqual({ root: GitRoot.Mirror, relative: 'homelab/a.md' });
+            expect(GitRoots.locate(git, 'docs/content/users/jdoe/a/b.md')).toEqual({ root: SourceRoot.Content, relative: 'users/jdoe/a/b.md' });
+            expect(GitRoots.locate(git, 'generated/mirror/homelab/a.md')).toEqual({ root: SourceRoot.Mirror, relative: 'homelab/a.md' });
         });
 
         it('is null outside both roots and for a folder sharing only a name prefix', () => {

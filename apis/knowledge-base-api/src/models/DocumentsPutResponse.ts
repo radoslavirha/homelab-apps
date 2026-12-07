@@ -1,6 +1,6 @@
 import { AdditionalProperties, Description, Example, Required } from '@tsed/schema';
 
-@Description('The document was committed.')
+@Description('The document was written (git: committed).')
 @AdditionalProperties(false)
 export class DocumentsPutResponse {
     @Required()
@@ -11,7 +11,7 @@ export class DocumentsPutResponse {
     @Required()
     public version: string;
 
-    @Description('The commit the write made.')
+    @Description('The change the write made (git: the commit SHA).')
     @Required()
     public commit: string;
 }

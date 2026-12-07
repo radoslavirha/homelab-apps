@@ -7,13 +7,13 @@ import { GitHubCompareStatusDTO } from '../../endpoints/github/dto/GitHubCompare
 import { GitHubFileStatusDTO } from '../../endpoints/github/dto/GitHubFileStatusDTO.enum.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitHubTreeEntryTypeDTO } from '../../endpoints/github/dto/GitHubTreeEntryTypeDTO.enum.js';
-import { GitRoot } from '../../models/config/GitRoot.enum.js';
 import { GitRoots } from '../../models/config/GitRoots.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
-import { OkfBundle } from '../OkfBundle.js';
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import type { SourceDocument } from '../SourceDocument.js';
+import type { SourceLocation } from '../SourceLocation.js';
+import type { SourceRootPrefixes } from '../SourceRootPrefixes.js';
 import type { SourceFile, SourceWriter } from '../SourceWriter.js';
 import type { GitDocumentParser } from './GitDocumentParser.js';
 import { GitFileReader } from './GitFileReader.js';
@@ -41,10 +41,11 @@ interface BlobRef {
  * It is writable: {@link writer} commits through GitHub's contents API. {@link file} reads any one
  * file on the branch, indexed or not.
  *
- * Not a DI provider: one instance per knowledge base, built by `SourceAdapterFactory`.
+ * Not a DI provider: one instance per knowledge base, built by `GitSourceAdapterBuilder`.
  */
 export class GitSourceAdapter implements SourceAdapter {
     public readonly writer: SourceWriter;
+    public readonly roots: SourceRootPrefixes;
     private readonly reader: GitFileReader;
 
     public constructor(
@@ -57,6 +58,12 @@ export class GitSourceAdapter implements SourceAdapter {
     ) {
         this.writer = new GitSourceWriter(kb, repositories, github);
         this.reader = new GitFileReader(kb, repositories, github);
+        this.roots = GitRoots.roots(kb.git);
+    }
+
+    /** Which of the configured roots `id` lies under. */
+    public locate(id: string): SourceLocation | null {
+        return GitRoots.locate(this.kb.git, id);
     }
 
     /** `revision` is a commit SHA: the cursor this adapter reports. */
@@ -221,28 +228,13 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
-    /**
-     * Under a root, with one of the `extensions`, and under no `exclude` prefix. In an OKF KB, also
-     * not a path OKF leaves out of the bundle (the content root); the mirror root is no bundle.
-     */
+    /** Under a root, with one of the `extensions`, and under no `exclude` prefix. */
     private included(path: string): boolean {
         const { exclude, extensions } = this.kb.git;
 
         return GitRoots.prefixes(this.kb.git).some((prefix) => path.startsWith(prefix))
             && !exclude.some((prefix) => path.startsWith(prefix))
-            && extensions.some((extension) => path.endsWith(extension))
-            && !this.outsideBundle(path);
-    }
-
-    /** In an OKF KB, a path under the content root that OKF does not read as content. */
-    private outsideBundle(path: string): boolean {
-        if (!this.kb.okf) {
-            return false;
-        }
-
-        const location = GitRoots.locate(this.kb.git, path);
-
-        return location?.root === GitRoot.Content && OkfBundle.excludes(location.relative);
+            && extensions.some((extension) => path.endsWith(extension));
     }
 
     /** A blob's content as UTF-8 text. GitHub sends it base64-encoded. */

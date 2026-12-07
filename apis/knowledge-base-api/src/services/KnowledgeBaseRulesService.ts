@@ -14,29 +14,30 @@ import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import type { SourceFile } from '../sources/SourceWriter.js';
 
-/** The rules of one knowledge base at one commit, read or being read. */
+/** The rules of one knowledge base at one revision, read or being read. */
 interface CachedRules {
-    readonly commit: string;
+    readonly revision: string;
     readonly rules: Promise<KnowledgeBaseRules>;
 }
 
 /**
- * Reads a knowledge base's rules from its own repository — `.ok/config.yml`
+ * Reads a knowledge base's rules from its own source — `.ok/config.yml`
  * (`contentRules.frontmatter`) and the JSON Schema files it names, the files OpenKnowledge reads —
- * at a given commit, and keeps the last commit's per knowledge base.
+ * at a given revision, and keeps the last revision's per knowledge base.
  *
- * A commit never changes, so its rules are read once: asking again for the same commit fetches
- * nothing, and a new commit replaces the old entry. The index run asks at the commit it indexed;
- * `GET /status` asks at the stored cursor, which on a pod that ran the index is already here.
+ * A revision is opaque (git: a commit SHA) and never changes, so its rules are read once: asking
+ * again for the same revision fetches nothing, and a new revision replaces the old entry. The index
+ * run asks at the revision it indexed; `GET /status` asks at the stored cursor, which on a pod that
+ * ran the index is already here.
  *
- * Each schema and each `appliesTo` is compiled here, once per commit, so a write and an index run
+ * Each schema and each `appliesTo` is compiled here, once per revision, so a write and an index run
  * only apply them.
  *
  * Never fails: a missing config means no rules; a broken config, a malformed mapping, a glob that
  * does not compile, a missing or unparseable schema file, a schema ajv refuses (strict mode: a
- * keyword it would otherwise ignore) is an entry in `errors`, logged once per commit, and the rest
+ * keyword it would otherwise ignore) is an entry in `errors`, logged once per revision, and the rest
  * is kept.
- * When the source itself fails (GitHub unreachable), that is reported the same way but not kept, so
+ * When the source itself fails (unreachable), that is reported the same way but not kept, so
  * the next call reads again.
  */
 @Service()
@@ -53,42 +54,42 @@ export class KnowledgeBaseRulesService {
     }
 
     /**
-     * The knowledge base's rules at `commit`; read from the source only the first time. `signal`
+     * The knowledge base's rules at `revision`; read from the source only the first time. `signal`
      * cancels that read; a cancelled read is reported like a source failure and not kept.
      */
-    public at(kb: KnowledgeBaseConfig, commit: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
+    public at(kb: KnowledgeBaseConfig, revision: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
         const cached = this.cache.get(kb.id);
 
-        if (CommonUtils.notUndefined(cached) && cached.commit === commit) {
+        if (CommonUtils.notUndefined(cached) && cached.revision === revision) {
             return cached.rules;
         }
 
-        const rules = this.load(kb, commit, signal);
+        const rules = this.load(kb, revision, signal);
 
-        this.cache.set(kb.id, { commit, rules });
+        this.cache.set(kb.id, { revision, rules });
 
         return rules;
     }
 
-    private async load(kb: KnowledgeBaseConfig, commit: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
+    private async load(kb: KnowledgeBaseConfig, revision: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
         let rules: KnowledgeBaseRules;
 
         try {
-            rules = await this.read(this.sources.get(kb), commit, signal);
+            rules = await this.read(this.sources.get(kb), revision, signal);
         } catch (error) {
             // Nothing says the rules are broken, only that the source did not answer: ask again next time.
-            if (this.cache.get(kb.id)?.commit === commit) {
+            if (this.cache.get(kb.id)?.revision === revision) {
                 this.cache.delete(kb.id);
             }
 
-            rules = this.none(commit, false, [{ file: OK_CONFIG_PATH, message: `Could not be read: ${KnowledgeBaseRulesService.message(error)}` }]);
+            rules = this.none(revision, false, [{ file: OK_CONFIG_PATH, message: `Could not be read: ${KnowledgeBaseRulesService.message(error)}` }]);
         }
 
         if (CommonUtils.isEmpty(rules.errors)) {
             this.log.info('Knowledge base rules read.', {
                 event: 'KB_RULES_LOADED',
                 knowledgeBase: kb.id,
-                commit,
+                revision,
                 config: rules.config,
                 mappings: rules.mappings.length
             });
@@ -96,7 +97,7 @@ export class KnowledgeBaseRulesService {
             this.log.warn('Knowledge base rules have errors; the rest of them is kept.', {
                 event: 'KB_RULES_INVALID',
                 knowledgeBase: kb.id,
-                commit,
+                revision,
                 errors: rules.errors.map((error) => `${error.file}: ${error.message}`)
             });
         }
@@ -105,15 +106,15 @@ export class KnowledgeBaseRulesService {
     }
 
     /** Throws only when the source fails; anything wrong with the files themselves is an error entry. */
-    private async read(source: SourceAdapter, commit: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
+    private async read(source: SourceAdapter, revision: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
         if (CommonUtils.isUndefined(source.file)) {
-            return this.none(commit, false, []);
+            return this.none(revision, false, []);
         }
 
-        const file = await source.file(OK_CONFIG_PATH, commit, signal);
+        const file = await source.file(OK_CONFIG_PATH, revision, signal);
 
         if (CommonUtils.isNull(file)) {
-            return this.none(commit, false, []);
+            return this.none(revision, false, []);
         }
 
         let config: z.infer<typeof OkConfigSchema>;
@@ -122,7 +123,7 @@ export class KnowledgeBaseRulesService {
             // An empty file is a config without rules, not a broken one.
             config = ZodValidator.validate(OkConfigSchema, parse(file.content, { schema: 'core', uniqueKeys: true }) ?? {});
         } catch (error) {
-            return this.none(commit, true, [{ file: OK_CONFIG_PATH, message: KnowledgeBaseRulesService.message(error) }]);
+            return this.none(revision, true, [{ file: OK_CONFIG_PATH, message: KnowledgeBaseRulesService.message(error) }]);
         }
 
         const frontmatter = config.contentRules?.frontmatter;
@@ -141,7 +142,7 @@ export class KnowledgeBaseRulesService {
         const validators = new Map<string, JsonSchemaValidator>();
 
         for (const path of new Set(mappings.map((mapping) => mapping.file))) {
-            const schema = this.schema(path, await source.file(path, commit, signal), errors);
+            const schema = this.schema(path, await source.file(path, revision, signal), errors);
 
             if (CommonUtils.isNull(schema)) {
                 continue;
@@ -156,7 +157,7 @@ export class KnowledgeBaseRulesService {
             }
         }
 
-        return { commit, config: true, enabled: frontmatter?.enabled ?? false, mappings, schemas, validators, errors };
+        return { revision, config: true, enabled: frontmatter?.enabled ?? false, mappings, schemas, validators, errors };
     }
 
     /** One `schemas` entry, its `file` normalised; `null` (and an error) when it is malformed. */
@@ -205,7 +206,7 @@ export class KnowledgeBaseRulesService {
     /** A schema file's JSON; `null` (and an error) when it is missing or is not a JSON Schema. */
     private schema(path: string, file: SourceFile | null, errors: RulesError[]): JsonSchema | null {
         if (CommonUtils.isNull(file)) {
-            errors.push({ file: path, message: 'Not found at this commit.' });
+            errors.push({ file: path, message: 'Not found at this revision.' });
 
             return null;
         }
@@ -229,8 +230,8 @@ export class KnowledgeBaseRulesService {
         return schema;
     }
 
-    private none(commit: string, config: boolean, errors: RulesError[]): KnowledgeBaseRules {
-        return { commit, config, enabled: false, mappings: [], schemas: new Map(), validators: new Map(), errors };
+    private none(revision: string, config: boolean, errors: RulesError[]): KnowledgeBaseRules {
+        return { revision, config, enabled: false, mappings: [], schemas: new Map(), validators: new Map(), errors };
     }
 
     private static message(error: unknown): string {

@@ -1,14 +1,15 @@
 import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
-import { CommonUtils, StringUtils } from '@radoslavirha/utils';
+import { CommonUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { Conflict, NotFound, NotImplemented } from '@tsed/exceptions';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { SourceWriteRefusedError } from '../sources/SourceWriteRefusedError.js';
+import type { SourceWriteNote } from '../sources/SourceWriteNote.js';
 import type { SourceDeleteResult, SourceFile, SourceWriter, SourceWriteResult } from '../sources/SourceWriter.js';
 import { IndexingLoopService } from './IndexingLoopService.js';
 
-/** Who a write is for, and why — what the commit message says besides its subject. */
+/** Who a write is for, and why — what the source records besides the change itself. */
 export interface WriteProvenance {
     /** The username of the person the caller writes for. */
     readonly onBehalfOf: string;
@@ -34,7 +35,7 @@ export const CURRENT_ERROR_NAME = 'CURRENT';
 const REWRITE_ADVICE = 'Apply your change to the current document and write it with its version.';
 const DELETE_ADVICE = 'Show the current document, and delete it with its version only if it should still go.';
 
-/** Names the path through which every write arrives, in the commit's `Via:` trailer. */
+/** Names the path through which every write arrives. */
 const VIA = 'knowledge-base MCP';
 
 /**
@@ -79,34 +80,20 @@ export class DocumentWriteService {
         provenance: WriteProvenance
     ): Promise<SourceWriteResult> {
         const writer = this.writer(kb);
-        const message = this.commitMessage(provenance);
+        const note = DocumentWriteService.note(provenance);
 
-        return this.run(kb, writer, id, version, REWRITE_ADVICE, () => writer.write(id, content, version, message));
+        return this.run(kb, writer, id, version, REWRITE_ADVICE, () => writer.write(id, content, version, note));
     }
 
     public delete(kb: KnowledgeBaseConfig, id: string, version: string, provenance: WriteProvenance): Promise<SourceDeleteResult> {
         const writer = this.writer(kb);
-        const message = this.commitMessage(provenance);
+        const note = DocumentWriteService.note(provenance);
 
-        return this.run(kb, writer, id, version, DELETE_ADVICE, () => writer.delete(id, version, message));
+        return this.run(kb, writer, id, version, DELETE_ADVICE, () => writer.delete(id, version, note));
     }
 
-    /**
-     * `kb: <subject>`, the body, then the trailers. The trailers are the last paragraph, so a body
-     * that imitates one is not read as one.
-     */
-    public commitMessage(provenance: WriteProvenance): string {
-        const trailers = [
-            `On-behalf-of: ${provenance.onBehalfOf}`,
-            `Via: ${VIA}`,
-            ...(StringUtils.isNotEmpty(provenance.reason) ? [`Reason: ${DocumentWriteService.oneLine(provenance.reason)}`] : [])
-        ];
-
-        return [
-            `kb: ${DocumentWriteService.oneLine(provenance.subject)}`,
-            ...(StringUtils.isNotEmpty(provenance.body) ? [provenance.body.trim()] : []),
-            trailers.join('\n')
-        ].join('\n\n');
+    private static note(provenance: WriteProvenance): SourceWriteNote {
+        return { ...provenance, via: VIA };
     }
 
     private writer(kb: KnowledgeBaseConfig): SourceWriter {
@@ -132,7 +119,7 @@ export class DocumentWriteService {
                 try {
                     const written = await write();
 
-                    this.log.info('Document written.', { event: 'DOCUMENT_WRITTEN', knowledgeBase: kb.id, id, commit: written.commit, attempt });
+                    this.log.info('Document written.', { event: 'DOCUMENT_WRITTEN', knowledgeBase: kb.id, id, revision: written.revision, attempt });
 
                     return written;
                 } catch (error) {
@@ -205,9 +192,5 @@ export class DocumentWriteService {
         return Object.assign(new Conflict(message), {
             errors: [{ name: CURRENT_ERROR_NAME, message: 'The document as the source holds it now.', content: current.content, version: current.version }]
         });
-    }
-
-    private static oneLine(text: string): string {
-        return text.replace(/\s+/g, ' ').trim();
     }
 }

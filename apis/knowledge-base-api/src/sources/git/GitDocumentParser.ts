@@ -3,7 +3,7 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
-import { GitRoot } from '../../models/config/GitRoot.enum.js';
+import { SourceRoot } from '../SourceRoot.enum.js';
 import { GitRoots, type GitRootsConfig } from '../../models/config/GitRoots.js';
 import { FrontmatterService } from '../../services/FrontmatterService.js';
 import { MarkdownChunkerService } from '../../services/MarkdownChunkerService.js';
@@ -73,7 +73,7 @@ export class GitDocumentParser {
             return {};
         }
 
-        if (location.root === GitRoot.Content) {
+        if (location.root === SourceRoot.Content) {
             const inside = location.relative.split('/');
 
             return inside.length > 1 ? { area: inside[0] } : {};

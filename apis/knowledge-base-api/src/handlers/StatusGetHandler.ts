@@ -6,6 +6,7 @@ import { ConfigService } from '../services/ConfigService.js';
 import { IndexingLoopService } from '../services/IndexingLoopService.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { KnowledgeBaseRulesService } from '../services/KnowledgeBaseRulesService.js';
+import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseRepository.js';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class StatusGetHandler {
         private readonly knowledgeBases: KnowledgeBaseRepository,
         private readonly loop: IndexingLoopService,
         private readonly rules: KnowledgeBaseRulesService,
+        private readonly sources: SourceAdapterFactory,
         private readonly mapper: StatusMapper
     ) {}
 
@@ -29,10 +31,11 @@ export class StatusGetHandler {
 
             return {
                 config,
+                roots: this.sources.get(config).roots ?? {},
                 row,
                 stats: await this.knowledgeBases.stats(config.id),
                 models: this.configService.config.embeddings.models,
-                // Already read on a pod that indexed this commit; any other pod reads it once now.
+                // Already read on a pod that indexed this revision; any other pod reads it once now.
                 rules: CommonUtils.isNil(cursor) ? null : await this.rules.at(config, cursor)
             };
         }));

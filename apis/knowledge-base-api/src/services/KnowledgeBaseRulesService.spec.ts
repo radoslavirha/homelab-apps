@@ -34,10 +34,10 @@ describe('KnowledgeBaseRulesService', () => {
     let sources: FakeSourceAdapterFactory;
     let kb: KnowledgeBaseConfig;
 
-    const seedFixture = (commit: string): void => {
-        sources.adapter.seed(commit, OK_CONFIG_PATH, CONFIG);
-        sources.adapter.seed(commit, '.ok/schemas/note.schema.json', NOTE_SCHEMA);
-        sources.adapter.seed(commit, '.ok/schemas/spec.schema.json', SPEC_SCHEMA);
+    const seedFixture = (revision: string): void => {
+        sources.adapter.seed(revision, OK_CONFIG_PATH, CONFIG);
+        sources.adapter.seed(revision, '.ok/schemas/note.schema.json', NOTE_SCHEMA);
+        sources.adapter.seed(revision, '.ok/schemas/spec.schema.json', SPEC_SCHEMA);
     };
 
     beforeEach(async () => {
@@ -49,7 +49,7 @@ describe('KnowledgeBaseRulesService', () => {
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
 
-    it('reads the config and the schema files it names at the given commit, once per file', async () => {
+    it('reads the config and the schema files it names at the given revision, once per file', async () => {
         expect.assertions(4);
 
         seedFixture('c1');
@@ -57,7 +57,7 @@ describe('KnowledgeBaseRulesService', () => {
         const rules = await service.at(kb, 'c1');
 
         expect(rules).toMatchObject({
-            commit: 'c1',
+            revision: 'c1',
             config: true,
             enabled: true,
             mappings: [
@@ -75,7 +75,7 @@ describe('KnowledgeBaseRulesService', () => {
         expect(sources.adapter.fileReads.every((read) => read.revision === 'c1')).toBe(true);
     });
 
-    it('fetches nothing for a commit it has read, and reads again for a new one', async () => {
+    it('fetches nothing for a revision it has read, and reads again for a new one', async () => {
         expect.assertions(4);
 
         seedFixture('c1');
@@ -89,7 +89,7 @@ describe('KnowledgeBaseRulesService', () => {
 
         const next = await service.at(kb, 'c2');
 
-        expect(next).toMatchObject({ commit: 'c2', config: true, enabled: false, mappings: [], errors: [] });
+        expect(next).toMatchObject({ revision: 'c2', config: true, enabled: false, mappings: [], errors: [] });
         expect(sources.adapter.fileReads.slice(reads)).toEqual([{ path: OK_CONFIG_PATH, revision: 'c2' }]);
     });
 
@@ -98,8 +98,8 @@ describe('KnowledgeBaseRulesService', () => {
 
         sources.adapter.seed('empty', OK_CONFIG_PATH, '');
 
-        expect(await service.at(kb, 'none')).toMatchObject({ commit: 'none', config: false, enabled: false, mappings: [], errors: [] });
-        expect(await service.at(kb, 'empty')).toMatchObject({ commit: 'empty', config: true, enabled: false, mappings: [], errors: [] });
+        expect(await service.at(kb, 'none')).toMatchObject({ revision: 'none', config: false, enabled: false, mappings: [], errors: [] });
+        expect(await service.at(kb, 'empty')).toMatchObject({ revision: 'empty', config: true, enabled: false, mappings: [], errors: [] });
     });
 
     it('has no rules when the source cannot read single files', async () => {
@@ -175,7 +175,7 @@ describe('KnowledgeBaseRulesService', () => {
 
         expect([...rules.schemas.keys()]).toEqual(['.ok/schemas/ok.schema.json']);
         expect(rules.errors).toEqual([
-            { file: '.ok/schemas/missing.schema.json', message: 'Not found at this commit.' },
+            { file: '.ok/schemas/missing.schema.json', message: 'Not found at this revision.' },
             { file: '.ok/schemas/broken.schema.json', message: expect.any(String) },
             { file: '.ok/schemas/list.schema.json', message: 'Not a JSON Schema: neither an object nor a boolean.' }
         ]);

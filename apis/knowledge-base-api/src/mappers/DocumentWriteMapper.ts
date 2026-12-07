@@ -9,10 +9,10 @@ import type { SourceDeleteResult, SourceWriteResult } from '../sources/SourceWri
 @Scope(ProviderScope.SINGLETON)
 export class DocumentWriteMapper extends MappingUtils {
     public toDocumentsPutResponse(id: string, result: SourceWriteResult): DocumentsPutResponse {
-        return CommonUtils.buildModelStrict(DocumentsPutResponse, { id, version: result.version, commit: result.commit });
+        return CommonUtils.buildModelStrict(DocumentsPutResponse, { id, version: result.version, commit: result.revision });
     }
 
     public toDocumentsDeleteResponse(id: string, result: SourceDeleteResult): DocumentsDeleteResponse {
-        return CommonUtils.buildModelStrict(DocumentsDeleteResponse, { id, commit: result.commit });
+        return CommonUtils.buildModelStrict(DocumentsDeleteResponse, { id, commit: result.revision });
     }
 }
