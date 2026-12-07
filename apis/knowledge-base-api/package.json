@@ -29,6 +29,7 @@
     "@radoslavirha/tsed-health": "workspace:*",
     "@radoslavirha/tsed-http-provider": "workspace:*",
     "@radoslavirha/tsed-logger": "catalog:",
+    "@radoslavirha/tsed-migrations": "workspace:*",
     "@radoslavirha/tsed-platform": "catalog:",
     "@radoslavirha/tsed-swagger": "catalog:",
     "@radoslavirha/utils": "catalog:",

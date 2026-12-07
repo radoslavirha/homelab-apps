@@ -15,6 +15,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`publicURL`](#publicurl) |  | Public URL of the service, with protocol, host and path, when it is served behind a reverse proxy. |
 | [`externalApis`](#externalapis) | yes | External APIs this service calls — base URL, auth, resilience and logging per API. |
 | [`database`](#database) | yes | The Postgres database this service owns: schema, index and search. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs. |
 | [`github`](#github) |  | GitHub credentials — an App or a token — for every knowledge base with source GIT that has no `git.github` of its own. |
 | [`embeddings`](#embeddings) |  | Embedding models served by Ollama. |
 | [`knowledgeBases`](#knowledgebases) | yes | Every knowledge base this service indexes and serves. |
@@ -1389,6 +1390,16 @@ Required.
 
 </blockquote>
 </details>
+
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
 
 ## github
 
