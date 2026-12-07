@@ -29,6 +29,7 @@
     "@radoslavirha/tsed-configuration": "catalog:",
     "@radoslavirha/tsed-health": "workspace:*",
     "@radoslavirha/tsed-logger": "catalog:",
+    "@radoslavirha/tsed-migrations": "workspace:*",
     "@radoslavirha/tsed-mongoose": "catalog:",
     "@radoslavirha/tsed-platform": "catalog:",
     "@radoslavirha/tsed-resilience": "workspace:*",
@@ -61,6 +62,7 @@
     "mongoose": "catalog:",
     "nanoid": "^6.0.2",
     "qrcode": "^1.5.4",
+    "umzug": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

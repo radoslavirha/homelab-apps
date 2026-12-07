@@ -18,6 +18,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies. |
 | [`auth`](#auth) | yes | Authentication configuration. |
 
 ## Minimal example
@@ -302,6 +303,16 @@ Optional.
 
 </blockquote>
 </details>
+
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
 
 ## auth
 

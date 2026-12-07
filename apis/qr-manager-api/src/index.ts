@@ -6,6 +6,7 @@ import { CommonUtils, ObjectUtils } from '@radoslavirha/utils';
 import { Server } from './Server.js';
 import { injector } from '@tsed/di';
 import { ConfigService } from './services/ConfigService.js';
+import { MongooseSettingsFactory } from './services/MongooseSettingsFactory.js';
 import { SwaggerDocs } from './models/SwaggerDocs.enum.js';
 import { Logger } from '@radoslavirha/tsed-logger';
 import { AuthConfigDescriber } from '@radoslavirha/tsed-auth';
@@ -46,13 +47,7 @@ try {
         ...config.server,
         api: config.api,
         swagger: new SwaggerProvider(swaggerConfig).config,
-        mongoose: ObjectUtils.isEnabled(config.config.mongodb) ? [
-            {
-                id: 'default',
-                url: config.config.mongodb.url,
-                connectionOptions: config.config.mongodb.connectionOptions
-            }
-        ] : undefined
+        mongoose: MongooseSettingsFactory.create(config.config.mongodb)
     };
 
     const platform = await Platform.bootstrap(configuration);
