@@ -1,5 +1,15 @@
 # @radoslavirha/tsed-migrations
 
+## 0.3.0
+
+### Minor Changes
+
+- [#488](https://github.com/radoslavirha/homelab-apps/pull/488) [`91be48b`](https://github.com/radoslavirha/homelab-apps/commit/91be48bf6263e09a7820f0d9c3ee709b26d1471c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `/postgres` engine (`PostgresMigrator` on node-pg-migrate) and the `Reconciler` contract: the boot step's `createReconcilers()` replaces `reconcile()`, `APPLY` applies every reconciler and `VERIFY` checks them, failing boot with `ReconcileDriftError` on drift. `MongoIndexReconciler` takes its models in the constructor and gains `check()`; `ensureDeclaredIndexes()` is removed.
+
+### Patch Changes
+
+- [#486](https://github.com/radoslavirha/homelab-apps/pull/486) [`61811d2`](https://github.com/radoslavirha/homelab-apps/commit/61811d2aeb60f7695458ee47038cb9702a1727af) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Docs: the migration command does not call the boot step's `apply()`; it runs the engine through a service it shares with the boot step.
+
 ## 0.2.1
 
 ### Patch Changes
