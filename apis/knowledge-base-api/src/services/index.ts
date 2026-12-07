@@ -13,6 +13,7 @@ export * from './KnowledgeBaseRulesService.js';
 export * from './MarkdownChunkerService.js';
 export * from './MetadataFilterService.js';
 export * from './OnBehalfOfService.js';
+export * from './PostgresMigrationsService.js';
 export * from './RankFusionService.js';
 export * from './SearchService.js';
 export * from './SecretScanService.js';
