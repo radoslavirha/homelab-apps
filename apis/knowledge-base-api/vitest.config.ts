@@ -11,7 +11,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
         hookTimeout: 120_000,
         testTimeout: 30_000,
         coverage: {
-            exclude: ['src/models/**', 'src/otel/**', 'src/test/**', 'src/migrations/**', 'src/index.ts'],
+            exclude: ['src/models/**', 'src/otel/**', 'src/test/**', 'src/migrations/**', 'src/index.ts', 'src/cli.ts'],
             thresholds: {
                 lines: 98,
                 functions: 95,

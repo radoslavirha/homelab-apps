@@ -162,6 +162,22 @@ Git documents get `metadata` from their frontmatter, exactly as written, and `co
 
 **An OKF knowledge base** (`layout: OKF_V0_3`) has an [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format) bundle as its content root. The indexer then leaves out what OKF says is no concept or no part of the bundle: `index.md` and `log.md` at any level (§3.1) and every file or folder whose name starts with `.` (§3.2); the mirror root is no bundle and is read as usual. A file without `type` is still indexed. Frontmatter is kept as written: a scalar where OKF expects a list (`tags: finance`) stays a scalar, and a filter matches it the same as a one-item list (§11.2). Everything else OKF asks for comes from the KB's own schemas. Setting the layout drops an already indexed `index.md` or `log.md` only at the next complete listing (`POST /reindex?full=true`).
 
+## Commands
+
+`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server. It
+needs the same rendered config as the server.
+
+```bash
+node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
+```
+
+| Command | Description |
+|---------|-------------|
+| `migrate up` | Applies every pending migration in `dist/migrations/` (recorded in `pgmigrations`) under an advisory lock, on a session of its own with `lock_timeout` set and no `statement_timeout`; then creates each model's HNSW index and each knowledge base's row, whatever `migrations.mode` says. Logs with `event: DB_MIGRATION` |
+
+Exit codes: `0` done, `1` the command failed (including a config that does not parse, or
+PostgreSQL unreachable), `2` unknown command or option.
+
 ## Configuration
 
 Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION.md), generated from the configuration schema.
