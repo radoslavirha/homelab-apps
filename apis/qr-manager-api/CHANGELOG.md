@@ -1,5 +1,16 @@
 # qr-manager-api
 
+## 0.11.0
+
+### Minor Changes
+
+- [#485](https://github.com/radoslavirha/homelab-apps/pull/485) [`6f22da0`](https://github.com/radoslavirha/homelab-apps/commit/6f22da0249c820476d500a6bdc4e7dc2060d273f) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `migrate up` applies database migrations and creates the declared indexes; the server applies or verifies them at start (`migrations.mode`).
+
+### Patch Changes
+
+- Updated dependencies [[`e98adce`](https://github.com/radoslavirha/homelab-apps/commit/e98adceb80ca83071233a20732446a7b6e718ccf)]:
+  - @radoslavirha/tsed-migrations@0.2.1
+
 ## 0.10.16
 
 ### Patch Changes

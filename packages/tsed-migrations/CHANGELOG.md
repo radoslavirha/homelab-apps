@@ -1,5 +1,11 @@
 # @radoslavirha/tsed-migrations
 
+## 0.2.1
+
+### Patch Changes
+
+- [#484](https://github.com/radoslavirha/homelab-apps/pull/484) [`e98adce`](https://github.com/radoslavirha/homelab-apps/commit/e98adceb80ca83071233a20732446a7b6e718ccf) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Tests for the lease lock and the order check; coverage thresholds raised to match.
+
 ## 0.2.0
 
 ### Minor Changes
