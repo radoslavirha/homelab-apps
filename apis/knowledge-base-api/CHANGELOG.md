@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.2.0
+
+### Minor Changes
+
+- [#482](https://github.com/radoslavirha/homelab-apps/pull/482) [`dd0f8df`](https://github.com/radoslavirha/homelab-apps/commit/dd0f8dfe7161877528a8f1157852619a062c7d04) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Source-neutral knowledge bases: `layout: OKF_V0_3` replaces `okf: true`, the git settings sit in their own config schema, and sources report their own revision, roots and write notes. `/status` shows `layout`.
+
 ## 1.1.0
 
 ### Minor Changes
