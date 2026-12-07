@@ -48,7 +48,10 @@ export const ConfigSchema = BaseConfig.extend({
 
 **3. The boot step**: subclass `MigrationsBootStep` once in the app (its JSDoc has the full
 example). `$onInit` runs `apply()` (migrations, then `reconcile()`) in `APPLY` and `verify()` in
-`VERIFY`. The migration command calls `apply()` directly.
+`VERIFY`. The migration command does not use it: `injector().load()` runs every registered
+provider's `$onInit`, so in `VERIFY` a command that registered the boot step would refuse to start
+before applying anything. The command runs the engine's `up()` and the reconcile itself; put the
+engine and the reconcile in one app service both use (qr-manager-api: `MongoMigrationsService`).
 
 **4. Instrument** through `MigrationEvents` (run started, migration applied, run finished, run
 failed), passed to the engine as `events`. This package does not depend on the app's telemetry.
