@@ -14,7 +14,10 @@ import type { Migrator } from '../core/Migrator.js';
  * - `VERIFY` (deployed pods): applies nothing; boot fails when the database is behind, and a
  *   database that is ahead is accepted with an info line (a rollback, or a canary's older pods).
  *
- * The app's migration command calls {@link apply} itself, whatever the mode.
+ * The app's migration command does not use this class: `injector().load()` runs every registered
+ * provider's `$onInit`, so in `VERIFY` the command would refuse to start before applying. The
+ * command runs the engine's `up` and the reconcile itself, through a service it shares with the
+ * subclass.
  *
  * Abstract, because the engine needs a live connection the app owns. The app subclasses it as
  * one provider, after the connection it uses (an `@Inject`ed model resolves only once mongoose
