@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { MigrationEvents, Migrator } from '@radoslavirha/tsed-migrations';
+import type { MigrationEvents, Migrator, Reconciler } from '@radoslavirha/tsed-migrations';
 import { MongoIndexReconciler, MongoMigrator } from '@radoslavirha/tsed-migrations/mongodb';
 import { CommonUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
@@ -9,7 +9,7 @@ import { QrCodeMongoDTO } from '../storage/qr-mongo/dto/QrCodeMongoDTO.js';
 
 /**
  * What the migration command and the boot step share: the MongoDB engine on this app's
- * connection, and the index reconcile over this app's models.
+ * connection, and the reconcilers over this app's models.
  *
  * Kept apart from the boot step (`providers/MigrationsProvider.ts`) on purpose. The command
  * entry point must not register that provider: `injector().load()` runs every registered
@@ -21,8 +21,6 @@ import { QrCodeMongoDTO } from '../storage/qr-mongo/dto/QrCodeMongoDTO.js';
 export class MongoMigrationsService {
     /** `src/migrations/mongo` in tests and local runs, `dist/migrations/mongo` in the image. */
     public static readonly DIRECTORY = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations', 'mongo');
-
-    private readonly reconciler = new MongoIndexReconciler();
 
     public constructor(
         private readonly mongoose: MongooseService,
@@ -49,8 +47,11 @@ export class MongoMigrationsService {
         return new MongoMigrator({ db, directory: MongoMigrationsService.DIRECTORY, events });
     }
 
-    /** Creates every index the models declare, awaited; never drops one. @returns the model names. */
-    public async reconcile(): Promise<string[]> {
-        return this.reconciler.ensureDeclaredIndexes([this.qrCodes]);
+    /**
+     * The indexes the models declare: the command and the `APPLY` boot step create them, a
+     * `VERIFY` boot step only checks them.
+     */
+    public createReconcilers(): Reconciler[] {
+        return [new MongoIndexReconciler([this.qrCodes])];
     }
 }

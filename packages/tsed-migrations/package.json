@@ -1,7 +1,7 @@
 {
     "name": "@radoslavirha/tsed-migrations",
     "version": "0.2.1",
-    "description": "Forward-only database migrations for Ts.ED apps: one up/pending/verify contract, a MongoDB engine on umzug with a lease lock and an order check, a create-only index reconcile, and a boot step that applies or verifies",
+    "description": "Forward-only database migrations for Ts.ED apps: one up/pending/verify contract, reconcilers that apply in the Job and check at boot, a MongoDB engine on umzug with a lease lock and an order check, a PostgreSQL engine on node-pg-migrate, and a boot step that applies or verifies",
     "private": true,
     "type": "module",
     "exports": {
@@ -23,6 +23,16 @@
             "require": {
                 "types": "./dist/cjs/mongodb.d.cts",
                 "require": "./dist/cjs/mongodb.cjs"
+            }
+        },
+        "./postgres": {
+            "import": {
+                "types": "./dist/esm/postgres.d.mts",
+                "import": "./dist/esm/postgres.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/postgres.d.cts",
+                "require": "./dist/cjs/postgres.cjs"
             }
         }
     },
@@ -56,14 +66,18 @@
         "@radoslavirha/config-vitest": "catalog:",
         "@radoslavirha/tsed-logger": "catalog:",
         "@swc/helpers": "catalog:swc",
+        "@testcontainers/postgresql": "12.2.1",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",
         "@tsed/platform-http": "catalog:tsed",
         "@tsed/testcontainers-mongo": "catalog:tsed",
         "@types/node": "catalog:",
+        "@types/pg": "^8.23.1",
         "@vitest/coverage-v8": "catalog:",
         "eslint": "catalog:",
         "mongoose": "catalog:",
+        "node-pg-migrate": "^9.0.0",
+        "pg": "^8.23.1",
         "tsdown": "catalog:",
         "tslib": "catalog:",
         "typescript-eslint": "catalog:",
@@ -74,10 +88,18 @@
         "@radoslavirha/tsed-logger": "catalog:",
         "@tsed/di": "catalog:tsed",
         "mongoose": "catalog:",
+        "node-pg-migrate": "^9.0.0",
+        "pg": "^8.23.1",
         "umzug": "catalog:"
     },
     "peerDependenciesMeta": {
         "mongoose": {
+            "optional": true
+        },
+        "node-pg-migrate": {
+            "optional": true
+        },
+        "pg": {
             "optional": true
         },
         "umzug": {

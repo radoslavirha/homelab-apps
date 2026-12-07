@@ -8,8 +8,8 @@ import { MongoMigrationsService } from '../services/MongoMigrationsService.js';
 
 /**
  * `migrate` command, run by the migration Job before each deploy. `up()` applies every pending
- * migration under the engine's lease lock, then creates the indexes the models declare (the
- * connection runs with `autoIndex: false`, so nothing else builds them).
+ * migration under the engine's lease lock, then applies every reconciler: the indexes the models
+ * declare (the connection runs with `autoIndex: false`, so nothing else builds them).
  *
  * The whole run is one `runJob`: a root span, and `job.run.duration` with its outcome. A failure
  * is rethrown; the command entry point logs it and exits 1.
@@ -30,11 +30,16 @@ export class MigrateCommand {
             events.subscribe((event) => this.log(event));
 
             const result = await this.migrations.createMigrator(events).up();
-            const indexed = await this.migrations.reconcile();
+            const reconciled: string[] = [];
+
+            for (const reconciler of this.migrations.createReconcilers()) {
+                await reconciler.apply();
+                reconciled.push(reconciler.name);
+            }
 
             this.logger.info(
                 CommonUtils.isEmpty(result.applied) ? 'No pending migrations.' : 'Migrations applied.',
-                { event: MigrateCommand.EVENT, migrations: result.applied, indexedModels: indexed }
+                { event: MigrateCommand.EVENT, migrations: result.applied, reconciled }
             );
 
             return result;

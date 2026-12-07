@@ -1901,6 +1901,9 @@ importers:
       '@swc/helpers':
         specifier: catalog:swc
         version: 0.5.24
+      '@testcontainers/postgresql':
+        specifier: 12.2.1
+        version: 12.2.1(bare-buffer@3.7.1)(supports-color@8.1.1)
       '@tsed/core':
         specifier: catalog:tsed
         version: 8.46.2
@@ -1916,6 +1919,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.0(vitest@5.1.0)
@@ -1925,6 +1931,12 @@ importers:
       mongoose:
         specifier: 'catalog:'
         version: 9.12.0(socks@2.8.10)
+      node-pg-migrate:
+        specifier: ^9.0.0
+        version: 9.0.0(@types/pg@8.23.1)(pg@8.23.1)
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(oxc-resolver@11.24.2)(typescript@6.0.3)

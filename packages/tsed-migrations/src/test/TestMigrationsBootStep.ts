@@ -2,6 +2,7 @@ import { Logger } from '@radoslavirha/tsed-logger';
 import { Inject, Injectable, ProviderScope } from '@tsed/di';
 import type { MigrationsConfig } from '../core/MigrationsConfigSchema.js';
 import type { Migrator } from '../core/Migrator.js';
+import type { Reconciler } from '../core/Reconciler.js';
 import { MongoIndexReconciler, type IndexedModel } from '../mongodb/MongoIndexReconciler.js';
 import { MongoMigrator } from '../mongodb/MongoMigrator.js';
 import { MigrationsBootStep } from '../tsed/MigrationsBootStep.js';
@@ -12,6 +13,8 @@ export interface TestBootStepSetup {
     readonly database: TestDatabase;
     readonly directory: string;
     readonly models: readonly IndexedModel[];
+    /** Reconcilers beside the index reconciler of `models`. */
+    readonly reconcilers?: readonly Reconciler[];
 }
 
 /**
@@ -37,7 +40,9 @@ export class TestMigrationsBootStep extends MigrationsBootStep {
         return new MongoMigrator({ db: TestMigrationsBootStep.setup.database.db, directory: TestMigrationsBootStep.setup.directory });
     }
 
-    protected async reconcile(): Promise<void> {
-        await new MongoIndexReconciler().ensureDeclaredIndexes(TestMigrationsBootStep.setup.models);
+    protected createReconcilers(): Reconciler[] {
+        const { models, reconcilers = [] } = TestMigrationsBootStep.setup;
+
+        return [new MongoIndexReconciler(models), ...reconcilers];
     }
 }

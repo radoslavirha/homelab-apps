@@ -1,5 +1,5 @@
 import { Logger } from '@radoslavirha/tsed-logger';
-import { MigrationsBootStep, type Migrator } from '@radoslavirha/tsed-migrations';
+import { MigrationsBootStep, type Migrator, type Reconciler } from '@radoslavirha/tsed-migrations';
 import { Inject, Injectable, ProviderScope } from '@tsed/di';
 import { ConfigService } from '../services/ConfigService.js';
 import { MongoMigrationsService } from '../services/MongoMigrationsService.js';
@@ -38,7 +38,7 @@ export class MigrationsProvider extends MigrationsBootStep {
         return this.migrations.createMigrator();
     }
 
-    protected async reconcile(): Promise<void> {
-        await this.migrations.reconcile();
+    protected createReconcilers(): Reconciler[] {
+        return this.migrations.createReconcilers();
     }
 }
