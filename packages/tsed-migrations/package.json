@@ -1,6 +1,6 @@
 {
     "name": "@radoslavirha/tsed-migrations",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Forward-only database migrations for Ts.ED apps: one up/pending/verify contract, a MongoDB engine on umzug with a lease lock and an order check, a create-only index reconcile, and a boot step that applies or verifies",
     "private": true,
     "type": "module",

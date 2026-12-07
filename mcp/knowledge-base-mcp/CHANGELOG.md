@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 1.1.1
+
+### Patch Changes
+
+- [#482](https://github.com/radoslavirha/homelab-apps/pull/482) [`dd0f8df`](https://github.com/radoslavirha/homelab-apps/commit/dd0f8dfe7161877528a8f1157852619a062c7d04) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Tool descriptions no longer say a write is "one commit" or that "git history" keeps a deleted document: the source decides.
+
 ## 1.1.0
 
 ### Minor Changes
