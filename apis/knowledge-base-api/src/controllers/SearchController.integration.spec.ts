@@ -4,6 +4,9 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { ConfigService } from '../services/ConfigService.js';
+import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
 import { API_ROLES } from '../test/roles.js';
 import { SearchMode } from '../models/SearchMode.enum.js';
 import { TestServers } from '../test/TestServers.js';
@@ -22,6 +25,7 @@ interface Result {
 describe('SearchController (integration)', () => {
     let request: SuperTest.Agent;
     let ollama: FakeOllamaEndpoint;
+    let sources: FakeSourceAdapterFactory;
 
     /** Resolves to the response — awaiting a supertest request is what sends it. */
     const search = async (query: Record<string, string | number>, token?: string): Promise<SuperTest.Response> =>
@@ -29,7 +33,7 @@ describe('SearchController (integration)', () => {
     const ids = (body: { results: Result[] }): string[] => body.results.map((result) => result.externalId);
 
     beforeEach(async () => {
-        ({ request, ollama } = await TestServers.indexed());
+        ({ request, ollama, sources } = await TestServers.indexed());
     });
     afterEach(PlatformTest.reset);
 
@@ -219,6 +223,40 @@ describe('SearchController (integration)', () => {
             expect.assertions(1);
 
             expect((await search({ q: 'pods', kb: 'development' })).status).toBe(200);
+        });
+    });
+
+    describe('a knowledge base without a valid id in kb.yaml', () => {
+        afterEach(() => vi.restoreAllMocks());
+
+        it('answers 503 when it is named', async () => {
+            expect.assertions(2);
+
+            sources.adapter.kbYaml = null;
+
+            const response = await search({ q: 'pods', kb: 'development' });
+
+            expect(response.status).toBe(503);
+            expect(response.body.message).toBe('Knowledge base development is not served: no valid id in kb.yaml at its source root.');
+        });
+
+        it('is left out when none is named', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+            const adapter = sources.adapter;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, knowledgeBases: [development, { ...development, id: 'other' }] });
+            // `development`, which holds the corpus, has no `kb.yaml`; `other`, which holds nothing, has one.
+            vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+                (args[0] as KnowledgeBaseConfig).id === 'development' ? { changes: adapter.changes } : adapter);
+
+            const response = await search({ q: 'pods' });
+
+            expect(response.status).toBe(200);
+            expect(response.body.results).toEqual([]);
         });
     });
 

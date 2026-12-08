@@ -1,6 +1,6 @@
 import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
-import { BadRequest, Forbidden, NotFound } from '@tsed/exceptions';
+import { BadRequest, Forbidden, NotFound, ServiceUnavailable } from '@tsed/exceptions';
 import { QueryParams } from '@tsed/platform-params';
 import { Description, Example, Get, Max, MaxLength, Min, MinLength, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
@@ -24,6 +24,7 @@ export class SearchController {
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
     @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public search(
         @Description('The question, in natural language.')
         @Required()

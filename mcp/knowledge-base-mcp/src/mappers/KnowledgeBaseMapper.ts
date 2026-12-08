@@ -51,6 +51,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
     /** A knowledge base that publishes no conventions reads as empty markdown, not as an error. */
     public toConventions(response: ConventionsResponseDTO): ConventionsOutput {
         return CommonUtils.buildModelStrict(ConventionsOutput, {
+            id: response.id,
             path: response.path,
             markdown: DefaultsUtil.string(response.markdown, '')
         });

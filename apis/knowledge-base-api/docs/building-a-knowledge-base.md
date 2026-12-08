@@ -7,13 +7,15 @@ tags: [knowledge-base, git]
 
 # Building a knowledge base
 
-A knowledge base is one git repository. This page covers what goes in it. Registering it with the
+A knowledge base is one git repository. This page covers what goes in it. One file is required:
+`kb.yaml`, with the knowledge base's id. Registering it with the
 API is the *Adding a git knowledge base* section of the [README](../README.md); every key is in
 [CONFIGURATION.md](../CONFIGURATION.md).
 
 ```mermaid
 flowchart TB
-    REPO["Knowledge base repo"] --> C["content/: notes, indexed and writable"]
+    REPO["Knowledge base repo"] --> Y["kb.yaml: the id, required, not indexed"]
+    REPO --> C["content/: notes, indexed and writable"]
     REPO --> M["mirror/: optional, copies of other repos' docs, indexed, read-only"]
     REPO --> R[".ok/: rules for frontmatter, not indexed"]
     REPO --> D["README.md: conventions for writers, not indexed"]
@@ -23,6 +25,7 @@ flowchart TB
 
 ```text
 my-knowledge-base/
+├── kb.yaml             # required: the id of this knowledge base
 ├── content/            # your notes, any folders inside; the only place writes go
 ├── mirror/             # optional: read-only copies of other repos' docs
 ├── .ok/
@@ -34,6 +37,26 @@ my-knowledge-base/
 
 Only the content folder and the mirror folder are indexed. The folder names are yours: the API
 learns them from `git.contentRoot` and `git.mirrorRoot`.
+
+## Id: kb.yaml
+
+Required, at the repository root, under exactly this name:
+
+```yaml
+id: my-knowledge-base
+```
+
+- **The id is what a link to this knowledge base names** (`kb:<id>/<path>`). Format:
+  `^[a-z][a-z0-9-]{0,31}$`. Other keys in the file are ignored.
+- **It is not `knowledgeBases[].id`** in the API's configuration, which is the deployment's own
+  handle (`kb` in requests). The two may differ. The API does not check that two knowledge bases
+  declare different ids, so keep them unique yourself.
+- **Without a valid id the knowledge base is not served**: calls that name it answer `503`, and
+  calls that name none leave it out. Other knowledge bases are unaffected.
+- **A change counts once it is indexed** (before the first index run, as soon as it is on the
+  branch). Writes through the API cannot touch the file.
+
+`GET /conventions` returns the id.
 
 ## Content
 

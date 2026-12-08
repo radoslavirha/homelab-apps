@@ -37,9 +37,20 @@ Who the caller is and what it may do are configured apart. **Who:** one `auth.ID
 | GET | `/documents/list` | Documents without content, every match, ordered by `kb` then path. Query: `kb`, `filter` (as `/search`), `prefix` (path prefix), `cursor`, `limit` (1–500, default 100). `200 { documents: [{ kb, path, title, version, url, metadata, computed }], nextCursor }`; `nextCursor` is null on the last page. Plain SQL, no embedding; `404` for an unreadable `kb`, `400` for a bad `filter` or `cursor` |
 | PUT | `/documents` | A whole document: any `.md` path under `git.contentRoot` — see *Writing*. Header `On-Behalf-Of`. Body: `kb`, `id` (the path in the repository), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }`; `400` with one `RULES_FINDING` per way the frontmatter breaks the KB's schemas |
 | DELETE | `/documents` | A document under `git.contentRoot`. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
-| GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, path, markdown, version }`, all but `kb` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files |
+| GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, id, path, markdown, version }` (`id`: the link id from `kb.yaml`), `path`, `markdown` and `version` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files; `503` without a valid id |
 | GET | `/status` | Per readable KB: its `layout` (`null` when unset), `contentRoot` and `mirrorRoot` (`null` when unset), cursor (git: indexed commit), `rules` at that commit (see *Rules*; `null` before the first run), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model its `dimensions`, whether it is `active` (answers questions) and its embedded and pending chunks; plus this pod's loop state |
 | POST | `/reindex` | Starts a run. Query: `kb`, `full=true` (ignore the cursor and read everything — the recovery path). The only way to build a knowledge base for the first time or to embed a backlog above `indexer.maxScheduledEmbeddings`. Answers once it is known what happened: `202 { knowledgeBases, full, state: STARTED }` when this pod took the index lock; `202 { …, state: QUEUED }` when a run is in progress in this pod (this one follows it, merged with other queued requests); **`409`** when another pod holds the lock — nothing was started, try again when its run ends |
+
+A knowledge base is served only when its source declares an id in `kb.yaml` at its root (*Knowledge base id*): otherwise search, documents, conventions and reindex answer `503` when they name it, and leave it out when `kb` is omitted (`503` if none is left).
+
+## Knowledge base id
+
+Each knowledge base has two ids. `knowledgeBases[].id` is the deployment's local handle: `kb` in requests, the Postgres key, authorization, telemetry. The **link id** is `id` in `kb.yaml` at the source root (git: repository root), format `^[a-z][a-z0-9-]{0,31}$`: what a link to the knowledge base names, served by `GET /conventions`. See [Building a knowledge base](docs/building-a-knowledge-base.md).
+
+- **Read at the indexed commit, once per commit** (before the first index run, at the branch head). Not stored in Postgres.
+- **Missing or invalid file, or a source that cannot read single files or does not answer: `503`**, logged as `KB_ID_INVALID` or `KB_ID_UNREADABLE`. The API still boots, indexing and `GET /status` are unchanged, other knowledge bases are unaffected.
+- **Recovery:** push a valid `kb.yaml`; the next scheduled run indexes that commit. `POST /reindex` is refused too, so with `indexer.enabled: false` an already indexed knowledge base cannot pick it up.
+- **Rollout:** add `kb.yaml` to every knowledge base repository before deploying a version that requires it.
 
 ## Writing
 
@@ -95,7 +106,7 @@ Writes run one at a time in a pod (GitHub's contents API conflicts on parallel w
 A knowledge base can name one file in its source as its conventions — `knowledgeBases[].conventionsPath`, e.g. `README.md`: what goes where, naming, the frontmatter each kind of document carries. `GET /conventions` serves it, so an agent facing an empty knowledge base, or preparing files for someone to commit by hand, learns its rules from the knowledge base itself (knowledge-base-mcp's `conventions` tool).
 
 - **Read from the source, as it is now, on every call** — not from the index: the file is usually outside `git.contentRoot`, and an agent asks for it rarely. For git, one GitHub contents call.
-- **Unset is a normal answer** (`200`, nulls). A named file the source does not hold is a configuration mistake and answers `500`, rather than reading as "none".
+- **Unset is a normal answer** (`200`, `path`, `markdown` and `version` null). A named file the source does not hold is a configuration mistake and answers `500`, rather than reading as "none".
 - **It informs, it does not enforce.** Indexing takes any markdown under `git.contentRoot` and `git.mirrorRoot`, and the write routes check the generic rules and the KB's schemas (*Writing*, *Rules*), whatever the file says.
 
 ## Rules
@@ -203,7 +214,7 @@ A missing `git.contentRoot` or a cross-field mistake (a KB naming an undeclared 
 
 ### Adding a git knowledge base
 
-A knowledge base in its own repository, its content under `git.contentRoot`. What goes in that repository: [Building a knowledge base](docs/building-a-knowledge-base.md).
+A knowledge base in its own repository, its content under `git.contentRoot`. What goes in that repository, starting with the required `kb.yaml`: [Building a knowledge base](docs/building-a-knowledge-base.md).
 
 1. Give it GitHub credentials with *Contents: write*, one of three ways:
    - **The same App:** install the existing App on that repository as well, and set `git.repository` on every knowledge base that App serves. Before that install, also set it on the ones already running: unset, they refuse an App covering two repositories.
@@ -211,8 +222,9 @@ A knowledge base in its own repository, its content under `git.contentRoot`. Wha
    - **A token, where no App can be installed:** a fine-grained personal access token on that repository only (*Contents: read and write*, *Metadata: read*), in `git.github` (or the root `github`) as `{ type: token, token: { source: file, path } }`, with `git.repository` set. Commits are authored by the token's owner. The token expires: rotate it in the secret before it does.
 2. Add a `knowledgeBases[]` entry, with `git.repository` read from a secret, never written in values. The schema, the row and the index are created when migrations run (at boot in `APPLY`).
 3. Optionally set `conventionsPath` to the file that states its rules (e.g. `README.md`), so agents can read them before writing.
-4. Build it once, as an admin: `POST /reindex?kb=<id>&full=true`. A scheduled run skips a knowledge base that was never built.
-5. For MCP clients, add an endpoint: see `mcp/knowledge-base-mcp/README.md`.
+4. Make sure `kb.yaml` is on the branch: without a valid id the next step answers `503`.
+5. Build it once, as an admin: `POST /reindex?kb=<id>&full=true`. A scheduled run skips a knowledge base that was never built.
+6. For MCP clients, add an endpoint: see `mcp/knowledge-base-mcp/README.md`.
 
 ## Telemetry
 

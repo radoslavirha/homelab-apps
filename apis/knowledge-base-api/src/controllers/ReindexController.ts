@@ -1,6 +1,6 @@
 import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
-import { Conflict, Forbidden, NotFound } from '@tsed/exceptions';
+import { Conflict, Forbidden, NotFound, ServiceUnavailable } from '@tsed/exceptions';
 import { QueryParams } from '@tsed/platform-params';
 import { Default, Description, Example, Post, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
@@ -24,6 +24,7 @@ export class ReindexController {
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(NotFound.STATUS, NotFound)
     @Returns(Conflict.STATUS, Conflict)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public reindex(
         @Description('Comma-separated knowledge base ids. Default: every knowledge base the caller may read.')
         @Example('development')

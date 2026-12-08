@@ -9,6 +9,7 @@ import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.j
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { ConfigService } from './ConfigService.js';
 import { KnowledgeBaseAccessService } from './KnowledgeBaseAccessService.js';
+import { KnowledgeBaseIdService } from './KnowledgeBaseIdService.js';
 
 const caller = (...roles: string[]): Principal => ({ subject: 's', kind: 'human', roles, issuer: 'i' });
 
@@ -111,6 +112,26 @@ describe('KnowledgeBaseAccessService', () => {
             callerHolds('home.reader');
 
             expect(() => access.resolve('home,development')).toThrow(NOT_FOUND);
+        });
+    });
+
+    describe('serving', () => {
+        it('requires an id of every named knowledge base', async () => {
+            expect.assertions(1);
+            callerHolds('home.reader');
+            const refusal = new Error('no id');
+            vi.spyOn(PlatformTest.get<KnowledgeBaseIdService>(KnowledgeBaseIdService), 'require').mockRejectedValue(refusal);
+
+            await expect(access.serving('home')).rejects.toBe(refusal);
+        });
+
+        it('leaves the filtering to the id service when none is named', async () => {
+            expect.assertions(2);
+            callerHolds('home.reader');
+            const served = vi.spyOn(PlatformTest.get<KnowledgeBaseIdService>(KnowledgeBaseIdService), 'served').mockResolvedValue([]);
+
+            await expect(access.serving(undefined)).resolves.toEqual([]);
+            expect(served.mock.calls[0][0].map((kb) => kb.id)).toEqual(['home', 'both']);
         });
     });
 });

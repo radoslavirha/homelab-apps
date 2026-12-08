@@ -36,7 +36,8 @@ export class FakeGitHubEndpoint {
         html_url: 'https://github.test/someone/kb'
     }, GitHubRepositoryDTO);
 
-    public readonly files = new Map<string, string>();
+    /** Starts with the `kb.yaml` a knowledge base needs to be served. */
+    public readonly files = new Map<string, string>([['kb.yaml', 'id: development\n']]);
     public readonly commits: FakeCommit[] = [];
     /** Contents writes still to refuse as a branch race, whatever their `sha`. */
     public interfere = 0;

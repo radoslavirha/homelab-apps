@@ -6,6 +6,7 @@ import { Forbidden, NotFound } from '@tsed/exceptions';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { ConfigService } from './ConfigService.js';
+import { KnowledgeBaseIdService } from './KnowledgeBaseIdService.js';
 
 /**
  * What a caller may do in which knowledge base — the whole of this API's authorization. Each
@@ -24,7 +25,8 @@ import { ConfigService } from './ConfigService.js';
 export class KnowledgeBaseAccessService {
     public constructor(
         private readonly configService: ConfigService,
-        private readonly principals: PrincipalService
+        private readonly principals: PrincipalService,
+        private readonly ids: KnowledgeBaseIdService
     ) {}
 
     /** Every knowledge base the caller may read; `403` when there is none. */
@@ -33,12 +35,28 @@ export class KnowledgeBaseAccessService {
     }
 
     /**
+     * As {@link resolve}, for a call that uses the knowledge bases: a named one without a valid id in
+     * `kb.yaml` is a `503`; when none is named, such ones are left out (`503` if that leaves none).
+     */
+    public async serving(requested: string | undefined, level: KnowledgeBaseRole = KnowledgeBaseRole.Reader): Promise<KnowledgeBaseConfig[]> {
+        const resolved = this.resolve(requested, level);
+
+        if (CommonUtils.isEmpty(this.requestedIds(requested))) {
+            return this.ids.served(resolved);
+        }
+
+        await Promise.all(resolved.map((kb) => this.ids.require(kb)));
+
+        return resolved;
+    }
+
+    /**
      * The KBs named in `requested` (comma-separated), each one the caller must hold `level` in; or,
      * when it is empty, every KB the caller holds `level` in.
      */
     public resolve(requested: string | undefined, level: KnowledgeBaseRole = KnowledgeBaseRole.Reader): KnowledgeBaseConfig[] {
         const caller = this.principals.require();
-        const ids = [...new Set(DefaultsUtil.string(requested, '').split(',').map((id) => id.trim()).filter((id) => StringUtils.isNotEmpty(id)))];
+        const ids = this.requestedIds(requested);
 
         if (CommonUtils.isEmpty(ids)) {
             const granted = this.configService.config.knowledgeBases.filter((kb) => new RoleMapping(kb.roles).holds(caller, level));
@@ -51,6 +69,10 @@ export class KnowledgeBaseAccessService {
         }
 
         return ids.map((id) => this.require(caller, id, level));
+    }
+
+    private requestedIds(requested: string | undefined): string[] {
+        return [...new Set(DefaultsUtil.string(requested, '').split(',').map((id) => id.trim()).filter((id) => StringUtils.isNotEmpty(id)))];
     }
 
     private require(caller: Principal, id: string, level: KnowledgeBaseRole): KnowledgeBaseConfig {

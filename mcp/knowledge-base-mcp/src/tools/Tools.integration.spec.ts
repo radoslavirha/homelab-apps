@@ -391,7 +391,7 @@ describe('Tools (integration, through MCP)', () => {
         expect.assertions(3);
 
         const conventions = vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({
-            kb: 'development', path: 'README.md', markdown: '# House rules\n', version: 'b1'
+            kb: 'development', id: 'dev-kb', path: 'README.md', markdown: '# House rules\n', version: 'b1'
         }, ConventionsResponseDTO));
 
         const result = await callTool('conventions', { kb: 'home' });
@@ -399,18 +399,18 @@ describe('Tools (integration, through MCP)', () => {
         expect(result.isError).toBeUndefined();
         // A `kb` argument is ignored, as on every tool: the endpoint is its knowledge base.
         expect(conventions).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development' }));
-        expect(result.structuredContent).toEqual({ path: 'README.md', markdown: '# House rules\n' });
+        expect(result.structuredContent).toEqual({ id: 'dev-kb', path: 'README.md', markdown: '# House rules\n' });
     });
 
     it('conventions: a knowledge base that publishes none answers empty markdown, not an error', async () => {
         expect.assertions(2);
 
-        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
 
         const result = await callTool('conventions');
 
         expect(result.isError).toBeUndefined();
-        expect(result.structuredContent).toEqual({ path: null, markdown: '' });
+        expect(result.structuredContent).toEqual({ id: 'dev-kb', path: null, markdown: '' });
     });
 
     it('read: the whole document from the endpoint\'s knowledge base, with structured content its output schema accepts', async () => {

@@ -9,6 +9,7 @@ export * from './FrontmatterService.js';
 export * from './IndexerService.js';
 export * from './IndexingLoopService.js';
 export * from './KnowledgeBaseAccessService.js';
+export * from './KnowledgeBaseIdService.js';
 export * from './KnowledgeBaseRulesService.js';
 export * from './MarkdownChunkerService.js';
 export * from './MetadataFilterService.js';

@@ -1,6 +1,9 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { ConfigService } from '../services/ConfigService.js';
+import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
@@ -11,12 +14,13 @@ import { DEVELOPMENT_ROLES } from '../test/roles.js';
 describe('DocumentsController (integration)', () => {
     describe('GET /documents', () => {
         let request: SuperTest.Agent;
+        let sources: FakeSourceAdapterFactory;
 
         const get = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
             request.get('/documents').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
 
         beforeEach(async () => {
-            ({ request } = await TestServers.indexed());
+            ({ request, sources } = await TestServers.indexed());
         });
         afterEach(PlatformTest.reset);
 
@@ -60,6 +64,14 @@ describe('DocumentsController (integration)', () => {
             expect((await get({ id: `${id}#fact` })).body.externalId).toBe(id);
         });
 
+        it('answers 503 for a knowledge base without a valid id in kb.yaml', async () => {
+            expect.assertions(1);
+
+            sources.adapter.kbYaml = null;
+
+            expect((await get({ id: CORPUS[0].externalId, kb: 'development' })).status).toBe(503);
+        });
+
         it('answers 404 for an id nobody holds', async () => {
             expect.assertions(1);
 
@@ -95,15 +107,17 @@ describe('DocumentsController (integration)', () => {
 
     describe('GET /documents/list', () => {
         let request: SuperTest.Agent;
+        let sources: FakeSourceAdapterFactory;
 
         const list = async (query: Record<string, string | number>, token?: string): Promise<SuperTest.Response> =>
             request.get('/documents/list').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
         const sortedPaths = CORPUS.map((document) => document.externalId).sort();
 
         beforeEach(async () => {
-            ({ request } = await TestServers.indexed());
+            ({ request, sources } = await TestServers.indexed());
         });
         afterEach(PlatformTest.reset);
+        afterEach(() => vi.restoreAllMocks());
 
         it('lists every readable document in path order, without content', async () => {
             expect.assertions(3);
@@ -145,6 +159,33 @@ describe('DocumentsController (integration)', () => {
                 .toEqual(sortedPaths.filter((path) => path.startsWith('content/specs/')));
             expect(filtered.body.documents.map((document: { path: string }) => document.path))
                 .toEqual(['content/notes/backups-are-dumps.md', 'content/notes/backups-to-r2.md']);
+        });
+
+        it('answers 503 for a named knowledge base without a valid id in kb.yaml', async () => {
+            expect.assertions(1);
+
+            sources.adapter.kbYaml = null;
+
+            expect((await list({ kb: 'development' })).status).toBe(503);
+        });
+
+        it('leaves out a knowledge base without a valid id in kb.yaml when none is named', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+            const adapter = sources.adapter;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, knowledgeBases: [development, { ...development, id: 'other' }] });
+            // `development`, which holds the corpus, has no `kb.yaml`; `other`, which holds nothing, has one.
+            vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+                (args[0] as KnowledgeBaseConfig).id === 'development' ? { changes: adapter.changes } : adapter);
+
+            const response = await list({});
+
+            expect(response.status).toBe(200);
+            expect(response.body.documents).toEqual([]);
         });
 
         it('answers 400 for a filter that is not key:value and for a cursor it did not hand out', async () => {
@@ -314,6 +355,18 @@ describe('DocumentsController (integration)', () => {
 
             expect((await put({ content: SPEC, version })).status).toBe(404);
             expect((await remove({ version })).status).toBe(404);
+        });
+
+        it('answers 503 to a write or delete in a knowledge base without a valid id in kb.yaml, and commits nothing', async () => {
+            expect.assertions(3);
+
+            const version = server.github.seed(ID, SPEC);
+
+            server.github.seed('kb.yaml', 'id: Not Valid\n');
+
+            expect((await put({ content: SPEC, version })).status).toBe(503);
+            expect((await remove({ version })).status).toBe(503);
+            expect(server.github.commits).toEqual([]);
         });
 
         it('runs writes one at a time', async () => {

@@ -14,7 +14,7 @@ export const ChunkingConfigSchema = z.object({
 }).prefault({}).describe('How documents are cut into chunks.');
 
 const KnowledgeBaseBaseSchema = z.object({
-    id: z.string().regex(KNOWLEDGE_BASE_ID_PATTERN).describe('Stored in `documents.kb`; what callers pass as `kb`.'),
+    id: z.string().regex(KNOWLEDGE_BASE_ID_PATTERN).describe('The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root.'),
     contentType: z.enum(ContentType).default(ContentType.Markdown)
         .describe('Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3.'),
     tsConfig: z.string().regex(/^[a-z_]+$/).default('english')
