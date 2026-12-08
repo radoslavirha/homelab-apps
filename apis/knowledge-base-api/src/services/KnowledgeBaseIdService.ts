@@ -60,9 +60,12 @@ export class KnowledgeBaseIdService {
         return served;
     }
 
+    /** A database error reading the cursor propagates as itself: only a failed source read is a `503`. */
     private async find(kb: KnowledgeBaseConfig): Promise<string | null> {
+        const cursor = await this.knowledgeBases.getCursor(kb.id);
+
         try {
-            const revision = await this.knowledgeBases.getCursor(kb.id) ?? await this.sources.get(kb).head?.();
+            const revision = cursor ?? await this.sources.get(kb).head?.();
 
             return CommonUtils.isUndefined(revision) ? null : await this.at(kb, revision);
         } catch (error) {

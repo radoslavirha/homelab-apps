@@ -1,3 +1,4 @@
+import { CommonUtils } from '@radoslavirha/utils';
 import { ServiceUnavailable } from '@tsed/exceptions';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,14 +17,16 @@ describe('KnowledgeBaseIdService', () => {
     let service: KnowledgeBaseIdService;
     let kb: KnowledgeBaseConfig;
     let cursor: string | null;
+    let cursorFailure: Error | undefined;
 
     beforeEach(PlatformTest.create);
     beforeEach(async () => {
         sources = new FakeSourceAdapterFactory();
         cursor = 'c1';
+        cursorFailure = undefined;
         service = await PlatformTest.invoke<KnowledgeBaseIdService>(KnowledgeBaseIdService, [
             { token: SourceAdapterFactory, use: sources },
-            { token: KnowledgeBaseRepository, use: { getCursor: () => Promise.resolve(cursor) } }
+            { token: KnowledgeBaseRepository, use: { getCursor: () => CommonUtils.isUndefined(cursorFailure) ? Promise.resolve(cursor) : Promise.reject(cursorFailure) } }
         ]);
         [kb] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
     });
@@ -78,6 +81,14 @@ describe('KnowledgeBaseIdService', () => {
         await expect(service.require(kb)).rejects.toThrow(UNREADABLE);
         sources.adapter.fileFailure = undefined;
         await expect(service.require(kb)).resolves.toBe('development');
+    });
+
+    it('lets a failed cursor read through as itself, not as an unreadable kb.yaml', async () => {
+        expect.assertions(2);
+        cursorFailure = new Error('database unreachable');
+
+        await expect(service.require(kb)).rejects.toBe(cursorFailure);
+        expect(sources.adapter.fileReads).toEqual([]);
     });
 
     it('serves only the knowledge bases with an id, and fails when none has one', async () => {
