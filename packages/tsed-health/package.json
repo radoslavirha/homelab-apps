@@ -54,6 +54,7 @@
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@swc/helpers": "catalog:swc",
+        "@testcontainers/mongodb": "12.2.1",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",
         "@tsed/mongoose": "catalog:tsed",
