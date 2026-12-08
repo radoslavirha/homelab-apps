@@ -9,6 +9,8 @@ import { ConventionsQueryDTO } from './dto/ConventionsQueryDTO.js';
 import { ConventionsResponseDTO } from './dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from './dto/DocumentDeleteResponseDTO.js';
+import { DocumentLinksQueryDTO } from './dto/DocumentLinksQueryDTO.js';
+import { DocumentLinksResponseDTO } from './dto/DocumentLinksResponseDTO.js';
 import { DocumentListQueryDTO } from './dto/DocumentListQueryDTO.js';
 import { DocumentListResponseDTO } from './dto/DocumentListResponseDTO.js';
 import { DocumentQueryDTO } from './dto/DocumentQueryDTO.js';
@@ -112,6 +114,21 @@ describe('KnowledgeBaseApiEndpoint', () => {
             nextCursor: null
         }));
         expect(page.documents[0].computed).toEqual({ area: 'raw' });
+    });
+
+    it('reads a document\'s links by id and knowledge base', async () => {
+        expect.assertions(3);
+
+        const forward = { kb: null, id: null, url: 'https://example.com/', anchor: null, origin: 'body', exists: null, reason: null };
+        const backlink = { kb: 'development', id: 'raw/other.md', anchor: 'fact', origin: 'body' };
+
+        get.mockResolvedValue({ forward: [forward], backlinks: [backlink] });
+
+        const links = await endpoint.links(CommonUtils.buildModelStrict(DocumentLinksQueryDTO, { id: RESULT.externalId, kb: 'development' }));
+
+        expect(get).toHaveBeenCalledWith('/documents/links', { params: { id: RESULT.externalId, kb: 'development' } });
+        expect(links).toBeInstanceOf(DocumentLinksResponseDTO);
+        expect(links).toEqual(expect.objectContaining({ forward: [expect.objectContaining(forward)], backlinks: [expect.objectContaining(backlink)] }));
     });
 
     it('reads a knowledge base\'s conventions by its id, a knowledge base that names none answering nulls', async () => {

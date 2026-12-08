@@ -10,6 +10,7 @@ import SuperTest from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
+import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
@@ -75,18 +76,18 @@ describe('Tools (integration, through MCP)', () => {
     };
     const listedNames = async (): Promise<string[]> => ((await call('tools/list')).tools as { name: string }[]).map(({ name }) => name).sort();
 
-    it('shows a reader the four reading tools only', async () => {
+    it('shows a reader the five reading tools only', async () => {
         expect.assertions(1);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'list', 'read', 'search']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'links', 'list', 'read', 'search']);
     });
 
-    it('shows an editor, who holds both roles, all six tools', async () => {
+    it('shows an editor, who holds both roles, all seven tools', async () => {
         expect.assertions(1);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'list', 'read', 'search', 'write']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'links', 'list', 'read', 'search', 'write']);
     });
 
     it('shows a caller holding only the editor role the writing tools only: exact strings, no hierarchy', async () => {
@@ -97,13 +98,13 @@ describe('Tools (integration, through MCP)', () => {
         await expect(listedNames()).resolves.toEqual(['delete', 'write']);
     });
 
-    it('lists the six tools, each with an input and an output schema, none taking a knowledge base', async () => {
+    it('lists the seven tools, each with an input and an output schema, none taking a knowledge base', async () => {
         expect.assertions(3);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
         const { tools: listed } = await call('tools/list') as { tools: { name: string; inputSchema: { properties?: object }; outputSchema?: object }[] };
 
-        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'list', 'read', 'search', 'write']);
+        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'links', 'list', 'read', 'search', 'write']);
         expect(listed.every((tool) => !Object.keys(tool.inputSchema.properties ?? {}).includes('kb'))).toBe(true);
         expect(listed.every((tool) => tool.inputSchema && tool.outputSchema)).toBe(true);
     });
@@ -117,6 +118,7 @@ describe('Tools (integration, through MCP)', () => {
         // MCP clients that ask before running a tool which changes something read these.
         expect(Object.fromEntries(listed.map(({ name, annotations }) => [name, [annotations.readOnlyHint, annotations.destructiveHint, annotations.openWorldHint]]))).toEqual({
             conventions: [true, undefined, false],
+            links: [true, undefined, false],
             list: [true, undefined, false],
             read: [true, undefined, false],
             search: [true, undefined, false],
@@ -463,6 +465,47 @@ describe('Tools (integration, through MCP)', () => {
         expect(JSON.stringify(result.content)).toContain('Take the id from a search hit');
     });
 
+    it('links: the document\'s links both ways, with structured content its output schema accepts, in the endpoint\'s knowledge base', async () => {
+        expect.assertions(3);
+
+        const response = {
+            forward: [
+                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: 'fact', origin: 'body', exists: false, reason: 'missing' },
+                { kb: null, id: null, url: 'https://example.com/', anchor: null, origin: 'frontmatter:superseded_by', exists: null, reason: null }
+            ],
+            backlinks: [{ kb: 'loxone', id: 'notes/other.md', anchor: null, origin: 'body' }]
+        };
+        const links = vi.spyOn(api, 'links').mockResolvedValue(Serializer.deserialize(response, DocumentLinksResponseDTO));
+
+        const result = await callTool('links', { id: DOCUMENT.externalId, kb: 'home' });
+
+        expect(result.isError).toBeUndefined();
+        expect(links).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, kb: 'development' }));
+        expect(result.structuredContent).toEqual(response);
+    });
+
+    it('links: an id nobody holds says to search first', async () => {
+        expect.assertions(2);
+
+        vi.spyOn(api, 'links').mockRejectedValue(upstream(404, { name: 'NOT_FOUND', message: 'Not found.' }));
+
+        const result = await callTool('links', { id: 'notes/missing.md' });
+
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toContain('Take the id from a search hit');
+    });
+
+    it('links: any other upstream failure reaches the caller as it is', async () => {
+        expect.assertions(2);
+
+        vi.spyOn(api, 'links').mockRejectedValue(new GatewayTimeout('External API KNOWLEDGE_BASE_API did not respond in time.'));
+
+        const result = await callTool('links', { id: DOCUMENT.externalId });
+
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toContain('did not respond in time');
+    });
+
     it('search: a filter that is not key:value is reported as the caller\'s mistake, not as the API failing', async () => {
         expect.assertions(2);
 
@@ -516,6 +559,17 @@ describe('Tools (integration, through MCP)', () => {
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('nextCursor');
+    });
+
+    it('list: a non-400 upstream failure reaches the caller as it is', async () => {
+        expect.assertions(2);
+
+        vi.spyOn(api, 'list').mockRejectedValue(new GatewayTimeout('External API KNOWLEDGE_BASE_API did not respond in time.'));
+
+        const result = await callTool('list');
+
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toContain('did not respond in time');
     });
 
     it('read: an error that is no HTTP exception at all reaches the caller as it is', async () => {
