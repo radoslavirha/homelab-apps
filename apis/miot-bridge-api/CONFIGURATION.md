@@ -20,6 +20,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. `logger.requests.request.redactPaths` and `logger.requests.response.redactPaths` default to `["token","*.token","*.*.token"]` (the device secret), not the `[]` listed in the table; a configured list replaces that default and an explicit `[]` opts out. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies. |
 | [`auth`](#auth) | yes | Authentication configuration. |
 
 ## Minimal example
@@ -965,6 +966,16 @@ Optional.
 
 </blockquote>
 </details>
+
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
 
 ## auth
 

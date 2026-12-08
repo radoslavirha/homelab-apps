@@ -34,6 +34,9 @@ export const MIOT_TRACER_NAME = 'miot';
 /** Instrumentation scope for the property poller. */
 export const POLLER_TRACER_NAME = 'device-poller';
 
+/** Instrumentation scope for database migrations. */
+export const MIGRATIONS_TRACER_NAME = 'migrations';
+
 /**
  * Span names. All low cardinality — never interpolate a device id, topic or property into one,
  * or Tempo gets one span name per device and every latency aggregate stops grouping.
@@ -41,6 +44,8 @@ export const POLLER_TRACER_NAME = 'device-poller';
 export const SPAN_POLL_SUBSCRIPTIONS_LOAD = 'load poll subscriptions';
 export const SPAN_POLL_TICK = 'poll device properties';
 export const SPAN_POLL_DEVICE = 'poll device';
+/** Root span of the `migrate up` command. */
+export const SPAN_MIGRATE_UP = 'migrate up';
 
 /**
  * `job.name` values — the bounded set of scheduled work this app runs.
@@ -51,6 +56,8 @@ export const SPAN_POLL_DEVICE = 'poll device';
  */
 export const JOB_POLL_DEVICE_PROPERTIES = 'poll_device_properties';
 export const JOB_POLL_SUBSCRIPTIONS_LOAD = 'load_poll_subscriptions';
+/** The `migrate up` command, run by the migration Job. */
+export const JOB_MIGRATE_UP = 'migrate_up';
 
 /**
  * CLIENT span names for miot calls, derived from the wire method so a span reads like the packet

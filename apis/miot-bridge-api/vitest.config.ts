@@ -9,7 +9,8 @@ export default defineConfig(mergeConfig(defaultConfig, {
         // real one (Docker required). Each `TestContainersMongo.bootstrap` gets its own database.
         globalSetup: [import.meta.resolve('@tsed/testcontainers-mongo/vitest/setup')],
         coverage: {
-            exclude: ['src/models/**', 'src/test/**'],
+            // `cli.ts` runs only as a child process (`cli.integration.spec.ts`), where coverage does not reach.
+            exclude: ['src/models/**', 'src/test/**', 'src/cli.ts'],
             thresholds: {
                 lines: 83,
                 functions: 87,
