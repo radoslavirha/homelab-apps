@@ -22,7 +22,7 @@ interface CachedRules {
 
 /**
  * Reads a knowledge base's rules from its own source — `.ok/config.yml`
- * (`contentRules.frontmatter`) and the JSON Schema files it names, the files OpenKnowledge reads —
+ * (`content.dir`, `contentRules.frontmatter`) and the JSON Schema files it names, the files OpenKnowledge reads —
  * at a given revision, and keeps the last revision's per knowledge base.
  *
  * A revision is opaque (git: a commit SHA) and never changes, so its rules are read once: asking
@@ -69,6 +69,22 @@ export class KnowledgeBaseRulesService {
         this.cache.set(kb.id, { revision, rules });
 
         return rules;
+    }
+
+    /**
+     * Throws when `content.dir` names another folder than `git.contentRoot`: `/` links would be
+     * resolved against the wrong root. An unset `content.dir` passes.
+     */
+    public assertContentDir(kb: KnowledgeBaseConfig, rules: KnowledgeBaseRules): void {
+        if (CommonUtils.isUndefined(rules.contentDir)) {
+            return;
+        }
+
+        const folder = (path: string): string => posix.join(path, './').replace(/\/$/, '');
+
+        if (folder(rules.contentDir) !== folder(kb.git.contentRoot)) {
+            throw new Error(`${OK_CONFIG_PATH} sets content.dir to "${rules.contentDir}", but git.contentRoot of knowledge base "${kb.id}" is "${kb.git.contentRoot}"; they must name the same folder.`);
+        }
     }
 
     private async load(kb: KnowledgeBaseConfig, revision: string, signal?: AbortSignal): Promise<KnowledgeBaseRules> {
@@ -157,7 +173,7 @@ export class KnowledgeBaseRulesService {
             }
         }
 
-        return { revision, config: true, enabled: frontmatter?.enabled ?? false, mappings, schemas, validators, errors };
+        return { revision, config: true, contentDir: config.content?.dir ?? undefined, enabled: frontmatter?.enabled ?? false, mappings, schemas, validators, errors };
     }
 
     /** One `schemas` entry, its `file` normalised; `null` (and an error) when it is malformed. */

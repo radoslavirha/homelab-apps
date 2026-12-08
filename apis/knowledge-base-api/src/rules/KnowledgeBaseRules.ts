@@ -43,6 +43,8 @@ export interface KnowledgeBaseRules {
     readonly revision: string;
     /** Whether the source holds `.ok/config.yml` at that revision. Without one there are no rules. */
     readonly config: boolean;
+    /** `content.dir` as written: the folder OpenKnowledge resolves `/` links from. Absent when unset. */
+    readonly contentDir?: string;
     /** `contentRules.frontmatter.enabled`; OpenKnowledge's default is `false`. */
     readonly enabled: boolean;
     /** Every well-formed mapping, in the order written. A malformed one is in `errors` instead. */

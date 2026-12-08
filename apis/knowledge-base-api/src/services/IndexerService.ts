@@ -120,9 +120,11 @@ export class IndexerService {
             // What the KB's layout leaves out is never stored; a complete run then deletes it if stored before.
             const upserts = changes.upserts.filter((document) => !this.excluded(kb, source, document.externalId));
 
-            // The rules at the revision being indexed; read once per revision, never failing the run.
+            // The rules at the revision being indexed; read once per revision, reading them never fails the run.
             const rules = await this.rules.at(kb, changes.cursor, options.signal);
             options.signal?.throwIfAborted();
+            // Fails the run before anything is written: `/` links must resolve against the right folder.
+            this.rules.assertContentDir(kb, rules);
 
             let upserted = 0;
             let unchanged = 0;

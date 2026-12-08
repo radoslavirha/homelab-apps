@@ -236,6 +236,28 @@ describe('KnowledgeBaseRulesService', () => {
         expect(rules.errors).toEqual([{ file: '.ok/schemas/typo.schema.json', message: expect.stringContaining('unknown keyword: "requird"') }]);
     });
 
+    it('accepts a content.dir naming git.contentRoot, or none, and refuses any other', async () => {
+        expect.assertions(5);
+
+        sources.adapter.seed('same', OK_CONFIG_PATH, 'content:\n  dir: ./content/\n');
+        sources.adapter.seed('unset', OK_CONFIG_PATH, 'contentRules: {}\n');
+        sources.adapter.seed('other', OK_CONFIG_PATH, 'content:\n  dir: docs\n');
+
+        const same = await service.at(kb, 'same');
+
+        expect(same.contentDir).toBe('./content/');
+        expect(() => service.assertContentDir(kb, same)).not.toThrow();
+
+        const unset = await service.at(kb, 'unset');
+
+        expect(() => service.assertContentDir(kb, unset)).not.toThrow();
+
+        const other = await service.at(kb, 'other');
+
+        expect(other.errors).toEqual([]);
+        expect(() => service.assertContentDir(kb, other)).toThrow('content.dir to "docs"');
+    });
+
     it('reports a source failure and reads again next time, since the rules may be fine', async () => {
         expect.assertions(3);
 
