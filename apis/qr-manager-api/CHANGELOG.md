@@ -1,5 +1,14 @@
 # qr-manager-api
 
+## 0.12.3
+
+### Patch Changes
+
+- [#497](https://github.com/radoslavirha/homelab-apps/pull/497) [`f749745`](https://github.com/radoslavirha/homelab-apps/commit/f7497451b918bef6acab8588d2fbedd7e562505a) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Tests run against MongoDB 8.2 (the production major) through the shared `@radoslavirha/config-vitest/mongo-setup` global setup instead of `@tsed/testcontainers-mongo`'s `mongo:6.0.1`.
+- Updated dependencies [[`f749745`](https://github.com/radoslavirha/homelab-apps/commit/f7497451b918bef6acab8588d2fbedd7e562505a)]:
+  - @radoslavirha/tsed-health@0.3.9
+  - @radoslavirha/tsed-migrations@0.4.1
+
 ## 0.12.2
 
 ### Patch Changes

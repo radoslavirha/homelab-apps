@@ -1,5 +1,12 @@
 # interactive-map-feeder
 
+## 0.16.19
+
+### Patch Changes
+
+- Updated dependencies [[`f749745`](https://github.com/radoslavirha/homelab-apps/commit/f7497451b918bef6acab8588d2fbedd7e562505a)]:
+  - @radoslavirha/tsed-health@0.3.9
+
 ## 0.16.18
 
 ### Patch Changes

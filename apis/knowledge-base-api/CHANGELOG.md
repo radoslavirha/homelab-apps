@@ -1,5 +1,17 @@
 # knowledge-base-api
 
+## 1.4.0
+
+### Minor Changes
+
+- [#499](https://github.com/radoslavirha/homelab-apps/pull/499) [`16b7a56`](https://github.com/radoslavirha/homelab-apps/commit/16b7a566add1e1c5a59abb863237f119a85a7ab2) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A knowledge base declares its id in `kb.yaml` at its source root; one without a valid id answers 503, and `GET /conventions` returns the id. Add `kb.yaml` to every knowledge base before deploying.
+
+### Patch Changes
+
+- Updated dependencies [[`f749745`](https://github.com/radoslavirha/homelab-apps/commit/f7497451b918bef6acab8588d2fbedd7e562505a)]:
+  - @radoslavirha/tsed-health@0.3.9
+  - @radoslavirha/tsed-migrations@0.4.1
+
 ## 1.3.2
 
 ### Patch Changes
