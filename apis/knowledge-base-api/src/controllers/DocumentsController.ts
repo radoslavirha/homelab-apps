@@ -1,6 +1,6 @@
 import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
-import { BadRequest, Conflict, Forbidden, NotFound, NotImplemented } from '@tsed/exceptions';
+import { BadRequest, Conflict, Forbidden, NotFound, NotImplemented, ServiceUnavailable } from '@tsed/exceptions';
 import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
 import { Delete, Description, Example, Get, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
@@ -39,6 +39,7 @@ export class DocumentsController {
     @Returns(BadRequest.STATUS, BadRequest)
     @Returns(NotFound.STATUS, NotFound)
     @Returns(Conflict.STATUS, Conflict)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public get(
         @Description('Document id (externalId), or a search result\'s anchor.')
         @Required()
@@ -60,6 +61,7 @@ export class DocumentsController {
     @Returns(200, DocumentsListGetResponse)
     @Returns(BadRequest.STATUS, BadRequest)
     @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public list(
         @Description('Comma-separated knowledge base ids. Default: every knowledge base the caller may read.')
         @Example('development')
@@ -97,6 +99,7 @@ export class DocumentsController {
     @Returns(NotFound.STATUS, NotFound)
     @Returns(Conflict.STATUS, Conflict)
     @Returns(NotImplemented.STATUS, NotImplemented)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public put(
         @Description('The username of the person the document is written for: the commit\'s On-behalf-of trailer.')
         @Required()
@@ -120,6 +123,7 @@ export class DocumentsController {
     @Returns(NotFound.STATUS, NotFound)
     @Returns(Conflict.STATUS, Conflict)
     @Returns(NotImplemented.STATUS, NotImplemented)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public delete(
         @Description('The username of the person the delete is for: the commit\'s On-behalf-of trailer.')
         @Required()

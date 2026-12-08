@@ -29,7 +29,7 @@ export class DocumentsPutHandler {
      */
     public async execute(request: DocumentsPutRequest, header: string | undefined): Promise<DocumentsPutResponse> {
         const onBehalfOf = this.author.resolve(header);
-        const [kb] = this.access.resolve(request.kb, KnowledgeBaseRole.Editor);
+        const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
         const title = this.validation.document(kb, request.id, request.content);
 
         this.validation.refuseSecrets(request.message ?? '', 'the message');

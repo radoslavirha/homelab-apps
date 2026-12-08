@@ -26,6 +26,9 @@ export class FakeSourceAdapter implements SourceAdapter {
     /** When set, `file` rejects with it: the source unreachable. */
     public fileFailure: Error | undefined;
 
+    /** The `kb.yaml` of every revision that seeds none; `null` for a source without one. */
+    public kbYaml: string | null = 'id: development\n';
+
     /** `config/test.json`'s roots. */
     public readonly roots: SourceRootPrefixes = { [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' };
 
@@ -61,7 +64,8 @@ export class FakeSourceAdapter implements SourceAdapter {
             return Promise.reject(this.fileFailure);
         }
 
-        const content = this.files.get(revision ?? this.next.cursor)?.get(path);
+        const content = this.files.get(revision ?? this.next.cursor)?.get(path)
+            ?? (path === 'kb.yaml' ? this.kbYaml ?? undefined : undefined);
 
         return Promise.resolve(CommonUtils.isUndefined(content) ? null : { content, version: `${revision}:${path}` });
     }

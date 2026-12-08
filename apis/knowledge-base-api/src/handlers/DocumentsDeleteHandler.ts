@@ -22,7 +22,7 @@ export class DocumentsDeleteHandler {
     /** Deletes a document its KB's rules let go, at the caller's version, the reason kept in the commit. */
     public async execute(request: DocumentsDeleteRequest, header: string | undefined): Promise<DocumentsDeleteResponse> {
         const onBehalfOf = this.author.resolve(header);
-        const [kb] = this.access.resolve(request.kb, KnowledgeBaseRole.Editor);
+        const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
 
         this.validation.deletable(kb, request.id);
         this.validation.refuseSecrets(request.reason, 'the reason');

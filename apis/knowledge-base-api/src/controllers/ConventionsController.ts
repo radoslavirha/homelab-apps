@@ -1,6 +1,6 @@
 import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
-import { BadRequest, Forbidden, InternalServerError, NotFound, NotImplemented } from '@tsed/exceptions';
+import { BadRequest, Forbidden, InternalServerError, NotFound, NotImplemented, ServiceUnavailable } from '@tsed/exceptions';
 import { QueryParams } from '@tsed/platform-params';
 import { Description, Example, Get, Pattern, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
@@ -27,6 +27,7 @@ export class ConventionsController {
     @Returns(NotFound.STATUS, NotFound)
     @Returns(InternalServerError.STATUS, InternalServerError)
     @Returns(NotImplemented.STATUS, NotImplemented)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public get(
         @Description('Knowledge base id: one, not a list.')
         @Required()

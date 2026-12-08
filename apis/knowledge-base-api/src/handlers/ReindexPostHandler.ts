@@ -22,7 +22,7 @@ export class ReindexPostHandler {
      * nothing was started, and saying `202` would claim a run that never happens.
      */
     public async execute(kb: string | undefined, full: boolean): Promise<ReindexPostResponse> {
-        const knowledgeBases = this.access.resolve(kb, KnowledgeBaseRole.Admin).map((candidate) => candidate.id);
+        const knowledgeBases = (await this.access.serving(kb, KnowledgeBaseRole.Admin)).map((candidate) => candidate.id);
 
         const start = await this.loop.trigger({ knowledgeBases, full, manual: true });
 

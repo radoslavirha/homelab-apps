@@ -28,7 +28,7 @@ export class DocumentsListGetHandler {
 
     public async execute(params: DocumentsListParams): Promise<DocumentsListGetResponse> {
         const page = await this.list.list({
-            knowledgeBases: this.access.resolve(params.kb),
+            knowledgeBases: await this.access.serving(params.kb),
             filter: this.filters.parse(params.filter),
             prefix: params.prefix,
             cursor: params.cursor,

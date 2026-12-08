@@ -3,12 +3,14 @@ import { ConventionsMapper } from '../mappers/ConventionsMapper.js';
 import type { ConventionsGetResponse } from '../models/ConventionsGetResponse.js';
 import { ConventionsService } from '../services/ConventionsService.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
+import { KnowledgeBaseIdService } from '../services/KnowledgeBaseIdService.js';
 
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
 export class ConventionsGetHandler {
     public constructor(
         private readonly access: KnowledgeBaseAccessService,
+        private readonly ids: KnowledgeBaseIdService,
         private readonly conventions: ConventionsService,
         private readonly mapper: ConventionsMapper
     ) {}
@@ -17,6 +19,8 @@ export class ConventionsGetHandler {
         // One id (the route's pattern): `resolve` answers the same 404 for an unknown and an unreadable KB.
         const [config] = this.access.resolve(kb);
 
-        return this.mapper.toResponse(config, await this.conventions.read(config));
+        const id = await this.ids.require(config);
+
+        return this.mapper.toResponse(config, id, await this.conventions.read(config));
     }
 }

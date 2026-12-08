@@ -29,7 +29,7 @@ describe('ConventionsController (integration)', () => {
         const response = await get({ kb: 'development' });
 
         expect(response.status).toBe(200);
-        expect(response.body).toEqual({ kb: 'development', path: 'README.md', markdown: README, version: FakeGitHubEndpoint.blobSha(README) });
+        expect(response.body).toEqual({ kb: 'development', id: 'development', path: 'README.md', markdown: README, version: FakeGitHubEndpoint.blobSha(README) });
     });
 
     it('answers 200 with nulls when the knowledge base names no conventions file', async () => {
@@ -46,7 +46,18 @@ describe('ConventionsController (integration)', () => {
         const response = await get({ kb: 'development' });
 
         expect(response.status).toBe(200);
-        expect(response.body).toEqual({ kb: 'development', path: null, markdown: null, version: null });
+        expect(response.body).toEqual({ kb: 'development', id: 'development', path: null, markdown: null, version: null });
+    });
+
+    it('answers 503 naming the knowledge base and kb.yaml when it declares no valid id', async () => {
+        expect.assertions(2);
+
+        server.github.seed('kb.yaml', 'id: Not Valid\n');
+
+        const response = await get({ kb: 'development' });
+
+        expect(response.status).toBe(503);
+        expect(response.body.message).toBe('Knowledge base development is not served: no valid id in kb.yaml at its source root.');
     });
 
     it('answers 500 when the named file is missing from the source', async () => {

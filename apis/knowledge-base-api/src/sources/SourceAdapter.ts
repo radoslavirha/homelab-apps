@@ -12,7 +12,7 @@ import type { SourceFile, SourceWriter } from './SourceWriter.js';
  *
  * Reading one named file is optional too: {@link file} serves a knowledge base's
  * `conventionsPath`, which need not be indexed. Without it, `GET /conventions` answers `501` for a
- * knowledge base that names one.
+ * knowledge base that names one. It also reads `kb.yaml`, so a source without it serves nothing.
  *
  * A source that lays its documents out under {@link roots} says where an id lies with
  * {@link locate}; the layers above decide what a root means and never read the source's own config.
