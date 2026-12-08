@@ -1,5 +1,16 @@
 # miot-bridge
 
+## 0.31.0
+
+### Minor Changes
+
+- [#493](https://github.com/radoslavirha/homelab-apps/pull/493) [`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add database migrations: a `migrate up` command (`dist/cli.js`) and a boot step that applies pending MongoDB migrations (`migrations.mode`: `APPLY` default, `VERIFY`). No migrations yet.
+
+### Patch Changes
+
+- Updated dependencies [[`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d), [`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d)]:
+  - @radoslavirha/tsed-migrations@0.4.0
+
 ## 0.30.13
 
 ### Patch Changes

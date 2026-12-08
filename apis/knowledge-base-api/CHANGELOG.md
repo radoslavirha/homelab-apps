@@ -1,5 +1,13 @@
 # knowledge-base-api
 
+## 1.3.1
+
+### Patch Changes
+
+- [#493](https://github.com/radoslavirha/homelab-apps/pull/493) [`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The `migrate up` command runs on `MigrationCommandRunner` from `@radoslavirha/tsed-migrations` and logs through a command logger built from `config.logger` alone; knowledge-base-api's command no longer loads the auth provider.
+- Updated dependencies [[`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d), [`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d)]:
+  - @radoslavirha/tsed-migrations@0.4.0
+
 ## 1.3.0
 
 ### Minor Changes

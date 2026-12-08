@@ -1,5 +1,13 @@
 # @radoslavirha/tsed-migrations
 
+## 0.4.0
+
+### Minor Changes
+
+- [#493](https://github.com/radoslavirha/homelab-apps/pull/493) [`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add `MigrationCommandRunner` and `CommandInjectorLogger`: the shared `migrate up` command entry point (argv parsing, exit codes, injector logger swap, load, run, teardown).
+
+- [#493](https://github.com/radoslavirha/homelab-apps/pull/493) [`29006fd`](https://github.com/radoslavirha/homelab-apps/commit/29006fd481c271364e2eeb5355b6913ed1d85b6d) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A missing migrations folder reads as holding no migrations and emits `MigrationEventType.FolderMissing`, instead of failing with `ENOENT`. `MigrationsBootStep` passes its events to `createMigrator(events)` and logs that event as a warning.
+
 ## 0.3.0
 
 ### Minor Changes
