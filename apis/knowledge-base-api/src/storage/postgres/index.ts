@@ -11,6 +11,7 @@ export * from './SearchRepository.js';
 export * from './dto/AreaCountDTO.js';
 export * from './dto/ChunkDTO.js';
 export * from './dto/DocumentDTO.js';
+export * from './dto/DocumentLinkDTO.js';
 export * from './dto/DocumentListItemDTO.js';
 export * from './dto/KnowledgeBaseDTO.js';
 export * from './dto/KnowledgeBaseStatsDTO.js';

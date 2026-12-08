@@ -44,6 +44,12 @@ const KB_LINK = /^kb:([^/#?]+)\/([^#]+)(?:#(.*))?$/i;
 @Service()
 @Scope(ProviderScope.SINGLETON)
 export class LinkExtractorService {
+    /**
+     * Stored with each document's links. Bump it when a change here alters what any document
+     * yields: the next run that lists a document re-extracts its links even if it did not change.
+     */
+    public static readonly VERSION = 1;
+
     public constructor(private readonly parser: MarkdownParserService) {}
 
     public extract(input: LinkExtractionInput): LinkEdge[] {

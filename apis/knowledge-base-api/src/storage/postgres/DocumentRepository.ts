@@ -10,6 +10,7 @@ import {
 import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import type { ChunkDTO } from './dto/ChunkDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
+import type { DocumentLinkDTO } from './dto/DocumentLinkDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
 import { PostgresService } from './PostgresService.js';
 import { PostgresSql } from './PostgresSql.js';
@@ -28,18 +29,29 @@ export class DocumentRepository {
     public constructor(private readonly postgres: PostgresService) {}
 
     /**
-     * Writes one document and its chunks in one transaction.
+     * Writes one document, its chunks and its outgoing links in one transaction.
      *
      * A document whose fields and chunk hashes are all unchanged only gets its `version` and
      * `url` bumped — a full rebuild is mostly that. The url is not compared: a source may derive
      * it from the revision it read (a git permalink names the commit, not the file's blob), so it changes whenever that does. Otherwise the chunks are reconciled by hash: a
      * chunk whose hash survives keeps its row, so its embeddings survive with it, and only new
      * or changed text is embedded again.
+     *
+     * The links are replaced whenever the document is rewritten, and also when it is unchanged but
+     * its links were extracted by an older `linksVersion` than this one: that is how existing rows
+     * get their links, and how a change to the extractor reaches every document. Neither counts as
+     * a change to the document.
      */
-    public upsert(document: DocumentDTO, tsConfig: string, chunks: readonly ChunkDTO[]): Promise<DocumentChange> {
+    public upsert(
+        document: DocumentDTO,
+        tsConfig: string,
+        chunks: readonly ChunkDTO[],
+        links: readonly DocumentLinkDTO[],
+        linksVersion: number
+    ): Promise<DocumentChange> {
         return this.postgres.transaction(async (client) => {
-            const { rows: existing } = await client.query<{ id: string; hashes: string[] }>(
-                `SELECT d.id, ${DOCUMENT_COLUMNS},
+            const { rows: existing } = await client.query<{ id: string; hashes: string[]; links_version: number }>(
+                `SELECT d.id, d.links_version, ${DOCUMENT_COLUMNS},
                         coalesce((SELECT array_agg(c.hash ORDER BY c.ord) FROM chunks c WHERE c.document_id = d.id), '{}') AS hashes
                  FROM documents d WHERE d.kb = $1 AND d.external_id = $2
                  FOR UPDATE`,
@@ -51,26 +63,35 @@ export class DocumentRepository {
                 const stored = Serializer.deserialize(row, DocumentDTO);
 
                 if (DocumentRepository.sameDocument(stored, document) && DocumentRepository.sameHashes(row.hashes, chunks)) {
-                    await client.query('UPDATE documents SET version = $2, url = $3 WHERE id = $1', [row.id, document.version, document.url]);
+                    await client.query('UPDATE documents SET version = $2, url = $3, links_version = $4 WHERE id = $1', [
+                        row.id, document.version, document.url, Math.max(row.links_version, linksVersion)
+                    ]);
+
+                    if (row.links_version < linksVersion) {
+                        await this.replaceLinks(client, row.id, links);
+                    }
 
                     return DOCUMENT_CHANGE_VALUE_UNCHANGED;
                 }
             }
 
             const { rows } = await client.query<{ id: string }>(
-                `INSERT INTO documents (kb, external_id, title, date, url, content, version, metadata, computed)
-                 VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb)
+                `INSERT INTO documents (kb, external_id, title, date, url, content, version, metadata, computed, links_version)
+                 VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb, $10)
                  ON CONFLICT (kb, external_id) DO UPDATE SET
                      title = EXCLUDED.title, date = EXCLUDED.date, url = EXCLUDED.url, content = EXCLUDED.content,
-                     version = EXCLUDED.version, metadata = EXCLUDED.metadata, computed = EXCLUDED.computed
+                     version = EXCLUDED.version, metadata = EXCLUDED.metadata, computed = EXCLUDED.computed,
+                     links_version = EXCLUDED.links_version
                  RETURNING id`,
                 [
                     document.kb, document.externalId, document.title, document.date, document.url,
-                    document.content, document.version, JSON.stringify(document.metadata), JSON.stringify(document.computed)
+                    document.content, document.version, JSON.stringify(document.metadata), JSON.stringify(document.computed),
+                    linksVersion
                 ]
             );
 
             await this.reconcileChunks(client, rows[0].id, tsConfig, document.title, chunks);
+            await this.replaceLinks(client, rows[0].id, links);
 
             return DOCUMENT_CHANGE_VALUE_UPSERT;
         });
@@ -185,6 +206,29 @@ export class DocumentRepository {
         if (!CommonUtils.isEmpty(stale)) {
             await client.query('DELETE FROM chunks WHERE id = ANY($1::bigint[])', [stale]);
         }
+    }
+
+    /** Swaps the document's outgoing links for `links`. */
+    private async replaceLinks(client: pg.PoolClient, documentId: string, links: readonly DocumentLinkDTO[]): Promise<void> {
+        await client.query('DELETE FROM document_links WHERE source_document_id = $1', [documentId]);
+
+        if (CommonUtils.isEmpty(links)) {
+            return;
+        }
+
+        await client.query(
+            `INSERT INTO document_links (source_document_id, target_kb, target, url, anchor, origin, state)
+             SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])`,
+            [
+                documentId,
+                links.map((link) => link.targetKb),
+                links.map((link) => link.target),
+                links.map((link) => link.url),
+                links.map((link) => link.anchor),
+                links.map((link) => link.origin),
+                links.map((link) => link.state)
+            ]
+        );
     }
 
     private static sameDocument(stored: DocumentDTO, incoming: DocumentDTO): boolean {

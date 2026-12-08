@@ -3,13 +3,16 @@ import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
+import type { LinkEdge } from '../services/LinkExtractorService.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
+import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import type { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
 
 /**
  * A document between its three shapes: as a source reports it, as it is stored, and as
- * `GET /documents` returns it — and a stored listing row as `GET /documents/list` returns it.
+ * `GET /documents` returns it — a stored listing row as `GET /documents/list` returns it, and
+ * the links extracted from a document as they are stored.
  * Read-only towards the API — nothing maps a response back into storage, because no endpoint
  * writes documents.
  */
@@ -28,6 +31,18 @@ export class DocumentMapper extends MappingUtils {
             metadata: ObjectUtils.cloneDeep(document.metadata),
             computed: ObjectUtils.cloneDeep(document.computed)
         });
+    }
+
+    /** An external link's URL goes into `url` as well as `target`. */
+    public linksToStorage(edges: readonly LinkEdge[]): DocumentLinkDTO[] {
+        return edges.map((edge) => CommonUtils.buildModelStrict(DocumentLinkDTO, {
+            targetKb: edge.targetKb,
+            target: edge.target,
+            url: edge.state === 'external' ? edge.target : null,
+            anchor: edge.anchor,
+            origin: edge.origin,
+            state: edge.state
+        }));
     }
 
     public storageToResponse(document: DocumentDTO): DocumentsGetResponse {

@@ -1,7 +1,9 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
+import { LinkExtractorService } from '../services/LinkExtractorService.js';
 import { ChunkDTO } from '../storage/postgres/dto/ChunkDTO.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
+import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 
@@ -26,9 +28,22 @@ export class TestSeed {
         return CommonUtils.buildModelStrict(ChunkDTO, { ord, heading, anchor: `x#${ord}`, body, hash });
     }
 
+    /** A link to another document of the same knowledge base, from the body. */
+    public static linkDTO(target: string, overrides: Partial<DocumentLinkDTO> = {}): DocumentLinkDTO {
+        return CommonUtils.buildModelStrict(DocumentLinkDTO, {
+            targetKb: null,
+            target,
+            url: null,
+            anchor: null,
+            origin: 'body',
+            state: 'internal',
+            ...overrides
+        });
+    }
+
     /** Writes a document with its chunks through the repository and returns the chunk ids by heading. */
     public static async seedDocument(document: DocumentDTO, chunks: ChunkDTO[]): Promise<Record<string, string>> {
-        await PlatformTest.get<DocumentRepository>(DocumentRepository).upsert(document, 'english', chunks);
+        await PlatformTest.get<DocumentRepository>(DocumentRepository).upsert(document, 'english', chunks, [], LinkExtractorService.VERSION);
 
         const { rows } = await PlatformTest.get<PostgresService>(PostgresService).query<{ heading: string; id: string }>(
             'SELECT c.heading, c.id FROM chunks c JOIN documents d ON d.id = c.document_id WHERE d.kb = $1 AND d.external_id = $2',

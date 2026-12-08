@@ -42,6 +42,7 @@ import { EmbeddingService } from './EmbeddingService.js';
 import { FrontmatterRulesService } from './FrontmatterRulesService.js';
 import { FrontmatterService } from './FrontmatterService.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
+import { type LinkEdge, LinkExtractorService } from './LinkExtractorService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
 
 export interface IndexResult {
@@ -98,6 +99,7 @@ export class IndexerService {
         private readonly documentMapper: DocumentMapper,
         private readonly rules: KnowledgeBaseRulesService,
         private readonly frontmatterRules: FrontmatterRulesService,
+        private readonly linkExtractor: LinkExtractorService,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('INDEXER');
@@ -152,7 +154,9 @@ export class IndexerService {
                 const change = await this.documents.upsert(
                     this.documentMapper.sourceToStorage(kb.id, document),
                     kb.tsConfig,
-                    this.chunk(kb, document)
+                    this.chunk(kb, document),
+                    this.documentMapper.linksToStorage(this.links(kb, document)),
+                    LinkExtractorService.VERSION
                 );
 
                 if (change === DOCUMENT_CHANGE_VALUE_UNCHANGED) {
@@ -259,6 +263,17 @@ export class IndexerService {
                     body: chunk.body,
                     hash: chunk.hash
                 }));
+        }
+    }
+
+    /** The document's outgoing links, found the way its KB's content type says. */
+    public links(kb: KnowledgeBaseConfig, document: SourceDocument): LinkEdge[] {
+        switch (kb.contentType) {
+            case ContentType.Markdown: {
+                const { data, body } = this.frontmatter.parse(document.content);
+
+                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: kb.git });
+            }
         }
     }
 

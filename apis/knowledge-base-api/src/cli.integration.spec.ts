@@ -59,7 +59,8 @@ describe('cli.ts (child process)', () => {
 
         expect((await query<{ name: string }>('SELECT name FROM pgmigrations ORDER BY id')).map((row) => row.name)).toEqual([
             '1791979200000_initial',
-            '1796342400000_documents-computed'
+            '1796342400000_documents-computed',
+            '1796688000000_document-links'
         ]);
         expect((await query<{ id: string }>('SELECT id FROM knowledge_bases ORDER BY id')).length).toBeGreaterThan(0);
         expect(await query("SELECT indexname FROM pg_indexes WHERE tablename = 'embeddings' AND indexdef LIKE '%hnsw%'")).toHaveLength(1);
