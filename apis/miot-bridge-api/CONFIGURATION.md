@@ -98,7 +98,7 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mongodb.enabled` | `true` | yes |  |  |
+| `mongodb.enabled` | `true` | yes |  | Must be `true`: MongoDB is the only storage. |
 | `mongodb.url` | string | yes |  | MongoDB connection URL. |
 | `mongodb.connectionOptions` | object |  |  | Additional MongoDB connection options. |
 
