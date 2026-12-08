@@ -39,7 +39,7 @@ export class MongoMigrator implements Migrator {
         waitTimeoutMs: 300_000
     };
 
-    private readonly files = new MigrationFiles();
+    private readonly files: MigrationFiles;
     private readonly orderCheck = new MigrationOrderCheck();
     private readonly events: MigrationEvents;
     private readonly lock: MongoLeaseLock;
@@ -49,6 +49,7 @@ export class MongoMigrator implements Migrator {
 
     public constructor(private readonly options: MongoMigratorOptions) {
         this.events = options.events ?? new MigrationEvents();
+        this.files = new MigrationFiles(this.events);
         this.lock = new MongoLeaseLock(
             options.db.collection<MongoLeaseDocument>(DefaultsUtil.string(options.lockCollectionName, 'migrations_lock')),
             DefaultsUtil.string(options.owner, randomUUID()),

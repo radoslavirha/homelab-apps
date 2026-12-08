@@ -56,7 +56,14 @@ runs the engine's `up()` and every reconciler's `apply()` itself; put the engine
 reconcilers in one app service both use (qr-manager-api: `MongoMigrationsService`).
 
 **4. Instrument** through `MigrationEvents` (run started, migration applied, run finished, run
-failed), passed to the engine as `events`. This package does not depend on the app's telemetry.
+failed, folder missing), passed to the engine as `events`. This package does not depend on the
+app's telemetry. `MigrationsBootStep` hands its own `events` to `createMigrator(events)` and logs a
+missing folder as a warning; pass them on to the engine.
+
+**A missing migrations folder holds no migrations.** An app with none yet keeps an empty
+`src/migrations/<engine>/` (a `.gitkeep`), and the build emits no folder for it, so the engine
+reads none and emits `FolderMissing` rather than failing at boot. A wrong `directory` looks the
+same, so log the event.
 
 **5. The command entry point** (`src/cli.ts`, built to `dist/cli.js`) hands everything but the
 imports to `MigrationCommandRunner`:

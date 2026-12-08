@@ -25,10 +25,21 @@ export interface MigrationRunFailedEvent {
     readonly durationMs: number;
 }
 
+/**
+ * The migrations folder does not exist, so it was read as holding none. Expected in an app with
+ * no migrations yet (a build emits no folder for a source folder with no scripts); otherwise a
+ * wrong `directory`. Log it as a warning.
+ */
+export interface MigrationFolderMissingEvent {
+    readonly type: MigrationEventType.FolderMissing;
+    readonly directory: string;
+}
+
 export type MigrationEvent =
     | MigrationRunStartedEvent
     | MigrationAppliedEvent
     | MigrationRunFinishedEvent
-    | MigrationRunFailedEvent;
+    | MigrationRunFailedEvent
+    | MigrationFolderMissingEvent;
 
 export type MigrationEventListener = (event: MigrationEvent) => void;
