@@ -63,6 +63,7 @@
     "express": "catalog:express",
     "mongoose": "catalog:",
     "mqtt": "^5.16.1",
+    "umzug": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
