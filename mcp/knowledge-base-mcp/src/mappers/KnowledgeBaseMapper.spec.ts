@@ -64,12 +64,12 @@ describe('KnowledgeBaseMapper', () => {
     });
 
     it('turns a knowledge base\'s conventions into the tool\'s output, "publishes none" as empty markdown', () => {
-        const some = mapper.toConventions(Serializer.deserialize({ kb: 'development', path: 'README.md', markdown: '# Rules', version: 'b1' }, ConventionsResponseDTO));
-        const none = mapper.toConventions(Serializer.deserialize({ kb: 'development', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+        const some = mapper.toConventions(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: 'README.md', markdown: '# Rules', version: 'b1' }, ConventionsResponseDTO));
+        const none = mapper.toConventions(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
 
         expect(some).toBeInstanceOf(ConventionsOutput);
-        expect(some).toEqual({ path: 'README.md', markdown: '# Rules' });
-        expect(none).toEqual({ path: null, markdown: '' });
+        expect(some).toEqual({ id: 'dev-kb', path: 'README.md', markdown: '# Rules' });
+        expect(none).toEqual({ id: 'dev-kb', path: null, markdown: '' });
     });
 
     it('gives a read document its markdown under `markdown`, never `content`, `metadata` and `computed` apart', () => {
