@@ -4,7 +4,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
-const FORBIDDEN = [/(^|\/)Server\.ts$/, /(^|\/)index\.ts$/, /(^|\/)controllers\//, /(^|\/)providers\/index\.ts$/];
+const FORBIDDEN = [
+    /(^|\/)Server\.ts$/,
+    /(^|\/)index\.ts$/,
+    /(^|\/)controllers\//,
+    /(^|\/)providers\/index\.ts$/,
+    // Its `$onInit` would run on `load()`, and in `VERIFY` refuse to start before the command applies.
+    /(^|\/)providers\/MigrationsProvider\.ts$/,
+    // The HTTP logger and auth: a command logs through `CommandLoggerProvider` and has no caller.
+    /(^|\/)providers\/LoggerProvider\.ts$/,
+    /(^|\/)providers\/AuthProvider\.ts$/
+];
 const IMPORT = /(?:import|export)\s[^'"]*?from\s+['"](\.[^'"]+)['"]|import\s+['"](\.[^'"]+)['"]/g;
 
 function resolveImport(from: string, spec: string): string {
@@ -32,10 +42,10 @@ describe('cli.ts import rule', () => {
     it('reaches the command and the logger provider', () => {
         const files = reachable(path.join(SRC, 'cli.ts'));
         expect(files).toContain(path.join('commands', 'MigrateCommand.ts'));
-        expect(files).toContain(path.join('providers', 'LoggerProvider.ts'));
+        expect(files).toContain(path.join('providers', 'CommandLoggerProvider.ts'));
     });
 
-    it('never reaches the HTTP platform, controllers or the providers barrel', () => {
+    it('never reaches the HTTP platform, controllers, the providers barrel, the boot step or the HTTP logger and auth', () => {
         const offenders = reachable(path.join(SRC, 'cli.ts')).filter((file) => FORBIDDEN.some((rule) => rule.test(file)));
         expect(offenders).toEqual([]);
     });

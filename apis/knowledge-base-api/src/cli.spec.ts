@@ -12,7 +12,10 @@ const FORBIDDEN = [
     // Its `$onInit` would run on `load()`, and in `VERIFY` refuse to start before the command applies.
     /(^|\/)providers\/MigrationsProvider\.ts$/,
     // The pool: the migration session is a client of its own.
-    /(^|\/)storage\/postgres\/PostgresService\.ts$/
+    /(^|\/)storage\/postgres\/PostgresService\.ts$/,
+    // The HTTP logger and auth: a command logs through `CommandLoggerProvider` and has no caller.
+    /(^|\/)providers\/LoggerProvider\.ts$/,
+    /(^|\/)providers\/AuthProvider\.ts$/
 ];
 const IMPORT = /(?:import|export)\s[^'"]*?from\s+['"](\.[^'"]+)['"]|import\s+['"](\.[^'"]+)['"]/g;
 
@@ -38,14 +41,13 @@ function reachable(entry: string): string[] {
 }
 
 describe('cli.ts import rule', () => {
-    it('reaches the command, the logger provider and the auth provider', () => {
+    it('reaches the command and the command logger provider', () => {
         const files = reachable(path.join(SRC, 'cli.ts'));
         expect(files).toContain(path.join('commands', 'MigrateCommand.ts'));
-        expect(files).toContain(path.join('providers', 'LoggerProvider.ts'));
-        expect(files).toContain(path.join('providers', 'AuthProvider.ts'));
+        expect(files).toContain(path.join('providers', 'CommandLoggerProvider.ts'));
     });
 
-    it('never reaches the HTTP platform, controllers, the providers barrel, the boot step or the pool', () => {
+    it('never reaches the HTTP platform, controllers, the providers barrel, the boot step, the pool or the HTTP logger and auth', () => {
         const offenders = reachable(path.join(SRC, 'cli.ts')).filter((file) => FORBIDDEN.some((rule) => rule.test(file)));
         expect(offenders).toEqual([]);
     });
