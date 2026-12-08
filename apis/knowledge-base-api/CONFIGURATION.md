@@ -1561,7 +1561,7 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `knowledgeBases` | array of object (at least 1 item) | yes |  | Every knowledge base this service indexes and serves. |
-| `knowledgeBases[].id` | string (pattern `^[a-z][a-z0-9-]{0,31}$`) | yes |  | Stored in `documents.kb`; what callers pass as `kb`. |
+| `knowledgeBases[].id` | string (pattern `^[a-z][a-z0-9-]{0,31}$`) | yes |  | The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root. |
 | `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. |
 | `knowledgeBases[].tsConfig` | string (pattern `^[a-z_]+$`) |  | `"english"` | Postgres text search configuration for this KB's full-text index, e.g. `english`, `simple`. |
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
