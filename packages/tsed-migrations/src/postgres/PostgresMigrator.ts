@@ -48,7 +48,7 @@ export class PostgresMigrator implements Migrator {
      */
     private static readonly IGNORE_PATTERN = String.raw`\..*|.*\.d\.[cm]?ts|.*\.(?:spec|test)\.[cm]?[jt]s|.*(?<!\.[cm]?[jt]s)`;
 
-    private readonly files = new MigrationFiles();
+    private readonly files: MigrationFiles;
     private readonly orderCheck = new MigrationOrderCheck();
     private readonly events: MigrationEvents;
     private readonly table: string;
@@ -56,6 +56,7 @@ export class PostgresMigrator implements Migrator {
 
     public constructor(private readonly options: PostgresMigratorOptions) {
         this.events = options.events ?? new MigrationEvents();
+        this.files = new MigrationFiles(this.events);
         this.table = DefaultsUtil.string(options.migrationsTable, PostgresMigrator.DEFAULT_MIGRATIONS_TABLE);
         this.lockTimeoutMs = DefaultsUtil.number(options.lockTimeoutMs, PostgresMigrator.DEFAULT_LOCK_TIMEOUT_MS);
     }

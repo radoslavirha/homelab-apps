@@ -2,7 +2,7 @@
 type: component
 component: miot-bridge-api
 description: "Gateway between home automation controllers (Loxone and others) and Xiaomi devices over the MIoT protocol, driven over HTTP and MQTT."
-tags: [iot, miot, loxone, mqtt, mongodb, auth, health]
+tags: [iot, miot, loxone, mqtt, mongodb, auth, health, migrations]
 ---
 
 # miot-bridge-api
@@ -139,6 +139,27 @@ signal a mid-life broker outage produces, since reconnects after startup are sil
 
 Hidden from Swagger, excluded from traces and request logs. See
 [`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
+
+## Commands
+
+`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server. It
+needs the same rendered config as the server, `mongodb` enabled.
+
+```bash
+node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
+```
+
+| Command | Description |
+|---------|-------------|
+| `migrate up` | Applies every pending migration in `dist/migrations/mongo/` under a lease lock (`migrations`, `migrations_lock` collections). Creates no indexes: the server still builds them at start (`autoIndex`). While no migration exists the image has no `dist/migrations/mongo/`; that reads as none, with a warning. Connects with `autoIndex: false`. Logs with `event: DB_MIGRATION` |
+
+Exit codes: `0` done, `1` the command failed (including a config that does not parse, MongoDB
+disabled or unreachable), `2` unknown command or option.
+
+At start the server runs the same migrations by `migrations.mode`: `APPLY` (default) applies them;
+`VERIFY` applies nothing and refuses to start while one is pending. A migration is a file in
+`src/migrations/mongo/` that uses the raw driver it receives, never the app's code (a lint rule
+enforces it); see [`@radoslavirha/tsed-migrations`](../../packages/tsed-migrations/README.md).
 
 ## MQTT
 

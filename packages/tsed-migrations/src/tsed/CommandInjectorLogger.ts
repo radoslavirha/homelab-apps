@@ -3,12 +3,13 @@ import { ObjectUtils, StringUtils } from '@radoslavirha/utils';
 import type { DILogger } from '@tsed/di';
 
 /**
- * The Ts.ED injector's own logger for the command entry point, set as `injector().logger` before
- * `load()`. Ts.ED services that inject `@tsed/logger`'s `Logger` get this object.
+ * The Ts.ED injector's own logger for a command, set as `injector().logger` before `load()` by
+ * {@link MigrationCommandRunner}. Ts.ED services that inject `@tsed/logger`'s `Logger` get this
+ * object.
  *
- * Without it the injector logs to `console`, and `@tsed/mongoose` writes the connection URL and
- * options, user and password included, at debug level. Here debug and trace are dropped, and
- * info, warn and error go to the app's JSON logger.
+ * Without it the injector logs to `console`, in plain text beside the app's JSON lines, and
+ * `@tsed/mongoose` writes the connection URL and options, user and password included, at debug
+ * level. Here debug and trace are dropped, and info, warn and error go to the app's JSON logger.
  */
 export class CommandInjectorLogger implements DILogger {
     private static readonly FALLBACK_MESSAGE = 'Ts.ED injector log line.';

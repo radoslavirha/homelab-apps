@@ -764,6 +764,9 @@ importers:
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
         version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-migrations':
+        specifier: workspace:*
+        version: link:../../packages/tsed-migrations
       '@radoslavirha/tsed-mongoose':
         specifier: 'catalog:'
         version: 5.1.5(254e379b57610ecbda231bd953a06506)

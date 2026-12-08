@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { Logger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { Schema } from 'mongoose';
@@ -51,6 +52,19 @@ describe('MigrationsBootStep (real MongoDB)', () => {
             expect((await things.collection.indexes()).map((index) => index.name)).toContain('slug_1');
             expect(other.apply).toHaveBeenCalledOnce();
             expect(other.check).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Missing migrations folder', () => {
+        it('Should boot with nothing applied, and warn', async () => {
+            expect.assertions(2);
+            const warn = vi.spyOn(Logger.prototype, 'warn');
+            const directory = path.join(TestMigrations.ALL, 'missing');
+
+            await boot(MigrationMode.Apply, directory);
+
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('does not exist'), expect.objectContaining({ directory }));
+            expect(await database.runs()).toEqual([]);
         });
     });
 

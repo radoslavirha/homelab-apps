@@ -2,6 +2,9 @@ import type { Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import type { OnInit } from '@tsed/di';
 import { MigrationMode } from '../core/MigrationMode.enum.js';
+import type { MigrationEvent } from '../core/MigrationEvent.js';
+import { MigrationEvents } from '../core/MigrationEvents.js';
+import { MigrationEventType } from '../core/MigrationEventType.enum.js';
 import type { MigrationRunResult } from '../core/MigrationRunResult.js';
 import type { MigrationsConfig } from '../core/MigrationsConfigSchema.js';
 import type { MigrationVerifyResult } from '../core/MigrationVerifyResult.js';
@@ -36,8 +39,8 @@ import type { Reconciler } from '../core/Reconciler.js';
  *         super(logger, configService.config.migrations);
  *     }
  *
- *     protected createMigrator(): Migrator {
- *         return new MongoMigrator({ db: this.qrCodes.db.db as mongo.Db, directory: MIGRATIONS_DIR });
+ *     protected createMigrator(events: MigrationEvents): Migrator {
+ *         return new MongoMigrator({ db: this.qrCodes.db.db as mongo.Db, directory: MIGRATIONS_DIR, events });
  *     }
  *
  *     protected createReconcilers(): Reconciler[] {
@@ -49,13 +52,16 @@ import type { Reconciler } from '../core/Reconciler.js';
 export abstract class MigrationsBootStep implements OnInit {
     private static readonly EVENT = 'DB_MIGRATION';
 
+    private readonly events = new MigrationEvents();
     private migrator?: Migrator;
     private reconcilers?: Reconciler[];
 
     protected constructor(
         protected readonly logger: Logger,
         protected readonly config: MigrationsConfig
-    ) {}
+    ) {
+        this.events.subscribe((event) => this.log(event));
+    }
 
     public async $onInit(): Promise<void> {
         if (this.config.mode === MigrationMode.Verify) {
@@ -105,8 +111,11 @@ export abstract class MigrationsBootStep implements OnInit {
         return result;
     }
 
-    /** Called on first use, when the app's connection is open. */
-    protected abstract createMigrator(): Migrator;
+    /**
+     * Called on first use, when the app's connection is open. Pass `events` to the engine: the
+     * boot step logs a missing migrations folder from them.
+     */
+    protected abstract createMigrator(events: MigrationEvents): Migrator;
 
     /**
      * What the code or config declares beyond the numbered migrations (Mongo indexes, rows per
@@ -114,6 +123,13 @@ export abstract class MigrationsBootStep implements OnInit {
      */
     protected createReconcilers(): Reconciler[] {
         return [];
+    }
+
+    /** Run outcomes are logged by `apply()` and `verify()`; only what they cannot see is logged here. */
+    private log(event: MigrationEvent): void {
+        if (event.type === MigrationEventType.FolderMissing) {
+            this.logger.warn('The migrations folder does not exist; read as holding none.', { event: MigrationsBootStep.EVENT, directory: event.directory });
+        }
     }
 
     private async check(): Promise<void> {
@@ -139,7 +155,7 @@ export abstract class MigrationsBootStep implements OnInit {
     }
 
     private getMigrator(): Migrator {
-        this.migrator ??= this.createMigrator();
+        this.migrator ??= this.createMigrator(this.events);
 
         return this.migrator;
     }

@@ -1,7 +1,7 @@
 ---
 type: component
 component: "@radoslavirha/tsed-migrations"
-description: "Forward-only database migrations for Ts.ED apps: an up/pending/verify contract, a MongoDB engine on umzug with a lease lock, a PostgreSQL engine on node-pg-migrate, an order check, reconcilers that the Job applies and the pod checks, and a boot step that applies or verifies."
+description: "Forward-only database migrations for Ts.ED apps: an up/pending/verify contract, a MongoDB engine on umzug with a lease lock, a PostgreSQL engine on node-pg-migrate, an order check, reconcilers that the Job applies and the pod checks, a boot step that applies or verifies, and the runner behind the `migrate up` command."
 tags: [migrations, tsed, mongodb, mongoose, postgres]
 ---
 
@@ -12,7 +12,7 @@ Forward-only migrations for Ts.ED apps. A Kubernetes Job applies them before eac
 
 | Import | What |
 | --- | --- |
-| `@radoslavirha/tsed-migrations` | `src/core/` (no Ts.ED imports): `MigrationsConfigSchema`, `MigrationMode`, the `Migrator` and `Reconciler` contracts, `MigrationEvents`, the errors. Plus `MigrationsBootStep`. |
+| `@radoslavirha/tsed-migrations` | `src/core/` (no Ts.ED imports): `MigrationsConfigSchema`, `MigrationMode`, the `Migrator` and `Reconciler` contracts, `MigrationEvents`, the errors. Plus `MigrationsBootStep`, and `MigrationCommandRunner` with `CommandInjectorLogger` for the command entry point. |
 | `@radoslavirha/tsed-migrations/mongodb` | `MongoMigrator` (umzug + `MongoDBStorage`), `MongoLeaseLock`, `MongoIndexReconciler`. `umzug` and `mongoose` are optional peers, needed only here. |
 | `@radoslavirha/tsed-migrations/postgres` | `PostgresMigrator` (node-pg-migrate's `runner`). `node-pg-migrate` and `pg` are optional peers, needed only here. |
 
@@ -56,7 +56,42 @@ runs the engine's `up()` and every reconciler's `apply()` itself; put the engine
 reconcilers in one app service both use (qr-manager-api: `MongoMigrationsService`).
 
 **4. Instrument** through `MigrationEvents` (run started, migration applied, run finished, run
-failed), passed to the engine as `events`. This package does not depend on the app's telemetry.
+failed, folder missing), passed to the engine as `events`. This package does not depend on the
+app's telemetry. `MigrationsBootStep` hands its own `events` to `createMigrator(events)` and logs a
+missing folder as a warning; pass them on to the engine.
+
+**A missing migrations folder holds no migrations.** An app with none yet keeps an empty
+`src/migrations/<engine>/` (a `.gitkeep`), and the build emits no folder for it, so the engine
+reads none and emits `FolderMissing` rather than failing at boot. A wrong `directory` looks the
+same, so log the event.
+
+**5. The command entry point** (`src/cli.ts`, built to `dist/cli.js`) hands everything but the
+imports to `MigrationCommandRunner`:
+
+```ts
+import { openTelemetry } from '@radoslavirha/otel';
+import { MigrationCommandRunner } from '@radoslavirha/tsed-migrations';
+import '@tsed/mongoose';
+import { MigrateCommand } from './commands/MigrateCommand.js';
+import './providers/CommandLoggerProvider.js';
+
+const runner = new MigrationCommandRunner({
+    command: MigrateCommand,
+    beforeLoad: () => { /* e.g. set the mongoose connection settings */ },
+    shutdown: () => openTelemetry.shutdown()
+});
+process.exit(await runner.run(process.argv.slice(2)));
+```
+
+- It accepts `migrate up` and nothing else. Exit codes: `0` done, `1` failed, `2` usage.
+- It sets `process.exitCode = 1` before `load()`: `@tsed/mongoose` ends a failed connection with a
+  bare `process.exit()`, which would otherwise report success to the Job.
+- It swaps the injector logger for `CommandInjectorLogger` before `load()`, so Ts.ED's own lines
+  go through the app's `Logger` at info and above. `MongooseService` logs the connection options,
+  password included, at debug, and the swap drops debug.
+- `cli.ts` imports only what the command needs: never `Server.ts`, the HTTP providers, the auth
+  provider or the app's `MigrationsProvider` (its `$onInit` in `VERIFY` would refuse to start).
+  Its logger provider builds the `Logger` from `config.logger` alone, with no request context.
 
 ## Reconcilers
 

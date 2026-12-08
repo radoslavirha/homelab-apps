@@ -5,6 +5,7 @@ export * from './DevicePropertyPollerService.js';
 export * from './DeviceStorageService.js';
 export * from './MiotDeviceRegistry.js';
 export * from './ModelPropertyOverrideService.js';
+export * from './MongoMigrationsService.js';
 export * from './MqttListenerService.js';
 export * from './MqttTopicService.js';
 export * from './MqttTracingService.js';

@@ -8,6 +8,7 @@ import { MqttConfigSchema } from './MqttConfig.js';
 import { PollingConfigSchema } from './PollingConfig.js';
 import { LoggerOptionsSchema } from '@radoslavirha/tsed-logger';
 import { OtelConfigSchema } from '@radoslavirha/otel';
+import { MigrationsConfigSchema } from '@radoslavirha/tsed-migrations';
 // From `@radoslavirha/auth`, not the Ts.ED wrapper that re-exports it. The
 // wrapper's barrel also carries `AuthenticationService`, whose `@Injectable()`
 // runs on import — so importing a pure schema factory from there registers a DI
@@ -63,6 +64,8 @@ export const ConfigSchema = BaseConfig.extend({
         + 'a configured list replaces that default and an explicit `[]` opts out.'
     ),
     otel: OtelConfigSchema.optional().describe('OpenTelemetry configuration.'),
+    // Optional and defaulted (`APPLY`): a ConfigMap without it parses, so old and new pods can share one.
+    migrations: MigrationsConfigSchema.prefault({}).describe('Database migrations at server start: APPLY applies pending migrations; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.'),
     /**
      * Required, and tied to the methods this API's routes actually ask for.
      *
