@@ -203,7 +203,7 @@ A missing `git.contentRoot` or a cross-field mistake (a KB naming an undeclared 
 
 ### Adding a git knowledge base
 
-A knowledge base in its own repository, its content under `git.contentRoot`:
+A knowledge base in its own repository, its content under `git.contentRoot`. What goes in that repository: [Building a knowledge base](docs/building-a-knowledge-base.md).
 
 1. Give it GitHub credentials with *Contents: write*, one of three ways:
    - **The same App:** install the existing App on that repository as well, and set `git.repository` on every knowledge base that App serves. Before that install, also set it on the ones already running: unset, they refuse an App covering two repositories.
