@@ -76,6 +76,7 @@
     "@swc-node/register": "catalog:swc",
     "@swc/cli": "catalog:swc",
     "@swc/core": "catalog:swc",
+    "@testcontainers/mongodb": "12.2.1",
     "@tsed/testcontainers-mongo": "catalog:tsed",
     "@types/compression": "catalog:express",
     "@types/cookie-parser": "catalog:express",

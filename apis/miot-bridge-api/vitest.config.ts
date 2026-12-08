@@ -7,7 +7,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
         silent: 'passed-only',
         // MongoDB is the only storage, so the controller integration specs boot against a
         // real one (Docker required). Each `TestContainersMongo.bootstrap` gets its own database.
-        globalSetup: [import.meta.resolve('@tsed/testcontainers-mongo/vitest/setup')],
+        globalSetup: [import.meta.resolve('@radoslavirha/config-vitest/mongo-setup')],
         coverage: {
             // `cli.ts` runs only as a child process (`cli.integration.spec.ts`), where coverage does not reach.
             exclude: ['src/models/**', 'src/test/**', 'src/cli.ts'],

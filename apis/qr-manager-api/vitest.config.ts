@@ -5,7 +5,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
     test: {
         // Console output (logger lines included) is printed only for a failing test.
         silent: 'passed-only',
-        globalSetup: [import.meta.resolve('@tsed/testcontainers-mongo/vitest/setup')],
+        globalSetup: [import.meta.resolve('@radoslavirha/config-vitest/mongo-setup')],
         coverage: {
             exclude: [
                 'src/models/**',

@@ -10,7 +10,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
         // proves the mapping table but assumes the premise the whole design rests on —
         // that it actually drops on a real disconnect. That is mongoose's behaviour, so it
         // needs a real connection.
-        globalSetup: [import.meta.resolve('@tsed/testcontainers-mongo/vitest/setup')],
+        globalSetup: [import.meta.resolve('@radoslavirha/config-vitest/mongo-setup')],
         coverage: {
             exclude: ['src/test/**'],
             thresholds: {

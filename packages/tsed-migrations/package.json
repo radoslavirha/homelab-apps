@@ -66,6 +66,7 @@
         "@radoslavirha/config-vitest": "catalog:",
         "@radoslavirha/tsed-logger": "catalog:",
         "@swc/helpers": "catalog:swc",
+        "@testcontainers/mongodb": "12.2.1",
         "@testcontainers/postgresql": "12.2.1",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",
