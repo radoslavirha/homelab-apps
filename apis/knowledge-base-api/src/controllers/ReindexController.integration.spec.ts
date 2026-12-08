@@ -100,6 +100,15 @@ describe('ReindexController (integration)', () => {
         }
     });
 
+    it('answers 503 for a knowledge base without a valid id in kb.yaml, and starts nothing', async () => {
+        expect.assertions(2);
+
+        sources.adapter.kbYaml = null;
+
+        expect((await reindex({ kb: 'development' })).status).toBe(503);
+        expect(sources.adapter.cursors).toEqual([]);
+    });
+
     it('runs from scratch with full=true', async () => {
         expect.assertions(4); // idle() polls once more
 
