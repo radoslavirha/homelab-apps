@@ -1,18 +1,24 @@
 import { CommonUtils, MappingUtils, ObjectUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
+import { DocumentBacklink } from '../models/DocumentBacklink.js';
+import { type DeadLinkReason, DocumentForwardLink } from '../models/DocumentForwardLink.js';
 import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import type { LinkEdge } from '../services/LinkExtractorService.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
+import type { DocumentBacklinkDTO } from '../storage/postgres/dto/DocumentBacklinkDTO.js';
+import type { DocumentForwardLinkDTO } from '../storage/postgres/dto/DocumentForwardLinkDTO.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import type { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
+import type { KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 
 /**
  * A document between its three shapes: as a source reports it, as it is stored, and as
  * `GET /documents` returns it — a stored listing row as `GET /documents/list` returns it, and
- * the links extracted from a document as they are stored.
+ * the links extracted from a document as they are stored and as `GET /documents/links` returns them.
  * Read-only towards the API — nothing maps a response back into storage, because no endpoint
  * writes documents.
  */
@@ -63,6 +69,51 @@ export class DocumentMapper extends MappingUtils {
         return CommonUtils.buildModelStrict(DocumentsListGetResponse, {
             documents: documents.map((document) => this.storageToListItem(document)),
             nextCursor
+        });
+    }
+
+    /** `kb` is the document's own knowledge base; `linkIds` those of every served one, it included. */
+    public linksToResponse(
+        kb: string,
+        forward: readonly DocumentForwardLinkDTO[],
+        backlinks: readonly DocumentBacklinkDTO[],
+        linkIds: readonly KnowledgeBaseLinkId[]
+    ): DocumentsLinksGetResponse {
+        const byKb = new Map(linkIds.map((entry) => [entry.kb, entry.linkId]));
+        const known = new Set(byKb.values());
+
+        return CommonUtils.buildModelStrict(DocumentsLinksGetResponse, {
+            forward: forward.map((link) => this.storageToForwardLink(link, byKb.get(kb)!, known)),
+            backlinks: backlinks.map((link) => CommonUtils.buildModelStrict(DocumentBacklink, {
+                kb: byKb.get(link.kb)!,
+                id: link.externalId,
+                anchor: link.anchor,
+                origin: link.origin
+            }))
+        });
+    }
+
+    private storageToForwardLink(link: DocumentForwardLinkDTO, ownLinkId: string, known: ReadonlySet<string>): DocumentForwardLink {
+        const external = link.state === 'external';
+        const kb = external ? null : link.targetKb ?? ownLinkId;
+        let reason: DeadLinkReason | null = null;
+
+        if (link.state === 'outside-mirror') {
+            reason = 'outside-mirror';
+        } else if (CommonUtils.notNull(kb) && !known.has(kb)) {
+            reason = 'unknown-kb';
+        } else if (!external && !link.targetExists) {
+            reason = 'missing';
+        }
+
+        return CommonUtils.buildModelStrict(DocumentForwardLink, {
+            kb,
+            id: external ? null : link.target,
+            url: link.url,
+            anchor: link.anchor,
+            origin: link.origin,
+            exists: external ? null : CommonUtils.isNull(reason),
+            reason
         });
     }
 

@@ -9,6 +9,8 @@ import {
 } from '../../otel/telemetry.js';
 import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import type { ChunkDTO } from './dto/ChunkDTO.js';
+import { DocumentBacklinkDTO } from './dto/DocumentBacklinkDTO.js';
+import { DocumentForwardLinkDTO } from './dto/DocumentForwardLinkDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
 import type { DocumentLinkDTO } from './dto/DocumentLinkDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
@@ -19,6 +21,12 @@ import { PostgresSql } from './PostgresSql.js';
 export interface DocumentListPosition {
     readonly kb: string;
     readonly externalId: string;
+}
+
+/** The link id one configured knowledge base declares in its `kb.yaml`. */
+export interface KnowledgeBaseLinkId {
+    readonly kb: string;
+    readonly linkId: string;
 }
 
 const DOCUMENT_COLUMNS = 'd.kb, d.external_id, d.title, d.date::text AS date, d.url, d.content, d.version, d.metadata, d.computed';
@@ -160,6 +168,47 @@ export class DocumentRepository {
         );
 
         return Serializer.deserializeArray(rows, DocumentListItemDTO);
+    }
+
+    /**
+     * A document's outgoing links in the order written. A target exists when it is indexed now:
+     * in the document's own knowledge base, or in one that `linkIds` gives the link's `kb:` id.
+     */
+    public async forwardLinks(kb: string, externalId: string, linkIds: readonly KnowledgeBaseLinkId[]): Promise<DocumentForwardLinkDTO[]> {
+        const { rows } = await this.postgres.query(
+            `SELECT l.target_kb, l.target, l.url, l.anchor, l.origin, l.state,
+                    EXISTS (
+                        SELECT 1 FROM documents t
+                        WHERE t.external_id = l.target
+                          AND CASE WHEN l.target_kb IS NULL THEN t.kb = d.kb
+                                   ELSE t.kb IN (SELECT m.kb FROM unnest($3::text[], $4::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb)
+                              END
+                    ) AS target_exists
+             FROM document_links l JOIN documents d ON d.id = l.source_document_id
+             WHERE d.kb = $1 AND d.external_id = $2
+             ORDER BY l.id`,
+            [kb, externalId, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId)]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentForwardLinkDTO);
+    }
+
+    /**
+     * The links pointing at a document: paths written in its own knowledge base, and `kb:` links
+     * naming its `linkId`, from any knowledge base in `sources`.
+     */
+    public async backlinks(kb: string, externalId: string, linkId: string, sources: readonly string[]): Promise<DocumentBacklinkDTO[]> {
+        const { rows } = await this.postgres.query(
+            `SELECT d.kb, d.external_id, l.anchor, l.origin
+             FROM document_links l JOIN documents d ON d.id = l.source_document_id
+             WHERE l.target = $2
+               AND d.kb = ANY($4::text[])
+               AND (l.target_kb = $3 OR (l.target_kb IS NULL AND l.state = 'internal' AND d.kb = $1))
+             ORDER BY d.kb, d.external_id, l.id`,
+            [kb, externalId, linkId, sources]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentBacklinkDTO);
     }
 
     private async reconcileChunks(
