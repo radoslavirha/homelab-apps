@@ -321,6 +321,164 @@ describe('DocumentsController (integration)', () => {
         });
     });
 
+    describe('GET /documents/graph', () => {
+        const URL = 'https://example.test/page';
+
+        let request: SuperTest.Agent;
+
+        const graph = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
+            request.get('/documents/graph').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
+        const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = [], overrides: Parameters<typeof TestSeed.documentDTO>[1] = {}): Promise<unknown> =>
+            PlatformTest.get<DocumentRepository>(DocumentRepository)
+                .upsert(TestSeed.documentDTO(id, { kb, ...overrides }), 'english', [], outgoing, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), type: null, area: 'content', ...fields });
+
+        /** A second knowledge base, link id `business`, which the caller reads when `readable`. */
+        const addOther = async (readable: boolean): Promise<void> => {
+            let sources: FakeSourceAdapterFactory;
+
+            ({ request, sources } = await TestServers.indexed());
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+            const adapter = sources.adapter;
+            const other = {
+                changes: adapter.changes,
+                head: (): Promise<string> => Promise.resolve('o1'),
+                file: (): Promise<{ content: string; version: string }> => Promise.resolve({ content: 'id: business\n', version: 'o1' })
+            };
+            const roles = readable ? development.roles : { READER: ['x'], EDITOR: ['x'], ADMIN: ['x'] };
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, knowledgeBases: [development, { ...development, id: 'other', roles }] });
+            vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+                (args[0] as KnowledgeBaseConfig).id === 'other' ? other : adapter);
+            await PlatformTest.get<PostgresService>(PostgresService).query(
+                `INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('other', 'GIT', 'english') ON CONFLICT DO NOTHING`
+            );
+            await TestSeed.truncateIndex();
+        };
+
+        afterEach(async () => {
+            await PlatformTest.get<PostgresService>(PostgresService).query(`DELETE FROM knowledge_bases WHERE id = 'other'`);
+            await PlatformTest.reset();
+            vi.restoreAllMocks();
+        });
+
+        it('returns the whole graph of the readable knowledge bases: documents, missing targets with their reason, degrees, orphans and hubs', async () => {
+            expect.assertions(2);
+
+            await addOther(true);
+            await seed('development', 'content/b.md', [], { title: 'B', metadata: { type: 'spec' } });
+            await seed('development', 'content/lonely.md');
+            await seed('other', 'content/c.md', [TestSeed.linkDTO('content/b.md', { targetKb: 'development', state: 'kb' })]);
+            await seed('development', 'content/a.md', [
+                TestSeed.linkDTO('content/b.md'),
+                TestSeed.linkDTO('content/b.md', { anchor: 'x' }),
+                TestSeed.linkDTO('content/c.md', { targetKb: 'business', state: 'kb' }),
+                TestSeed.linkDTO('content/gone.md'),
+                TestSeed.linkDTO('content/c.md', { targetKb: 'nobody', state: 'kb' }),
+                TestSeed.linkDTO('mirror/other-repo/a.md', { state: 'outside-mirror' }),
+                TestSeed.linkDTO(URL, { url: URL, state: 'external' })
+            ]);
+
+            const response = await graph({});
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                nodes: [
+                    doc('development/content/a.md', { in: 0, out: 5, external: 1 }),
+                    { ...doc('development/content/b.md', { in: 2, out: 0, external: 0 }), title: 'B', type: 'spec' },
+                    doc('development/content/lonely.md', { in: 0, out: 0, external: 0 }),
+                    doc('business/content/c.md', { in: 1, out: 1, external: 0 }),
+                    { id: 'kb:development/content/gone.md', kind: 'missing', kb: 'development', docId: 'content/gone.md', reason: 'missing' },
+                    { id: 'kb:development/mirror/other-repo/a.md', kind: 'missing', kb: 'development', docId: 'mirror/other-repo/a.md', reason: 'outside-mirror' },
+                    { id: 'kb:nobody/content/c.md', kind: 'missing', kb: 'nobody', docId: 'content/c.md', reason: 'unknown-kb' }
+                ],
+                links: [
+                    { source: 'kb:development/content/a.md', target: 'kb:development/content/b.md', count: 2 },
+                    { source: 'kb:development/content/a.md', target: 'kb:development/content/gone.md', count: 1 },
+                    { source: 'kb:development/content/a.md', target: 'kb:development/mirror/other-repo/a.md', count: 1 },
+                    { source: 'kb:development/content/a.md', target: 'kb:business/content/c.md', count: 1 },
+                    { source: 'kb:development/content/a.md', target: 'kb:nobody/content/c.md', count: 1 },
+                    { source: 'kb:business/content/c.md', target: 'kb:development/content/b.md', count: 1 }
+                ],
+                orphans: ['kb:development/content/lonely.md'],
+                hubs: [{ id: 'kb:development/content/b.md', in: 2 }, { id: 'kb:business/content/c.md', in: 1 }]
+            });
+        });
+
+        it('shows a knowledge base the caller may not read as one opaque node, with no title, id or dead state of its own', async () => {
+            expect.assertions(2);
+
+            await addOther(false);
+            await seed('development', 'content/a.md', [
+                TestSeed.linkDTO('content/c.md', { targetKb: 'business', state: 'kb' }),
+                TestSeed.linkDTO('content/never-indexed.md', { targetKb: 'business', state: 'kb' })
+            ]);
+            await seed('other', 'content/c.md', [TestSeed.linkDTO('content/a.md', { targetKb: 'development', state: 'kb' })]);
+
+            const response = await graph({});
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                nodes: [
+                    doc('development/content/a.md', { in: 1, out: 1, external: 0 }),
+                    { id: 'kb:business', kind: 'hidden', kb: 'business' }
+                ],
+                links: [
+                    { source: 'kb:development/content/a.md', target: 'kb:business', count: 2 },
+                    { source: 'kb:business', target: 'kb:development/content/a.md', count: 1 }
+                ],
+                orphans: [],
+                hubs: [{ id: 'kb:development/content/a.md', in: 1 }]
+            });
+        });
+
+        it('slices by kb: a link into a readable knowledge base outside the slice is left out', async () => {
+            expect.assertions(3);
+
+            await addOther(true);
+            await seed('other', 'content/c.md');
+            await seed('development', 'content/a.md', [TestSeed.linkDTO('content/c.md', { targetKb: 'business', state: 'kb' })]);
+
+            const slice = await graph({ kb: 'development' });
+            const both = await graph({ kb: 'development,other' });
+
+            expect(slice.body.nodes.map((entry: { id: string }) => entry.id)).toEqual(['kb:development/content/a.md']);
+            expect(slice.body.links).toEqual([]);
+            expect(both.body.links).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:business/content/c.md', count: 1 }]);
+        });
+
+        it('adds the metadata, computed fields and snippet of each document on request', async () => {
+            expect.assertions(3);
+
+            ({ request } = await TestServers.indexed());
+            await TestSeed.truncateIndex();
+            await seed('development', 'content/a.md', [], { metadata: { type: 'spec', description: 'About a' }, content: '---\ntype: spec\n---\n# A\nbody' });
+            await seed('development', 'content/b.md', [], { content: '# B\nStarts here' });
+
+            const response = await graph({ include: 'metadata,snippet' });
+            const lean = await graph({});
+
+            expect(response.body.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', description: 'About a' }, computed: { area: 'content' }, snippet: 'About a' }));
+            expect(response.body.nodes[1]).toEqual(expect.objectContaining({ snippet: 'Starts here' }));
+            expect(Object.keys(lean.body.nodes[0])).not.toEqual(expect.arrayContaining(['metadata', 'snippet']));
+        });
+
+        it('answers 403 without the reader level in any knowledge base, 404 for a knowledge base it may not read, 400 for an unknown include', async () => {
+            expect.assertions(5);
+
+            ({ request } = await TestServers.indexed());
+
+            expect((await graph({}, await TestTokens.noRole())).status).toBe(403);
+            expect((await graph({ kb: 'development' }, await TestTokens.noRole())).status).toBe(404);
+            expect((await graph({ kb: 'nobody' })).status).toBe(404);
+            expect((await graph({ include: 'metadata,content' })).status).toBe(400);
+            expect((await request.get('/documents/graph')).status).toBe(401);
+        });
+    });
+
     describe('PUT and DELETE /documents', () => {
         /** Nested under the content root: no folder name is special. */
         const ID = 'content/users/jdoe/a/b.md';

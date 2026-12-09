@@ -6,6 +6,7 @@ import { Delete, Description, Example, Get, Max, Min, MinLength, Pattern, Put, R
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
+import { DocumentsGraphGetHandler } from '../handlers/DocumentsGraphGetHandler.js';
 import { DocumentsLinksGetHandler } from '../handlers/DocumentsLinksGetHandler.js';
 import { DocumentsListGetHandler } from '../handlers/DocumentsListGetHandler.js';
 import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
@@ -13,6 +14,7 @@ import { AuthMethod } from '../models/config/AuthMethod.enum.js';
 import { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
 import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import { DocumentsPutRequest } from '../models/DocumentsPutRequest.js';
@@ -33,7 +35,8 @@ export class DocumentsController {
         private readonly listHandler: DocumentsListGetHandler,
         private readonly putHandler: DocumentsPutHandler,
         private readonly deleteHandler: DocumentsDeleteHandler,
-        private readonly linksHandler: DocumentsLinksGetHandler
+        private readonly linksHandler: DocumentsLinksGetHandler,
+        private readonly graphHandler: DocumentsGraphGetHandler
     ) {}
 
     @Get('/')
@@ -118,6 +121,27 @@ export class DocumentsController {
         kb: string
     ): Promise<DocumentsLinksGetResponse> {
         return this.linksHandler.execute(id, kb);
+    }
+
+    @Get('/graph')
+    @Description('The links between documents as a graph `{ nodes, links, orphans, hubs }`, for a tool that draws or analyses it. Holds the knowledge bases the caller reads; a link to or from one it may not read shows as one opaque `hidden` node for that knowledge base. A link whose target is not indexed shows a `missing` node with its `reason`.')
+    @Returns(200, DocumentsGraphGetResponse)
+    @Returns(Forbidden.STATUS, Forbidden)
+    @Returns(BadRequest.STATUS, BadRequest)
+    @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
+    public graph(
+        @Description('Comma-separated knowledge base ids. Default: every knowledge base the caller may read.')
+        @Example('development')
+        @QueryParams('kb')
+        kb?: string,
+
+        @Description('Comma-separated extras for every document node: `metadata` (frontmatter and computed fields), `snippet` (the description, else the start of the body).')
+        @Example('metadata,snippet')
+        @QueryParams('include')
+        include?: string
+    ): Promise<DocumentsGraphGetResponse> {
+        return this.graphHandler.execute(kb, include);
     }
 
     @Put('/')

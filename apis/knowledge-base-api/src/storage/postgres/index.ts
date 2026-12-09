@@ -13,6 +13,8 @@ export * from './dto/ChunkDTO.js';
 export * from './dto/DocumentDTO.js';
 export * from './dto/DocumentBacklinkDTO.js';
 export * from './dto/DocumentForwardLinkDTO.js';
+export * from './dto/DocumentGraphLinkDTO.js';
+export * from './dto/DocumentGraphNodeDTO.js';
 export * from './dto/DocumentLinkDTO.js';
 export * from './dto/DocumentListItemDTO.js';
 export * from './dto/KnowledgeBaseDTO.js';
