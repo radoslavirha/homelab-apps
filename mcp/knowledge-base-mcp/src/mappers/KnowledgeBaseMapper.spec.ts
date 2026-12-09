@@ -5,15 +5,19 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
+import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
+import { Backlink } from '../models/Backlink.js';
 import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
+import { ForwardLink } from '../models/ForwardLink.js';
+import { LinksOutput } from '../models/LinksOutput.js';
 import { ListOutput } from '../models/ListOutput.js';
 import { ReadOutput } from '../models/ReadOutput.js';
 import { SearchOutput } from '../models/SearchOutput.js';
@@ -86,6 +90,28 @@ describe('KnowledgeBaseMapper', () => {
             id: 'notes/a.md', title: 'A', date: null, metadata: { area: 'as written' }, computed: { area: 'notes' }, version: 'c1', markdown: '# A'
         }));
         expect(output).not.toHaveProperty('content');
+    });
+
+    it('turns a document\'s links into the tool\'s output, forward links with their existence and dead reason, backlinks without', () => {
+        const output = mapper.toLinks(Serializer.deserialize({
+            forward: [
+                { kb: 'dev-kb', id: 'notes/a.md', url: null, anchor: 'fact', origin: 'body', exists: true, reason: null },
+                { kb: null, id: null, url: 'https://example.test', anchor: null, origin: 'body', exists: null, reason: null },
+                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', exists: false, reason: 'missing' }
+            ],
+            backlinks: [{ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' }]
+        }, DocumentLinksResponseDTO));
+
+        expect(output).toBeInstanceOf(LinksOutput);
+        expect(output.forward).toHaveLength(3);
+        expect(output.forward[0]).toBeInstanceOf(ForwardLink);
+        expect(output.forward).toEqual([
+            expect.objectContaining({ kb: 'dev-kb', id: 'notes/a.md', anchor: 'fact', origin: 'body', exists: true }),
+            expect.objectContaining({ kb: null, id: null, url: 'https://example.test', exists: null }),
+            expect.objectContaining({ id: 'notes/gone.md', origin: 'frontmatter:superseded_by', exists: false, reason: 'missing' })
+        ]);
+        expect(output.backlinks[0]).toBeInstanceOf(Backlink);
+        expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' })]);
     });
 
     it('turns a write into the API\'s request, a create without a version', () => {
