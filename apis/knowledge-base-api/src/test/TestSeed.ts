@@ -1,6 +1,7 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { LinkExtractorService } from '../services/LinkExtractorService.js';
+import { MarkdownChunkerService } from '../services/MarkdownChunkerService.js';
 import { ChunkDTO } from '../storage/postgres/dto/ChunkDTO.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
@@ -43,7 +44,7 @@ export class TestSeed {
 
     /** Writes a document with its chunks through the repository and returns the chunk ids by heading. */
     public static async seedDocument(document: DocumentDTO, chunks: ChunkDTO[]): Promise<Record<string, string>> {
-        await PlatformTest.get<DocumentRepository>(DocumentRepository).upsert(document, 'english', chunks, [], LinkExtractorService.VERSION);
+        await PlatformTest.get<DocumentRepository>(DocumentRepository).upsert(document, 'english', chunks, [], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
 
         const { rows } = await PlatformTest.get<PostgresService>(PostgresService).query<{ heading: string; id: string }>(
             'SELECT c.heading, c.id FROM chunks c JOIN documents d ON d.id = c.document_id WHERE d.kb = $1 AND d.external_id = $2',

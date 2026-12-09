@@ -116,9 +116,12 @@ export class IndexerService {
             }
         }, async (span) => {
             const instruments = KnowledgeBaseTelemetry.instruments();
-            // A row whose links an older extractor wrote is backfilled only when the source lists it
-            // again, and a cursor lists only what changed: list everything until none is left.
-            const relist = options.full || await this.documents.hasLinksOlderThan(kb.id, LinkExtractorService.VERSION);
+            // A row whose links an older extractor wrote, or whose chunks an older chunker cut, is
+            // rewritten only when the source lists it again, and a cursor lists only what changed:
+            // list everything until none is left.
+            const relist = options.full
+                || await this.documents.hasLinksOlderThan(kb.id, LinkExtractorService.VERSION)
+                || await this.documents.hasChunksOlderThan(kb.id, MarkdownChunkerService.VERSION);
             const cursor = relist ? null : await this.knowledgeBases.getCursor(kb.id);
             const source = this.sources.get(kb);
             const changes = await source.changes(cursor, options.signal);
@@ -148,9 +151,10 @@ export class IndexerService {
                         knowledgeBase: kb.id,
                         externalId: document.externalId
                     });
-                    // A row it had before keeps its old content; at an older links version it
-                    // would make every later run list the whole tree again.
+                    // A row it had before keeps its old content; at an older links or chunks
+                    // version it would make every later run list the whole tree again.
                     await this.documents.markLinksVersion(kb.id, document.externalId, LinkExtractorService.VERSION);
+                    await this.documents.markChunksVersion(kb.id, document.externalId, MarkdownChunkerService.VERSION);
                     continue;
                 }
 
@@ -162,7 +166,8 @@ export class IndexerService {
                     kb.tsConfig,
                     this.chunk(kb, document),
                     this.documentMapper.linksToStorage(this.links(kb, document)),
-                    LinkExtractorService.VERSION
+                    LinkExtractorService.VERSION,
+                    MarkdownChunkerService.VERSION
                 );
 
                 if (change === DOCUMENT_CHANGE_VALUE_UNCHANGED) {

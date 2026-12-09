@@ -48,18 +48,21 @@ export class DocumentRepository {
      * The links are replaced whenever the document is rewritten, and also when it is unchanged but
      * its links were extracted by an older `linksVersion` than this one: that is how existing rows
      * get their links, and how a change to the extractor reaches every document. Neither counts as
-     * a change to the document.
+     * a change to the document. `chunksVersion` is recorded the same way: a document listed again
+     * because its chunks were cut by an older chunker is re-chunked like any other, and is
+     * unchanged when its chunk hashes are.
      */
     public upsert(
         document: DocumentDTO,
         tsConfig: string,
         chunks: readonly ChunkDTO[],
         links: readonly DocumentLinkDTO[],
-        linksVersion: number
+        linksVersion: number,
+        chunksVersion: number
     ): Promise<DocumentChange> {
         return this.postgres.transaction(async (client) => {
-            const { rows: existing } = await client.query<{ id: string; hashes: string[]; links_version: number }>(
-                `SELECT d.id, d.links_version, ${DOCUMENT_COLUMNS},
+            const { rows: existing } = await client.query<{ id: string; hashes: string[]; links_version: number; chunks_version: number }>(
+                `SELECT d.id, d.links_version, d.chunks_version, ${DOCUMENT_COLUMNS},
                         coalesce((SELECT array_agg(c.hash ORDER BY c.ord) FROM chunks c WHERE c.document_id = d.id), '{}') AS hashes
                  FROM documents d WHERE d.kb = $1 AND d.external_id = $2
                  FOR UPDATE`,
@@ -71,9 +74,10 @@ export class DocumentRepository {
                 const stored = Serializer.deserialize(row, DocumentDTO);
 
                 if (DocumentRepository.sameDocument(stored, document) && DocumentRepository.sameHashes(row.hashes, chunks)) {
-                    await client.query('UPDATE documents SET version = $2, url = $3, links_version = $4 WHERE id = $1', [
-                        row.id, document.version, document.url, Math.max(row.links_version, linksVersion)
-                    ]);
+                    await client.query(
+                        'UPDATE documents SET version = $2, url = $3, links_version = $4, chunks_version = $5 WHERE id = $1',
+                        [row.id, document.version, document.url, Math.max(row.links_version, linksVersion), Math.max(row.chunks_version, chunksVersion)]
+                    );
 
                     if (row.links_version < linksVersion) {
                         await this.replaceLinks(client, row.id, links);
@@ -84,17 +88,17 @@ export class DocumentRepository {
             }
 
             const { rows } = await client.query<{ id: string }>(
-                `INSERT INTO documents (kb, external_id, title, date, url, content, version, metadata, computed, links_version)
-                 VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb, $10)
+                `INSERT INTO documents (kb, external_id, title, date, url, content, version, metadata, computed, links_version, chunks_version)
+                 VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11)
                  ON CONFLICT (kb, external_id) DO UPDATE SET
                      title = EXCLUDED.title, date = EXCLUDED.date, url = EXCLUDED.url, content = EXCLUDED.content,
                      version = EXCLUDED.version, metadata = EXCLUDED.metadata, computed = EXCLUDED.computed,
-                     links_version = EXCLUDED.links_version
+                     links_version = EXCLUDED.links_version, chunks_version = EXCLUDED.chunks_version
                  RETURNING id`,
                 [
                     document.kb, document.externalId, document.title, document.date, document.url,
                     document.content, document.version, JSON.stringify(document.metadata), JSON.stringify(document.computed),
-                    linksVersion
+                    linksVersion, chunksVersion
                 ]
             );
 
@@ -153,6 +157,32 @@ export class DocumentRepository {
         await this.postgres.query(
             'UPDATE documents SET links_version = $3 WHERE kb = $1 AND external_id = $2 AND links_version < $3',
             [kb, externalId, linksVersion]
+        );
+    }
+
+    /**
+     * Whether any document of the KB still has chunks cut by a chunker older than
+     * `chunksVersion` — `0` for one indexed before the version was recorded. Such a row is
+     * re-chunked only when the source lists it again, so the indexer lists everything while this holds.
+     */
+    public async hasChunksOlderThan(kb: string, chunksVersion: number): Promise<boolean> {
+        const { rows } = await this.postgres.query<{ stale: boolean }>(
+            'SELECT EXISTS (SELECT 1 FROM documents WHERE kb = $1 AND chunks_version < $2) AS stale',
+            [kb, chunksVersion]
+        );
+
+        return rows[0].stale;
+    }
+
+    /**
+     * Raises one stored document's chunks version to `chunksVersion` without touching its chunks,
+     * for a row the indexer cannot rewrite (see `markLinksVersion`). Its chunks stay those of the
+     * content it still holds.
+     */
+    public async markChunksVersion(kb: string, externalId: string, chunksVersion: number): Promise<void> {
+        await this.postgres.query(
+            'UPDATE documents SET chunks_version = $3 WHERE kb = $1 AND external_id = $2 AND chunks_version < $3',
+            [kb, externalId, chunksVersion]
         );
     }
 

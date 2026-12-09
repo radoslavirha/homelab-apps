@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { LinkExtractorService } from '../services/LinkExtractorService.js';
+import { MarkdownChunkerService } from '../services/MarkdownChunkerService.js';
 import type { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 import { PostgresService } from '../storage/postgres/PostgresService.js';
@@ -224,7 +225,7 @@ describe('DocumentsController (integration)', () => {
             request.get('/documents/links').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
         const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = []): Promise<unknown> =>
             PlatformTest.get<DocumentRepository>(DocumentRepository)
-                .upsert(TestSeed.documentDTO(id, { kb }), 'english', [], outgoing, LinkExtractorService.VERSION);
+                .upsert(TestSeed.documentDTO(id, { kb }), 'english', [], outgoing, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
 
         beforeEach(async () => {
             let sources: FakeSourceAdapterFactory;
