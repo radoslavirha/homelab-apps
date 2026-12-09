@@ -61,8 +61,8 @@ interface StartListener {
  *
  * **Scheduled runs are incremental only.** A first build and a large embedding backlog cost the
  * Ollama node ~25 minutes of saturated CPU and its loaded chat model, so they happen only when
- * someone asks (`POST /reindex`): a scheduled run skips a knowledge base that was never indexed,
- * and leaves a backlog above `indexer.maxScheduledEmbeddings` pending.
+ * someone asks (`POST /reindex`): a scheduled run skips a knowledge base that was never indexed
+ * (no cursor and no successful run), and leaves a backlog above `indexer.maxScheduledEmbeddings` pending.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -176,7 +176,7 @@ export class IndexingLoopService {
                         break;
                     }
 
-                    if (!request.manual && CommonUtils.isNull(await this.knowledgeBases.getCursor(kb.id))) {
+                    if (!request.manual && !await this.isBuilt(kb.id)) {
                         this.log.warn('Knowledge base was never indexed; POST /reindex builds it.', {
                             event: 'INDEXER_NOT_BUILT',
                             knowledgeBase: kb.id
@@ -261,6 +261,18 @@ export class IndexingLoopService {
         } else if (this.configService.config.indexer.enabled) {
             this.schedule(this.configService.config.indexer.intervalMs);
         }
+    }
+
+    /**
+     * Built once, by a run that moved the cursor or succeeded. Not "has a cursor": a migration may
+     * clear the cursors to make the next run list everything (`1796688000000_document-links` did),
+     * and a scheduled run with no cursor is a full listing, not a first build — unchanged documents
+     * are not re-embedded, and a backlog above `indexer.maxScheduledEmbeddings` still waits.
+     */
+    private async isBuilt(id: string): Promise<boolean> {
+        const [row] = await this.knowledgeBases.list([id]);
+
+        return CommonUtils.notUndefined(row) && (CommonUtils.notNull(row.cursor) || CommonUtils.notNull(row.lastSuccessAt));
     }
 
     /** Seeds the last-success gauge from the database, so a restart does not read as stale. */

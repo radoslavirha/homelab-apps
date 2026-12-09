@@ -47,7 +47,7 @@ describe('IndexingLoopService (integration)', () => {
         loop = PlatformTest.get<IndexingLoopService>(IndexingLoopService);
         postgres = PlatformTest.get<PostgresService>(PostgresService);
         await postgres.query('TRUNCATE documents CASCADE');
-        await postgres.query("UPDATE knowledge_bases SET cursor = NULL WHERE id = 'development'");
+        await postgres.query("UPDATE knowledge_bases SET cursor = NULL, last_success_at = NULL WHERE id = 'development'");
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
@@ -110,6 +110,21 @@ describe('IndexingLoopService (integration)', () => {
 
             expect(sources.adapter.cursors).toEqual([null, 'c1']);
             expect(await count('SELECT count(*) AS n FROM embeddings')).toBe(1);
+        });
+
+        it('list a built knowledge base in full once a migration has cleared its cursor', async () => {
+            expect.assertions(2);
+
+            sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
+            await loop.run(RUN);
+            // What `1796688000000_document-links` did to every knowledge base.
+            await postgres.query("UPDATE knowledge_bases SET cursor = NULL WHERE id = 'development'");
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c2', complete: true };
+            await loop.run(SCHEDULED);
+
+            expect(sources.adapter.cursors).toEqual([null, null]);
+            expect((await knowledgeBase()).cursor).toBe('c2');
         });
     });
 
