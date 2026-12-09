@@ -97,7 +97,7 @@ describe('Server', () => {
                 "SELECT indexdef FROM pg_indexes WHERE tablename = 'embeddings' AND indexdef LIKE '%hnsw%'"
             );
 
-            expect(tables.rows.map((row) => row.tablename)).toEqual(['chunks', 'documents', 'embeddings', 'knowledge_bases', 'pgmigrations']);
+            expect(tables.rows.map((row) => row.tablename)).toEqual(['chunks', 'document_links', 'documents', 'embeddings', 'knowledge_bases', 'pgmigrations']);
             expect(indexes.rows).toHaveLength(1);
             expect(indexes.rows[0].indexdef).toContain("WHERE (model = 'test-embed:v1'::text)");
             expect(indexes.rows[0].indexdef).toContain('vector(4)');

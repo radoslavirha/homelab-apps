@@ -465,6 +465,92 @@ describe('IndexerService', () => {
         expect(await count('SELECT count(*) AS n FROM embeddings')).toBe(2);
     });
 
+    describe('links', () => {
+        const links = async (): Promise<string[][]> => (await postgres.query<{ external_id: string; target: string; state: string }>(
+            `SELECT d.external_id, l.target, l.state FROM document_links l JOIN documents d ON d.id = l.source_document_id
+             ORDER BY d.external_id, l.target`
+        )).rows.map((row) => [row.external_id, row.target, row.state]);
+
+        it('stores each document\'s links, from its body and its superseded_by', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = {
+                upserts: [TestFakes.sourceDocument('content/a.md', '---\nsuperseded_by: /c.md\n---\n## A\n\nSee [b](b.md) and [x](https://example.test/x).\n')],
+                deletes: [],
+                cursor: 'c1',
+                complete: true
+            };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual([
+                ['content/a.md', 'content/b.md', 'internal'],
+                ['content/a.md', 'content/c.md', 'internal'],
+                ['content/a.md', 'https://example.test/x', 'external']
+            ]);
+        });
+
+        it('replaces a changed document\'s links', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\n[b](b.md)\n')], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\n[c](c.md)\n', { version: 'c2' })], deletes: [], cursor: 'c2', complete: false };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual([['content/a.md', 'content/c.md', 'internal']]);
+        });
+
+        it('backfills the links of an unchanged document indexed before them, without re-embedding it', async () => {
+            expect.assertions(3);
+
+            const document = TestFakes.sourceDocument('content/a.md', '## A\n\n[b](b.md)\n');
+
+            sources.adapter.next = { upserts: [document], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            // As the migration leaves a document indexed before links existed.
+            await postgres.query('DELETE FROM document_links');
+            await postgres.query('UPDATE documents SET links_version = 0');
+            ollama.requests.length = 0;
+
+            sources.adapter.next = { upserts: [document], deletes: [], cursor: 'c2', complete: true };
+
+            expect(await indexer.index(dev, MANUAL)).toMatchObject({ upserted: 0, unchanged: 1 });
+            expect(await links()).toEqual([['content/a.md', 'content/b.md', 'internal']]);
+            expect(ollama.requests).toHaveLength(0);
+        });
+
+        it('lists everything despite the stored cursor while a document\'s links are of an older version, then the cursor again', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\n[b](b.md)\n')], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            // As the migration leaves a document indexed before links existed, cursor kept.
+            await postgres.query('UPDATE documents SET links_version = 0');
+
+            sources.adapter.next = { ...sources.adapter.next, cursor: 'c2' };
+            await indexer.index(dev, MANUAL);
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
+        });
+
+        it('drops a deleted document\'s links with it', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = {
+                upserts: [TestFakes.sourceDocument('content/a.md', '[b](b.md)\n'), TestFakes.sourceDocument('content/b.md', '[a](a.md)\n')],
+                deletes: [],
+                cursor: 'c1',
+                complete: true
+            };
+            await indexer.index(dev, MANUAL);
+            sources.adapter.next = { upserts: [], deletes: ['content/a.md'], cursor: 'c2', complete: false };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual([['content/b.md', 'content/a.md', 'internal']]);
+        });
+    });
+
     describe('chunk', () => {
         it('cuts markdown at sections, skipping the frontmatter', () => {
             const chunks = indexer.chunk(dev, TestFakes.sourceDocument('raw/note.md', NOTE));

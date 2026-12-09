@@ -26,7 +26,7 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 
 ## REST API
 
-Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token. What it may do is decided per knowledge base: each maps the levels `READER` (search, read, status, conventions), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
+Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token. What it may do is decided per knowledge base: each maps the levels `READER` (search, read, links, status, conventions), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
 
 Who the caller is and what it may do are configured apart. **Who:** one `auth.IDP` block for the whole API: its trusted issuers (production: `knowledge-base-mcp`, the MCP server's own client, and `postman`, people), each with the API's own audience, `knowledge-base-api-<cluster>-<namespace>`, the same for every knowledge base. The API is one resource, and one request may span several knowledge bases (`kb` defaults to all of them), so a token addressed to one knowledge base would not fit. **What:** each knowledge base's own roles, `knowledge-base-<id>.<level>` from its Authentik application, which callers' tokens carry through `accesses`. knowledge-base-mcp is different on purpose: each of its endpoints is a resource of its own, so its tokens are addressed to the knowledge base's application; the roles are the same.
 
@@ -35,6 +35,7 @@ Who the caller is and what it may do are configured apart. **Who:** one `auth.ID
 | GET | `/search` | Search. Query: `q` (required), `kb` (comma-separated ids), `filter` (`key:value,…` on `metadata` or `computed` — a repeated key means "or", different keys "and"; matches scalars and array members; values are strings, so a YAML `true` or `2` in frontmatter never matches), `limit` (1–50, default 10), `model` (answer with another configured model, to compare), `fullTextWeight` / `vectorWeight` (0–10, per-request RRF weights — to measure a blend). Returns `{ mode: VECTOR\|HYBRID\|FULLTEXT, models, results: [{ kb, externalId, anchor, title, heading, snippet, score, date, url, metadata, computed }] }`. Documents retired the OKF v0.3 way (§5.4) that make the `limit` are moved to the end, not dropped: frontmatter `status: deprecated`, or a non-empty `superseded_by` (a path or a list; the key sits on the old document, so the replacement it names is not moved). In every KB, whatever its `layout` |
 | GET | `/documents` | One whole document. Query: `id` (an `externalId` or a result's `anchor`), `kb`. `404` when no readable KB holds it, `409` when several do and `kb` is omitted |
 | GET | `/documents/list` | Documents without content, every match, ordered by `kb` then path. Query: `kb`, `filter` (as `/search`), `prefix` (path prefix), `cursor`, `limit` (1–500, default 100). `200 { documents: [{ kb, path, title, version, url, metadata, computed }], nextCursor }`; `nextCursor` is null on the last page. Plain SQL, no embedding; `404` for an unreadable `kb`, `400` for a bad `filter` or `cursor` |
+| GET | `/documents/links` | A document's links (see *Indexing*). Query: `kb` (one id, required), `id` (a document id, no anchor). `200 { forward: [{ kb, id, url, anchor, origin, exists, reason }], backlinks: [{ kb, id, anchor, origin }] }`; `kb` in the answer is the link id (`kb.yaml`). An external link has `url` and `kb`, `id`, `exists`, `reason` null; `reason` is `missing`, `unknown-kb` or `outside-mirror`. Needs `READER` on `kb`; backlinks come from every served KB, whatever the caller's roles there. `404` for a missing document |
 | PUT | `/documents` | A whole document: any `.md` path under `git.contentRoot` — see *Writing*. Header `On-Behalf-Of`. Body: `kb`, `id` (the path in the repository), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }`; `400` with one `RULES_FINDING` per way the frontmatter breaks the KB's schemas |
 | DELETE | `/documents` | A document under `git.contentRoot`. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
 | GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, id, path, markdown, version }` (`id`: the link id from `kb.yaml`), `path`, `markdown` and `version` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files; `503` without a valid id |
@@ -138,7 +139,7 @@ flowchart TD
     CH --> RU["rules at the new commit: .ok/config.yml + schemas"]
     RU --> PA["parse: metadata, computed, title, version"]
     PA --> VA["validate frontmatter: findings logged, document still indexed"]
-    VA --> UP["chunk + upsert documents and chunks"]
+    VA --> UP["links + chunk + upsert documents, chunks and links"]
     UP --> DE["delete what is gone"]
     DE --> CU["store cursor"]
     CU --> EM["embed pending chunks (Ollama)"]
@@ -152,11 +153,12 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
                                       ≥300 files (counted before roots and extensions filter them)
     rules at the new cursor           .ok/config.yml + its schema files, once per commit; never fails the run
     validate frontmatter              by the schemas in scope; findings logged and counted, never skipped
+    links                             markdown links and frontmatter superseded_by, see below
     chunk                             markdown: H2/H3 sections, heading path on each, split at
                                       paragraphs over maxChars (tables keep their header row);
                                       _history.md (a generated docs history): one chunk
                                       per H2 entry
-    upsert documents + chunks         chunks reconciled by hash — unchanged text keeps its vectors
+    upsert documents + chunks + links chunks reconciled by hash — unchanged text keeps its vectors
     copy vectors to identical chunks  a renamed file is not embedded again
     delete what is gone               complete snapshot: everything not in it
     store cursor
@@ -168,6 +170,8 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 **A run stops when the pod does.** On shutdown (a deploy) the run is aborted: the indexer stops between documents and embedding batches and cancels the GitHub or Ollama call in flight, so the pod drains inside its deadline. The same happens when the connection holding the index lock is lost. The knowledge base it was on records `INTERRUPTED` (not `FAILURE`, and no `job.run.items` either way); every step is idempotent, so the next run carries on — after a deploy during a first build, `POST /reindex` again.
 
 **A document Postgres cannot store does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. Editing the file puts it back in the next diff. Any other storage error still fails the run, so the next run retries it.
+
+**Links** are taken from each document's markdown (inline, reference-style and autolinks; not images, not code) and from its frontmatter's `superseded_by`, then stored in `document_links`. They are resolved by path alone, as [Building a knowledge base](docs/building-a-knowledge-base.md#links) describes; a link to a heading of the same document is none. Whether a target exists is asked at query time (`GET /documents/links`), so the order knowledge bases are indexed in does not matter. A document's links are replaced when it is rewritten, or when they were extracted by an older version of the extractor. The index run of a knowledge base **fails** when `content.dir` of its `.ok/config.yml` differs from `git.contentRoot`.
 
 Git documents get `metadata` from their frontmatter, exactly as written, and `computed` from their path: `area` is the first folder inside `git.contentRoot` (none for a file directly in it); under `git.mirrorRoot`, `area` is the mirror root's last folder name. Nothing else comes from the path: the repository a mirrored doc came from is the `repos` key the mirror writes into its frontmatter. A filter key matches either column, so `repos:homelab` finds notes naming the repo and the docs mirrored from it. `title` is the frontmatter `title`, else the first H1, else the file name; `date` from `date` or `created`; `version` the file's blob SHA; `url` at the indexed commit.
 

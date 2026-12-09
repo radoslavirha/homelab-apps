@@ -64,6 +64,27 @@ id: my-knowledge-base
 - **Any folder structure.** Nothing about folder names is built into the API.
 - **Writes land only here**: any `.md` path under the content folder, at any depth.
 
+## Links
+
+The API reads the links between notes and answers who links where (`GET /documents/links`).
+
+In a link, `/x` means `content/x`. Outside `content/`, use `kb:<kb-id>/<read id>`.
+
+| Written | Points at |
+|---|---|
+| `/notes/a.md` | `content/notes/a.md` of this knowledge base |
+| `../a.md` | the path relative to the note |
+| `kb:<kb-id>/<read id>#heading` | that document: another knowledge base, or this one's `mirror/` |
+| `https:`, `mailto:` | an external address, never fetched |
+
+- `<kb-id>` is `id` of the target's `kb.yaml`; `<read id>` is the path from the repository root.
+- The same rules apply to the frontmatter's `superseded_by` (a path or a list).
+- In a mirrored document, `/x` starts at its `mirror/<repo>/` folder, and a relative link may not
+  leave that folder.
+- Images and links inside code are ignored. Headings after `#` are not checked.
+- If `.ok/config.yml` sets `content.dir`, it must name the same folder as `git.contentRoot`;
+  otherwise the index run fails.
+
 ## Conventions: README.md
 
 Assistants read this file before they write (`conventionsPath`, served by `GET /conventions`). Say:

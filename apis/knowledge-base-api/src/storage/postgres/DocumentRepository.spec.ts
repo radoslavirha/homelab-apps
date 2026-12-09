@@ -1,6 +1,7 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DOCUMENT_CHANGE_VALUE_UNCHANGED, DOCUMENT_CHANGE_VALUE_UPSERT } from '../../otel/telemetry.js';
+import { LinkExtractorService } from '../../services/LinkExtractorService.js';
 import { TestSeed } from '../../test/TestSeed.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
@@ -28,7 +29,7 @@ describe('DocumentRepository', () => {
         it('writes a new document and its chunks, with full-text vectors in the KB\'s language', async () => {
             expect.assertions(3);
 
-            const change = await documents.upsert(TestSeed.documentDTO('raw/a.md', { title: 'Probes' }), 'english', [TestSeed.chunkDTO(0, 'Fact', 'The kubelet probes Traefik')]);
+            const change = await documents.upsert(TestSeed.documentDTO('raw/a.md', { title: 'Probes' }), 'english', [TestSeed.chunkDTO(0, 'Fact', 'The kubelet probes Traefik')], [], LinkExtractorService.VERSION);
 
             expect(change).toBe(DOCUMENT_CHANGE_VALUE_UPSERT);
             expect(await chunkIds('raw/a.md')).toHaveLength(1);
@@ -42,13 +43,13 @@ describe('DocumentRepository', () => {
             const chunks = [TestSeed.chunkDTO(0, 'A', 'alpha')];
 
             // The url names the commit, as a git permalink does, so it changes with the version.
-            await documents.upsert(TestSeed.documentDTO('raw/a.md', { url: 'https://git.test/blob/c1/raw/a.md', metadata: { area: 'raw', type: 'gotcha' } }), 'english', chunks);
+            await documents.upsert(TestSeed.documentDTO('raw/a.md', { url: 'https://git.test/blob/c1/raw/a.md', metadata: { area: 'raw', type: 'gotcha' } }), 'english', chunks, [], LinkExtractorService.VERSION);
             const before = await chunkIds('raw/a.md');
             const change = await documents.upsert(TestSeed.documentDTO('raw/a.md', {
                 version: 'c2',
                 url: 'https://git.test/blob/c2/raw/a.md',
                 metadata: { type: 'gotcha', area: 'raw' }
-            }), 'english', chunks);
+            }), 'english', chunks, [], LinkExtractorService.VERSION);
 
             expect(change).toBe(DOCUMENT_CHANGE_VALUE_UNCHANGED);
             expect(await chunkIds('raw/a.md')).toEqual(before);
@@ -61,8 +62,8 @@ describe('DocumentRepository', () => {
 
             const chunks = [TestSeed.chunkDTO(0, 'A', 'alpha')];
 
-            await documents.upsert(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'raw' }, computed: {} }), 'english', chunks);
-            const change = await documents.upsert(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'raw' }, computed: { area: 'raw' } }), 'english', chunks);
+            await documents.upsert(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'raw' }, computed: {} }), 'english', chunks, [], LinkExtractorService.VERSION);
+            const change = await documents.upsert(TestSeed.documentDTO('raw/a.md', { metadata: { area: 'raw' }, computed: { area: 'raw' } }), 'english', chunks, [], LinkExtractorService.VERSION);
 
             expect(change).toBe(DOCUMENT_CHANGE_VALUE_UPSERT);
             expect((await postgres.query('SELECT metadata, computed FROM documents')).rows).toEqual([{ metadata: { area: 'raw' }, computed: { area: 'raw' } }]);
@@ -71,9 +72,9 @@ describe('DocumentRepository', () => {
         it('rewrites a document whose chunking changed even though its content did not', async () => {
             expect.assertions(1);
 
-            await documents.upsert(TestSeed.documentDTO('raw/a.md'), 'english', [TestSeed.chunkDTO(0, 'A', 'alpha')]);
+            await documents.upsert(TestSeed.documentDTO('raw/a.md'), 'english', [TestSeed.chunkDTO(0, 'A', 'alpha')], [], LinkExtractorService.VERSION);
 
-            expect(await documents.upsert(TestSeed.documentDTO('raw/a.md'), 'english', [TestSeed.chunkDTO(0, 'A', 'alpha'), TestSeed.chunkDTO(1, 'B', 'beta')]))
+            expect(await documents.upsert(TestSeed.documentDTO('raw/a.md'), 'english', [TestSeed.chunkDTO(0, 'A', 'alpha'), TestSeed.chunkDTO(1, 'B', 'beta')], [], LinkExtractorService.VERSION))
                 .toBe(DOCUMENT_CHANGE_VALUE_UPSERT);
         });
 
@@ -86,7 +87,7 @@ describe('DocumentRepository', () => {
                 TestSeed.chunkDTO(0, 'C', 'gamma'),
                 TestSeed.chunkDTO(1, 'D', 'delta'),
                 TestSeed.chunkDTO(2, 'A', 'alpha')
-            ]);
+            ], [], LinkExtractorService.VERSION);
             const { rows } = await postgres.query<{ id: string; heading: string; ord: number }>(
                 'SELECT c.id, c.heading, c.ord FROM chunks c ORDER BY c.ord'
             );
@@ -100,13 +101,109 @@ describe('DocumentRepository', () => {
         it('reuses each of two identical chunks once, not both on one row', async () => {
             expect.assertions(2);
 
-            await documents.upsert(TestSeed.documentDTO('raw/a.md'), 'english', [TestSeed.chunkDTO(0, 'A', 'same', 'h'), TestSeed.chunkDTO(1, 'A', 'same', 'h')]);
+            await documents.upsert(TestSeed.documentDTO('raw/a.md'), 'english', [TestSeed.chunkDTO(0, 'A', 'same', 'h'), TestSeed.chunkDTO(1, 'A', 'same', 'h')], [], LinkExtractorService.VERSION);
             const before = await chunkIds('raw/a.md');
 
-            await documents.upsert(TestSeed.documentDTO('raw/a.md', { content: 'changed' }), 'english', [TestSeed.chunkDTO(0, 'A', 'same', 'h'), TestSeed.chunkDTO(1, 'A', 'same', 'h')]);
+            await documents.upsert(TestSeed.documentDTO('raw/a.md', { content: 'changed' }), 'english', [TestSeed.chunkDTO(0, 'A', 'same', 'h'), TestSeed.chunkDTO(1, 'A', 'same', 'h')], [], LinkExtractorService.VERSION);
 
             expect(await chunkIds('raw/a.md')).toEqual(before);
             expect(new Set(before).size).toBe(2);
+        });
+    });
+
+    describe('links', () => {
+        const VERSION = LinkExtractorService.VERSION;
+        const chunks = [TestSeed.chunkDTO(0, 'A', 'alpha')];
+        const links = async (): Promise<{ external_id: string; target_kb: string | null; target: string; url: string | null; anchor: string | null; origin: string; state: string }[]> =>
+            (await postgres.query<{ external_id: string; target_kb: string | null; target: string; url: string | null; anchor: string | null; origin: string; state: string }>(
+                `SELECT d.external_id, l.target_kb, l.target, l.url, l.anchor, l.origin, l.state
+                 FROM document_links l JOIN documents d ON d.id = l.source_document_id ORDER BY d.external_id, l.target`
+            )).rows;
+        const linksVersion = async (): Promise<number[]> =>
+            (await postgres.query<{ links_version: number }>('SELECT links_version FROM documents ORDER BY external_id')).rows.map((row) => row.links_version);
+
+        it('writes a new document\'s links, every field of each, and the extractor version', async () => {
+            expect.assertions(2);
+
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [
+                TestSeed.linkDTO('content/b.md', { anchor: 'fact' }),
+                TestSeed.linkDTO('raw/c.md', { targetKb: 'loxone', origin: 'frontmatter:superseded_by', state: 'kb' }),
+                TestSeed.linkDTO('https://example.test/x', { url: 'https://example.test/x', state: 'external' })
+            ], VERSION);
+
+            expect(await links()).toEqual([
+                { external_id: 'content/a.md', target_kb: null, target: 'content/b.md', url: null, anchor: 'fact', origin: 'body', state: 'internal' },
+                { external_id: 'content/a.md', target_kb: null, target: 'https://example.test/x', url: 'https://example.test/x', anchor: null, origin: 'body', state: 'external' },
+                { external_id: 'content/a.md', target_kb: 'loxone', target: 'raw/c.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', state: 'kb' }
+            ]);
+            expect(await linksVersion()).toEqual([VERSION]);
+        });
+
+        it('replaces a changed document\'s links, and only that document\'s', async () => {
+            expect.assertions(1);
+
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [TestSeed.linkDTO('content/old.md')], VERSION);
+            await documents.upsert(TestSeed.documentDTO('content/b.md'), 'english', chunks, [TestSeed.linkDTO('content/a.md')], VERSION);
+            await documents.upsert(TestSeed.documentDTO('content/a.md', { content: 'changed' }), 'english', chunks, [TestSeed.linkDTO('content/new.md')], VERSION);
+
+            expect((await links()).map((link) => [link.external_id, link.target])).toEqual([
+                ['content/a.md', 'content/new.md'],
+                ['content/b.md', 'content/a.md']
+            ]);
+        });
+
+        it('leaves an unchanged document\'s links alone when they are of the current version', async () => {
+            expect.assertions(2);
+
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [TestSeed.linkDTO('content/b.md')], VERSION);
+
+            expect(await documents.upsert(TestSeed.documentDTO('content/a.md', { version: 'c2' }), 'english', chunks, [TestSeed.linkDTO('content/other.md')], VERSION))
+                .toBe(DOCUMENT_CHANGE_VALUE_UNCHANGED);
+            expect((await links()).map((link) => link.target)).toEqual(['content/b.md']);
+        });
+
+        it('backfills an unchanged document whose links are of an older version, still as unchanged', async () => {
+            expect.assertions(4);
+
+            // As the migration leaves a row indexed before links existed: version 0, no links.
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [], 0);
+            const before = await chunkIds('content/a.md');
+
+            expect(await documents.upsert(TestSeed.documentDTO('content/a.md', { version: 'c2' }), 'english', chunks, [TestSeed.linkDTO('content/b.md')], VERSION))
+                .toBe(DOCUMENT_CHANGE_VALUE_UNCHANGED);
+            expect((await links()).map((link) => link.target)).toEqual(['content/b.md']);
+            expect(await linksVersion()).toEqual([VERSION]);
+            expect(await chunkIds('content/a.md')).toEqual(before);
+        });
+
+        it('tells whether a knowledge base still holds a document whose links are of an older version', async () => {
+            expect.assertions(4);
+
+            expect(await documents.hasLinksOlderThan('development', VERSION)).toBe(false);
+
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [], VERSION);
+            await documents.upsert(TestSeed.documentDTO('raw/b.md', { kb: 'home' }), 'english', chunks, [], 0);
+
+            expect(await documents.hasLinksOlderThan('development', VERSION)).toBe(false);
+            expect(await documents.hasLinksOlderThan('home', VERSION)).toBe(true);
+
+            await documents.upsert(TestSeed.documentDTO('raw/b.md', { kb: 'home', version: 'c2' }), 'english', chunks, [], VERSION);
+
+            expect(await documents.hasLinksOlderThan('home', VERSION)).toBe(false);
+        });
+
+        it('deletes a document\'s links with it, keeping the links of others that point at it', async () => {
+            expect.assertions(2);
+
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [TestSeed.linkDTO('content/b.md')], VERSION);
+            await documents.upsert(TestSeed.documentDTO('content/b.md'), 'english', chunks, [TestSeed.linkDTO('content/a.md')], VERSION);
+            await documents.upsert(TestSeed.documentDTO('content/c.md'), 'english', chunks, [TestSeed.linkDTO('content/a.md')], VERSION);
+
+            expect(await documents.delete('development', ['content/a.md'])).toBe(1);
+            await documents.deleteAllExcept('development', ['content/b.md']);
+
+            expect((await links()).map((link) => [link.external_id, link.target])).toEqual([['content/b.md', 'content/a.md']]);
         });
     });
 

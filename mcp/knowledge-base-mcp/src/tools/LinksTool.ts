@@ -1,0 +1,26 @@
+import { Injectable } from '@tsed/di';
+import { Tool } from '@tsed/platform-mcp';
+import { Description, Returns } from '@tsed/schema';
+import { RequireRole } from '../auth/RequireRole.js';
+import { LinksHandler } from '../handlers/LinksHandler.js';
+import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
+import { LinksInput } from '../models/LinksInput.js';
+import { LinksOutput } from '../models/LinksOutput.js';
+
+@Injectable()
+export class LinksTool {
+    public constructor(private readonly handler: LinksHandler) {}
+
+    @Tool('links', { title: 'Links of a document', annotations: { readOnlyHint: true, openWorldHint: false } })
+    @Description(
+        'The links of one document of the knowledge base, by the `id` of a `search` hit or a `list` entry, both ways: ' +
+        '`forward`, the links written in it, each with whether its target is indexed, and `backlinks`, the documents ' +
+        'that link to it, from any knowledge base. A link names its knowledge base by link id (`kb`, see `conventions`); ' +
+        '`read` reaches only the documents of this one.'
+    )
+    @RequireRole(KnowledgeBaseRole.Reader)
+    @Returns(200, LinksOutput)
+    public links(input: LinksInput): Promise<LinksOutput> {
+        return this.handler.execute(input);
+    }
+}

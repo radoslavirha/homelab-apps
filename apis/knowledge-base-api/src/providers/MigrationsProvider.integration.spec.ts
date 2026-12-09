@@ -8,8 +8,8 @@ import { PostgresConnectionOptions } from '../storage/postgres/PostgresConnectio
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { MigrationsProvider } from './MigrationsProvider.js';
 
-const MIGRATIONS = ['1791979200000_initial', '1796342400000_documents-computed'];
-const LATEST = MIGRATIONS[1];
+const MIGRATIONS = ['1791979200000_initial', '1796342400000_documents-computed', '1796688000000_document-links'];
+const LATEST = MIGRATIONS[MIGRATIONS.length - 1];
 
 /** Builds a second boot step with the given mode; `PlatformTest.invoke` runs its `$onInit`, as the platform does at boot. */
 const boot = (mode: MigrationMode): Promise<MigrationsProvider> => {
@@ -77,7 +77,7 @@ describe('MigrationsProvider (integration)', () => {
 
         await expect(booting).rejects.toBeInstanceOf(MigrationsBehindError);
         await expect(booting).rejects.toMatchObject({ pending: [LATEST] });
-        expect(await applied()).toEqual([MIGRATIONS[0]]);
+        expect(await applied()).toEqual(MIGRATIONS.slice(0, -1));
     });
 
     it('VERIFY accepts a database that is ahead', async () => {

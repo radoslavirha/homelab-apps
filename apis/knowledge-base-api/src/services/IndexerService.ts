@@ -42,6 +42,7 @@ import { EmbeddingService } from './EmbeddingService.js';
 import { FrontmatterRulesService } from './FrontmatterRulesService.js';
 import { FrontmatterService } from './FrontmatterService.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
+import { type LinkEdge, LinkExtractorService } from './LinkExtractorService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
 
 export interface IndexResult {
@@ -98,6 +99,7 @@ export class IndexerService {
         private readonly documentMapper: DocumentMapper,
         private readonly rules: KnowledgeBaseRulesService,
         private readonly frontmatterRules: FrontmatterRulesService,
+        private readonly linkExtractor: LinkExtractorService,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('INDEXER');
@@ -114,15 +116,20 @@ export class IndexerService {
             }
         }, async (span) => {
             const instruments = KnowledgeBaseTelemetry.instruments();
-            const cursor = options.full ? null : await this.knowledgeBases.getCursor(kb.id);
+            // A row whose links an older extractor wrote is backfilled only when the source lists it
+            // again, and a cursor lists only what changed: list everything until none is left.
+            const relist = options.full || await this.documents.hasLinksOlderThan(kb.id, LinkExtractorService.VERSION);
+            const cursor = relist ? null : await this.knowledgeBases.getCursor(kb.id);
             const source = this.sources.get(kb);
             const changes = await source.changes(cursor, options.signal);
             // What the KB's layout leaves out is never stored; a complete run then deletes it if stored before.
             const upserts = changes.upserts.filter((document) => !this.excluded(kb, source, document.externalId));
 
-            // The rules at the revision being indexed; read once per revision, never failing the run.
+            // The rules at the revision being indexed; read once per revision, reading them never fails the run.
             const rules = await this.rules.at(kb, changes.cursor, options.signal);
             options.signal?.throwIfAborted();
+            // Fails the run before anything is written: `/` links must resolve against the right folder.
+            this.rules.assertContentDir(kb, rules);
 
             let upserted = 0;
             let unchanged = 0;
@@ -150,7 +157,9 @@ export class IndexerService {
                 const change = await this.documents.upsert(
                     this.documentMapper.sourceToStorage(kb.id, document),
                     kb.tsConfig,
-                    this.chunk(kb, document)
+                    this.chunk(kb, document),
+                    this.documentMapper.linksToStorage(this.links(kb, document)),
+                    LinkExtractorService.VERSION
                 );
 
                 if (change === DOCUMENT_CHANGE_VALUE_UNCHANGED) {
@@ -257,6 +266,17 @@ export class IndexerService {
                     body: chunk.body,
                     hash: chunk.hash
                 }));
+        }
+    }
+
+    /** The document's outgoing links, found the way its KB's content type says. */
+    public links(kb: KnowledgeBaseConfig, document: SourceDocument): LinkEdge[] {
+        switch (kb.contentType) {
+            case ContentType.Markdown: {
+                const { data, body } = this.frontmatter.parse(document.content);
+
+                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: kb.git });
+            }
         }
     }
 

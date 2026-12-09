@@ -3,6 +3,10 @@ import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../services/ConfigService.js';
+import { LinkExtractorService } from '../services/LinkExtractorService.js';
+import type { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
+import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
+import { PostgresService } from '../storage/postgres/PostgresService.js';
 import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
@@ -207,6 +211,112 @@ describe('DocumentsController (integration)', () => {
 
             expect((await request.get('/documents/list')).status).toBe(401);
             expect((await list({}, await TestTokens.noRole())).status).toBe(403);
+        });
+    });
+
+    describe('GET /documents/links', () => {
+        const TARGET = 'content/notes/target.md';
+        const SOURCE = 'mirror/homelab/docs/source.md';
+
+        let request: SuperTest.Agent;
+
+        const links = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
+            request.get('/documents/links').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
+        const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = []): Promise<unknown> =>
+            PlatformTest.get<DocumentRepository>(DocumentRepository)
+                .upsert(TestSeed.documentDTO(id, { kb }), 'english', [], outgoing, LinkExtractorService.VERSION);
+
+        beforeEach(async () => {
+            let sources: FakeSourceAdapterFactory;
+
+            ({ request, sources } = await TestServers.indexed());
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+            const adapter = sources.adapter;
+            const other = {
+                changes: adapter.changes,
+                head: (): Promise<string> => Promise.resolve('o1'),
+                file: (): Promise<{ content: string; version: string }> => Promise.resolve({ content: 'id: business\n', version: 'o1' })
+            };
+
+            // A second knowledge base, which the caller holds no level in; its link id is not its config id.
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({
+                ...config,
+                knowledgeBases: [development, { ...development, id: 'other', roles: { READER: ['x'], EDITOR: ['x'], ADMIN: ['x'] } }]
+            });
+            vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+                (args[0] as KnowledgeBaseConfig).id === 'other' ? other : adapter);
+            await PlatformTest.get<PostgresService>(PostgresService).query(
+                `INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('other', 'GIT', 'english') ON CONFLICT DO NOTHING`
+            );
+        });
+        afterEach(async () => {
+            await PlatformTest.get<PostgresService>(PostgresService).query(`DELETE FROM knowledge_bases WHERE id = 'other'`);
+            await PlatformTest.reset();
+            vi.restoreAllMocks();
+        });
+
+        it('returns backlinks from every knowledge base, named by link id', async () => {
+            expect.assertions(2);
+
+            await seed('development', TARGET);
+            await seed('development', SOURCE, [TestSeed.linkDTO(TARGET, { targetKb: 'development', state: 'kb' })]);
+            await seed('other', 'content/a.md', [
+                TestSeed.linkDTO(TARGET, { targetKb: 'development', anchor: 'fact', state: 'kb' }),
+                // A path in another knowledge base names that one's document, not this one.
+                TestSeed.linkDTO(TARGET)
+            ]);
+
+            const response = await links({ kb: 'development', id: TARGET });
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                forward: [],
+                backlinks: [
+                    { kb: 'development', id: SOURCE, anchor: null, origin: 'body' },
+                    { kb: 'business', id: 'content/a.md', anchor: 'fact', origin: 'body' }
+                ]
+            });
+        });
+
+        it('says of each forward link whether its target exists, and why not', async () => {
+            expect.assertions(2);
+
+            const url = 'https://example.test/page';
+
+            await seed('other', 'content/a.md');
+            await seed('development', TARGET);
+            await seed('development', SOURCE, [
+                TestSeed.linkDTO(TARGET),
+                TestSeed.linkDTO('content/a.md', { targetKb: 'business', state: 'kb' }),
+                TestSeed.linkDTO('content/gone.md'),
+                TestSeed.linkDTO('content/a.md', { targetKb: 'nobody', state: 'kb' }),
+                TestSeed.linkDTO('mirror/other-repo/a.md', { state: 'outside-mirror' }),
+                TestSeed.linkDTO(url, { url, state: 'external' })
+            ]);
+
+            const response = await links({ kb: 'development', id: SOURCE });
+            const entry = (kb: string | null, id: string | null, exists: boolean | null, reason: string | null = null): object =>
+                ({ kb, id, url: null, anchor: null, origin: 'body', exists, reason });
+
+            expect(response.status).toBe(200);
+            expect(response.body.forward).toEqual([
+                entry('development', TARGET, true),
+                entry('business', 'content/a.md', true),
+                entry('development', 'content/gone.md', false, 'missing'),
+                entry('nobody', 'content/a.md', false, 'unknown-kb'),
+                entry('development', 'mirror/other-repo/a.md', false, 'outside-mirror'),
+                { ...entry(null, null, null), url }
+            ]);
+        });
+
+        it('answers 404 for a missing document and 403 without the reader level', async () => {
+            expect.assertions(2);
+
+            expect((await links({ kb: 'development', id: 'content/gone.md' })).status).toBe(404);
+            expect((await links({ kb: 'development', id: TARGET }, await TestTokens.with(DEVELOPMENT_ROLES.ADMIN))).status).toBe(403);
         });
     });
 

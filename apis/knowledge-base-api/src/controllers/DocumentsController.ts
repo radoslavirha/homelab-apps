@@ -6,15 +6,18 @@ import { Delete, Description, Example, Get, Max, Min, MinLength, Pattern, Put, R
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
+import { DocumentsLinksGetHandler } from '../handlers/DocumentsLinksGetHandler.js';
 import { DocumentsListGetHandler } from '../handlers/DocumentsListGetHandler.js';
 import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
 import { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import { DocumentsPutRequest } from '../models/DocumentsPutRequest.js';
 import { DocumentsPutResponse } from '../models/DocumentsPutResponse.js';
+import { KNOWLEDGE_BASE_ID_PATTERN } from '../models/KnowledgeBaseId.js';
 import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.js';
 import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
 
@@ -29,7 +32,8 @@ export class DocumentsController {
         private readonly getHandler: DocumentsGetHandler,
         private readonly listHandler: DocumentsListGetHandler,
         private readonly putHandler: DocumentsPutHandler,
-        private readonly deleteHandler: DocumentsDeleteHandler
+        private readonly deleteHandler: DocumentsDeleteHandler,
+        private readonly linksHandler: DocumentsLinksGetHandler
     ) {}
 
     @Get('/')
@@ -89,6 +93,31 @@ export class DocumentsController {
         limit?: number
     ): Promise<DocumentsListGetResponse> {
         return this.listHandler.execute({ kb, filter, prefix, cursor, limit });
+    }
+
+    @Get('/links')
+    @Description('A document\'s links both ways: those written in it, each with whether its target is indexed, and those pointing at it from any knowledge base. 404 for an id the knowledge base does not hold.')
+    @Returns(200, DocumentsLinksGetResponse)
+    @Returns(Forbidden.STATUS, Forbidden)
+    @Returns(BadRequest.STATUS, BadRequest)
+    @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
+    public links(
+        @Description('Document id (externalId), without an anchor.')
+        @Required()
+        @MinLength(1)
+        @Example('content/notes/2026-01-01-configmap-env-restart.md')
+        @QueryParams('id')
+        id: string,
+
+        @Description('Knowledge base id: one, not a list.')
+        @Required()
+        @Pattern(KNOWLEDGE_BASE_ID_PATTERN)
+        @Example('development')
+        @QueryParams('kb')
+        kb: string
+    ): Promise<DocumentsLinksGetResponse> {
+        return this.linksHandler.execute(id, kb);
     }
 
     @Put('/')

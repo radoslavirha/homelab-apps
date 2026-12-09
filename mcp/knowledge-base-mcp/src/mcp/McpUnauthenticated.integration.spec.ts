@@ -77,19 +77,19 @@ describe('unauthenticated MCP endpoint (integration)', () => {
 
     const listedNames = (response: SuperTest.Response): string[] => (response.body.result.tools as { name: string }[]).map(({ name }) => name).sort();
 
-    it('lists all six tools with no Authorization header: the default principal holds every level', async () => {
+    it('lists all seven tools with no Authorization header: the default principal holds every level', async () => {
         expect.assertions(2);
 
         const response = await call('/open', 'tools/list');
 
         expect(response.status).toBe(200);
-        expect(listedNames(response)).toEqual(['conventions', 'delete', 'list', 'read', 'search', 'write']);
+        expect(listedNames(response)).toEqual(['conventions', 'delete', 'links', 'list', 'read', 'search', 'write']);
     });
 
     it('lists only the reading tools when the endpoint grants only READER', async () => {
         expect.assertions(1);
 
-        expect(listedNames(await call('/open-read', 'tools/list'))).toEqual(['conventions', 'list', 'read', 'search']);
+        expect(listedNames(await call('/open-read', 'tools/list'))).toEqual(['conventions', 'links', 'list', 'read', 'search']);
     });
 
     it('searches its own knowledge base with no Authorization header, sending none upstream either', async () => {

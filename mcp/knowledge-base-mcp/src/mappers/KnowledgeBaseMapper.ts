@@ -4,6 +4,7 @@ import { Conflict } from '@tsed/exceptions';
 import type { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import type { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
+import type { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import type { DocumentListItemDTO } from '../endpoints/knowledge-base-api/dto/DocumentListItemDTO.js';
 import type { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import type { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
@@ -11,10 +12,13 @@ import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/Doc
 import type { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import type { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
 import type { SearchResultDTO } from '../endpoints/knowledge-base-api/dto/SearchResultDTO.js';
+import { Backlink } from '../models/Backlink.js';
 import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import type { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
+import { ForwardLink } from '../models/ForwardLink.js';
+import { LinksOutput } from '../models/LinksOutput.js';
 import { ListedDocument } from '../models/ListedDocument.js';
 import { ListOutput } from '../models/ListOutput.js';
 import { ReadOutput } from '../models/ReadOutput.js';
@@ -66,6 +70,26 @@ export class KnowledgeBaseMapper extends MappingUtils {
             computed: document.computed,
             version: document.version,
             markdown: document.content
+        });
+    }
+
+    public toLinks(response: DocumentLinksResponseDTO): LinksOutput {
+        return CommonUtils.buildModelStrict(LinksOutput, {
+            forward: response.forward.map((link) => CommonUtils.buildModelStrict(ForwardLink, {
+                kb: link.kb,
+                id: link.id,
+                url: link.url,
+                anchor: link.anchor,
+                origin: link.origin,
+                exists: link.exists,
+                reason: link.reason
+            })),
+            backlinks: response.backlinks.map((link) => CommonUtils.buildModelStrict(Backlink, {
+                kb: link.kb,
+                id: link.id,
+                anchor: link.anchor,
+                origin: link.origin
+            }))
         });
     }
 
