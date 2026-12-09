@@ -6,7 +6,7 @@ import type { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetRespo
 import { ConfigService } from '../services/ConfigService.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { KnowledgeBaseIdService } from '../services/KnowledgeBaseIdService.js';
-import { DocumentRepository, type KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
+import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
@@ -30,7 +30,7 @@ export class DocumentsLinksGetHandler {
             throw new NotFound('Document not found.');
         }
 
-        const linkIds = await this.linkIds();
+        const linkIds = await this.ids.linkIds(this.configService.config.knowledgeBases);
         const own = linkIds.find((entry) => entry.kb === kb)!;
         const [forward, backlinks] = await Promise.all([
             this.documents.forwardLinks(kb, id, linkIds),
@@ -38,11 +38,5 @@ export class DocumentsLinksGetHandler {
         ]);
 
         return this.mapper.linksToResponse(kb, forward, backlinks, linkIds);
-    }
-
-    private async linkIds(): Promise<KnowledgeBaseLinkId[]> {
-        const served = await this.ids.served(this.configService.config.knowledgeBases);
-
-        return Promise.all(served.map(async (candidate) => ({ kb: candidate.id, linkId: await this.ids.require(candidate) })));
     }
 }

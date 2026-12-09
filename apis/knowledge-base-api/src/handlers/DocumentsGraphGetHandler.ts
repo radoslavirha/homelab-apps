@@ -34,7 +34,7 @@ export class DocumentsGraphGetHandler {
     public async execute(kb: string | undefined, include: string | undefined, around?: string, depth?: number): Promise<DocumentsGraphGetResponse> {
         const flags = this.includes(include);
         const scope = (await this.access.serving(kb)).map((candidate) => candidate.id);
-        const linkIds = await this.linkIds();
+        const linkIds = await this.ids.linkIds(this.configService.config.knowledgeBases);
         const readable = new Set(this.access.readable().map((candidate) => candidate.id));
         const hidden = linkIds.map((entry) => entry.kb).filter((id) => !readable.has(id));
         const [nodes, links, hiddenLinks] = await Promise.all([
@@ -78,11 +78,5 @@ export class DocumentsGraphGetHandler {
         }
 
         return { metadata: requested.includes('metadata'), snippet: requested.includes('snippet') };
-    }
-
-    private async linkIds(): Promise<KnowledgeBaseLinkId[]> {
-        const served = await this.ids.served(this.configService.config.knowledgeBases);
-
-        return Promise.all(served.map(async (candidate) => ({ kb: candidate.id, linkId: await this.ids.require(candidate) })));
     }
 }
