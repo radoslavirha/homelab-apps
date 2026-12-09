@@ -109,9 +109,10 @@ describe('LinkGraphService', () => {
             links: [link('a.md', 'c.md', { targetKb: 'home-link', state: 'kb' }), link('a.md', 'gone.md', { targetKb: 'home-link', state: 'kb', targetExists: false })]
         });
 
-        expect(graph.nodes.map((entry) => entry.id)).toEqual(['kb:dev/a.md']);
-        expect(graph.links).toEqual([]);
-        expect(graph.orphans).toEqual(['kb:dev/a.md']);
+        expect(graph.nodes.map((entry) => entry.id)).toEqual(['kb:dev/a.md', 'kb:home-link/gone.md']);
+        expect(graph.nodes[1]).toMatchObject({ kind: 'missing', reason: 'missing' });
+        expect(graph.links.map((entry) => `${entry.source}>${entry.target}`)).toEqual(['kb:dev/a.md>kb:home-link/gone.md']);
+        expect(graph.orphans).toEqual([]);
     });
 
     it('names a document in a second knowledge base by its link id', () => {

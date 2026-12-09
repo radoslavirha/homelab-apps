@@ -148,7 +148,7 @@ export class LinkGraphService {
                 } else if (hidden.has(targetKb)) {
                     target = hide(targetLink);
                 } else if (!scope.has(targetKb)) {
-                    target = null;
+                    target = link.targetExists ? null : missing(targetLink, link.target, 'missing');
                 } else {
                     const id = LinkGraphService.nodeId(targetLink, link.target);
 

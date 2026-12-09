@@ -16,7 +16,7 @@ export class GraphTool {
         'Lists taken from the links between the documents of the knowledge base, to find what to fix or read first: ' +
         '`orphans` (documents nothing links to, or that link to nothing; `mode` picks which), `hubs` (the ten documents most linked to) ' +
         'or `dead` (links whose target is not indexed, with why). Each document comes with the `id` that `read` and `links` take. ' +
-        'Links to other knowledge bases are not counted.'
+        'Live links to other knowledge bases are not counted; a dead link into one is listed.'
     )
     @RequireRole(KnowledgeBaseRole.Reader)
     @Returns(200, GraphOutput)
