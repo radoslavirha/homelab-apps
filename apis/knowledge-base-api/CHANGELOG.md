@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.7.0
+
+### Minor Changes
+
+- [#508](https://github.com/radoslavirha/homelab-apps/pull/508) [`0b305fa`](https://github.com/radoslavirha/homelab-apps/commit/0b305fa483a4bab2999491240aa973cd13818a35) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add `GET /documents/graph`: the links between documents as a graph of nodes and links, with orphans and hubs; a knowledge base the caller may not read shows as one opaque node.
+
 ## 1.6.0
 
 ### Minor Changes
