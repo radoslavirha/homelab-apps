@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.6.0
+
+### Minor Changes
+
+- [#506](https://github.com/radoslavirha/homelab-apps/pull/506) [`d3720f2`](https://github.com/radoslavirha/homelab-apps/commit/d3720f2ccee0dca21db35a719c15361083eb61b2) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Chunk markdown from the mdast parser: setext headings cut sections, headings inside HTML, lists or quotes do not, and a blank line inside an HTML block or indented code no longer splits a chunk. A `chunks_version` column re-chunks documents chunked by an older chunker on the next scheduled run; unchanged chunks keep their embeddings.
+
 ## 1.5.1
 
 ### Patch Changes
