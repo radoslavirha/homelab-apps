@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 1.4.0
+
+### Minor Changes
+
+- [#508](https://github.com/radoslavirha/homelab-apps/pull/508) [`0b305fa`](https://github.com/radoslavirha/homelab-apps/commit/0b305fa483a4bab2999491240aa973cd13818a35) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `graph` tool: orphans, hubs and dead links of the knowledge base's link graph, as lists.
+
 ## 1.3.0
 
 ### Minor Changes
