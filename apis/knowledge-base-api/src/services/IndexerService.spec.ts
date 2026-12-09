@@ -534,6 +534,21 @@ describe('IndexerService', () => {
             expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
         });
 
+        it('goes back to the cursor when the only document with older links now holds a NUL byte', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\n[b](b.md)\n')], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            // As the migration leaves a document indexed before links existed, cursor kept.
+            await postgres.query('UPDATE documents SET links_version = 0');
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\nNUL\0here\n', { version: 'c2' })], deletes: [], cursor: 'c2', complete: true };
+            await indexer.index(dev, MANUAL);
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
+        });
+
         it('drops a deleted document\'s links with it', async () => {
             expect.assertions(1);
 
