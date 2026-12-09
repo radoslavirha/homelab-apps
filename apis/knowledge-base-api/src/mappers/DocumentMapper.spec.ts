@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
+import type { LinkEdge } from '../services/LinkExtractorService.js';
+import { DocumentBacklinkDTO } from '../storage/postgres/dto/DocumentBacklinkDTO.js';
+import { DocumentForwardLinkDTO } from '../storage/postgres/dto/DocumentForwardLinkDTO.js';
+import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { TestFakes } from '../test/TestFakes.js';
@@ -57,6 +61,66 @@ describe('DocumentMapper', () => {
         expect(response).toEqual({
             documents: [{ kb: 'development', path: 'work/a/spec.md', title: 'A', url: null, version: 'b1', metadata: { status: 'draft' }, computed: { area: 'work' } }],
             nextCursor: 'next'
+        });
+    });
+
+    it('maps link edges to storage rows, an external link\'s URL kept in `url` and an internal one with `url` null', () => {
+        const edges: LinkEdge[] = [
+            { targetKb: null, target: 'https://example.test/a', anchor: null, origin: 'body', state: 'external' },
+            { targetKb: 'dev', target: 'raw/b.md', anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
+            { targetKb: null, target: 'raw/c.md', anchor: null, origin: 'body', state: 'internal' }
+        ];
+        const rows = mapper.linksToStorage(edges);
+
+        expect(rows[0]).toBeInstanceOf(DocumentLinkDTO);
+        expect(rows).toEqual([
+            { targetKb: null, target: 'https://example.test/a', url: 'https://example.test/a', anchor: null, origin: 'body', state: 'external' },
+            { targetKb: 'dev', target: 'raw/b.md', url: null, anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
+            { targetKb: null, target: 'raw/c.md', url: null, anchor: null, origin: 'body', state: 'internal' }
+        ]);
+    });
+
+    describe('linksToResponse', () => {
+        const linkIds = [{ kb: 'development', linkId: 'dev-link' }, { kb: 'other', linkId: 'other-link' }];
+        const forward = (overrides: Partial<DocumentForwardLinkDTO>): DocumentForwardLinkDTO => CommonUtils.buildModelStrict(DocumentForwardLinkDTO, {
+            targetKb: null, target: 'raw/b.md', url: null, anchor: null, origin: 'body', state: 'internal', targetExists: true, ...overrides
+        });
+
+        it('marks an existing same-KB target as existing under the KB\'s own link id', () => {
+            const response = mapper.linksToResponse('development', [forward({})], [], linkIds);
+
+            expect(response.forward).toEqual([{ kb: 'dev-link', id: 'raw/b.md', url: null, anchor: null, origin: 'body', exists: true, reason: null }]);
+        });
+
+        it('gives `missing` for a target that is not indexed', () => {
+            const response = mapper.linksToResponse('development', [forward({ targetExists: false })], [], linkIds);
+
+            expect(response.forward[0]).toEqual(expect.objectContaining({ exists: false, reason: 'missing' }));
+        });
+
+        it('gives `unknown-kb` for a `kb:` link whose KB is not served', () => {
+            const response = mapper.linksToResponse('development', [forward({ targetKb: 'nowhere', state: 'kb', targetExists: false })], [], linkIds);
+
+            expect(response.forward[0]).toEqual(expect.objectContaining({ kb: 'nowhere', exists: false, reason: 'unknown-kb' }));
+        });
+
+        it('gives `outside-mirror` for a link climbing out of its mirror folder', () => {
+            const response = mapper.linksToResponse('development', [forward({ state: 'outside-mirror', targetExists: false })], [], linkIds);
+
+            expect(response.forward[0]).toEqual(expect.objectContaining({ exists: false, reason: 'outside-mirror' }));
+        });
+
+        it('gives an external link `exists: null`, its URL and no id or KB', () => {
+            const response = mapper.linksToResponse('development', [forward({ state: 'external', target: 'https://example.test/a', url: 'https://example.test/a', targetExists: false })], [], linkIds);
+
+            expect(response.forward[0]).toEqual({ kb: null, id: null, url: 'https://example.test/a', anchor: null, origin: 'body', exists: null, reason: null });
+        });
+
+        it('maps a backlink\'s config KB id to its link id', () => {
+            const backlink = CommonUtils.buildModelStrict(DocumentBacklinkDTO, { kb: 'other', externalId: 'raw/x.md', anchor: 'a', origin: 'body' });
+            const response = mapper.linksToResponse('development', [], [backlink], linkIds);
+
+            expect(response.backlinks).toEqual([{ kb: 'other-link', id: 'raw/x.md', anchor: 'a', origin: 'body' }]);
         });
     });
 });
