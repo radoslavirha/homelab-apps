@@ -148,6 +148,9 @@ export class IndexerService {
                         knowledgeBase: kb.id,
                         externalId: document.externalId
                     });
+                    // A row it had before keeps its old content; at an older links version it
+                    // would make every later run list the whole tree again.
+                    await this.documents.markLinksVersion(kb.id, document.externalId, LinkExtractorService.VERSION);
                     continue;
                 }
 

@@ -193,6 +193,18 @@ describe('DocumentRepository', () => {
             expect(await documents.hasLinksOlderThan('home', VERSION)).toBe(false);
         });
 
+        it('raises one document\'s links version, never lowers it, and leaves its links alone', async () => {
+            expect.assertions(2);
+
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [TestSeed.linkDTO('content/old.md')], 0);
+            await documents.upsert(TestSeed.documentDTO('content/b.md'), 'english', chunks, [], VERSION);
+            await documents.markLinksVersion('development', 'content/a.md', VERSION);
+            await documents.markLinksVersion('development', 'content/b.md', 0);
+
+            expect(await linksVersion()).toEqual([VERSION, VERSION]);
+            expect((await links()).map((link) => link.target)).toEqual(['content/old.md']);
+        });
+
         it('deletes a document\'s links with it, keeping the links of others that point at it', async () => {
             expect.assertions(2);
 

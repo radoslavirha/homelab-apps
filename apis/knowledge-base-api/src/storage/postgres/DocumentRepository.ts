@@ -143,6 +143,19 @@ export class DocumentRepository {
         return rows[0].stale;
     }
 
+    /**
+     * Raises one stored document's links version to `linksVersion` without touching its links or
+     * content. For a row the indexer cannot rewrite (its new content holds a NUL byte): left at
+     * an older version, it would keep `hasLinksOlderThan` true and the knowledge base relisted in
+     * full on every run. Its links stay those of the content it still holds.
+     */
+    public async markLinksVersion(kb: string, externalId: string, linksVersion: number): Promise<void> {
+        await this.postgres.query(
+            'UPDATE documents SET links_version = $3 WHERE kb = $1 AND external_id = $2 AND links_version < $3',
+            [kb, externalId, linksVersion]
+        );
+    }
+
     /** The document with this id in any of the given KBs — more than one when ids collide. */
     public async find(kbs: readonly string[], externalId: string): Promise<DocumentDTO[]> {
         const { rows } = await this.postgres.query(
