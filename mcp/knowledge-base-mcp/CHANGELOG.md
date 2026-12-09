@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 1.3.0
+
+### Minor Changes
+
+- [#502](https://github.com/radoslavirha/homelab-apps/pull/502) [`6d9bb55`](https://github.com/radoslavirha/homelab-apps/commit/6d9bb55b2660ecfe82862fdc0073596560529064) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `links` tool: a document's links, those written in it and those pointing at it.
+
 ## 1.2.0
 
 ### Minor Changes

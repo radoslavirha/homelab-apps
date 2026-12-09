@@ -1,5 +1,17 @@
 # knowledge-base-api
 
+## 1.5.0
+
+### Minor Changes
+
+- [#502](https://github.com/radoslavirha/homelab-apps/pull/502) [`6d9bb55`](https://github.com/radoslavirha/homelab-apps/commit/6d9bb55b2660ecfe82862fdc0073596560529064) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The index run of a knowledge base fails when `content.dir` of its `.ok/config.yml` differs from `git.contentRoot`.
+
+- [#502](https://github.com/radoslavirha/homelab-apps/pull/502) [`6d9bb55`](https://github.com/radoslavirha/homelab-apps/commit/6d9bb55b2660ecfe82862fdc0073596560529064) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `GET /documents/links` answers a document's links: those written in it, and those pointing at it from any knowledge base.
+
+### Patch Changes
+
+- [#500](https://github.com/radoslavirha/homelab-apps/pull/500) [`642cb7e`](https://github.com/radoslavirha/homelab-apps/commit/642cb7efa98e97414075901a6a127ecfc3265d15) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A database error reading the indexed cursor is no longer reported as an unreadable `kb.yaml` (`503`); it propagates as itself.
+
 ## 1.4.0
 
 ### Minor Changes
