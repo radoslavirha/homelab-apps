@@ -12,6 +12,7 @@ export * from './KnowledgeBaseAccessService.js';
 export * from './KnowledgeBaseIdService.js';
 export * from './KnowledgeBaseRulesService.js';
 export * from './LinkExtractorService.js';
+export * from './LinkGraphService.js';
 export * from './MarkdownChunkerService.js';
 export * from './MarkdownParserService.js';
 export * from './MetadataFilterService.js';

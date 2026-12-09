@@ -4,9 +4,14 @@ import { DocumentBacklink } from '../models/DocumentBacklink.js';
 import { type DeadLinkReason, DocumentForwardLink } from '../models/DocumentForwardLink.js';
 import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
 import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
+import { GraphHub } from '../models/GraphHub.js';
+import { GraphLink } from '../models/GraphLink.js';
+import { GraphNode } from '../models/GraphNode.js';
 import type { LinkEdge } from '../services/LinkExtractorService.js';
+import type { LinkGraph } from '../services/LinkGraphService.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 import type { DocumentBacklinkDTO } from '../storage/postgres/dto/DocumentBacklinkDTO.js';
 import type { DocumentForwardLinkDTO } from '../storage/postgres/dto/DocumentForwardLinkDTO.js';
@@ -18,7 +23,8 @@ import type { KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository
 /**
  * A document between its three shapes: as a source reports it, as it is stored, and as
  * `GET /documents` returns it — a stored listing row as `GET /documents/list` returns it, and
- * the links extracted from a document as they are stored and as `GET /documents/links` returns them.
+ * the links extracted from a document as they are stored and as `GET /documents/links` returns them,
+ * and the link graph as `GET /documents/graph` returns it.
  * Read-only towards the API — nothing maps a response back into storage, because no endpoint
  * writes documents.
  */
@@ -90,6 +96,15 @@ export class DocumentMapper extends MappingUtils {
                 anchor: link.anchor,
                 origin: link.origin
             }))
+        });
+    }
+
+    public graphToResponse(graph: LinkGraph): DocumentsGraphGetResponse {
+        return CommonUtils.buildModelStrict(DocumentsGraphGetResponse, {
+            nodes: graph.nodes.map((node) => CommonUtils.buildModelStrict(GraphNode, { ...node })),
+            links: graph.links.map((link) => CommonUtils.buildModelStrict(GraphLink, { source: link.source, target: link.target, count: link.count })),
+            orphans: [...graph.orphans],
+            hubs: graph.hubs.map((hub) => CommonUtils.buildModelStrict(GraphHub, { id: hub.id, in: hub.in }))
         });
     }
 

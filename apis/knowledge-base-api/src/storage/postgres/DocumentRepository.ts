@@ -12,6 +12,8 @@ import type { ChunkDTO } from './dto/ChunkDTO.js';
 import { DocumentBacklinkDTO } from './dto/DocumentBacklinkDTO.js';
 import { DocumentForwardLinkDTO } from './dto/DocumentForwardLinkDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
+import { DocumentGraphLinkDTO } from './dto/DocumentGraphLinkDTO.js';
+import { DocumentGraphNodeDTO } from './dto/DocumentGraphNodeDTO.js';
 import type { DocumentLinkDTO } from './dto/DocumentLinkDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
 import { PostgresService } from './PostgresService.js';
@@ -266,6 +268,94 @@ export class DocumentRepository {
         );
 
         return Serializer.deserializeArray(rows, DocumentBacklinkDTO);
+    }
+
+    /**
+     * The documents of the given KBs for the link graph, in `(kb, externalId)` order, without
+     * their chunks. `content` is read only with `withContent`, for snippets; otherwise it is null.
+     */
+    public async graphNodes(kbs: readonly string[], withContent: boolean): Promise<DocumentGraphNodeDTO[]> {
+        if (CommonUtils.isEmpty(kbs)) {
+            return [];
+        }
+
+        const { rows } = await this.postgres.query(
+            `SELECT d.kb, d.external_id, d.title, d.metadata, d.computed, CASE WHEN $2::boolean THEN d.content END AS content
+             FROM documents d
+             WHERE d.kb = ANY($1::text[])
+             ORDER BY d.kb, d.external_id`,
+            [kbs, withContent]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);
+    }
+
+    /**
+     * The documents within `depth` links of one document, itself included, for the link graph: links
+     * are followed both ways and across the given KBs, never through a document outside them. A
+     * cycle is cut by the depth. Empty when the document is not indexed in `kb`.
+     */
+    public async graphNeighbourhood(
+        kbs: readonly string[],
+        start: { readonly kb: string; readonly externalId: string },
+        depth: number,
+        linkIds: readonly KnowledgeBaseLinkId[],
+        withContent: boolean
+    ): Promise<DocumentGraphNodeDTO[]> {
+        const { rows } = await this.postgres.query(
+            `WITH RECURSIVE edges AS (
+                 SELECT d.id AS a, t.id AS b
+                 FROM document_links l
+                 JOIN documents d ON d.id = l.source_document_id
+                 JOIN documents t ON t.external_id = l.target
+                  AND CASE WHEN l.target_kb IS NULL THEN t.kb = d.kb
+                           ELSE t.kb IN (SELECT m.kb FROM unnest($3::text[], $4::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb)
+                      END
+                 WHERE l.state <> 'external' AND d.kb = ANY($1::text[]) AND t.kb = ANY($1::text[])
+             ), both_ways AS (
+                 SELECT a, b FROM edges UNION SELECT b, a FROM edges
+             ), walk(id, hops) AS (
+                 SELECT d.id, 0 FROM documents d WHERE d.kb = $2 AND d.external_id = $5 AND d.kb = ANY($1::text[])
+                 UNION
+                 SELECT e.b, w.hops + 1 FROM walk w JOIN both_ways e ON e.a = w.id WHERE w.hops < $6
+             )
+             SELECT d.kb, d.external_id, d.title, d.metadata, d.computed, CASE WHEN $7::boolean THEN d.content END AS content
+             FROM documents d
+             WHERE d.id IN (SELECT id FROM walk)
+             ORDER BY d.kb, d.external_id`,
+            [kbs, start.kb, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), start.externalId, depth, withContent]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);
+    }
+
+    /**
+     * The links written in the documents of the given KBs, one row per (document, target) with
+     * how many times it is linked. A target exists when it is indexed now, as in
+     * {@link forwardLinks}; an external link's never does.
+     */
+    public async graphLinks(kbs: readonly string[], linkIds: readonly KnowledgeBaseLinkId[]): Promise<DocumentGraphLinkDTO[]> {
+        if (CommonUtils.isEmpty(kbs)) {
+            return [];
+        }
+
+        const { rows } = await this.postgres.query(
+            `SELECT d.kb AS source_kb, d.external_id AS source_id, l.target_kb, l.target, l.state, count(*)::int AS count,
+                    (l.state <> 'external' AND EXISTS (
+                        SELECT 1 FROM documents t
+                        WHERE t.external_id = l.target
+                          AND CASE WHEN l.target_kb IS NULL THEN t.kb = d.kb
+                                   ELSE t.kb IN (SELECT m.kb FROM unnest($2::text[], $3::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb)
+                              END
+                    )) AS target_exists
+             FROM document_links l JOIN documents d ON d.id = l.source_document_id
+             WHERE d.kb = ANY($1::text[])
+             GROUP BY d.kb, d.external_id, l.target_kb, l.target, l.state
+             ORDER BY d.kb, d.external_id, l.target_kb NULLS FIRST, l.target`,
+            [kbs, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId)]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentGraphLinkDTO);
     }
 
     private async reconcileChunks(

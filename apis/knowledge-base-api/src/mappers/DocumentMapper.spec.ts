@@ -3,6 +3,10 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
+import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
+import { GraphHub } from '../models/GraphHub.js';
+import { GraphLink } from '../models/GraphLink.js';
+import { GraphNode } from '../models/GraphNode.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import type { LinkEdge } from '../services/LinkExtractorService.js';
 import { DocumentBacklinkDTO } from '../storage/postgres/dto/DocumentBacklinkDTO.js';
@@ -78,6 +82,34 @@ describe('DocumentMapper', () => {
             { targetKb: 'dev', target: 'raw/b.md', url: null, anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
             { targetKb: null, target: 'raw/c.md', url: null, anchor: null, origin: 'body', state: 'internal' }
         ]);
+    });
+
+    it('maps a link graph to the GET /documents/graph response, a node keeping only what it has', () => {
+        const response = mapper.graphToResponse({
+            nodes: [
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: null, area: 'x', in: 0, out: 1, external: 0 },
+                { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'missing' },
+                { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
+            ],
+            links: [{ source: 'kb:dev/a.md', target: 'kb:dev/gone.md', count: 2 }],
+            orphans: ['kb:dev/b.md'],
+            hubs: [{ id: 'kb:dev/a.md', in: 3 }]
+        });
+
+        expect(response).toBeInstanceOf(DocumentsGraphGetResponse);
+        expect(response.nodes[0]).toBeInstanceOf(GraphNode);
+        expect(response.links[0]).toBeInstanceOf(GraphLink);
+        expect(response.hubs[0]).toBeInstanceOf(GraphHub);
+        expect(JSON.parse(JSON.stringify(response))).toEqual({
+            nodes: [
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: null, area: 'x', in: 0, out: 1, external: 0 },
+                { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'missing' },
+                { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
+            ],
+            links: [{ source: 'kb:dev/a.md', target: 'kb:dev/gone.md', count: 2 }],
+            orphans: ['kb:dev/b.md'],
+            hubs: [{ id: 'kb:dev/a.md', in: 3 }]
+        });
     });
 
     describe('linksToResponse', () => {

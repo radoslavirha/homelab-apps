@@ -6,6 +6,7 @@ import { parse } from 'yaml';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { KB_YAML_PATH, KbYamlSchema } from '../rules/KbYamlSchema.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
+import type { KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseRepository.js';
 
 /** The id one knowledge base declares at one revision, read or being read. */
@@ -58,6 +59,13 @@ export class KnowledgeBaseIdService {
         }
 
         return served;
+    }
+
+    /** The link id of every served one of `knowledgeBases`, by knowledge base id. */
+    public async linkIds(knowledgeBases: readonly KnowledgeBaseConfig[]): Promise<KnowledgeBaseLinkId[]> {
+        const served = await this.served(knowledgeBases);
+
+        return Promise.all(served.map(async (candidate) => ({ kb: candidate.id, linkId: await this.require(candidate) })));
     }
 
     /** A database error reading the cursor propagates as itself: only a failed source read is a `503`. */

@@ -10,6 +10,8 @@ import type { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dt
 import type { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import type { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
+import type { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
+import type { GraphNodeDTO } from '../endpoints/knowledge-base-api/dto/GraphNodeDTO.js';
 import type { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
 import type { SearchResultDTO } from '../endpoints/knowledge-base-api/dto/SearchResultDTO.js';
 import { Backlink } from '../models/Backlink.js';
@@ -18,6 +20,10 @@ import { CurrentDocument } from '../models/CurrentDocument.js';
 import type { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
 import { ForwardLink } from '../models/ForwardLink.js';
+import { GraphDeadLink } from '../models/GraphDeadLink.js';
+import { GraphDocument } from '../models/GraphDocument.js';
+import type { GraphKind, GraphMode } from '../models/GraphInput.js';
+import { GraphOutput } from '../models/GraphOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListedDocument } from '../models/ListedDocument.js';
 import { ListOutput } from '../models/ListOutput.js';
@@ -93,6 +99,25 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
+    /**
+     * One list out of the graph, never its nodes and links. Only `doc` nodes are listed, by their document id.
+     * `orphans` follows `mode`: `both` is the API's own orphan list, `incoming` and `outgoing` read the degrees.
+     */
+    public toGraph(response: DocumentsGraphResponseDTO, kind: GraphKind, mode: GraphMode = 'both'): GraphOutput {
+        const nodes = new Map(response.nodes.map((node) => [node.id, node]));
+        const documents = this.graphDocuments(response, nodes, kind, mode);
+
+        return CommonUtils.buildModelStrict(GraphOutput, {
+            kind,
+            documents: documents.map((node) => CommonUtils.buildModelStrict(GraphDocument, {
+                id: node.docId as string,
+                title: this.orNull(node.title),
+                type: this.orNull(node.type)
+            })),
+            dead: kind === 'dead' ? this.graphDead(response, nodes) : []
+        });
+    }
+
     public toDocumentWriteRequest(input: WriteInput, kb: string): DocumentWriteRequestDTO {
         return CommonUtils.buildModelStrict(DocumentWriteRequestDTO, {
             kb,
@@ -122,6 +147,37 @@ export class KnowledgeBaseMapper extends MappingUtils {
             code: CONFLICT_CODE,
             message,
             current: CommonUtils.buildModelStrict(CurrentDocument, { content, version })
+        });
+    }
+
+    private orNull(value: string | null | undefined): string | null {
+        return CommonUtils.isNil(value) ? null : value;
+    }
+
+    private graphDocuments(response: DocumentsGraphResponseDTO, nodes: Map<string, GraphNodeDTO>, kind: GraphKind, mode: GraphMode): GraphNodeDTO[] {
+        let ids: string[] = [];
+
+        if (kind === 'hubs') {
+            ids = response.hubs.map((hub) => hub.id);
+        } else if (kind === 'orphans') {
+            ids = mode === 'both'
+                ? response.orphans
+                : response.nodes.filter((node) => (mode === 'incoming' ? node.in : node.out) === 0).map((node) => node.id);
+        }
+
+        return ids
+            .map((id) => nodes.get(id))
+            .filter((node): node is GraphNodeDTO => CommonUtils.notNil(node) && node.kind === 'doc' && CommonUtils.notNil(node.docId));
+    }
+
+    private graphDead(response: DocumentsGraphResponseDTO, nodes: Map<string, GraphNodeDTO>): GraphDeadLink[] {
+        return response.links.flatMap((link) => {
+            const source = nodes.get(link.source);
+            const target = nodes.get(link.target);
+
+            return CommonUtils.notNil(source) && source.kind === 'doc' && CommonUtils.notNil(target) && target.kind === 'missing'
+                ? [CommonUtils.buildModelStrict(GraphDeadLink, { source: source.docId as string, target: target.id, reason: DefaultsUtil.string(target.reason, 'missing') })]
+                : [];
         });
     }
 

@@ -5,6 +5,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
+import { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
 import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
@@ -17,6 +18,7 @@ import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
 import { ForwardLink } from '../models/ForwardLink.js';
+import { GraphOutput } from '../models/GraphOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListOutput } from '../models/ListOutput.js';
 import { ReadOutput } from '../models/ReadOutput.js';
@@ -112,6 +114,44 @@ describe('KnowledgeBaseMapper', () => {
         ]);
         expect(output.backlinks[0]).toBeInstanceOf(Backlink);
         expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' })]);
+    });
+
+    describe('toGraph', () => {
+        const graph = Serializer.deserialize({
+            nodes: [
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: 'spec', in: 2, out: 0 },
+                { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', in: 0, out: 2 },
+                { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'outside-mirror' },
+                { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
+            ],
+            links: [
+                { source: 'kb:dev/b.md', target: 'kb:dev/gone.md', count: 1 },
+                { source: 'kb:secret', target: 'kb:dev/a.md', count: 1 },
+                { source: 'kb:dev/a.md', target: 'kb:secret', count: 1 }
+            ],
+            orphans: [],
+            hubs: [{ id: 'kb:dev/a.md', in: 2 }, { id: 'kb:secret', in: 1 }]
+        }, DocumentsGraphResponseDTO);
+
+        it('lists hubs by document id, a node that is no document left out, a missing title and type as null', () => {
+            const output = mapper.toGraph(graph, 'hubs');
+
+            expect(output).toBeInstanceOf(GraphOutput);
+            expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A', type: 'spec' })], dead: [] }));
+        });
+
+        it('lists orphans by mode: none with a link in for incoming, none with a link out for outgoing', () => {
+            expect(mapper.toGraph(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null, type: null })]);
+            expect(mapper.toGraph(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
+            expect(mapper.toGraph(graph, 'orphans').documents).toEqual([]);
+        });
+
+        it('lists dead links from a document to a missing node only, never one from or to a hidden node', () => {
+            expect(mapper.toGraph(graph, 'dead')).toEqual(expect.objectContaining({
+                documents: [],
+                dead: [expect.objectContaining({ source: 'b.md', target: 'kb:dev/gone.md', reason: 'outside-mirror' })]
+            }));
+        });
     });
 
     it('turns a write into the API\'s request, a create without a version', () => {
