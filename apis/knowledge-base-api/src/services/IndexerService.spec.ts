@@ -549,6 +549,38 @@ describe('IndexerService', () => {
             expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
         });
 
+        it('re-chunks every document while one was chunked by an older chunker, keeping unchanged chunks\' embeddings', async () => {
+            expect.assertions(3);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\ntext\n')], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            // As the migration leaves a document chunked before the version was recorded, cursor kept.
+            await postgres.query('UPDATE documents SET chunks_version = 0');
+            ollama.requests.length = 0;
+
+            sources.adapter.next = { ...sources.adapter.next, cursor: 'c2' };
+
+            expect(await indexer.index(dev, MANUAL)).toMatchObject({ upserted: 0, unchanged: 1 });
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
+            expect(ollama.requests).toHaveLength(0);
+        });
+
+        it('goes back to the cursor when the only document of an older chunker now holds a NUL byte', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\ntext\n')], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            await postgres.query('UPDATE documents SET chunks_version = 0');
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\nNUL\0here\n', { version: 'c2' })], deletes: [], cursor: 'c2', complete: true };
+            await indexer.index(dev, MANUAL);
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
+        });
+
         it('drops a deleted document\'s links with it', async () => {
             expect.assertions(1);
 

@@ -154,8 +154,10 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
     rules at the new cursor           .ok/config.yml + its schema files, once per commit; never fails the run
     validate frontmatter              by the schemas in scope; findings logged and counted, never skipped
     links                             markdown links and frontmatter superseded_by, see below
-    chunk                             markdown: H2/H3 sections, heading path on each, split at
-                                      paragraphs over maxChars (tables keep their header row);
+    chunk                             markdown (parsed as mdast: setext headings count, a heading
+                                      inside HTML, a list or a quote does not): H2/H3 sections,
+                                      heading path on each, split at paragraphs over maxChars,
+                                      never inside code or HTML (tables keep their header row);
                                       _history.md (a generated docs history): one chunk
                                       per H2 entry
     upsert documents + chunks + links chunks reconciled by hash — unchanged text keeps its vectors
@@ -171,7 +173,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 
 **A document Postgres cannot store does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. Editing the file puts it back in the next diff. Any other storage error still fails the run, so the next run retries it.
 
-**Links** are taken from each document's markdown (inline, reference-style and autolinks; not images, not code) and from its frontmatter's `superseded_by`, then stored in `document_links`. They are resolved by path alone, as [Building a knowledge base](docs/building-a-knowledge-base.md#links) describes; a link to a heading of the same document is none. Whether a target exists is asked at query time (`GET /documents/links`), so the order knowledge bases are indexed in does not matter. A document's links are replaced when it is rewritten, or when they were extracted by an older version of the extractor. The index run of a knowledge base **fails** when `content.dir` of its `.ok/config.yml` differs from `git.contentRoot`.
+**Links** are taken from each document's markdown (inline, reference-style and autolinks; not images, not code) and from its frontmatter's `superseded_by`, then stored in `document_links`. They are resolved by path alone, as [Building a knowledge base](docs/building-a-knowledge-base.md#links) describes; a link to a heading of the same document is none. Whether a target exists is asked at query time (`GET /documents/links`), so the order knowledge bases are indexed in does not matter. A document's links are replaced when it is rewritten, or when they were extracted by an older version of the extractor. Its chunks likewise: a document chunked by an older version of the chunker is chunked again on the next run, which lists the knowledge base in full until none is left, and a chunk whose text did not change keeps its vectors. The index run of a knowledge base **fails** when `content.dir` of its `.ok/config.yml` differs from `git.contentRoot`.
 
 Git documents get `metadata` from their frontmatter, exactly as written, and `computed` from their path: `area` is the first folder inside `git.contentRoot` (none for a file directly in it); under `git.mirrorRoot`, `area` is the mirror root's last folder name. Nothing else comes from the path: the repository a mirrored doc came from is the `repos` key the mirror writes into its frontmatter. A filter key matches either column, so `repos:homelab` finds notes naming the repo and the docs mirrored from it. `title` is the frontmatter `title`, else the first H1, else the file name; `date` from `date` or `created`; `version` the file's blob SHA; `url` at the indexed commit.
 

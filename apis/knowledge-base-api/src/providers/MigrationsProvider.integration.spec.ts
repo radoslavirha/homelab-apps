@@ -8,7 +8,7 @@ import { PostgresConnectionOptions } from '../storage/postgres/PostgresConnectio
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { MigrationsProvider } from './MigrationsProvider.js';
 
-const MIGRATIONS = ['1791979200000_initial', '1796342400000_documents-computed', '1796688000000_document-links'];
+const MIGRATIONS = ['1791979200000_initial', '1796342400000_documents-computed', '1796688000000_document-links', '1796774400000_chunks-version'];
 const LATEST = MIGRATIONS[MIGRATIONS.length - 1];
 
 /** Builds a second boot step with the given mode; `PlatformTest.invoke` runs its `$onInit`, as the platform does at boot. */
