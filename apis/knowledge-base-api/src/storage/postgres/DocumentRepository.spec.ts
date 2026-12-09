@@ -482,5 +482,50 @@ describe('DocumentRepository', () => {
                 { sourceKb: 'home', sourceId: 'content/c.md', targetKb: null, target: 'content/b.md', state: 'internal', count: 1, targetExists: false }
             ]);
         });
+
+        describe('graphNeighbourhood', () => {
+            const reach = async (depth: number, kbs = ['development', 'home'], from = { kb: 'development', externalId: 'content/p.md' }): Promise<string[]> =>
+                (await documents.graphNeighbourhood(kbs, from, depth, IDS, false)).map((node) => `${node.kb}:${node.externalId}`);
+
+            beforeEach(async () => {
+                // p -> q -> r -> p (a cycle), r -> h (home, other knowledge base), s -> p (reached backwards), x alone.
+                const put = (id: string, links: ReturnType<typeof TestSeed.linkDTO>[], kb = 'development'): Promise<unknown> =>
+                    documents.upsert(TestSeed.documentDTO(id, { kb }), 'english', [], links, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+
+                await put('content/p.md', [TestSeed.linkDTO('content/q.md')]);
+                await put('content/q.md', [TestSeed.linkDTO('content/r.md')]);
+                await put('content/r.md', [TestSeed.linkDTO('content/p.md'), TestSeed.linkDTO('content/h.md', { targetKb: 'home-link', state: 'kb' })]);
+                await put('content/h.md', [], 'home');
+                await put('content/s.md', [TestSeed.linkDTO('content/p.md')]);
+                await put('content/x.md', []);
+            });
+
+            it('reaches the document itself at depth 1 and its direct neighbours, both ways', async () => {
+                expect.assertions(1);
+
+                expect(await reach(1)).toEqual(['development:content/p.md', 'development:content/q.md', 'development:content/r.md', 'development:content/s.md']);
+            });
+
+            it('goes one link further per depth, across knowledge bases, and stops in a cycle', async () => {
+                expect.assertions(2);
+
+                expect(await reach(2)).toEqual(['development:content/p.md', 'development:content/q.md', 'development:content/r.md', 'development:content/s.md', 'home:content/h.md']);
+                expect(await reach(3)).toEqual(await reach(2));
+            });
+
+            it('does not follow a link into a knowledge base outside the given ones, nor start there', async () => {
+                expect.assertions(2);
+
+                expect(await reach(3, ['development'])).not.toContain('home:content/h.md');
+                expect(await reach(3, ['home'], { kb: 'development', externalId: 'content/p.md' })).toEqual([]);
+            });
+
+            it('is empty for a document that is not indexed, and keeps a lone document alone', async () => {
+                expect.assertions(2);
+
+                expect(await reach(2, ['development'], { kb: 'development', externalId: 'content/none.md' })).toEqual([]);
+                expect(await reach(3, ['development'], { kb: 'development', externalId: 'content/x.md' })).toEqual(['development:content/x.md']);
+            });
+        });
     });
 });

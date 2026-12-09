@@ -2,7 +2,7 @@ import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
 import { BadRequest, Conflict, Forbidden, NotFound, NotImplemented, ServiceUnavailable } from '@tsed/exceptions';
 import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
-import { Delete, Description, Example, Get, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
+import { Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
@@ -139,9 +139,21 @@ export class DocumentsController {
         @Description('Comma-separated extras for every document node: `metadata` (frontmatter and computed fields), `snippet` (the description, else the start of the body).')
         @Example('metadata,snippet')
         @QueryParams('include')
-        include?: string
+        include?: string,
+
+        @Description('A node id (`kb:<link id>/<path>`): only the documents within `depth` links of it, links followed both ways across the readable knowledge bases. 404 when that document is not readable or not indexed.')
+        @Example('kb:development/content/specs/a/spec.md')
+        @QueryParams('around')
+        around?: string,
+
+        @Description('How many links away from `around` to go. Default 2. Without `around` it does nothing.')
+        @Integer()
+        @Min(1)
+        @Max(3)
+        @QueryParams('depth')
+        depth?: number
     ): Promise<DocumentsGraphGetResponse> {
-        return this.graphHandler.execute(kb, include);
+        return this.graphHandler.execute(kb, include, around, depth);
     }
 
     @Put('/')

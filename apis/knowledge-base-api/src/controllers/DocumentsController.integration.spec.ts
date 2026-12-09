@@ -466,6 +466,58 @@ describe('DocumentsController (integration)', () => {
             expect(Object.keys(lean.body.nodes[0])).not.toEqual(expect.arrayContaining(['metadata', 'snippet']));
         });
 
+        it('narrows to the neighbourhood of a document with around and depth, across knowledge bases', async () => {
+            expect.assertions(5);
+
+            await addOther(true);
+            await seed('other', 'content/c.md', [TestSeed.linkDTO('content/d.md')]);
+            await seed('other', 'content/d.md');
+            await seed('development', 'content/b.md', [TestSeed.linkDTO('content/c.md', { targetKb: 'business', state: 'kb' })]);
+            await seed('development', 'content/a.md', [TestSeed.linkDTO('content/b.md')]);
+            await seed('development', 'content/lonely.md');
+
+            const ids = (response: SuperTest.Response): string[] => response.body.nodes.map((entry: { id: string }) => entry.id);
+            const one = await graph({ around: 'kb:development/content/a.md', depth: '1' });
+            const two = await graph({ around: 'kb:development/content/a.md' });
+            const three = await graph({ around: 'kb:development/content/a.md', depth: '3' });
+
+            expect(ids(one)).toEqual(['kb:development/content/a.md', 'kb:development/content/b.md']);
+            expect(ids(two)).toEqual(['kb:development/content/a.md', 'kb:development/content/b.md', 'kb:business/content/c.md']);
+            expect(ids(three)).toEqual(['kb:development/content/a.md', 'kb:development/content/b.md', 'kb:business/content/c.md', 'kb:business/content/d.md']);
+            expect(three.body.links).toHaveLength(3);
+            expect(three.body.orphans).toEqual([]);
+        });
+
+        it('does not walk through a knowledge base the caller may not read: it stays one hidden node at the edge', async () => {
+            expect.assertions(2);
+
+            await addOther(false);
+            await seed('development', 'content/a.md', [TestSeed.linkDTO('content/c.md', { targetKb: 'business', state: 'kb' })]);
+            await seed('development', 'content/z.md');
+            await seed('other', 'content/c.md', [TestSeed.linkDTO('content/z.md', { targetKb: 'development', state: 'kb' })]);
+
+            const response = await graph({ around: 'kb:development/content/a.md', depth: '3' });
+
+            expect(response.body.nodes.map((entry: { id: string }) => entry.id)).toEqual(['kb:development/content/a.md', 'kb:business']);
+            expect(response.body.links).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:business', count: 1 }]);
+        });
+
+        it('answers 404 for an around that is unreadable, outside kb, not indexed or not a node id, and 400 for a depth out of 1 to 3', async () => {
+            expect.assertions(7);
+
+            await addOther(false);
+            await seed('development', 'content/a.md');
+            await seed('other', 'content/c.md');
+
+            expect((await graph({ around: 'kb:business/content/c.md' })).status).toBe(404);
+            expect((await graph({ around: 'kb:development/content/none.md' })).status).toBe(404);
+            expect((await graph({ around: 'content/a.md' })).status).toBe(404);
+            expect((await graph({ around: 'kb:development/content/a.md', kb: 'nobody' })).status).toBe(404);
+            expect((await graph({ around: 'kb:development/content/a.md', depth: '0' })).status).toBe(400);
+            expect((await graph({ around: 'kb:development/content/a.md', depth: '4' })).status).toBe(400);
+            expect((await graph({ around: 'kb:development/content/a.md', depth: '2' })).status).toBe(200);
+        });
+
         it('answers 403 without the reader level in any knowledge base, 404 for a knowledge base it may not read, 400 for an unknown include', async () => {
             expect.assertions(5);
 

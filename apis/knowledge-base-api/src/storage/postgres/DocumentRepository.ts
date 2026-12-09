@@ -291,6 +291,45 @@ export class DocumentRepository {
     }
 
     /**
+     * The documents within `depth` links of one document, itself included, for the link graph: links
+     * are followed both ways and across the given KBs, never through a document outside them. A
+     * cycle is cut by the depth. Empty when the document is not indexed in `kb`.
+     */
+    public async graphNeighbourhood(
+        kbs: readonly string[],
+        start: { readonly kb: string; readonly externalId: string },
+        depth: number,
+        linkIds: readonly KnowledgeBaseLinkId[],
+        withContent: boolean
+    ): Promise<DocumentGraphNodeDTO[]> {
+        const { rows } = await this.postgres.query(
+            `WITH RECURSIVE edges AS (
+                 SELECT d.id AS a, t.id AS b
+                 FROM document_links l
+                 JOIN documents d ON d.id = l.source_document_id
+                 JOIN documents t ON t.external_id = l.target
+                  AND CASE WHEN l.target_kb IS NULL THEN t.kb = d.kb
+                           ELSE t.kb IN (SELECT m.kb FROM unnest($3::text[], $4::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb)
+                      END
+                 WHERE l.state <> 'external' AND d.kb = ANY($1::text[]) AND t.kb = ANY($1::text[])
+             ), both_ways AS (
+                 SELECT a, b FROM edges UNION SELECT b, a FROM edges
+             ), walk(id, hops) AS (
+                 SELECT d.id, 0 FROM documents d WHERE d.kb = $2 AND d.external_id = $5 AND d.kb = ANY($1::text[])
+                 UNION
+                 SELECT e.b, w.hops + 1 FROM walk w JOIN both_ways e ON e.a = w.id WHERE w.hops < $6
+             )
+             SELECT d.kb, d.external_id, d.title, d.metadata, d.computed, CASE WHEN $7::boolean THEN d.content END AS content
+             FROM documents d
+             WHERE d.id IN (SELECT id FROM walk)
+             ORDER BY d.kb, d.external_id`,
+            [kbs, start.kb, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), start.externalId, depth, withContent]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);
+    }
+
+    /**
      * The links written in the documents of the given KBs, one row per (document, target) with
      * how many times it is linked. A target exists when it is indexed now, as in
      * {@link forwardLinks}; an external link's never does.
