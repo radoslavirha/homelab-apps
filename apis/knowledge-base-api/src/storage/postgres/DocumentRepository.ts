@@ -129,6 +129,20 @@ export class DocumentRepository {
         return result.rowCount ?? 0;
     }
 
+    /**
+     * Whether any document of the KB still has links extracted by a version older than
+     * `linksVersion` — `0` for one indexed before links existed. Such a row is backfilled only
+     * when the source lists it again, so the indexer lists everything while this holds.
+     */
+    public async hasLinksOlderThan(kb: string, linksVersion: number): Promise<boolean> {
+        const { rows } = await this.postgres.query<{ stale: boolean }>(
+            'SELECT EXISTS (SELECT 1 FROM documents WHERE kb = $1 AND links_version < $2) AS stale',
+            [kb, linksVersion]
+        );
+
+        return rows[0].stale;
+    }
+
     /** The document with this id in any of the given KBs — more than one when ids collide. */
     public async find(kbs: readonly string[], externalId: string): Promise<DocumentDTO[]> {
         const { rows } = await this.postgres.query(

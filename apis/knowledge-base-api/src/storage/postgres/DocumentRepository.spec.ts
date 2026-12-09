@@ -176,6 +176,23 @@ describe('DocumentRepository', () => {
             expect(await chunkIds('content/a.md')).toEqual(before);
         });
 
+        it('tells whether a knowledge base still holds a document whose links are of an older version', async () => {
+            expect.assertions(4);
+
+            expect(await documents.hasLinksOlderThan('development', VERSION)).toBe(false);
+
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [], VERSION);
+            await documents.upsert(TestSeed.documentDTO('raw/b.md', { kb: 'home' }), 'english', chunks, [], 0);
+
+            expect(await documents.hasLinksOlderThan('development', VERSION)).toBe(false);
+            expect(await documents.hasLinksOlderThan('home', VERSION)).toBe(true);
+
+            await documents.upsert(TestSeed.documentDTO('raw/b.md', { kb: 'home', version: 'c2' }), 'english', chunks, [], VERSION);
+
+            expect(await documents.hasLinksOlderThan('home', VERSION)).toBe(false);
+        });
+
         it('deletes a document\'s links with it, keeping the links of others that point at it', async () => {
             expect.assertions(2);
 

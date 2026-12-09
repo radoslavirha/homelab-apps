@@ -116,7 +116,10 @@ export class IndexerService {
             }
         }, async (span) => {
             const instruments = KnowledgeBaseTelemetry.instruments();
-            const cursor = options.full ? null : await this.knowledgeBases.getCursor(kb.id);
+            // A row whose links an older extractor wrote is backfilled only when the source lists it
+            // again, and a cursor lists only what changed: list everything until none is left.
+            const relist = options.full || await this.documents.hasLinksOlderThan(kb.id, LinkExtractorService.VERSION);
+            const cursor = relist ? null : await this.knowledgeBases.getCursor(kb.id);
             const source = this.sources.get(kb);
             const changes = await source.changes(cursor, options.signal);
             // What the KB's layout leaves out is never stored; a complete run then deletes it if stored before.

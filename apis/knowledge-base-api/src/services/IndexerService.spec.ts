@@ -519,6 +519,21 @@ describe('IndexerService', () => {
             expect(ollama.requests).toHaveLength(0);
         });
 
+        it('lists everything despite the stored cursor while a document\'s links are of an older version, then the cursor again', async () => {
+            expect.assertions(1);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/a.md', '## A\n\n[b](b.md)\n')], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            // As the migration leaves a document indexed before links existed, cursor kept.
+            await postgres.query('UPDATE documents SET links_version = 0');
+
+            sources.adapter.next = { ...sources.adapter.next, cursor: 'c2' };
+            await indexer.index(dev, MANUAL);
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.cursors).toEqual([null, null, 'c2']);
+        });
+
         it('drops a deleted document\'s links with it', async () => {
             expect.assertions(1);
 
