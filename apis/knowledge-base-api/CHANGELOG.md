@@ -1,5 +1,13 @@
 # knowledge-base-api
 
+## 1.5.1
+
+### Patch Changes
+
+- [#505](https://github.com/radoslavirha/homelab-apps/pull/505) [`bc5712b`](https://github.com/radoslavirha/homelab-apps/commit/bc5712b6f8afc293f4d4870c2fdaf53ad0ae41b2) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Scheduled indexing no longer skips a built knowledge base whose cursor a migration cleared: "never indexed" now means no cursor and no successful run, so the next scheduled run lists it in full instead of waiting for `POST /reindex`.
+
+- [#503](https://github.com/radoslavirha/homelab-apps/pull/503) [`645185e`](https://github.com/radoslavirha/homelab-apps/commit/645185ea3c5085dd03dc7cf1dc890485b0b11c1f) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A document skipped for a NUL byte no longer makes every indexing run relist the whole knowledge base: its stored row gets the current links version.
+
 ## 1.5.0
 
 ### Minor Changes
