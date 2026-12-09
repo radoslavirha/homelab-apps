@@ -9,6 +9,8 @@ import { ConventionsQueryDTO } from './dto/ConventionsQueryDTO.js';
 import { ConventionsResponseDTO } from './dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from './dto/DocumentDeleteResponseDTO.js';
+import { DocumentsGraphQueryDTO } from './dto/DocumentsGraphQueryDTO.js';
+import { DocumentsGraphResponseDTO } from './dto/DocumentsGraphResponseDTO.js';
 import { DocumentLinksQueryDTO } from './dto/DocumentLinksQueryDTO.js';
 import { DocumentLinksResponseDTO } from './dto/DocumentLinksResponseDTO.js';
 import { DocumentListQueryDTO } from './dto/DocumentListQueryDTO.js';
@@ -129,6 +131,27 @@ describe('KnowledgeBaseApiEndpoint', () => {
         expect(get).toHaveBeenCalledWith('/documents/links', { params: { id: RESULT.externalId, kb: 'development' } });
         expect(links).toBeInstanceOf(DocumentLinksResponseDTO);
         expect(links).toEqual(expect.objectContaining({ forward: [expect.objectContaining(forward)], backlinks: [expect.objectContaining(backlink)] }));
+    });
+
+    it('reads the link graph of a knowledge base, leaving undeclared fields out', async () => {
+        expect.assertions(3);
+
+        get.mockResolvedValue({
+            nodes: [{ id: 'kb:development/a.md', kind: 'doc', kb: 'development', docId: 'a.md', title: 'A', type: null, area: null, in: 1, out: 0, external: 0, extra: 'not declared' }],
+            links: [{ source: 'kb:development/b.md', target: 'kb:development/a.md', count: 1 }],
+            orphans: [],
+            hubs: [{ id: 'kb:development/a.md', in: 1 }]
+        });
+
+        const graph = await endpoint.graph(CommonUtils.buildModelStrict(DocumentsGraphQueryDTO, { kb: 'development' }));
+
+        expect(get).toHaveBeenCalledWith('/documents/graph', { params: { kb: 'development' } });
+        expect(graph).toBeInstanceOf(DocumentsGraphResponseDTO);
+        expect(graph).toEqual(expect.objectContaining({
+            nodes: [expect.not.objectContaining({ extra: expect.anything() })],
+            links: [{ source: 'kb:development/b.md', target: 'kb:development/a.md', count: 1 }],
+            hubs: [{ id: 'kb:development/a.md', in: 1 }]
+        }));
     });
 
     it('reads a knowledge base\'s conventions by its id, a knowledge base that names none answering nulls', async () => {
