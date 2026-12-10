@@ -159,20 +159,18 @@ a.btn:hover {
     background: rgb(0 0 0 / 60%);
 }
 
-.document-preview__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
+/* The X stays in the corner while the body scrolls, clear of its scrollbar. */
+.document-preview .close-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 1.25rem;
 }
 
 .document-preview__body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 1rem 2rem 2rem;
+    padding: 1rem 3.5rem 2rem;
     overflow-wrap: anywhere;
 }
 
@@ -186,6 +184,10 @@ a.btn:hover {
     margin-block: 1.2em 0.5em;
     line-height: 1.25;
     color: var(--bright);
+}
+
+.document-preview__body > :first-child {
+    margin-top: 0;
 }
 
 .document-preview__body :is(p, ul, ol, pre, table, blockquote) {

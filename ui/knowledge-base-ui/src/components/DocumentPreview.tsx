@@ -58,10 +58,7 @@ export const DocumentPreview = ({ client, kb, id, title, onClose }: Props) => {
                 if (dialog.current?.open !== true) onClose();
             }}
         >
-            <header className="document-preview__header">
-                <h2>{title}</h2>
-                <CloseButton onClick={onClose} />
-            </header>
+            <CloseButton onClick={onClose} />
             <div className="document-preview__body">
                 {error !== undefined && <p role="alert">{error}</p>}
                 {error === undefined && body === undefined && <p>Loading…</p>}
