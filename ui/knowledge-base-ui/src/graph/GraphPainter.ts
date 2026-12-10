@@ -1,17 +1,8 @@
 import type { ForceLink } from './ForceLink.js';
 import type { ForceNode } from './ForceNode.js';
-import type { GraphPalette } from './GraphPalette.js';
 import { GraphTheme } from './GraphTheme.js';
 import { LabelPlacer } from './LabelPlacer.js';
-
-/** What a frame is drawn with besides the graph itself. */
-export interface PaintState {
-    readonly palette: GraphPalette;
-    readonly selectedId?: string;
-    /** The hovered node and its neighbours; everything else is dimmed. Unset when nothing is hovered. */
-    readonly highlight?: ReadonlySet<string>;
-    readonly hoveredId?: string;
-}
+import type { PaintState } from './PaintState.js';
 
 /**
  * Draws nodes, links and labels on the force graph's canvas. Plain dots: radius 5, 7 when selected

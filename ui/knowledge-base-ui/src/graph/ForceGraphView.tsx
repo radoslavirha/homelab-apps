@@ -4,7 +4,7 @@ import type { ForceGraphMethods } from 'react-force-graph-2d';
 import type { ForceGraphData } from './ForceGraphData.js';
 import type { ForceLink } from './ForceLink.js';
 import type { ForceNode } from './ForceNode.js';
-import type { PaintState } from './GraphPainter.js';
+import type { PaintState } from './PaintState.js';
 import { GraphPainter } from './GraphPainter.js';
 import { GraphTheme } from './GraphTheme.js';
 
