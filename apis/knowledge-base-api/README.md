@@ -12,6 +12,7 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 ## Consumed By
 
 - A person with a token, for now (port-forward; the service is ClusterIP only and never exposed)
+- `knowledge-base-ui`, which reads `GET /knowledge-bases` and `GET /documents/graph` — released, deployed nowhere yet
 - The knowledge-base MCP server, with its own client-credentials token: search, read, and the write routes on behalf of its user
 - Later: a chat-UI retrieval filter, with its own Authentik client
 

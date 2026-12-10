@@ -10,6 +10,8 @@ Web UI for the knowledge bases `knowledge-base-api` serves, starting with the gr
 
 - `src/api/` — `KnowledgeBaseApiClient` (`GET /knowledge-bases`, `GET /documents/graph`), its `useKnowledgeBaseApiClient` hook, and the wire shapes under `dto/`.
 - `src/model/` — the UI's own `GraphModel`, built from the DTOs by `src/mappers/GraphModelMapper.ts`. Pages and components use the model, never a DTO.
+- `src/graph/` — `GraphRenderer`, the interface the page draws through, and `CytoscapeRenderer`, its one implementation. Only that class imports `cytoscape`.
+- `src/services/` — logic without React: `GraphFilter`, `OpenKnowledgeLinks` and `LocalFolderStore` (local clone folders in `localStorage`).
 - `auth` in `config.json` may be `{ "type": "unauthenticated" }`: no login and no token, so `useAuth().state` is `unauthenticated` and the app renders without identity controls. `public/config.json` uses it.
 - Local dev proxies `/api` to `knowledge-base-api` on `localhost:4003`, which has to run with the unauthenticated verifier for the committed dev config.
 - `deploy.json` is `{}`: released, deployed nowhere yet.
