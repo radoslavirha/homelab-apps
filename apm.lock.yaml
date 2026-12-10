@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-03T15:25:40.503996+00:00'
+generated_at: '2026-12-10T18:22:21.370440+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -212,6 +212,23 @@ dependencies:
     .claude/skills/using-tsed-swagger/SKILL.md: sha256:cc2057a96be42f4e619b73b5ea5dae48170284ea35c5a3c49421ac5e9ec44389
   content_hash: sha256:b16f85e1359294c0f996ba9b6e10b090d67a8c4cb3d55b5ffa423d0d2901c8f9
   declared_license: MIT
+- repo_url: radoslavirha/toolkit-hub
+  name: knowledge-base-links
+  host: github.com
+  resolved_commit: d388a077aae6cc19fe8ea8a00d8a0f4271714561
+  version: 0.1.0
+  virtual_path: packages/knowledge-base-links
+  is_virtual: true
+  package_type: apm_package
+  deployed_files:
+  - .claude/skills/using-knowledge-base-links
+  - .claude/skills/using-knowledge-base-links/SKILL.md
+  deployed_file_hashes:
+    .claude/skills/using-knowledge-base-links/SKILL.md: sha256:b0e22aa7747ab9effafb50b0339ca57d2ebc8179fce714d7220615ac0c810ce9
+  content_hash: sha256:962a0e18897141bf218e91599a8c9f550cf9647427cb9736e76798b251391d26
+  discovered_via: toolkit-hub
+  marketplace_plugin_name: knowledge-base-links
+  declared_license: MIT
 deployments:
 - kind: project-relative
   target: claude
@@ -401,7 +418,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:aac56df105ef4074c373dca8d2abe8927991e0414360b1d9f43409c56b55405f
+  content_hash: sha256:9da81936d89424f534cf86fb187967d67e6b661e8b79f603d9ba77100abe638b
 - kind: project-relative
   target: claude
   value: .claude/skills/using-config-eslint
@@ -474,6 +491,24 @@ deployments:
   - radoslavirha/toolkit-hub/config/config-vitest
   active_owner: radoslavirha/toolkit-hub/config/config-vitest
   content_hash: sha256:80a5487f8c04dc77bf5771c49a8ffa16b8c085c43b7f42f0d279d6e3861dbe1b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/using-knowledge-base-links
+  runtime: null
+  scope: project
+  owners:
+  - radoslavirha/toolkit-hub/packages/knowledge-base-links
+  active_owner: radoslavirha/toolkit-hub/packages/knowledge-base-links
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/using-knowledge-base-links/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - radoslavirha/toolkit-hub/packages/knowledge-base-links
+  active_owner: radoslavirha/toolkit-hub/packages/knowledge-base-links
+  content_hash: sha256:b0e22aa7747ab9effafb50b0339ca57d2ebc8179fce714d7220615ac0c810ce9
 - kind: project-relative
   target: claude
   value: .claude/skills/using-redaction
@@ -794,7 +829,7 @@ local_deployed_file_hashes:
   .claude/skills/instrumenting-entry-points/SKILL.md: sha256:08d4df221ba7c3ca04e8223b5926f0171b2d804b094f22c018aefb34b209f8b5
   .claude/skills/onboarding-to-homelab/SKILL.md: sha256:f2a8173686e0f7d53a08f4b57a20c28bc9dbcb385f396cab057852822bc654f8
   .claude/skills/onboarding-to-homelab/scripts/validate-app.sh: sha256:c8dbb46b8c7b2aa768ac7b9a9726cb0a18321f7835124aa772acc532ad9273fc
-  .claude/skills/updating-docs/SKILL.md: sha256:aac56df105ef4074c373dca8d2abe8927991e0414360b1d9f43409c56b55405f
+  .claude/skills/updating-docs/SKILL.md: sha256:9da81936d89424f534cf86fb187967d67e6b661e8b79f603d9ba77100abe638b
   .claude/skills/verifying-auth-in-browser/SKILL.md: sha256:97495d396d2151e236eb90059ef69ba7b94cab390a0a67660d0657ce2adc10ca
   .claude/skills/verifying-auth-in-browser/scripts/authentik_token.py: sha256:82a4e59788692ef4acbc8fa252707560c888d38cebfdfba95b98c8aa2d3dc057
   .claude/skills/verifying-auth-in-browser/scripts/ui_login.cjs: sha256:12da1e23b9ac546e533e5904d0cb29a9f19b551cc789afb3fd0cf9aa73e67466
