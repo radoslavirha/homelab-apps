@@ -17,3 +17,77 @@
     text-align: center;
     opacity: 0.7;
 }
+
+/* Graph page — filters on top, the drawn graph with the selected node's panel beside it. */
+.filters {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem;
+}
+
+.filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.graph-page__summary {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.graph-page__body {
+    display: flex;
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.graph-canvas {
+    flex: 1;
+    min-height: 70vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.node-panel {
+    width: 20rem;
+    flex-shrink: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem;
+    overflow-wrap: anywhere;
+}
+
+.node-panel__close {
+    float: right;
+}
+
+.node-panel__links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.node-panel__folder {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.node-panel__folder label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}

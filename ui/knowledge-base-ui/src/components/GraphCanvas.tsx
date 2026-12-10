@@ -1,0 +1,47 @@
+import { useEffect, useRef } from 'react';
+import type { GraphRenderer } from '../graph/GraphRenderer.js';
+import { CytoscapeRenderer } from '../graph/CytoscapeRenderer.js';
+import type { GraphView } from '../model/GraphView.js';
+
+interface Props {
+    view: GraphView;
+    selectedId?: string;
+    /** Called with a node's id when one is tapped, and with `undefined` on the background. */
+    onSelect: (nodeId: string | undefined) => void;
+    createRenderer?: () => GraphRenderer;
+}
+
+const createCytoscape = (): GraphRenderer => new CytoscapeRenderer();
+
+/** The drawn graph. The renderer lives as long as the component; a new view redraws it. */
+export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = createCytoscape }: Props) => {
+    const container = useRef<HTMLDivElement>(null);
+    const renderer = useRef<GraphRenderer>(undefined);
+    const latestSelect = useRef(onSelect);
+    latestSelect.current = onSelect;
+    const latestSelected = useRef(selectedId);
+    latestSelected.current = selectedId;
+
+    useEffect(() => {
+        if (container.current === null) return undefined;
+        const created = createRenderer();
+        created.mount(container.current);
+        created.onNodeTap(nodeId => latestSelect.current(nodeId));
+        renderer.current = created;
+        return () => {
+            created.destroy();
+            renderer.current = undefined;
+        };
+    }, [createRenderer]);
+
+    useEffect(() => {
+        renderer.current?.render(view);
+        renderer.current?.select(latestSelected.current);
+    }, [view, createRenderer]);
+
+    useEffect(() => {
+        renderer.current?.select(selectedId);
+    }, [selectedId]);
+
+    return <div ref={container} className="graph-canvas" data-testid="graph-canvas" />;
+};

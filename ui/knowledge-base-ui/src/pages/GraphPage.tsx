@@ -1,16 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
+import { GraphCanvas } from '../components/GraphCanvas.js';
+import { GraphFilters } from '../components/GraphFilters.js';
+import { NodePanel } from '../components/NodePanel.js';
 import { GraphModelMapper } from '../mappers/GraphModelMapper.js';
+import type { GraphFilterValue } from '../model/GraphFilterValue.js';
 import type { GraphModel } from '../model/GraphModel.js';
 import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
+import { GraphFilter } from '../services/GraphFilter.js';
+import { LocalFolderStore } from '../services/LocalFolderStore.js';
+import { OpenKnowledgeLinks } from '../services/OpenKnowledgeLinks.js';
 
 const mapper = new GraphModelMapper();
+const graphFilter = new GraphFilter();
+const links = new OpenKnowledgeLinks();
+const folderStore = new LocalFolderStore();
 
-/** Loads the whole graph. It shows only how big it is; drawing it comes next. */
+const DEFAULT_DEPTH = 2;
+
+/**
+ * The link graph of every knowledge base the caller may read, or the neighbourhood of one node.
+ * A tap on a document opens it in OpenKnowledge and shows it in the side panel.
+ */
 export const GraphPage = () => {
     const client = useKnowledgeBaseApiClient();
     const [model, setModel] = useState<GraphModel>();
     const [error, setError] = useState<string>();
+    const [filter, setFilter] = useState<GraphFilterValue>({ showHidden: true });
+    const [around, setAround] = useState<string>();
+    const [depth, setDepth] = useState(DEFAULT_DEPTH);
+    const [selectedId, setSelectedId] = useState<string>();
+    // Bumped when a local folder is saved, so the panel and the next tap read the new one.
+    const [foldersVersion, setFoldersVersion] = useState(0);
 
     // Bumped on API recovery, but only when the last load failed.
     const recoveryCount = useApiRecoveryCount();
@@ -27,7 +48,8 @@ export const GraphPage = () => {
 
     useEffect(() => {
         let cancelled = false;
-        Promise.all([client.getKnowledgeBases(), client.getGraph({ include: ['metadata'] })])
+        const query = around === undefined ? { include: ['metadata'] as const } : { include: ['metadata'] as const, around, depth };
+        Promise.all([client.getKnowledgeBases(), client.getGraph(query)])
             .then(([knowledgeBases, graph]) => {
                 if (!cancelled) {
                     setModel(mapper.toModel(knowledgeBases, graph));
@@ -42,22 +64,64 @@ export const GraphPage = () => {
         return () => {
             cancelled = true;
         };
-    }, [client, reloadKey]);
+    }, [client, reloadKey, around, depth]);
+
+    const view = useMemo(() => model === undefined ? undefined : graphFilter.apply(model, filter), [model, filter]);
+    const options = useMemo(() => model === undefined ? undefined : graphFilter.options(model), [model]);
+    const selected = model?.nodes.find(node => node.id === selectedId);
+    const knowledgeBaseOf = useCallback(
+        (kb: string) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
+        [model]
+    );
+
+    const onSelect = useCallback((nodeId: string | undefined) => {
+        setSelectedId(nodeId);
+        const node = model?.nodes.find(candidate => candidate.id === nodeId);
+        if (node?.kind !== 'doc') return;
+        const url = links.open(knowledgeBaseOf(node.kb), node, folderStore.get(node.kb));
+        if (url !== undefined) window.location.assign(url);
+    }, [model, knowledgeBaseOf]);
 
     if (error !== undefined) {
         return <p role="alert">{error}</p>;
     }
 
-    if (model === undefined) {
+    if (model === undefined || view === undefined || options === undefined) {
         return <p className="app-loading">Loading…</p>;
     }
 
     return (
-        <>
+        <div className="graph-page">
             <h1>Link graph</h1>
-            <p>
-                Knowledge bases: {model.knowledgeBases.length}, nodes: {model.nodes.length}, links: {model.edges.length}
+            <GraphFilters
+                options={options}
+                value={filter}
+                onChange={setFilter}
+                around={around}
+                depth={depth}
+                onDepthChange={setDepth}
+                onClearAround={() => setAround(undefined)}
+            />
+            <p className="graph-page__summary">
+                Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
             </p>
-        </>
+            <div className="graph-page__body">
+                <GraphCanvas view={view} selectedId={selectedId} onSelect={onSelect} />
+                {selected !== undefined && (
+                    <NodePanel
+                        key={`${selected.id}:${foldersVersion}`}
+                        node={selected}
+                        knowledgeBase={knowledgeBaseOf(selected.kb)}
+                        folder={folderStore.get(selected.kb)}
+                        onFolderChange={folder => {
+                            folderStore.set(selected.kb, folder);
+                            setFoldersVersion(v => v + 1);
+                        }}
+                        onShowAround={() => setAround(selected.id)}
+                        onClose={() => setSelectedId(undefined)}
+                    />
+                )}
+            </div>
+        </div>
     );
 };

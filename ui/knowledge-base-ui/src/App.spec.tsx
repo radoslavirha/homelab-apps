@@ -12,6 +12,17 @@ vi.mock('@radoslavirha/ui-auth', async importOriginal => ({
     AuthProvider: ({ children }: { children: ReactNode }) => children
 }));
 
+/** jsdom has no canvas for Cytoscape; the page is tested without drawing. */
+vi.mock('./graph/CytoscapeRenderer.js', () => ({
+    CytoscapeRenderer: class {
+        public mount(): void {}
+        public onNodeTap(): void {}
+        public render(): void {}
+        public select(): void {}
+        public destroy(): void {}
+    }
+}));
+
 const session = {
     state: 'authenticated',
     username: 'jdoe',
@@ -49,7 +60,7 @@ const mockFetch = () => {
     return fetchMock;
 };
 
-const summary = 'Knowledge bases: 0, nodes: 1, links: 0';
+const summary = 'Nodes: 1 of 1, links: 0 of 0';
 
 afterEach(() => {
     vi.useRealTimers();
