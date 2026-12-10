@@ -13,6 +13,7 @@ import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import type { SourceDocument } from '../SourceDocument.js';
 import type { SourceLocation } from '../SourceLocation.js';
+import type { SourceRepository } from '../SourceRepository.js';
 import type { SourceRootPrefixes } from '../SourceRootPrefixes.js';
 import type { SourceFile, SourceWriter } from '../SourceWriter.js';
 import type { GitDocumentParser } from './GitDocumentParser.js';
@@ -74,6 +75,16 @@ export class GitSourceAdapter implements SourceAdapter {
     /** The branch tip's commit SHA. */
     public async head(signal?: AbortSignal): Promise<string> {
         return this.tip(await this.repositories.repository(this.kb), signal);
+    }
+
+    /** The configured branch, else the repository's default one. */
+    public async repository(): Promise<SourceRepository> {
+        const repository = await this.repositories.repository(this.kb);
+
+        return {
+            branch: this.kb.git.branch ?? repository.defaultBranch,
+            webUrl: repository.htmlUrl
+        };
     }
 
     public async changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {

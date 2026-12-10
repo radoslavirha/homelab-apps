@@ -4,7 +4,7 @@
 
 ## What it does
 
-Keeps a searchable index of one or more knowledge bases in Postgres (full-text + pgvector) and serves hybrid search over an internal REST API. Two jobs in one process: a background **indexing loop** that pulls changes from each knowledge base's source, chunks, embeds (Ollama) and stores them; and the **REST API** (`/search`, `/documents`, `/conventions`, `/status`, `/reindex`, and the writes: `PUT`/`DELETE /documents`). It is the only holder of the database login — callers (an MCP adapter, a chat filter) go through its API, never the database.
+Keeps a searchable index of one or more knowledge bases in Postgres (full-text + pgvector) and serves hybrid search over an internal REST API. Two jobs in one process: a background **indexing loop** that pulls changes from each knowledge base's source, chunks, embeds (Ollama) and stores them; and the **REST API** (`/search`, `/documents`, `/conventions`, `/knowledge-bases`, `/status`, `/reindex`, and the writes: `PUT`/`DELETE /documents`). It is the only holder of the database login — callers (an MCP adapter, a chat filter) go through its API, never the database.
 
 ## Source layout beyond the root conventions
 

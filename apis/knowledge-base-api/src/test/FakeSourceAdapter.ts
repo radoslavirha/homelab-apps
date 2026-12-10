@@ -2,6 +2,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import type { SourceChanges } from '../sources/SourceChanges.js';
 import type { SourceLocation } from '../sources/SourceLocation.js';
+import type { SourceRepository } from '../sources/SourceRepository.js';
 import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import type { SourceRootPrefixes } from '../sources/SourceRootPrefixes.js';
 import type { SourceFile } from '../sources/SourceWriter.js';
@@ -31,6 +32,10 @@ export class FakeSourceAdapter implements SourceAdapter {
 
     /** `config/test.json`'s roots. */
     public readonly roots: SourceRootPrefixes = { [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' };
+
+    public repository(): Promise<SourceRepository> {
+        return Promise.resolve({ branch: 'main', webUrl: 'https://github.test/someone/kb' });
+    }
 
     /** Which of {@link roots} `id` starts with, and the rest of it. */
     public locate(id: string): SourceLocation | null {
