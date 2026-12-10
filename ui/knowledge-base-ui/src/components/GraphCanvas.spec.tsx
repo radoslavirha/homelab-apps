@@ -16,7 +16,7 @@ const fakeRenderer = () => {
     return { renderer, tap: (nodeId: string | undefined) => tap(nodeId), create: () => renderer };
 };
 
-const view: GraphView = { nodes: [{ id: 'a', kind: 'doc', kb: 'development' }], edges: [] };
+const view: GraphView = { kbs: ['development'], nodes: [{ id: 'a', kind: 'doc', kb: 'development' }], edges: [] };
 
 describe('<GraphCanvas />', () => {
     it('mounts the renderer into its element and draws the view', () => {
@@ -32,7 +32,7 @@ describe('<GraphCanvas />', () => {
     it('redraws a new view and moves the selection', () => {
         const { renderer, create } = fakeRenderer();
         const { rerender } = render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
-        const next: GraphView = { nodes: [], edges: [] };
+        const next: GraphView = { kbs: [], nodes: [], edges: [] };
 
         rerender(<GraphCanvas view={next} onSelect={vi.fn()} createRenderer={create} />);
         rerender(<GraphCanvas view={next} selectedId="b" onSelect={vi.fn()} createRenderer={create} />);

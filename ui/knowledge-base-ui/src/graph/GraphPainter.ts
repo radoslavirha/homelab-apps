@@ -20,10 +20,11 @@ export class GraphPainter {
     private readonly placer = new LabelPlacer();
 
     public nodeColour(node: ForceNode, state: PaintState): string {
-        if (node.id === state.selectedId) return state.palette.selected;
+        if (node.id === state.selectedId) return state.palette.highlight;
         if (node.node.kind === 'missing') return state.palette.missing;
-        if (node.node.kind === 'hidden' || node.folder === undefined) return state.palette.muted;
-        return this.theme.folderColour(state.palette, node.folder);
+        if (state.highlight?.has(node.id)) return state.palette.highlight;
+        if (node.kbIndex === undefined) return state.palette.muted;
+        return this.theme.tint(state.palette, node.kbIndex);
     }
 
     /** Radius of the dot, in graph units. */
@@ -57,7 +58,7 @@ export class GraphPainter {
             ctx.arc(node.x, node.y, outer, 0, 2 * Math.PI, false);
             ctx.strokeStyle = missing
                 ? this.theme.withAlpha(state.palette.missing, dark ? 0.58 : 0.38)
-                : this.theme.withAlpha(state.palette.selected, dark ? 0.5 : 0.3);
+                : this.theme.withAlpha(state.palette.highlight, dark ? 0.5 : 0.3);
             ctx.lineWidth = (missing ? 1.75 : 2) / scale;
             ctx.setLineDash(missing ? [3 / scale, 2 / scale] : []);
             ctx.stroke();
@@ -77,8 +78,15 @@ export class GraphPainter {
     public linkColour(link: ForceLink, state: PaintState): string {
         const muted = this.theme.withAlpha(state.palette.muted, state.palette.dark ? 0.28 : 0.33);
         if (state.hoveredId === undefined) return muted;
-        const touches = this.endId(link.source) === state.hoveredId || this.endId(link.target) === state.hoveredId;
-        return touches ? this.theme.withAlpha(state.palette.foreground, 0.6) : this.theme.withAlpha(state.palette.muted, 0.08);
+        return this.touchesHovered(link, state)
+            ? this.theme.withAlpha(state.palette.highlight, 0.9)
+            : this.theme.withAlpha(state.palette.muted, 0.08);
+    }
+
+    /** The arrow head, stronger than its line at rest, so the direction reads. */
+    public arrowColour(link: ForceLink, state: PaintState): string {
+        if (state.hoveredId !== undefined) return this.linkColour(link, state);
+        return this.theme.withAlpha(state.palette.muted, 0.75);
     }
 
     /**
@@ -133,6 +141,10 @@ export class GraphPainter {
     /** A link end is an id until the simulation has swapped in the node. */
     public endId(end: string | ForceNode): string {
         return typeof end === 'string' ? end : end.id;
+    }
+
+    private touchesHovered(link: ForceLink, state: PaintState): boolean {
+        return this.endId(link.source) === state.hoveredId || this.endId(link.target) === state.hoveredId;
     }
 
     private escape(text: string): string {

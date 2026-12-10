@@ -98,6 +98,34 @@ a.btn:hover {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
+    position: relative;
+}
+
+/* Which tint is which knowledge base, over the graph's corner; clicks go through to the canvas. */
+.graph-legend {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.75rem;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    list-style: none;
+    font-size: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.graph-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.graph-legend__swatch {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
 }
 
 .node-panel {
@@ -119,6 +147,19 @@ a.btn:hover {
 .node-panel h2 {
     font-size: 1.1rem;
     line-height: 1.3;
+}
+
+/* A small muted heading over its value, so the two never read alike. */
+.node-panel dt {
+    margin-top: 0.75rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.node-panel dd {
+    margin-top: 0.1rem;
 }
 
 .node-panel__actions {

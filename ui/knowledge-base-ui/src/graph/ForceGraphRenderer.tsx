@@ -18,7 +18,7 @@ export class ForceGraphRenderer implements GraphRenderer {
     private root?: Root;
     private observer?: ResizeObserver;
     private media?: MediaQueryList;
-    private data: ForceGraphData = { nodes: [], links: [] };
+    private data: ForceGraphData = { kbs: [], nodes: [], links: [] };
     private selectedId?: string;
     private width?: number;
     private height?: number;
@@ -106,7 +106,7 @@ export class ForceGraphRenderer implements GraphRenderer {
                 id: node.id,
                 node,
                 label: this.label(node),
-                folder: this.folder(node),
+                kbIndex: this.kbIndex(view, node),
                 degree: degree.get(node.id) ?? 0,
                 x: before?.x,
                 y: before?.y,
@@ -115,7 +115,7 @@ export class ForceGraphRenderer implements GraphRenderer {
             };
         });
         const links = view.edges.map(edge => ({ source: edge.source, target: edge.target, count: edge.count }));
-        return { nodes, links };
+        return { kbs: view.kbs, nodes, links };
     }
 
     private label(node: GraphNode): string {
@@ -124,11 +124,8 @@ export class ForceGraphRenderer implements GraphRenderer {
         return node.title ?? node.docId ?? node.id;
     }
 
-    /** The knowledge base plus the document's top folder; the knowledge base alone for a top-level document. */
-    private folder(node: GraphNode): string | undefined {
-        if (node.kind === 'hidden') return undefined;
-        const docId = node.docId ?? '';
-        const slash = docId.indexOf('/');
-        return slash > 0 ? `${node.kb}/${docId.slice(0, slash)}` : node.kb;
+    private kbIndex(view: GraphView, node: GraphNode): number | undefined {
+        const index = view.kbs.indexOf(node.kb);
+        return node.kind === 'hidden' || index < 0 ? undefined : index;
     }
 }

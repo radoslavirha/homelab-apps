@@ -23,13 +23,13 @@ export class GraphFilter {
             : (!filtering || linked.has(node.id)) && (node.kind !== 'hidden' || filter.showHidden));
         const shown = new Set(nodes.map(node => node.id));
         const edges = model.edges.filter(edge => shown.has(edge.source) && shown.has(edge.target));
-        return { nodes, edges };
+        return { kbs: this.knowledgeBases(model), nodes, edges };
     }
 
     public options(model: GraphModel): GraphFilterOptions {
         const docs = model.nodes.filter(node => node.kind === 'doc');
         return {
-            kbs: this.distinct(model.knowledgeBases.map(kb => kb.linkId)),
+            kbs: this.knowledgeBases(model),
             areas: this.distinct(docs.map(node => node.area)),
             types: this.distinct(docs.map(node => node.type))
         };
@@ -38,6 +38,10 @@ export class GraphFilter {
     /** The value of a filter field picked in a select, whose empty option does not filter. */
     public fieldValue(selected: string): string | undefined {
         return selected === '' ? undefined : selected;
+    }
+
+    private knowledgeBases(model: GraphModel): string[] {
+        return this.distinct(model.knowledgeBases.map(kb => kb.linkId));
     }
 
     private matches(node: GraphNode, filter: GraphFilterValue): boolean {

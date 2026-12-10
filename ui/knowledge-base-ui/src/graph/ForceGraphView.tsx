@@ -29,8 +29,8 @@ const COOLDOWN_TICKS = 150;
 const FIT_MS = 400;
 const FIT_PADDING = 44;
 const FIT_THROTTLE_MS = 650;
-/** Links: 1 px, an arrow of 3 at the target end. */
-const ARROW_LENGTH = 3;
+/** Links: 1 px, an arrow at the target end, its tip on the node's edge. */
+const ARROW_LENGTH = 5;
 
 /**
  * The live force graph: d3 physics, draggable nodes, zoom and pan. A new `data` object is
@@ -71,37 +71,51 @@ export const ForceGraphView = ({ data, selectedId, dark, width, height, onTap }:
     };
 
     return (
-        <ForceGraph2D<ForceNode, ForceLink>
-            ref={graph}
-            graphData={data}
-            width={width}
-            height={height}
-            backgroundColor={palette.background}
-            nodeId="id"
-            nodeLabel={node => painter.tooltip(node)}
-            cooldownTicks={COOLDOWN_TICKS}
-            d3AlphaDecay={ALPHA_DECAY}
-            d3VelocityDecay={VELOCITY_DECAY}
-            onEngineStop={fit}
-            nodeCanvasObjectMode={() => 'replace'}
-            nodeCanvasObject={(node, ctx, scale) => painter.paintNode(node, ctx, scale, state)}
-            nodePointerAreaPaint={(node, colour, ctx, scale) => painter.paintPointerArea(node, colour, ctx, scale, state)}
-            onRenderFramePost={(ctx, scale) => {
-                const methods = graph.current;
-                if (methods === undefined) return;
-                const canvas = ctx.canvas as HTMLCanvasElement | undefined;
-                const ratio = window.devicePixelRatio || 1;
-                const viewport = { width: width ?? (canvas?.width ?? 0) / ratio, height: height ?? (canvas?.height ?? 0) / ratio };
-                painter.paintLabels(ctx, data.nodes, scale, viewport, (x, y) => methods.graph2ScreenCoords(x, y), state);
-            }}
-            linkColor={link => painter.linkColour(link, state)}
-            linkWidth={1}
-            linkDirectionalArrowLength={ARROW_LENGTH}
-            linkDirectionalArrowRelPos={1}
-            onNodeHover={node => setHoveredId(node?.id)}
-            onNodeClick={node => onTap(node.id)}
-            onLinkClick={() => onTap(undefined)}
-            onBackgroundClick={() => onTap(undefined)}
-        />
+        <>
+            <ul className="graph-legend" aria-label="Knowledge bases">
+                {data.kbs.map((kb, index) => (
+                    <li key={kb}>
+                        <span className="graph-legend__swatch" style={{ background: theme.tint(palette, index) }} />
+                        {kb}
+                    </li>
+                ))}
+            </ul>
+            <ForceGraph2D<ForceNode, ForceLink>
+                ref={graph}
+                graphData={data}
+                width={width}
+                height={height}
+                backgroundColor={palette.background}
+                nodeId="id"
+                // The arrows stop at the radius these two give, so it has to be the one the node is drawn with.
+                nodeRelSize={GraphPainter.RADIUS}
+                nodeVal={node => (painter.radius(node, state) / GraphPainter.RADIUS) ** 2}
+                nodeLabel={node => painter.tooltip(node)}
+                cooldownTicks={COOLDOWN_TICKS}
+                d3AlphaDecay={ALPHA_DECAY}
+                d3VelocityDecay={VELOCITY_DECAY}
+                onEngineStop={fit}
+                nodeCanvasObjectMode={() => 'replace'}
+                nodeCanvasObject={(node, ctx, scale) => painter.paintNode(node, ctx, scale, state)}
+                nodePointerAreaPaint={(node, colour, ctx, scale) => painter.paintPointerArea(node, colour, ctx, scale, state)}
+                onRenderFramePost={(ctx, scale) => {
+                    const methods = graph.current;
+                    if (methods === undefined) return;
+                    const canvas = ctx.canvas as HTMLCanvasElement | undefined;
+                    const ratio = window.devicePixelRatio || 1;
+                    const viewport = { width: width ?? (canvas?.width ?? 0) / ratio, height: height ?? (canvas?.height ?? 0) / ratio };
+                    painter.paintLabels(ctx, data.nodes, scale, viewport, (x, y) => methods.graph2ScreenCoords(x, y), state);
+                }}
+                linkColor={link => painter.linkColour(link, state)}
+                linkWidth={1}
+                linkDirectionalArrowLength={ARROW_LENGTH}
+                linkDirectionalArrowRelPos={1}
+                linkDirectionalArrowColor={link => painter.arrowColour(link, state)}
+                onNodeHover={node => setHoveredId(node?.id)}
+                onNodeClick={node => onTap(node.id)}
+                onLinkClick={() => onTap(undefined)}
+                onBackgroundClick={() => onTap(undefined)}
+            />
+        </>
     );
 };

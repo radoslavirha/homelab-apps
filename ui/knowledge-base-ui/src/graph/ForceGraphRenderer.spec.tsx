@@ -75,6 +75,7 @@ const recorder = () => {
 };
 
 const view: GraphView = {
+    kbs: ['development', 'loxone'],
     nodes: [
         { id: 'a', kind: 'doc', kb: 'development', docId: 'specs/a', title: 'A' },
         { id: 'b', kind: 'doc', kb: 'development', docId: 'b' },
@@ -119,14 +120,14 @@ afterEach(() => {
 });
 
 describe('ForceGraphRenderer', () => {
-    it('gives the force graph the nodes with a label, folder and degree, and the links', () => {
+    it('gives the force graph the nodes with a label, knowledge base and degree, and the links', () => {
         const renderer = mounted();
         act(() => renderer.render(view));
 
-        expect(nodes().map(({ id, label, folder, degree }) => [id, label, folder, degree])).toEqual([
-            ['a', 'A', 'development/specs', 2],
-            ['b', 'b', 'development', 2],
-            ['gone', 'gone (missing)', 'development', 1],
+        expect(nodes().map(({ id, label, kbIndex, degree }) => [id, label, kbIndex, degree])).toEqual([
+            ['a', 'A', 0, 2],
+            ['b', 'b', 0, 2],
+            ['gone', 'gone (missing)', 0, 1],
             ['kb:loxone', 'loxone (no access)', undefined, 1]
         ]);
         expect(props().graphData?.links).toEqual([
@@ -142,13 +143,13 @@ describe('ForceGraphRenderer', () => {
         node('a').x = 10;
         node('a').y = 20;
 
-        act(() => renderer.render({ nodes: [view.nodes[0]], edges: [] }));
+        act(() => renderer.render({ kbs: view.kbs, nodes: [view.nodes[0]], edges: [] }));
 
         expect(nodes().map(({ id, x, y }) => [id, x, y])).toEqual([['a', 10, 20]]);
         expect(props().graphData?.links).toEqual([]);
     });
 
-    it('colours documents by folder, missing nodes with a dashed ring and hidden ones grey', () => {
+    it('colours documents by knowledge base, missing nodes with a dashed ring and hidden ones grey', () => {
         const renderer = mounted();
         act(() => renderer.render(view));
         const { ctx, fills, strokes } = recorder();
@@ -161,11 +162,11 @@ describe('ForceGraphRenderer', () => {
         }
 
         const light = GraphTheme.LIGHT;
-        expect(fills).toEqual([theme.folderColour(light, 'development/specs'), light.missing, light.muted]);
+        expect(fills).toEqual([theme.tint(light, 0), light.missing, light.muted]);
         expect(strokes).toEqual([{ style: theme.withAlpha(light.missing, 0.38), dash: [3, 2] }]);
     });
 
-    it('draws the selected node larger, in the selection colour with a solid ring', () => {
+    it('draws the selected node larger, in the highlight colour with a solid ring', () => {
         const renderer = mounted();
         act(() => renderer.render(view));
         act(() => renderer.select('a'));
@@ -175,9 +176,12 @@ describe('ForceGraphRenderer', () => {
 
         props().nodeCanvasObject?.(node('a'), ctx, 2);
 
-        expect(props().nodeVal).toBeUndefined();
-        expect(fills).toEqual([GraphTheme.LIGHT.selected]);
-        expect(strokes).toEqual([{ style: theme.withAlpha(GraphTheme.LIGHT.selected, 0.3), dash: [] }]);
+        const radiusOf = props().nodeVal as (drawn: ForceNode) => number;
+        // The arrows stop at sqrt(nodeVal) * nodeRelSize: the drawn radius.
+        expect(Math.sqrt(radiusOf(node('a'))) * (props().nodeRelSize as number)).toBeCloseTo(7);
+        expect(Math.sqrt(radiusOf(node('b'))) * (props().nodeRelSize as number)).toBeCloseTo(5);
+        expect(fills).toEqual([GraphTheme.LIGHT.highlight]);
+        expect(strokes).toEqual([{ style: theme.withAlpha(GraphTheme.LIGHT.highlight, 0.3), dash: [] }]);
         expect(ctx.arc).toHaveBeenCalledWith(0, 0, 7, 0, 2 * Math.PI, false);
         expect(ctx.arc).toHaveBeenCalledWith(0, 0, 8, 0, 2 * Math.PI, false);
     });
@@ -219,7 +223,7 @@ describe('ForceGraphRenderer', () => {
         expect(far.alpha()).toBe(0.2);
         const [ab, aGone] = props().graphData?.links as ForceLink[];
         const linkColor = props().linkColor as (link: ForceLink) => string;
-        expect(linkColor(aGone)).toBe(theme.withAlpha(GraphTheme.LIGHT.foreground, 0.6));
+        expect(linkColor(aGone)).toBe(theme.withAlpha(GraphTheme.LIGHT.highlight, 0.9));
         expect(linkColor(ab)).toBe(theme.withAlpha(GraphTheme.LIGHT.muted, 0.08));
     });
 
@@ -240,7 +244,7 @@ describe('ForceGraphRenderer', () => {
     it('drops labels that find no free side: four sides for six nodes on one spot', () => {
         const renderer = mounted();
         const crowd = ['p', 'q', 'r', 's', 't', 'u'].map(id => ({ id, kind: 'doc' as const, kb: 'development', docId: id }));
-        act(() => renderer.render({ nodes: crowd, edges: [] }));
+        act(() => renderer.render({ kbs: view.kbs, nodes: crowd, edges: [] }));
         for (const drawn of nodes()) {
             drawn.x = 400;
             drawn.y = 300;

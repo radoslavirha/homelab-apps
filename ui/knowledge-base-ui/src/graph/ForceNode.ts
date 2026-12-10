@@ -5,8 +5,8 @@ export interface ForceNode {
     readonly id: string;
     readonly node: GraphNode;
     readonly label: string;
-    /** Colour key: the knowledge base plus the top folder of the document. Unset on a hidden node. */
-    readonly folder?: string;
+    /** Place of the node's knowledge base in the sorted list of them: picks its tint. Unset on a hidden node. */
+    readonly kbIndex?: number;
     /** Links to and from the node in the drawn view. */
     readonly degree: number;
     x?: number;
