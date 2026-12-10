@@ -5,10 +5,10 @@ export interface GraphPalette {
     readonly foreground: string;
     /** Links, hidden nodes. */
     readonly muted: string;
-    /** The selected node. */
-    readonly selected: string;
+    /** The selected node, and the hovered node with its neighbours and links. No tint comes close to it. */
+    readonly highlight: string;
     /** Missing nodes. */
     readonly missing: string;
-    /** One is picked per folder. */
-    readonly folders: readonly string[];
+    /** One muted tint per knowledge base, repeating after the last. */
+    readonly tints: readonly string[];
 }

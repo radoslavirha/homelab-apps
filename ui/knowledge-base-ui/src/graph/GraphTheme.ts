@@ -1,8 +1,8 @@
 import type { GraphPalette } from './GraphPalette.js';
 
 /**
- * Colours of the graph, light and dark. The values are OpenKnowledge's default theme
- * (its chart and identity colours for folders), converted from OKLCH to hex.
+ * Colours of the graph, light and dark: documents in a muted tint of their knowledge base, and one
+ * bright blue for what the reader points at.
  */
 export class GraphTheme {
     public static readonly LIGHT: GraphPalette = {
@@ -10,9 +10,9 @@ export class GraphTheme {
         background: '#ffffff',
         foreground: '#0a0a0a',
         muted: '#707070',
-        selected: '#006f4b',
+        highlight: '#0969da',
         missing: '#bb0003',
-        folders: ['#3581f6', '#3a8f42', '#be7200', '#7457d1', '#db2b33', '#00d3f2', '#ff8904', '#fb64b6']
+        tints: ['#5c7f66', '#8a6f45', '#85607f', '#8f6258', '#6c7342', '#5f6f7f']
     };
 
     public static readonly DARK: GraphPalette = {
@@ -20,23 +20,18 @@ export class GraphTheme {
         background: '#181818',
         foreground: '#fafafa',
         muted: '#a1a1a1',
-        selected: '#00d492',
+        highlight: '#3b9dff',
         missing: '#ff7c7d',
-        folders: ['#6da5fb', '#70bd73', '#eca342', '#a490ff', '#ff6661', '#00d3f2', '#ff8904', '#fb64b6']
+        tints: ['#7f9c86', '#b0976f', '#a5839f', '#b08377', '#949b6c', '#8493a6']
     };
 
     public palette(dark: boolean): GraphPalette {
         return dark ? GraphTheme.DARK : GraphTheme.LIGHT;
     }
 
-    /** The same folder gets the same colour on every load: FNV-1a of the key picks it. */
-    public folderColour(palette: GraphPalette, folder: string): string {
-        let hash = 0x811c9dc5;
-        for (let index = 0; index < folder.length; index++) {
-            hash ^= folder.charCodeAt(index);
-            hash = Math.imul(hash, 0x01000193);
-        }
-        return palette.folders[(hash >>> 0) % palette.folders.length];
+    /** The tint of the knowledge base at this place in the sorted list of them. */
+    public tint(palette: GraphPalette, index: number): string {
+        return palette.tints[index % palette.tints.length];
     }
 
     /** `#rrggbb` with an alpha appended; anything else is returned as it is. */
