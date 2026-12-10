@@ -22,6 +22,9 @@ catalogs:
     '@radoslavirha/config-vitest':
       specifier: ^0.6.0
       version: 0.6.0
+    '@radoslavirha/knowledge-base-links':
+      specifier: ^0.1.0
+      version: 0.1.0
     '@radoslavirha/redaction':
       specifier: ^0.3.10
       version: 0.3.10
@@ -529,6 +532,9 @@ importers:
       '@radoslavirha/config-typescript':
         specifier: 'catalog:'
         version: 1.2.0(tslib@2.9.1)(typescript@6.0.3)
+      '@radoslavirha/knowledge-base-links':
+        specifier: 'catalog:'
+        version: 0.1.0(supports-color@8.1.1)
       '@radoslavirha/otel':
         specifier: workspace:*
         version: link:../../packages/otel
@@ -3798,6 +3804,11 @@ packages:
   '@radoslavirha/http-provider@file:packages/http-provider':
     resolution: {directory: packages/http-provider, type: directory}
 
+  '@radoslavirha/knowledge-base-links@0.1.0':
+    resolution: {integrity: sha512-Lj2iWzhNpuu2CB0YlfLKx6hzYq2TQ/Ps8zdeQcQ0/qmO3Amoul/XuWVrNSVGLOi5GErC5BSt2QqNVqUI8Ugr/w==, tarball: https://npm.pkg.github.com/download/@radoslavirha/knowledge-base-links/0.1.0/4c5b965800ff82d8d1d1522cc0c2902b966ac7b6}
+    engines: {node: '>= 24', pnpm: '>= 11.26'}
+    os: [darwin, linux]
+
   '@radoslavirha/logger@0.4.12':
     resolution: {integrity: sha512-0xYHtBo5hztOP2HYM6O1vk9ouuuKAfRmzJQJ9EAj1L2Uc9jBEF8AKIEZl6h/BbIkqVW6FlSmX/eL0M1P7c3R8g==, tarball: https://npm.pkg.github.com/download/@radoslavirha/logger/0.4.12/c18f2d814834b229d81119ea299cd78bd8ed661c}
     engines: {node: '>= 24', pnpm: '>= 11.26'}
@@ -5584,6 +5595,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -9497,6 +9509,16 @@ snapshots:
       - debug
       - supports-color
       - tslib
+
+  '@radoslavirha/knowledge-base-links@0.1.0(supports-color@8.1.1)':
+    dependencies:
+      '@radoslavirha/utils': 0.11.0
+      '@types/mdast': 4.0.4
+      mdast-util-from-markdown: 2.1.0(supports-color@8.1.1)
+      mdast-util-gfm: 3.1.0(supports-color@8.1.1)
+      micromark-extension-gfm: 3.0.0
+    transitivePeerDependencies:
+      - supports-color
 
   '@radoslavirha/logger@0.4.12':
     dependencies:

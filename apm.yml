@@ -20,4 +20,5 @@ dependencies:
     - radoslavirha/toolkit-hub/config/config-vitest
     - radoslavirha/toolkit-hub/apm-plugins/tsed-service
     - radoslavirha/toolkit-hub/apm-plugins/adoption
+    - radoslavirha/toolkit-hub/packages/knowledge-base-links
 scripts: {}
