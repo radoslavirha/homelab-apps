@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.3.0
+
+### Minor Changes
+
+- [#516](https://github.com/radoslavirha/homelab-apps/pull/516) [`0485f57`](https://github.com/radoslavirha/homelab-apps/commit/0485f57478e2c0b72936347c8181a384b58e0e61) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Search documents by title or path in the link graph, and list dead links with a way to the document to fix.
+
 ## 0.2.1
 
 ### Patch Changes
