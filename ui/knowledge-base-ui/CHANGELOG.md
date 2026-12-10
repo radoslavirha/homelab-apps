@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.2.1
+
+### Patch Changes
+
+- [#514](https://github.com/radoslavirha/homelab-apps/pull/514) [`dc14dba`](https://github.com/radoslavirha/homelab-apps/commit/dc14dba7d5873ce7a16e87714a55085c2e8a5d8c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Show the direction of links with arrows, set the labels apart from the values in the node details, and colour documents with a muted tint per knowledge base, named in a legend, with one blue for the hovered and selected nodes.
+
 ## 0.2.0
 
 ### Minor Changes
