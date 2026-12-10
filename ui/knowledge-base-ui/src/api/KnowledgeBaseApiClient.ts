@@ -1,4 +1,5 @@
 import { classifyError, classifyResponse } from '@radoslavirha/ui-runtime';
+import type { DocumentsGetResponseDTO } from './dto/DocumentsGetResponseDTO.js';
 import type { DocumentsGraphGetResponseDTO } from './dto/DocumentsGraphGetResponseDTO.js';
 import type { KnowledgeBasesGetResponseDTO } from './dto/KnowledgeBasesGetResponseDTO.js';
 import type { GraphQuery } from './GraphQuery.js';
@@ -23,6 +24,15 @@ export class KnowledgeBaseApiClient {
         const body = await this.get<DocumentsGraphGetResponseDTO>(this.graphPath(query));
         if (!Array.isArray(body?.nodes) || !Array.isArray(body.links)) {
             throw new Error('Malformed response: missing nodes or links array');
+        }
+        return body;
+    }
+
+    /** One whole document; `kb` is the knowledge base's config id. */
+    public async getDocument(kb: string, id: string): Promise<DocumentsGetResponseDTO> {
+        const body = await this.get<DocumentsGetResponseDTO>(`/documents?${new URLSearchParams({ id, kb })}`);
+        if (typeof body?.content !== 'string') {
+            throw new Error('Malformed response: missing content');
         }
         return body;
     }

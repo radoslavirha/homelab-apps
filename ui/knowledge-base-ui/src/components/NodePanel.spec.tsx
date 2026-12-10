@@ -26,7 +26,7 @@ const doc: GraphNode = {
 };
 
 const setup = (node: GraphNode, knowledgeBase?: KnowledgeBase, folder?: string) => {
-    const handlers = { onFolderChange: vi.fn(), onShowAround: vi.fn(), onClose: vi.fn() };
+    const handlers = { onFolderChange: vi.fn(), onShowAround: vi.fn(), onPreview: vi.fn(), onClose: vi.fn() };
     render(<NodePanel node={node} knowledgeBase={knowledgeBase} folder={folder} {...handlers} />);
     return handlers;
 };

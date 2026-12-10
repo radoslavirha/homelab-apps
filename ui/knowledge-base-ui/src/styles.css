@@ -1,3 +1,35 @@
+/* One button style: the ui-kit's small ghost button, also on the links that act as buttons. */
+.btn--ghost:hover:not(:disabled) {
+    background: var(--card-hover);
+}
+
+a.btn:hover {
+    color: var(--text);
+    text-decoration: none;
+    background: var(--card-hover);
+}
+
+.close-button {
+    padding: 0.3rem;
+}
+
+/* The page is as tall as the window, so a page can give a child the height that is left. */
+#root {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.app-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 1.5rem;
+    overflow: auto;
+}
+
 /* Sign-in page — what an unauthenticated visitor gets instead of the app. */
 .signin {
     max-width: 24rem;
@@ -7,9 +39,6 @@
 
 .signin__button {
     margin-top: 1rem;
-    padding: 0.6rem 1.4rem;
-    font: inherit;
-    cursor: pointer;
 }
 
 .app-loading {
@@ -19,6 +48,14 @@
 }
 
 /* Graph page — filters on top, the drawn graph with the selected node's panel beside it. */
+.graph-page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
 .filters {
     display: flex;
     gap: 1rem;
@@ -44,6 +81,8 @@
 }
 
 .graph-page__body {
+    flex: 1;
+    min-height: 0;
     display: flex;
     gap: 1rem;
     align-items: stretch;
@@ -54,7 +93,7 @@
     /* The canvas is sized to this box; without these it would keep the box from shrinking. */
     min-width: 0;
     overflow: hidden;
-    min-height: 70vh;
+    min-height: 0;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -63,6 +102,8 @@
 .node-panel {
     width: 20rem;
     flex-shrink: 0;
+    min-height: 0;
+    overflow-y: auto;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -70,14 +111,15 @@
     overflow-wrap: anywhere;
 }
 
-.node-panel__close {
+.node-panel .close-button {
     float: right;
 }
 
-.node-panel__links {
+.node-panel__actions {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
 }
 
 .node-panel__folder {
@@ -93,4 +135,99 @@
     gap: 0.25rem;
     font-size: 0.8rem;
     color: var(--muted);
+}
+
+/* Document preview — a modal over nearly the whole window; its body scrolls. */
+.document-preview {
+    margin: auto;
+    width: 94vw;
+    height: 92vh;
+    max-width: none;
+    max-height: none;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.document-preview[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.document-preview::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+.document-preview__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.document-preview__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 2rem 2rem;
+    overflow-wrap: anywhere;
+}
+
+/* The ui-kit resets every margin and padding; the rendered markdown needs them back. */
+.document-preview__body > * {
+    max-width: 56rem;
+    margin-inline: auto;
+}
+
+.document-preview__body :is(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1.2em 0.5em;
+    line-height: 1.25;
+    color: var(--bright);
+}
+
+.document-preview__body :is(p, ul, ol, pre, table, blockquote) {
+    margin-bottom: 0.8em;
+}
+
+.document-preview__body :is(ul, ol) {
+    padding-left: 1.5em;
+}
+
+.document-preview__body :is(ul, ol) :is(ul, ol) {
+    margin-bottom: 0;
+}
+
+.document-preview__body :is(code, pre) {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+}
+
+.document-preview__body pre {
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+}
+
+.document-preview__body table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.document-preview__body :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.6rem;
+}
+
+.document-preview__body blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 1rem;
+}
+
+.document-preview__body img {
+    max-width: 100%;
 }

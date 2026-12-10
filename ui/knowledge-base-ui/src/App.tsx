@@ -28,7 +28,7 @@ const AuthControls = () => {
               flow ends the IdP session, so this signs you out of every app behind
               it rather than leaving a session that silently signs you back in.
             */}
-            <button className="app-nav-link" onClick={() => void logout()}>Log out</button>
+            <button className="btn btn--ghost btn--sm" onClick={() => void logout()}>Log out</button>
         </>
     );
 };

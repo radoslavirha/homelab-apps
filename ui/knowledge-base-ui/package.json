@@ -24,7 +24,9 @@
     "react": "catalog:react",
     "react-dom": "catalog:react",
     "react-force-graph-2d": "^1.29.3",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "catalog:react",
+    "remark-gfm": "^4.0.1",
     "zod": "catalog:"
   },
   "devDependencies": {

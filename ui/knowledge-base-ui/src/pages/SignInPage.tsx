@@ -15,7 +15,7 @@ export const SignInPage = () => {
         <section className="signin">
             <h1>Knowledge Base</h1>
             <p>You need to sign in to use this application.</p>
-            <button className="signin__button" onClick={() => void login()}>
+            <button className="btn btn--ghost btn--sm signin__button" onClick={() => void login()}>
                 Sign in
             </button>
         </section>

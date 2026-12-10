@@ -8,13 +8,15 @@ tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
 # knowledge-base-ui
 
 Web UI that draws the graph of links between the documents of the knowledge bases `knowledge-base-api`
-serves, and opens a document in OpenKnowledge. It only reads, and a user sees what the API lets them read.
+serves, previews a document and opens it in OpenKnowledge. It only reads, and a user sees what the API lets them read.
 
 The graph holds every readable knowledge base, or the neighbourhood of one node. It filters by
 knowledge base, area and type. A knowledge base the user may not read is one grey node, which can be
 hidden; a link to a document that does not exist is marked missing.
 
-A click on a document shows it in the side panel and opens it in OpenKnowledge. The links need a
+A click on a node only selects it and shows it in the side panel. A document's panel has a preview:
+the whole document rendered as markdown (GFM), without its frontmatter and raw HTML, in a dialog closed
+by its X or Escape. Nothing opens in OpenKnowledge until a link in the panel is used. The links need a
 knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
 and the document id is the file's path in the repository. A document of any other source, a missing
 document and a hidden knowledge base get no link, and no local folder can be set for them.
@@ -29,7 +31,7 @@ document and a hidden knowledge base get no link, and no local folder can be set
 
 | API | Config key | Operations |
 |-----|------------|------------|
-| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/graph` (`include=metadata`, `around`, `depth`) |
+| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/graph` (`include=metadata`, `around`, `depth`), `GET /documents` (`id`, `kb`) |
 
 ## Runtime Config
 

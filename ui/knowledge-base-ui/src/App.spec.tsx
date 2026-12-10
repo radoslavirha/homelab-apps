@@ -91,7 +91,7 @@ const answerDoc = (url: string | URL | Request): Promise<Response> =>
 const neighbourhoodUrl =
     `https://api.server.home/kb/documents/graph?include=metadata&around=${encodeURIComponent(docId)}&depth=2`;
 
-/** Renders a graph of one document and taps it; the tap's navigation goes to the returned spy. */
+/** Renders a graph of one document and taps it; a navigation would go to the returned spy. */
 const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
     useAuth.mockReturnValue(session);
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(fetchImpl);
@@ -173,14 +173,13 @@ describe('<App />', () => {
         expect(window.location.pathname).toBe('/knowledge-base');
     });
 
-    it('opens the share URL of a tapped document', async () => {
-        expect.assertions(1);
+    it('only selects a tapped document and opens nothing', async () => {
+        expect.assertions(2);
 
         const { assign } = await tapDocument();
 
-        expect(assign).toHaveBeenCalledExactlyOnceWith(
-            'openknowledge://share?url=https%3A%2F%2Fgithub.com%2Fjdoe%2Fkb%2Fblob%2Fmain%2Fcontent%2Fa.md'
-        );
+        expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
+        expect(assign).not.toHaveBeenCalled();
     });
 
     it('loads the neighbourhood of the selected document', async () => {

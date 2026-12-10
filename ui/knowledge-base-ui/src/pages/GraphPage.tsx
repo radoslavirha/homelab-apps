@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
+import { DocumentPreview } from '../components/DocumentPreview.js';
 import { GraphCanvas } from '../components/GraphCanvas.js';
 import { GraphFilters } from '../components/GraphFilters.js';
 import { NodePanel } from '../components/NodePanel.js';
@@ -9,18 +10,16 @@ import type { GraphModel } from '../model/GraphModel.js';
 import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
 import { GraphFilter } from '../services/GraphFilter.js';
 import { LocalFolderStore } from '../services/LocalFolderStore.js';
-import { OpenKnowledgeLinks } from '../services/OpenKnowledgeLinks.js';
 
 const mapper = new GraphModelMapper();
 const graphFilter = new GraphFilter();
-const links = new OpenKnowledgeLinks();
 const folderStore = new LocalFolderStore();
 
 const DEFAULT_DEPTH = 2;
 
 /**
  * The link graph of every knowledge base the caller may read, or the neighbourhood of one node.
- * A tap on a document opens it in OpenKnowledge and shows it in the side panel.
+ * A tap on a node shows it in the side panel, which opens or previews its document.
  */
 export const GraphPage = () => {
     const client = useKnowledgeBaseApiClient();
@@ -30,7 +29,8 @@ export const GraphPage = () => {
     const [around, setAround] = useState<string>();
     const [depth, setDepth] = useState(DEFAULT_DEPTH);
     const [selectedId, setSelectedId] = useState<string>();
-    // Bumped when a local folder is saved, so the panel and the next tap read the new one.
+    const [preview, setPreview] = useState<{ kb: string; id: string; title: string }>();
+    // Bumped when a local folder is saved, so the panel reads the new one.
     const [foldersVersion, setFoldersVersion] = useState(0);
 
     // Bumped on API recovery, but only when the last load failed.
@@ -74,14 +74,6 @@ export const GraphPage = () => {
         [model]
     );
 
-    const onSelect = useCallback((nodeId: string | undefined) => {
-        setSelectedId(nodeId);
-        const node = model?.nodes.find(candidate => candidate.id === nodeId);
-        if (node?.kind !== 'doc') return;
-        const url = links.open(knowledgeBaseOf(node.kb), node, folderStore.get(node.kb));
-        if (url !== undefined) window.location.assign(url);
-    }, [model, knowledgeBaseOf]);
-
     // A failed neighbourhood keeps the filters, which hold the way back to the whole graph.
     if (error !== undefined && (around === undefined || model === undefined)) {
         return <p role="alert">{error}</p>;
@@ -112,7 +104,7 @@ export const GraphPage = () => {
                         Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
                     </p>
                     <div className="graph-page__body">
-                        <GraphCanvas view={view} selectedId={selectedId} onSelect={onSelect} />
+                        <GraphCanvas view={view} selectedId={selectedId} onSelect={setSelectedId} />
                         {selected !== undefined && (
                             <NodePanel
                                 key={`${selected.id}:${foldersVersion}`}
@@ -124,11 +116,19 @@ export const GraphPage = () => {
                                     setFoldersVersion(v => v + 1);
                                 }}
                                 onShowAround={() => setAround(selected.id)}
+                                onPreview={() => {
+                                    const kb = knowledgeBaseOf(selected.kb)?.id;
+                                    const id = selected.docId;
+                                    if (kb !== undefined && id !== undefined) setPreview({ kb, id, title: selected.title ?? id });
+                                }}
                                 onClose={() => setSelectedId(undefined)}
                             />
                         )}
                     </div>
                 </>
+            )}
+            {preview !== undefined && (
+                <DocumentPreview client={client} {...preview} onClose={() => setPreview(undefined)} />
             )}
         </div>
     );

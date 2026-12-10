@@ -58,7 +58,7 @@ export const GraphFilters = ({ options, value, onChange, around, depth, onDepthC
                         {DEPTHS.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                 </label>
-                <button type="button" onClick={onClearAround}>Whole graph</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={onClearAround}>Whole graph</button>
             </>
         )}
     </fieldset>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
 import { OpenKnowledgeLinks } from '../services/OpenKnowledgeLinks.js';
+import { CloseButton } from './CloseButton.js';
 
 interface Props {
     node: GraphNode;
@@ -11,13 +12,14 @@ interface Props {
     folder?: string;
     onFolderChange: (folder: string | undefined) => void;
     onShowAround: () => void;
+    onPreview: () => void;
     onClose: () => void;
 }
 
 const links = new OpenKnowledgeLinks();
 
 /** The selected node: what it is, where it opens, and the local folder of its knowledge base. */
-export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowAround, onClose }: Props) => {
+export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowAround, onPreview, onClose }: Props) => {
     // The parent remounts the panel when the node or the saved folder changes.
     const [draft, setDraft] = useState(folder ?? '');
 
@@ -26,7 +28,7 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
 
     return (
         <aside className="node-panel" aria-label="Selected node">
-            <button type="button" className="node-panel__close" onClick={onClose}>Close</button>
+            <CloseButton onClick={onClose} />
             <h2>{node.kind === 'hidden' ? node.kb : node.title ?? node.docId ?? node.id}</h2>
             <dl>
                 <dt>Knowledge base</dt>
@@ -44,11 +46,14 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                 {node.in !== undefined && (<><dt>Linked from</dt><dd>{node.in}</dd></>)}
                 {node.out !== undefined && (<><dt>Links to</dt><dd>{node.out}</dd></>)}
             </dl>
-            <p className="node-panel__links">
-                {open !== undefined && <a href={open}>Open in OpenKnowledge</a>}
-                {github !== undefined && <a href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
+            <p className="node-panel__actions">
+                {node.kind === 'doc' && node.docId !== undefined && knowledgeBase !== undefined && (
+                    <button type="button" className="btn btn--ghost btn--sm" onClick={onPreview}>Preview</button>
+                )}
+                {open !== undefined && <a className="btn btn--ghost btn--sm" href={open}>Open in OpenKnowledge</a>}
+                {github !== undefined && <a className="btn btn--ghost btn--sm" href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
+                {node.kind === 'doc' && <button type="button" className="btn btn--ghost btn--sm" onClick={onShowAround}>Show neighbourhood</button>}
             </p>
-            {node.kind === 'doc' && <button type="button" onClick={onShowAround}>Show neighbourhood</button>}
             {knowledgeBase?.git !== undefined && (
                 <form
                     className="node-panel__folder"
@@ -65,9 +70,9 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                             onChange={e => setDraft(e.target.value)}
                         />
                     </label>
-                    <button type="submit">Save</button>
+                    <button type="submit" className="btn btn--ghost btn--sm">Save</button>
                     {folder !== undefined && (
-                        <button type="button" onClick={() => onFolderChange(undefined)}>Forget</button>
+                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => onFolderChange(undefined)}>Forget</button>
                     )}
                 </form>
             )}
