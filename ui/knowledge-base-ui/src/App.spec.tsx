@@ -14,7 +14,7 @@ vi.mock('@radoslavirha/ui-auth', async importOriginal => ({
 }));
 
 /** jsdom has no canvas for the force graph; the page is tested without drawing, and a tap is the captured handler. */
-const { renderer } = vi.hoisted(() => ({ renderer: { tap: (() => {}) as (nodeId: string) => void } }));
+const { renderer } = vi.hoisted(() => ({ renderer: { tap: undefined as ((nodeId: string) => void) | undefined } }));
 vi.mock('./graph/ForceGraphRenderer.js', () => ({
     ForceGraphRenderer: class {
         public mount(): void {}
@@ -96,11 +96,18 @@ const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
     useAuth.mockReturnValue(session);
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(fetchImpl);
     Object.assign(globalThis, { fetch: fetchMock });
+    // An earlier test's handler belongs to its unmounted page.
+    renderer.tap = undefined;
     render(<App config={config()} />);
     await screen.findByText(summary);
+    // The canvas registers its tap handler in an effect, which can run after the summary is on screen.
+    const tap = await vi.waitFor(() => {
+        if (renderer.tap === undefined) throw new Error('The graph canvas has no tap handler yet');
+        return renderer.tap;
+    });
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });
-    act(() => renderer.tap(docId));
+    act(() => tap(docId));
     return { fetchMock, assign };
 };
 
