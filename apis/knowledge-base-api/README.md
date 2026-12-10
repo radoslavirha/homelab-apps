@@ -7,12 +7,14 @@ tags: [knowledge-base, postgres, ollama, github, auth, health, observability]
 
 # knowledge-base-api
 
+New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+
 Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pgvector, one HNSW index per embedding model) — and serves hybrid search over an internal REST API. Sources are pluggable: each knowledge base names one, and the first is a git repository read through the GitHub API, as a GitHub App or with a token. Chunking, embedding (Ollama) and search are shared by every source. A writable source (git) also takes writes — a whole document anywhere under the knowledge base's content root, or a delete — each one commit, checked against the version the caller last saw and against the knowledge base's own frontmatter schemas (`.ok/config.yml`). Nothing about a particular knowledge base — its folders, its document types, its frontmatter — is written in the code: one deployment serves any number of knowledge bases, each from its own repository.
 
 ## Consumed By
 
-- A person with a token, for now (port-forward; the service is ClusterIP only and never exposed)
-- `knowledge-base-ui`, which reads `GET /knowledge-bases` and `GET /documents/graph` — released, deployed nowhere yet
+- A person with a `postman` token, on the LAN route `https://api.server1.homelab.irha.cz/kb/knowledge-base`
+- `knowledge-base-ui`, in production, with the signed-in person's token (Authentik client `knowledge-base-ui`): `GET /knowledge-bases` and `GET /documents/graph`. Its origin is the only one CORS allows
 - The knowledge-base MCP server, with its own client-credentials token: search, read, and the write routes on behalf of its user
 - Later: a chat-UI retrieval filter, with its own Authentik client
 

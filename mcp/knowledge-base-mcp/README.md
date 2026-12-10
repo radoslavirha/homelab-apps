@@ -7,6 +7,8 @@ tags: [knowledge-base, mcp, auth, authentik]
 
 # knowledge-base-mcp
 
+New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+
 MCP server for the knowledge bases in `knowledge-base-api`: search, read and write them from any MCP client (Claude Code, Claude on the web or phone, ChatGPT, Cursor, a CI agent). One app, one MCP endpoint per knowledge base — today the development and the Loxone knowledge bases.
 
 **Status: deployed to production on server1.** Two MCP endpoints (Streamable HTTP, stateless), `/development` serving the `development` knowledge base and `/loxone` serving `loxone`, with the same six reading and two writing tools, answered from knowledge-base-api; every write is one commit to the knowledge base's git source, made for the signed-in user. Production's endpoints require a sign-in through Authentik (OAuth 2.1, the MCP authorization spec). An endpoint is its knowledge base: the one it serves is set in config, and a caller never names one. The app mounts one endpoint per entry in `mcpServers`; another knowledge base is one more entry.

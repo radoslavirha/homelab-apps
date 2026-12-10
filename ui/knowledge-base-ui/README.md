@@ -7,6 +7,8 @@ tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
 
 # knowledge-base-ui
 
+New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+
 Web UI that draws the graph of links between the documents of the knowledge bases `knowledge-base-api`
 serves, previews a document and opens it in OpenKnowledge. It only reads, and a user sees what the API lets them read.
 
@@ -28,6 +30,19 @@ document and a hidden knowledge base get no link, and no local folder can be set
 | Share | `openknowledge://share?url=<GitHub blob URL>` | default |
 | Local clone | `openknowledge://open?project=<folder>&doc=<docId under git.contentRoot, no .md>` | a local folder is saved for the knowledge base (kept per browser) and the file is under its content root |
 | GitHub | `<git.webUrl>/blob/<git.branch>/<docId>` | always offered in the side panel |
+
+## Production
+
+Deployed to production on server1 only, at `https://apps.server1.homelab.irha.cz/knowledge-base/`
+(LAN only), calling `https://api.server1.homelab.irha.cz/kb/knowledge-base`.
+
+## Sign-in
+
+OIDC with PKCE through the Authentik client `knowledge-base-ui`; no refresh token, the session renews
+silently. Only members of the group `knowledge-base-ui-user` may use the UI. The token is addressed to
+`knowledge-base-api` and carries the person's knowledge base roles (`knowledge-base-<kb>.reader`, …):
+the graph holds the documents of the knowledge bases they may read, and every other one is a single
+grey node. Logging out ends on Authentik's own page.
 
 ## API Dependencies
 
