@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { App } from './App.js';
@@ -23,6 +23,8 @@ vi.mock('./graph/ForceGraphRenderer.js', () => ({
         }
         public render(): void {}
         public select(): void {}
+        public highlight(): void {}
+        public focus(): void {}
         public destroy(): void {}
     }
 }));
@@ -211,6 +213,51 @@ describe('<App />', () => {
 
         expect(await screen.findByText(summary)).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('finds a document by title and selects the one picked', async () => {
+        expect.assertions(2);
+        useAuth.mockReturnValue(session);
+        Object.assign(globalThis, { fetch: vi.fn<typeof fetch>().mockImplementation(answerDoc) });
+        render(<App config={config()} />);
+        await screen.findByText(summary);
+
+        await userEvent.type(screen.getByRole('searchbox'), 'a.md');
+        expect(screen.getByRole('status')).toHaveTextContent('1 match');
+        await userEvent.click(screen.getByRole('button', { name: /content\/a\.md/ }));
+
+        expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
+    });
+
+    it('lists dead links and selects the source of a clicked one, clearing the filter that hides it', async () => {
+        expect.assertions(4);
+        useAuth.mockReturnValue(session);
+        const goneId = 'kb:development/content/gone.md';
+        const deadGraph = {
+            nodes: [
+                { id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A', type: 'spec' },
+                { id: 'kb:development/content/b.md', kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B', type: 'plan' },
+                { id: goneId, kind: 'missing', kb: 'development', docId: 'content/gone.md', reason: 'missing' }
+            ],
+            links: [{ source: docId, target: goneId, count: 1 }],
+            orphans: [],
+            hubs: []
+        };
+        Object.assign(globalThis, {
+            fetch: vi.fn<typeof fetch>().mockImplementation(url =>
+                Promise.resolve(okJson(String(url).endsWith('/knowledge-bases') ? docKnowledgeBases : deadGraph)))
+        });
+        render(<App config={config()} />);
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Dead links (1)' }));
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Type/ }), 'plan');
+        expect(screen.getByText(/^Nodes: 1 of 3/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /content\/gone\.md/ }));
+
+        expect(screen.getByText(/^Nodes: 3 of 3/)).toBeInTheDocument();
+        expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
+        await userEvent.click(within(screen.getByRole('complementary', { name: 'Selected node' })).getByRole('button', { name: 'Close' }));
+        expect(screen.queryByRole('complementary', { name: 'Selected node' })).not.toBeInTheDocument();
     });
 
     it('loads again once the recovery probe clears the banner', async () => {

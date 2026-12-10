@@ -1,7 +1,7 @@
 ---
 type: component
 component: knowledge-base-ui
-description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, and opens a document in OpenKnowledge."
+description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, finds documents by title or path, lists dead links, and opens a document in OpenKnowledge."
 tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
 ---
 
@@ -15,6 +15,16 @@ serves, previews a document and opens it in OpenKnowledge. It only reads, and a 
 The graph holds every readable knowledge base, or the neighbourhood of one node. It filters by
 knowledge base, area and type. A knowledge base the user may not read is one grey node, which can be
 hidden; a link to a document that does not exist is marked missing.
+
+The search box finds documents by title or path among the nodes the filters leave drawn: every word
+has to be in one of the two, and title matches come first. Matches are ringed and the other nodes
+dimmed; picking one (or Enter, for the first) selects it and zooms the graph to it.
+
+**Dead links** lists every link that leads to a missing target as source → target, with the API's
+reason (`missing`, `unknown-kb`, `outside-mirror`), filterable by the source's knowledge base. The
+list covers the whole graph, whatever the filters show. A click on a row selects the source and opens
+its side panel, clearing the filters and the neighbourhood view if they hide it, so the link can be
+fixed by hand in the document.
 
 A click on a node only selects it and shows it in the side panel. A document's panel has a preview:
 the whole document rendered as markdown (GFM), without its frontmatter and raw HTML, in a dialog closed

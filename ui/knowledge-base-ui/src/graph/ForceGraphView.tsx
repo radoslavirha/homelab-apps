@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import type { ForceGraphMethods } from 'react-force-graph-2d';
+import type { FocusRequest } from '../model/FocusRequest.js';
 import type { ForceGraphData } from './ForceGraphData.js';
 import type { ForceLink } from './ForceLink.js';
 import type { ForceNode } from './ForceNode.js';
@@ -11,6 +12,9 @@ import { GraphTheme } from './GraphTheme.js';
 interface Props {
     data: ForceGraphData;
     selectedId?: string;
+    /** The nodes a search found. */
+    matchedIds?: ReadonlySet<string>;
+    focus?: FocusRequest;
     dark: boolean;
     /** Unset until the container has a size; the graph then takes the window's. */
     width?: number;
@@ -29,6 +33,8 @@ const COOLDOWN_TICKS = 150;
 const FIT_MS = 400;
 const FIT_PADDING = 44;
 const FIT_THROTTLE_MS = 650;
+/** The zoom a focused node is shown at: past the one labels start from. */
+const FOCUS_ZOOM = 3;
 /** Links: 1 px, an arrow at the target end, its tip on the node's edge. */
 const ARROW_LENGTH = 5;
 
@@ -36,16 +42,33 @@ const ARROW_LENGTH = 5;
  * The live force graph: d3 physics, draggable nodes, zoom and pan. A new `data` object is
  * zoomed to fit once the simulation settles; a drag only lets it settle again.
  */
-export const ForceGraphView = ({ data, selectedId, dark, width, height, onTap }: Props) => {
+export const ForceGraphView = ({ data, selectedId, matchedIds, focus, dark, width, height, onTap }: Props) => {
     const graph = useRef<ForceGraphMethods<ForceNode, ForceLink>>(undefined);
     const [hoveredId, setHoveredId] = useState<string>();
     const pendingFit = useRef(true);
     const lastFit = useRef(0);
+    const pendingFocus = useRef<string>(undefined);
 
     useEffect(() => {
         pendingFit.current = true;
         setHoveredId(undefined);
     }, [data]);
+
+    const applyFocus = () => {
+        const target = data.nodes.find(node => node.id === pendingFocus.current);
+        if (target?.x === undefined || target.y === undefined || graph.current === undefined) return;
+        pendingFocus.current = undefined;
+        graph.current.centerAt(target.x, target.y, FIT_MS);
+        graph.current.zoom(FOCUS_ZOOM, FIT_MS);
+    };
+
+    // A layout still running, or a node not drawn yet, is waited for: `onEngineStop` does it then.
+    useEffect(() => {
+        if (focus === undefined) return;
+        pendingFocus.current = focus.nodeId;
+        if (!pendingFit.current) applyFocus();
+        // Only a new request moves the view, not a new graph.
+    }, [focus]);
 
     const highlight = useMemo(() => {
         if (hoveredId === undefined) return undefined;
@@ -60,9 +83,15 @@ export const ForceGraphView = ({ data, selectedId, dark, width, height, onTap }:
     }, [data, hoveredId]);
 
     const palette = theme.palette(dark);
-    const state: PaintState = { palette, selectedId, highlight, hoveredId };
+    const state: PaintState = { palette, selectedId, matchedIds, highlight, hoveredId };
 
-    const fit = () => {
+    const settled = () => {
+        if (data.nodes.some(node => node.id === pendingFocus.current)) {
+            // The focused node takes the place of the fit.
+            pendingFit.current = false;
+            applyFocus();
+            return;
+        }
         const now = Date.now();
         if (!pendingFit.current || now - lastFit.current < FIT_THROTTLE_MS) return;
         pendingFit.current = false;
@@ -94,7 +123,7 @@ export const ForceGraphView = ({ data, selectedId, dark, width, height, onTap }:
                 cooldownTicks={COOLDOWN_TICKS}
                 d3AlphaDecay={ALPHA_DECAY}
                 d3VelocityDecay={VELOCITY_DECAY}
-                onEngineStop={fit}
+                onEngineStop={settled}
                 nodeCanvasObjectMode={() => 'replace'}
                 nodeCanvasObject={(node, ctx, scale) => painter.paintNode(node, ctx, scale, state)}
                 nodePointerAreaPaint={(node, colour, ctx, scale) => painter.paintPointerArea(node, colour, ctx, scale, state)}

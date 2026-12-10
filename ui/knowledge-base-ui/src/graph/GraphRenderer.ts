@@ -1,3 +1,4 @@
+import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphView } from '../model/GraphView.js';
 
 /**
@@ -12,5 +13,9 @@ export interface GraphRenderer {
     render(view: GraphView): void;
     /** Marks one node as selected, or none. */
     select(nodeId: string | undefined): void;
+    /** Marks the nodes a search found and dims the others; `undefined` ends that. */
+    highlight(nodeIds: ReadonlySet<string> | undefined): void;
+    /** Brings one node into view, once the layout has settled. */
+    focus(request: FocusRequest): void;
     destroy(): void;
 }
