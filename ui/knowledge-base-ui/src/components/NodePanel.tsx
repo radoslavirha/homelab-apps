@@ -30,6 +30,14 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
         <aside className="node-panel" aria-label="Selected node">
             <CloseButton onClick={onClose} />
             <h2>{node.kind === 'hidden' ? node.kb : node.title ?? node.docId ?? node.id}</h2>
+            <p className="node-panel__actions">
+                {node.kind === 'doc' && node.docId !== undefined && knowledgeBase !== undefined && (
+                    <button type="button" className="btn btn--ghost btn--sm" onClick={onPreview}>Preview</button>
+                )}
+                {open !== undefined && <a className="btn btn--ghost btn--sm" href={open}>Open in OpenKnowledge</a>}
+                {github !== undefined && <a className="btn btn--ghost btn--sm" href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
+                {node.kind === 'doc' && <button type="button" className="btn btn--ghost btn--sm" onClick={onShowAround}>Show neighbourhood</button>}
+            </p>
             <dl>
                 <dt>Knowledge base</dt>
                 <dd>{node.kb}</dd>
@@ -46,14 +54,6 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                 {node.in !== undefined && (<><dt>Linked from</dt><dd>{node.in}</dd></>)}
                 {node.out !== undefined && (<><dt>Links to</dt><dd>{node.out}</dd></>)}
             </dl>
-            <p className="node-panel__actions">
-                {node.kind === 'doc' && node.docId !== undefined && knowledgeBase !== undefined && (
-                    <button type="button" className="btn btn--ghost btn--sm" onClick={onPreview}>Preview</button>
-                )}
-                {open !== undefined && <a className="btn btn--ghost btn--sm" href={open}>Open in OpenKnowledge</a>}
-                {github !== undefined && <a className="btn btn--ghost btn--sm" href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
-                {node.kind === 'doc' && <button type="button" className="btn btn--ghost btn--sm" onClick={onShowAround}>Show neighbourhood</button>}
-            </p>
             {knowledgeBase?.git !== undefined && (
                 <form
                     className="node-panel__folder"
