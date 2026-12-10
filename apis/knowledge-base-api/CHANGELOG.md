@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.8.0
+
+### Minor Changes
+
+- [#510](https://github.com/radoslavirha/homelab-apps/pull/510) [`2167b88`](https://github.com/radoslavirha/homelab-apps/commit/2167b885b79ed5e7feaaa2f8d694b3545809677b) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `GET /knowledge-bases` lists the knowledge bases the caller may read: level, layout and source, with the web page, branch and content root of a `GIT` one.
+
 ## 1.7.0
 
 ### Minor Changes
