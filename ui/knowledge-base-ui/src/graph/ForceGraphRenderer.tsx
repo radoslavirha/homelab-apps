@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { GraphView } from '../model/GraphView.js';
 import type { ForceGraphData } from './ForceGraphData.js';
@@ -20,6 +21,8 @@ export class ForceGraphRenderer implements GraphRenderer {
     private media?: MediaQueryList;
     private data: ForceGraphData = { kbs: [], nodes: [], links: [] };
     private selectedId?: string;
+    private matchedIds?: ReadonlySet<string>;
+    private focused?: FocusRequest;
     private width?: number;
     private height?: number;
     private dark = true;
@@ -64,6 +67,18 @@ export class ForceGraphRenderer implements GraphRenderer {
         this.draw();
     }
 
+    public highlight(nodeIds: ReadonlySet<string> | undefined): void {
+        if (this.root === undefined) return;
+        this.matchedIds = nodeIds;
+        this.draw();
+    }
+
+    public focus(request: FocusRequest): void {
+        if (this.root === undefined) return;
+        this.focused = request;
+        this.draw();
+    }
+
     public destroy(): void {
         this.observer?.disconnect();
         this.observer = undefined;
@@ -80,6 +95,8 @@ export class ForceGraphRenderer implements GraphRenderer {
             <ForceGraphView
                 data={this.data}
                 selectedId={this.selectedId}
+                matchedIds={this.matchedIds}
+                focus={this.focused}
                 dark={this.dark}
                 width={this.width}
                 height={this.height}

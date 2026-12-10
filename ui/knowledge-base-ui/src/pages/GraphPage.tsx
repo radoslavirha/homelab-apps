@@ -1,25 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
+import { DeadLinksPanel } from '../components/DeadLinksPanel.js';
 import { DocumentPreview } from '../components/DocumentPreview.js';
 import { GraphCanvas } from '../components/GraphCanvas.js';
 import { GraphFilters } from '../components/GraphFilters.js';
 import { NodePanel } from '../components/NodePanel.js';
+import { SearchBox } from '../components/SearchBox.js';
 import { GraphModelMapper } from '../mappers/GraphModelMapper.js';
+import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphFilterValue } from '../model/GraphFilterValue.js';
 import type { GraphModel } from '../model/GraphModel.js';
 import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
+import { DeadLinkList } from '../services/DeadLinkList.js';
+import { DocumentSearch } from '../services/DocumentSearch.js';
 import { GraphFilter } from '../services/GraphFilter.js';
 import { LocalFolderStore } from '../services/LocalFolderStore.js';
 
 const mapper = new GraphModelMapper();
 const graphFilter = new GraphFilter();
 const folderStore = new LocalFolderStore();
+const documentSearch = new DocumentSearch();
+const deadLinkList = new DeadLinkList();
 
 const DEFAULT_DEPTH = 2;
 
 /**
  * The link graph of every knowledge base the caller may read, or the neighbourhood of one node.
- * A tap on a node shows it in the side panel, which opens or previews its document.
+ * A tap on a node shows it in the side panel, which opens or previews its document. Documents are
+ * found by title or path, and the dead links of the whole graph are listed beside it.
  */
 export const GraphPage = () => {
     const client = useKnowledgeBaseApiClient();
@@ -34,6 +42,9 @@ export const GraphPage = () => {
     const [previewId, setPreviewId] = useState<string>();
     // Bumped when a local folder is saved, so the panel reads the new one.
     const [foldersVersion, setFoldersVersion] = useState(0);
+    const [query, setQuery] = useState('');
+    const [focus, setFocus] = useState<FocusRequest>();
+    const [showDeadLinks, setShowDeadLinks] = useState(false);
 
     // Bumped on API recovery, but only when the last load failed.
     const recoveryCount = useApiRecoveryCount();
@@ -72,6 +83,16 @@ export const GraphPage = () => {
 
     const view = useMemo(() => model === undefined ? undefined : graphFilter.apply(model, filter), [model, filter]);
     const options = useMemo(() => model === undefined ? undefined : graphFilter.options(model), [model]);
+    // The search runs over what the filters leave drawn.
+    const matches = useMemo(() => view === undefined ? [] : documentSearch.find(view.nodes, query), [view, query]);
+    const matchedIds = useMemo(
+        () => query.trim() === '' ? undefined : new Set(matches.map(node => node.id)),
+        [matches, query]
+    );
+    const deadLinks = useMemo(() => {
+        const graph = whole ?? model;
+        return graph === undefined ? [] : deadLinkList.collect(graph);
+    }, [whole, model]);
     const selected = model?.nodes.find(node => node.id === selectedId);
     const previewGraph = whole ?? model;
     const previewed = previewGraph?.nodes.find(node => node.id === previewId);
@@ -79,6 +100,11 @@ export const GraphPage = () => {
         (kb: string) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
         [model]
     );
+
+    const goTo = (nodeId: string) => {
+        setSelectedId(nodeId);
+        setFocus(previous => ({ nodeId, request: (previous?.request ?? 0) + 1 }));
+    };
 
     // A failed neighbourhood keeps the filters, which hold the way back to the whole graph.
     if (error !== undefined && (around === undefined || model === undefined)) {
@@ -89,9 +115,30 @@ export const GraphPage = () => {
         return <p className="app-loading">Loading…</p>;
     }
 
+    // A dead link's source may be filtered out or outside the neighbourhood: show everything then.
+    const goToSource = (nodeId: string) => {
+        if (!view.nodes.some(node => node.id === nodeId)) {
+            setFilter(previous => ({ showHidden: previous.showHidden }));
+            setAround(undefined);
+            setError(undefined);
+        }
+        goTo(nodeId);
+    };
+
     return (
         <div className="graph-page">
-            <h1>Link graph</h1>
+            <div className="graph-page__heading">
+                <h1>Link graph</h1>
+                <SearchBox query={query} onQueryChange={setQuery} matches={matches} onPick={goTo} />
+                <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    aria-pressed={showDeadLinks}
+                    onClick={() => setShowDeadLinks(shown => !shown)}
+                >
+                    Dead links ({deadLinks.length})
+                </button>
+            </div>
             <GraphFilters
                 options={options}
                 value={filter}
@@ -110,7 +157,21 @@ export const GraphPage = () => {
                         Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
                     </p>
                     <div className="graph-page__body">
-                        <GraphCanvas view={view} selectedId={selectedId} onSelect={setSelectedId} />
+                        {showDeadLinks && (
+                            <DeadLinksPanel
+                                links={deadLinks}
+                                selectedId={selectedId}
+                                onPick={goToSource}
+                                onClose={() => setShowDeadLinks(false)}
+                            />
+                        )}
+                        <GraphCanvas
+                            view={view}
+                            selectedId={selectedId}
+                            matchedIds={matchedIds}
+                            focus={focus}
+                            onSelect={setSelectedId}
+                        />
                         {selected !== undefined && (
                             <NodePanel
                                 key={`${selected.id}:${foldersVersion}`}

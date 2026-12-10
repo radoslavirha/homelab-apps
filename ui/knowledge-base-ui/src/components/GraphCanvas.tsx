@@ -1,18 +1,22 @@
 import { useEffect, useRef } from 'react';
 import type { GraphRenderer } from '../graph/GraphRenderer.js';
 import { ForceGraphRenderer } from '../graph/ForceGraphRenderer.js';
+import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphView } from '../model/GraphView.js';
 
 interface Props {
     view: GraphView;
     selectedId?: string;
+    /** The nodes a search found. */
+    matchedIds?: ReadonlySet<string>;
+    focus?: FocusRequest;
     /** Called with a node's id when one is tapped, and with `undefined` on the background. */
     onSelect: (nodeId: string | undefined) => void;
     createRenderer?: () => GraphRenderer;
 }
 
 /** The drawn graph. The renderer lives as long as the component; a new view redraws it. */
-export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = () => new ForceGraphRenderer() }: Props) => {
+export const GraphCanvas = ({ view, selectedId, matchedIds, focus, onSelect, createRenderer = () => new ForceGraphRenderer() }: Props) => {
     const container = useRef<HTMLDivElement>(null);
     const renderer = useRef<GraphRenderer>(undefined);
     const latestSelect = useRef(onSelect);
@@ -42,6 +46,15 @@ export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = () =>
     useEffect(() => {
         renderer.current?.select(selectedId);
     }, [selectedId]);
+
+    useEffect(() => {
+        renderer.current?.highlight(matchedIds);
+    }, [matchedIds]);
+
+    // After the view's effect, so a node the same change brought in is already there.
+    useEffect(() => {
+        if (focus !== undefined) renderer.current?.focus(focus);
+    }, [focus]);
 
     return <div ref={container} className="graph-canvas" data-testid="graph-canvas" />;
 };

@@ -11,6 +11,8 @@ const fakeRenderer = () => {
         onNodeTap: vi.fn((handler: (nodeId: string | undefined) => void) => { tap = handler; }),
         render: vi.fn(),
         select: vi.fn(),
+        highlight: vi.fn(),
+        focus: vi.fn(),
         destroy: vi.fn()
     } satisfies GraphRenderer;
     return { renderer, tap: (nodeId: string | undefined) => tap(nodeId), create: () => renderer };
@@ -40,6 +42,22 @@ describe('<GraphCanvas />', () => {
         expect(renderer.render).toHaveBeenLastCalledWith(next);
         expect(renderer.select).toHaveBeenLastCalledWith('b');
         expect(renderer.mount).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes the search matches and the focus request on', () => {
+        const { renderer, create } = fakeRenderer();
+        const matchedIds = new Set(['a']);
+        const focus = { nodeId: 'a', request: 1 };
+
+        const { rerender } = render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
+
+        expect(renderer.highlight).toHaveBeenLastCalledWith(undefined);
+        expect(renderer.focus).not.toHaveBeenCalled();
+
+        rerender(<GraphCanvas view={view} matchedIds={matchedIds} focus={focus} onSelect={vi.fn()} createRenderer={create} />);
+
+        expect(renderer.highlight).toHaveBeenLastCalledWith(matchedIds);
+        expect(renderer.focus).toHaveBeenLastCalledWith(focus);
     });
 
     it('passes taps to the latest onSelect', () => {

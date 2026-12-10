@@ -38,6 +38,7 @@ export class GraphPainter {
         const ring = 2 / Math.max(scale, 0.01);
         if (node.id === state.selectedId) return radius + ring;
         if (node.node.kind === 'missing') return GraphPainter.RADIUS + ring;
+        if (state.matchedIds?.has(node.id)) return radius + ring;
         return radius;
     }
 
@@ -47,7 +48,7 @@ export class GraphPainter {
         const outer = this.outerRadius(node, state, scale);
         const dark = state.palette.dark;
         ctx.save();
-        if (state.highlight !== undefined && !state.highlight.has(node.id)) ctx.globalAlpha = GraphPainter.DIMMED_ALPHA;
+        if (this.dimmed(node, state)) ctx.globalAlpha = GraphPainter.DIMMED_ALPHA;
         ctx.beginPath();
         ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI, false);
         ctx.fillStyle = this.nodeColour(node, state);
@@ -58,7 +59,7 @@ export class GraphPainter {
             ctx.arc(node.x, node.y, outer, 0, 2 * Math.PI, false);
             ctx.strokeStyle = missing
                 ? this.theme.withAlpha(state.palette.missing, dark ? 0.58 : 0.38)
-                : this.theme.withAlpha(state.palette.highlight, dark ? 0.5 : 0.3);
+                : this.theme.withAlpha(state.palette.highlight, state.matchedIds?.has(node.id) ? 0.95 : dark ? 0.5 : 0.3);
             ctx.lineWidth = (missing ? 1.75 : 2) / scale;
             ctx.setLineDash(missing ? [3 / scale, 2 / scale] : []);
             ctx.stroke();
@@ -91,7 +92,8 @@ export class GraphPainter {
 
     /**
      * Labels as chips in screen pixels, over the drawn frame. Only from `LABEL_ZOOM` on, and only
-     * as many as `LabelPlacer` lets fit.
+     * as many as `LabelPlacer` lets fit. While a search marks nodes, those are labelled at any zoom
+     * and no others, unless one is hovered.
      */
     public paintLabels(
         ctx: CanvasRenderingContext2D,
@@ -101,7 +103,8 @@ export class GraphPainter {
         toScreen: (x: number, y: number) => { x: number; y: number },
         state: PaintState
     ): void {
-        if (scale < GraphPainter.LABEL_ZOOM) return;
+        const searched = state.highlight === undefined ? state.matchedIds : undefined;
+        if (searched === undefined && scale < GraphPainter.LABEL_ZOOM) return;
         ctx.save();
         const ratio = window.devicePixelRatio || 1;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -110,7 +113,7 @@ export class GraphPainter {
         ctx.textBaseline = 'top';
         const candidates = nodes.flatMap(node => {
             if (node.x === undefined || node.y === undefined) return [];
-            if (state.highlight !== undefined && !state.highlight.has(node.id)) return [];
+            if (this.dimmed(node, state)) return [];
             const screen = toScreen(node.x, node.y);
             return [{ id: node.id, text: node.label, x: screen.x, y: screen.y, radius: this.outerRadius(node, state, scale) * scale + 4, degree: node.degree }];
         });
@@ -141,6 +144,12 @@ export class GraphPainter {
     /** A link end is an id until the simulation has swapped in the node. */
     public endId(end: string | ForceNode): string {
         return typeof end === 'string' ? end : end.id;
+    }
+
+    /** Hover decides first; without it, a search. The selected node is never dimmed by a search. */
+    private dimmed(node: ForceNode, state: PaintState): boolean {
+        if (state.highlight !== undefined) return !state.highlight.has(node.id);
+        return state.matchedIds !== undefined && !state.matchedIds.has(node.id) && node.id !== state.selectedId;
     }
 
     private touchesHovered(link: ForceLink, state: PaintState): boolean {

@@ -101,6 +101,135 @@ a.btn:hover {
     position: relative;
 }
 
+/* The title, the search and the dead-links switch in one row. */
+.graph-page__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.graph-page__heading .search {
+    margin-left: auto;
+}
+
+.btn--ghost[aria-pressed='true'] {
+    background: var(--card-hover);
+    border-color: var(--accent);
+}
+
+.search {
+    position: relative;
+    width: 24rem;
+    max-width: 100%;
+}
+
+.search input {
+    width: 100%;
+}
+
+/* The matches hang over the graph. */
+.search__results {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    right: 0;
+    z-index: 2;
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.search__results p {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.search__results ul,
+.dead-links ul {
+    list-style: none;
+}
+
+/* A row of either list: a button whose lines stack. */
+.search__results button,
+.dead-links li button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    padding: 0.4rem 0.75rem;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.search__results button:hover,
+.dead-links li button:hover,
+.dead-links li button[aria-current='true'] {
+    background: var(--card-hover);
+}
+
+.search__results small,
+.dead-links small {
+    color: var(--muted);
+}
+
+.dead-links {
+    width: 22rem;
+    flex-shrink: 0;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 0;
+}
+
+.dead-links > :is(h2, label, p) {
+    margin-inline: 0.75rem;
+}
+
+.dead-links .close-button {
+    float: right;
+    margin-right: 0.75rem;
+}
+
+.dead-links h2 {
+    font-size: 1.1rem;
+}
+
+.dead-links label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-block: 0.5rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.dead-links__target {
+    margin-top: 0.15rem;
+}
+
+.dead-links__reason {
+    margin-top: 0.25rem;
+    padding: 0 0.4rem;
+    border: 1px dashed var(--muted);
+    border-radius: var(--radius-sm);
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
 /* Which tint is which knowledge base, over the graph's corner; clicks go through to the canvas. */
 .graph-legend {
     position: absolute;

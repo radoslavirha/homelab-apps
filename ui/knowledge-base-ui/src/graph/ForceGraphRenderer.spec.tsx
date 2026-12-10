@@ -16,7 +16,9 @@ const { graph } = vi.hoisted(() => ({
     graph: {
         props: undefined as unknown,
         mounted: false,
-        zoomToFit: (() => undefined) as (ms?: number, padding?: number) => void
+        zoomToFit: (() => undefined) as (ms?: number, padding?: number) => void,
+        centerAt: (() => undefined) as (x?: number, y?: number, ms?: number) => void,
+        zoom: (() => undefined) as (scale?: number, ms?: number) => void
     }
 }));
 vi.mock('react-force-graph-2d', async () => {
@@ -26,6 +28,8 @@ vi.mock('react-force-graph-2d', async () => {
             graph.props = props;
             useImperativeHandle(props.ref as never, () => ({
                 zoomToFit: (ms?: number, padding?: number) => graph.zoomToFit(ms, padding),
+                centerAt: (x?: number, y?: number, ms?: number) => graph.centerAt(x, y, ms),
+                zoom: (scale?: number, ms?: number) => graph.zoom(scale, ms),
                 graph2ScreenCoords: (x: number, y: number) => ({ x, y })
             }));
             useEffect(() => {
@@ -117,6 +121,8 @@ afterEach(() => {
     vi.unstubAllGlobals();
     graph.props = undefined;
     graph.zoomToFit = () => undefined;
+    graph.centerAt = () => undefined;
+    graph.zoom = () => undefined;
 });
 
 describe('ForceGraphRenderer', () => {
@@ -275,10 +281,63 @@ describe('ForceGraphRenderer', () => {
         expect(zoomToFit.mock.calls).toEqual([[400, 44]]);
     });
 
+    it('rings the nodes a search found, dims the others and labels only the found ones at any zoom', () => {
+        const renderer = mounted();
+        act(() => renderer.render(view));
+        act(() => renderer.highlight(new Set(['a'])));
+        at(100, 100);
+        const found = recorder();
+        const other = recorder();
+        const labels = recorder();
+
+        props().nodeCanvasObject?.(node('a'), found.ctx, 1);
+        props().nodeCanvasObject?.(node('b'), other.ctx, 1);
+        props().onRenderFramePost?.(labels.ctx, 1);
+
+        expect(found.strokes).toEqual([{ style: theme.withAlpha(GraphTheme.LIGHT.highlight, 0.95), dash: [] }]);
+        expect(found.alpha()).toBe(1);
+        expect(other.alpha()).toBe(0.2);
+        expect(labels.texts).toEqual(['A']);
+    });
+
+    it('centres and zooms on a focused node once the view has settled, in place of the fit', () => {
+        const renderer = mounted();
+        const zoomToFit = vi.fn();
+        const centerAt = vi.fn();
+        const zoom = vi.fn();
+        Object.assign(graph, { zoomToFit, centerAt, zoom });
+        act(() => renderer.render(view));
+        at(100, 50);
+
+        act(() => renderer.focus({ nodeId: 'b', request: 1 }));
+        expect(centerAt).not.toHaveBeenCalled();
+        props().onEngineStop?.();
+
+        expect(centerAt.mock.calls).toEqual([[200, 50, 400]]);
+        expect(zoom.mock.calls).toEqual([[3, 400]]);
+        expect(zoomToFit).not.toHaveBeenCalled();
+    });
+
+    it('moves at once to a node focused in a settled view', () => {
+        const renderer = mounted();
+        const centerAt = vi.fn();
+        graph.centerAt = centerAt;
+        act(() => renderer.render(view));
+        at(100, 50);
+        props().onEngineStop?.();
+
+        act(() => renderer.focus({ nodeId: 'a', request: 1 }));
+        act(() => renderer.focus({ nodeId: 'a', request: 2 }));
+
+        expect(centerAt.mock.calls).toEqual([[100, 50, 400], [100, 50, 400]]);
+    });
+
     it('does nothing before mount and unmounts the graph on destroy', async () => {
         const unmounted = new ForceGraphRenderer();
         expect(() => unmounted.render(view)).not.toThrow();
         expect(() => unmounted.select('a')).not.toThrow();
+        expect(() => unmounted.highlight(new Set(['a']))).not.toThrow();
+        expect(() => unmounted.focus({ nodeId: 'a', request: 1 })).not.toThrow();
 
         const renderer = mounted();
         expect(graph.mounted).toBe(true);
