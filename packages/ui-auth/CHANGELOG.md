@@ -1,5 +1,11 @@
 # @radoslavirha/ui-auth
 
+## 0.3.0
+
+### Minor Changes
+
+- [#512](https://github.com/radoslavirha/homelab-apps/pull/512) [`10d88c5`](https://github.com/radoslavirha/homelab-apps/commit/10d88c582726b5b89ae45da3a9b0fabbab2697c7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The `auth` block of a UI config may be `{ "type": "unauthenticated" }`: no login and no token. OIDC configs parse as before.
+
 ## 0.2.4
 
 ### Patch Changes

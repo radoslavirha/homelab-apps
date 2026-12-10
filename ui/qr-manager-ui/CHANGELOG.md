@@ -1,5 +1,13 @@
 # qr-manager-ui
 
+## 0.13.12
+
+### Patch Changes
+
+- [#512](https://github.com/radoslavirha/homelab-apps/pull/512) [`10d88c5`](https://github.com/radoslavirha/homelab-apps/commit/10d88c582726b5b89ae45da3a9b0fabbab2697c7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Rebuilt with the new `ui-auth`: the `auth` block of its config may also be `{ "type": "unauthenticated" }`.
+- Updated dependencies [[`10d88c5`](https://github.com/radoslavirha/homelab-apps/commit/10d88c582726b5b89ae45da3a9b0fabbab2697c7)]:
+  - @radoslavirha/ui-auth@0.3.0
+
 ## 0.13.11
 
 ### Patch Changes
