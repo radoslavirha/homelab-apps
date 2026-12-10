@@ -8,6 +8,10 @@ import { httpUrl } from '@radoslavirha/ui-runtime';
  * must fail at deploy time in the validating initContainer, not silently render
  * without a login button. See the auth design doc.
  *
+ * Running without login is allowed only when the config says so:
+ * `{ "type": "unauthenticated" }`, named after the API's verifier of the same
+ * name. Otherwise the block is OIDC, with `type` left out or `"oidc"`.
+ *
  * Nothing here is secret: a public client has no secret to hide, which is why
  * these keys are safe in a file nginx serves to the browser.
  *
@@ -17,7 +21,9 @@ import { httpUrl } from '@radoslavirha/ui-runtime';
  * is already validated by it. A second, laxer spelling in this package would
  * mean one config file checked by two different rules.
  */
-export const AuthConfigSchema = z.object({
+const OidcAuthConfigSchema = z.object({
+    /** Optional, so a config written before the union existed still parses. */
+    type: z.literal('oidc').optional(),
     /**
      * Per-application issuer, WITH its trailing slash — `issuer_mode` is
      * `per_provider`, so this differs per deployment the way apiBaseURL does.
@@ -54,4 +60,12 @@ export const AuthConfigSchema = z.object({
     postLogoutRedirectUri: httpUrl()
 });
 
+const UnauthenticatedAuthConfigSchema = z.object({
+    type: z.literal('unauthenticated')
+});
+
+/** Discriminated, so a broken OIDC block reports the field at fault. */
+export const AuthConfigSchema = z.discriminatedUnion('type', [OidcAuthConfigSchema, UnauthenticatedAuthConfigSchema]);
+
+export type OidcAuthConfig = z.infer<typeof OidcAuthConfigSchema>;
 export type AuthConfig = z.infer<typeof AuthConfigSchema>;

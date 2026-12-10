@@ -1,0 +1,257 @@
+/* One button style: the ui-kit's small ghost button, also on the links that act as buttons. */
+.btn--ghost:hover:not(:disabled) {
+    background: var(--card-hover);
+}
+
+a.btn:hover {
+    color: var(--text);
+    text-decoration: none;
+    background: var(--card-hover);
+}
+
+.close-button,
+.history-button {
+    padding: 0.3rem;
+}
+
+/* The page is as tall as the window, so a page can give a child the height that is left. */
+#root {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.app-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 1.5rem;
+    overflow: auto;
+}
+
+/* Sign-in page — what an unauthenticated visitor gets instead of the app. */
+.signin {
+    max-width: 24rem;
+    margin: 4rem auto;
+    text-align: center;
+}
+
+.signin__button {
+    margin-top: 1rem;
+}
+
+.app-loading {
+    margin: 4rem auto;
+    text-align: center;
+    opacity: 0.7;
+}
+
+/* Graph page — filters on top, the drawn graph with the selected node's panel beside it. */
+.graph-page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.filters {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem;
+}
+
+.filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.graph-page__summary {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.graph-page__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.graph-canvas {
+    flex: 1;
+    /* The canvas is sized to this box; without these it would keep the box from shrinking. */
+    min-width: 0;
+    overflow: hidden;
+    min-height: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.node-panel {
+    width: 20rem;
+    flex-shrink: 0;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem;
+    overflow-wrap: anywhere;
+}
+
+.node-panel .close-button {
+    float: right;
+}
+
+.node-panel h2 {
+    font-size: 1.1rem;
+    line-height: 1.3;
+}
+
+.node-panel__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-block: 0.75rem;
+}
+
+.node-panel__folder {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.node-panel__folder label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+/* Document preview — a modal over nearly the whole window; its body scrolls. */
+.document-preview {
+    margin: auto;
+    width: 94vw;
+    height: 92vh;
+    max-width: none;
+    max-height: none;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.document-preview[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.document-preview::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+/* The arrows and the X stay in the corner while the body scrolls, clear of its scrollbar. */
+.document-preview__buttons {
+    position: absolute;
+    top: 0.5rem;
+    right: 1.25rem;
+    display: flex;
+    gap: 0.25rem;
+}
+
+.document-preview__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 8rem 2rem 3.5rem;
+    overflow-wrap: anywhere;
+}
+
+/* The ui-kit resets every margin and padding; the rendered markdown needs them back. */
+.document-preview__body > * {
+    max-width: 56rem;
+    margin-inline: auto;
+}
+
+.document-preview__body :is(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1.2em 0.5em;
+    line-height: 1.25;
+    color: var(--bright);
+}
+
+.document-preview__body > :first-child {
+    margin-top: 0;
+}
+
+.document-preview__body :is(p, ul, ol, pre, table, blockquote) {
+    margin-bottom: 0.8em;
+}
+
+.document-preview__body :is(ul, ol) {
+    padding-left: 1.5em;
+}
+
+.document-preview__body :is(ul, ol) :is(ul, ol) {
+    margin-bottom: 0;
+}
+
+.document-preview__body :is(code, pre) {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+}
+
+.document-preview__body pre {
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+}
+
+.document-preview__body table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.document-preview__body :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.6rem;
+}
+
+.document-preview__body blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 1rem;
+}
+
+/* A link the preview follows itself: a button that reads as a link. */
+.document-preview__link {
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.document-preview__link:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+.document-preview__body img {
+    max-width: 100%;
+}

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { User } from 'oidc-client-ts';
+import type { User, UserManager } from 'oidc-client-ts';
 import { AuthProvider, useAuth } from './AuthContext.js';
-import type { AuthClient } from './createAuthClient.js';
+import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
 const IN_30_MINUTES = () => Math.floor(Date.now() / 1000) + 30 * 60;
 
@@ -17,14 +17,14 @@ const user = {
 const liveUser = (overrides: Partial<Record<string, unknown>> = {}): User =>
     ({ ...user, expires_at: IN_30_MINUTES(), expired: false, ...overrides }) as unknown as User;
 
-const fakeClient = (overrides: Partial<Record<string, unknown>> = {}): AuthClient =>
+const fakeClient = (overrides: Partial<Record<string, unknown>> = {}): UserManager =>
     ({
         getUser: vi.fn().mockResolvedValue(null),
         signinRedirect: vi.fn().mockResolvedValue(undefined),
         signoutRedirect: vi.fn().mockResolvedValue(undefined),
         events: { addUserLoaded: vi.fn(), removeUserLoaded: vi.fn(), addUserUnloaded: vi.fn(), removeUserUnloaded: vi.fn() },
         ...overrides
-    } as unknown as AuthClient);
+    } as unknown as UserManager);
 
 const Probe = () => {
     const { state, username, login, logout } = useAuth();
@@ -198,6 +198,8 @@ describe('AuthProvider — token renewal', () => {
     it('renews a minute early, so a request in flight cannot outlive its token', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         try {
+            // `expires_at` is in whole seconds, so a mid-second start would open the window early.
+            vi.setSystemTime(Math.floor(Date.now() / 1000) * 1000);
             const client = await renderSignedIn(liveUser());
 
             // One second before the skew window opens: still nothing.
@@ -322,5 +324,27 @@ describe('AuthProvider — getAccessToken', () => {
         const read = await readToken(liveUser());
 
         expect(read()).toBe('token-abc');
+    });
+});
+
+describe('AuthProvider — unauthenticated mode', () => {
+    it('reports the fixed state at once, with no token and no redirect', async () => {
+        let token: string | undefined = 'unset';
+        const Reader = () => {
+            token = useAuth().getAccessToken();
+            return <Probe />;
+        };
+        render(<AuthProvider client={new UnauthenticatedAuthClient()}><Reader /></AuthProvider>);
+
+        expect(screen.getByTestId('state')).toHaveTextContent('unauthenticated');
+        expect(screen.getByTestId('username')).toHaveTextContent('-');
+        expect(token).toBeUndefined();
+
+        // Neither button has anything to do, and neither may move the state.
+        await userEvent.click(screen.getByText('login'));
+        await userEvent.click(screen.getByText('logout'));
+
+        expect(screen.getByTestId('state')).toHaveTextContent('unauthenticated');
+        expect(window.sessionStorage.length).toBe(0);
     });
 });

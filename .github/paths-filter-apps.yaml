@@ -7,4 +7,5 @@ apis/miot-bridge-api: apis/miot-bridge-api/**
 apis/qr-manager-api: apis/qr-manager-api/**
 mcp/knowledge-base-mcp: mcp/knowledge-base-mcp/**
 ui/homelab-dashboard-ui: ui/homelab-dashboard-ui/**
+ui/knowledge-base-ui: ui/knowledge-base-ui/**
 ui/qr-manager-ui: ui/qr-manager-ui/**
