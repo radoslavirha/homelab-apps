@@ -9,7 +9,8 @@ a.btn:hover {
     background: var(--card-hover);
 }
 
-.close-button {
+.close-button,
+.history-button {
     padding: 0.3rem;
 }
 
@@ -164,18 +165,20 @@ a.btn:hover {
     background: rgb(0 0 0 / 60%);
 }
 
-/* The X stays in the corner while the body scrolls, clear of its scrollbar. */
-.document-preview .close-button {
+/* The arrows and the X stay in the corner while the body scrolls, clear of its scrollbar. */
+.document-preview__buttons {
     position: absolute;
     top: 0.5rem;
     right: 1.25rem;
+    display: flex;
+    gap: 0.25rem;
 }
 
 .document-preview__body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 1rem 3.5rem 2rem;
+    padding: 1rem 8rem 2rem 3.5rem;
     overflow-wrap: anywhere;
 }
 

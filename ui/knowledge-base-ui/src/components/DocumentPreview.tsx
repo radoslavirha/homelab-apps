@@ -8,15 +8,14 @@ import type { GraphNode } from '../model/GraphNode.js';
 import { MarkdownDocument } from '../services/MarkdownDocument.js';
 import { PreviewLinks } from '../services/PreviewLinks.js';
 import { CloseButton } from './CloseButton.js';
+import { HistoryButton } from './HistoryButton.js';
 
 interface Props {
     client: KnowledgeBaseApiClient;
-    /** The previewed document's node. */
+    /** The node of the document the preview opens with. */
     node: GraphNode;
     /** The graph its links are resolved in. */
     graph: GraphModel;
-    /** A link to another document was used. */
-    onOpen: (node: GraphNode) => void;
     onClose: () => void;
 }
 
@@ -24,9 +23,12 @@ const markdown = new MarkdownDocument();
 const links = new PreviewLinks();
 
 /** The whole document in a modal dialog, loaded when it opens; closed by its X or Escape. */
-export const DocumentPreview = ({ client, node, graph, onOpen, onClose }: Props) => {
+export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props) => {
     const dialog = useRef<HTMLDialogElement>(null);
     const rendered = useRef<HTMLDivElement>(null);
+    // The documents its links led through, for back and forward; gone when the preview closes.
+    const [history, setHistory] = useState({ nodes: [opened], index: 0 });
+    const node = history.nodes[history.index]!;
     // Kept with the node it was loaded for, so that a followed link never shows the previous text.
     const [loaded, setLoaded] = useState<{ id: string; body?: string; error?: string }>();
     const { body, error } = loaded?.id === node.id ? loaded : {};
@@ -55,6 +57,12 @@ export const DocumentPreview = ({ client, node, graph, onOpen, onClose }: Props)
         };
     }, [client, kb, docId, node.id]);
 
+    const follow = (target: GraphNode) => {
+        if (target.id === node.id) return;
+        setHistory(({ nodes, index }) => ({ nodes: [...nodes.slice(0, index + 1), target], index: index + 1 }));
+    };
+    const step = (by: number) => setHistory(({ nodes, index }) => ({ nodes, index: index + by }));
+
     // No link may navigate the app: only an external one is a real link, and it opens in a new tab.
     const Anchor = ({ href = '', id, title: hint, children }: ComponentProps<'a'>) => {
         const link = links.resolve(href, node, graph);
@@ -72,7 +80,7 @@ export const DocumentPreview = ({ client, node, graph, onOpen, onClose }: Props)
                 className="document-preview__link"
                 onClick={() => {
                     if (link.kind === 'document') {
-                        onOpen(link.node);
+                        follow(link.node);
                     } else if (rendered.current !== null) {
                         links.anchorTarget(rendered.current, href)?.scrollIntoView?.();
                     }
@@ -93,8 +101,13 @@ export const DocumentPreview = ({ client, node, graph, onOpen, onClose }: Props)
                 if (dialog.current?.open !== true) onClose();
             }}
         >
-            <CloseButton onClick={onClose} />
-            <div className="document-preview__body" ref={rendered}>
+            <div className="document-preview__buttons">
+                <HistoryButton direction="back" disabled={history.index === 0} onClick={() => step(-1)} />
+                <HistoryButton direction="forward" disabled={history.index === history.nodes.length - 1} onClick={() => step(1)} />
+                <CloseButton onClick={onClose} />
+            </div>
+            {/* Keyed by the document, so that each one starts at the top. */}
+            <div key={node.id} className="document-preview__body" ref={rendered}>
                 {error !== undefined && <p role="alert">{error}</p>}
                 {error === undefined && body === undefined && <p>Loading…</p>}
                 {body !== undefined && (

@@ -134,7 +134,6 @@ export const GraphPage = () => {
                     client={client}
                     node={previewed}
                     graph={previewGraph}
-                    onOpen={node => setPreviewId(node.id)}
                     onClose={() => setPreviewId(undefined)}
                 />
             )}

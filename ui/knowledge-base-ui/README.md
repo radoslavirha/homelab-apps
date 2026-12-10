@@ -16,7 +16,8 @@ hidden; a link to a document that does not exist is marked missing.
 
 A click on a node only selects it and shows it in the side panel. A document's panel has a preview:
 the whole document rendered as markdown (GFM), without its frontmatter and raw HTML, in a dialog closed
-by its X or Escape. A link in it to another document the graph has opens that document in the preview, an
+by its X or Escape. A link in it to another document the graph has opens that document in the preview, whose arrows go back
+and forward through the documents opened this way, an
 `http(s)` link opens a new tab, `#…` scrolls to the heading, and any other link is plain text. Nothing opens in OpenKnowledge until a link in the panel is used. The links need a
 knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
 and the document id is the file's path in the repository. A document of any other source, a missing
