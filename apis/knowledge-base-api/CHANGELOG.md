@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.8.1
+
+### Patch Changes
+
+- [#518](https://github.com/radoslavirha/homelab-apps/pull/518) [`e7dda13`](https://github.com/radoslavirha/homelab-apps/commit/e7dda132f7b01c862950f6c9a437f6766526b505) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Parse and resolve document links with `@radoslavirha/knowledge-base-links`.
+
 ## 1.8.0
 
 ### Minor Changes
