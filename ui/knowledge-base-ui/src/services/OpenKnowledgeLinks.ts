@@ -1,10 +1,11 @@
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
+import type { KnowledgeBaseGit } from '../model/KnowledgeBaseGit.js';
 
 /**
  * Where a document node opens: OpenKnowledge, through its share route or, with a local clone of
- * the knowledge base, its open route, and GitHub. Each method returns `undefined` when the node
- * or its knowledge base lacks what the link needs.
+ * the knowledge base, its open route, and GitHub. Only a document of a `GIT` knowledge base has
+ * them. Each method returns `undefined` when the node or its knowledge base lacks what the link needs.
  */
 export class OpenKnowledgeLinks {
     /** The local route when a local folder is set and the file is under the content root, else the share route. */
@@ -21,25 +22,38 @@ export class OpenKnowledgeLinks {
 
     /** `openknowledge://open?project=<folder>&doc=<path under the content root, without .md>`. */
     public local(folder: string, knowledgeBase: KnowledgeBase | undefined, node: GraphNode): string | undefined {
-        if (knowledgeBase === undefined || node.kind !== 'doc' || node.path === undefined || folder.trim().length === 0) {
+        const file = this.file(knowledgeBase, node);
+        if (file === undefined || folder.trim().length === 0) {
             return undefined;
         }
-        const root = this.contentRoot(knowledgeBase.contentRoot);
-        if (root.length > 0 && !node.path.startsWith(`${root}/`)) {
+        const root = this.contentRoot(file.git.contentRoot);
+        if (root.length > 0 && !file.path.startsWith(`${root}/`)) {
             return undefined;
         }
-        const doc = node.path.slice(root.length > 0 ? root.length + 1 : 0).replace(/\.md$/, '');
+        const doc = file.path.slice(root.length > 0 ? root.length + 1 : 0).replace(/\.md$/, '');
         return `openknowledge://open?project=${encodeURIComponent(folder.trim())}&doc=${encodeURIComponent(doc)}`;
     }
 
     /** `<webUrl>/blob/<branch>/<path>`. */
     public github(knowledgeBase: KnowledgeBase | undefined, node: GraphNode): string | undefined {
-        if (knowledgeBase === undefined || node.kind !== 'doc' || node.path === undefined
-            || knowledgeBase.webUrl === undefined || knowledgeBase.branch === undefined) {
+        const file = this.file(knowledgeBase, node);
+        if (file === undefined) {
             return undefined;
         }
-        const webUrl = knowledgeBase.webUrl.replace(/\/+$/, '');
-        return `${webUrl}/blob/${this.encodePath(knowledgeBase.branch)}/${this.encodePath(node.path)}`;
+        const webUrl = file.git.webUrl.replace(/\/+$/, '');
+        return `${webUrl}/blob/${this.encodePath(file.git.branch)}/${this.encodePath(file.path)}`;
+    }
+
+    /**
+     * The repository and the file of a document node. Only a `GIT` source has them, and there the
+     * document id is the file's path in the repository.
+     */
+    private file(knowledgeBase: KnowledgeBase | undefined, node: GraphNode): { git: KnowledgeBaseGit; path: string } | undefined {
+        if (knowledgeBase === undefined || knowledgeBase.source !== 'GIT' || knowledgeBase.git === undefined
+            || node.kind !== 'doc' || node.docId === undefined) {
+            return undefined;
+        }
+        return { git: knowledgeBase.git, path: node.docId };
     }
 
     /** `content/`, `./content` and `content` are the same root; unset, `.` and `/` are the repository root. */

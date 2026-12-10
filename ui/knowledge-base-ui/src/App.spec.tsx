@@ -73,14 +73,13 @@ const docKnowledgeBases = {
         id: 'dev',
         linkId: 'development',
         level: 'READER',
-        branch: 'main',
-        contentRoot: 'content',
-        webUrl: 'https://github.com/jdoe/kb'
+        source: 'GIT',
+        git: { webUrl: 'https://github.com/jdoe/kb', branch: 'main', contentRoot: 'content/' }
     }]
 };
 
 const docGraph = {
-    nodes: [{ id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', path: 'content/a.md', title: 'A' }],
+    nodes: [{ id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A' }],
     links: [],
     orphans: [],
     hubs: []

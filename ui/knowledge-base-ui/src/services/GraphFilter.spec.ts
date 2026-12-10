@@ -4,8 +4,8 @@ import { GraphFilter } from './GraphFilter.js';
 
 const model: GraphModel = {
     knowledgeBases: [
-        { id: 'dev', linkId: 'development', level: 'READER' },
-        { id: 'home', linkId: 'homelab', level: 'ADMIN' }
+        { id: 'dev', linkId: 'development', level: 'READER', source: 'GIT' },
+        { id: 'home', linkId: 'homelab', level: 'ADMIN', source: 'GIT' }
     ],
     nodes: [
         { id: 'a', kind: 'doc', kb: 'development', area: 'specs', type: 'spec' },

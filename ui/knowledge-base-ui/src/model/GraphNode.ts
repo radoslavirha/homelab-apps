@@ -7,10 +7,8 @@ export interface GraphNode {
     readonly kind: GraphNodeKind;
     /** `kb.yaml` id of the knowledge base. */
     readonly kb: string;
-    /** The document's id in its knowledge base. Not on a hidden node. */
+    /** The document's id in its knowledge base; for a `GIT` source, its file path in the repository. Not on a hidden node. */
     readonly docId?: string;
-    /** The document's file path in its repository. Only on a `doc` node. */
-    readonly path?: string;
     readonly title?: string;
     readonly type?: string;
     readonly area?: string;

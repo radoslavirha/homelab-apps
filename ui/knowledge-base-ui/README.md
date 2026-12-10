@@ -14,13 +14,16 @@ The graph holds every readable knowledge base, or the neighbourhood of one node.
 knowledge base, area and type. A knowledge base the user may not read is one grey node, which can be
 hidden; a link to a document that does not exist is marked missing.
 
-A click on a document shows it in the side panel and opens it in OpenKnowledge:
+A click on a document shows it in the side panel and opens it in OpenKnowledge. The links need a
+knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
+and the document id is the file's path in the repository. A document of any other source, a missing
+document and a hidden knowledge base get no link, and no local folder can be set for them.
 
 | Link | URL | When |
 |------|-----|------|
 | Share | `openknowledge://share?url=<GitHub blob URL>` | default |
-| Local clone | `openknowledge://open?project=<folder>&doc=<path under the content root, no .md>` | a local folder is saved for the knowledge base (kept per browser) and the file is under its content root |
-| GitHub | `<webUrl>/blob/<branch>/<path>` | always offered in the side panel |
+| Local clone | `openknowledge://open?project=<folder>&doc=<docId under git.contentRoot, no .md>` | a local folder is saved for the knowledge base (kept per browser) and the file is under its content root |
+| GitHub | `<git.webUrl>/blob/<git.branch>/<docId>` | always offered in the side panel |
 
 ## API Dependencies
 
@@ -45,3 +48,11 @@ Loaded from `/config.json` before React bundle runs. In production: k8s ConfigMa
 | `auth.postLogoutRedirectUri` | OIDC. Absolute URL returned to after logout |
 
 Nothing in this file is secret.
+
+## Local Development
+
+`pnpm dev` serves the UI on port 5175 with `public/config.json`, which calls the API same-origin at
+`/api`. Vite proxies `/api` to `http://localhost:4003` (a local `knowledge-base-api`), stripping the
+prefix. Set `KB_API_PROXY_TARGET` to proxy to another instance instead, e.g.
+`KB_API_PROXY_TARGET=https://kb-api.example.test pnpm dev`. The proxy sends the target's host name
+and verifies its TLS certificate.

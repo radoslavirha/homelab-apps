@@ -20,9 +20,12 @@ export default defineConfig({
         // The API sends no CORS headers — in the cluster Traefik owns CORS. Proxying keeps
         // local development same-origin: public/config.json points apiBaseURL at
         // http://localhost:5175/api, and the prefix is stripped before reaching knowledge-base-api.
+        // KB_API_PROXY_TARGET points the proxy at another instance of the API; changeOrigin sends
+        // the target's own Host header, which a remote ingress routes by. TLS is verified as usual.
         proxy: {
             '/api': {
-                target: 'http://localhost:4003',
+                target: process.env.KB_API_PROXY_TARGET ?? 'http://localhost:4003',
+                changeOrigin: true,
                 rewrite: (path) => path.replace(/^\/api/, '')
             }
         }

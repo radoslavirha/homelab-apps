@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
+import type { KnowledgeBaseGit } from '../model/KnowledgeBaseGit.js';
 import { OpenKnowledgeLinks } from './OpenKnowledgeLinks.js';
 
-const kb = (overrides: Partial<KnowledgeBase> = {}): KnowledgeBase => ({
+const kb = (git: Partial<KnowledgeBaseGit> = {}, overrides: Partial<KnowledgeBase> = {}): KnowledgeBase => ({
     id: 'development',
     linkId: 'development',
     level: 'READER',
-    repository: 'jdoe/development-kb',
-    branch: 'main',
-    contentRoot: 'content/',
-    webUrl: 'https://github.com/jdoe/development-kb',
+    source: 'GIT',
+    git: { webUrl: 'https://github.com/jdoe/development-kb', branch: 'main', contentRoot: 'content/', ...git },
     ...overrides
 });
 
@@ -19,7 +18,6 @@ const doc = (overrides: Partial<GraphNode> = {}): GraphNode => ({
     kind: 'doc',
     kb: 'development',
     docId: 'content/specs/x/spec.md',
-    path: 'content/specs/x/spec.md',
     ...overrides
 });
 
@@ -27,20 +25,19 @@ const links = new OpenKnowledgeLinks();
 
 describe('OpenKnowledgeLinks', () => {
     describe('github', () => {
-        it('builds the blob URL from the web URL, branch and path', () => {
+        it('builds the blob URL from the web URL, branch and document id', () => {
             expect(links.github(kb(), doc())).toBe('https://github.com/jdoe/development-kb/blob/main/content/specs/x/spec.md');
         });
 
         it('encodes each segment but keeps the slashes', () => {
-            expect(links.github(kb({ branch: 'feature/a b', webUrl: 'https://github.com/jdoe/kb/' }), doc({ path: 'content/a b#1.md' })))
+            expect(links.github(kb({ branch: 'feature/a b', webUrl: 'https://github.com/jdoe/kb/' }), doc({ docId: 'content/a b#1.md' })))
                 .toBe('https://github.com/jdoe/kb/blob/feature/a%20b/content/a%20b%231.md');
         });
 
         it.each([
             ['no knowledge base', undefined, doc()],
-            ['no web URL', kb({ webUrl: undefined }), doc()],
-            ['no branch', kb({ branch: undefined }), doc()],
-            ['no path', kb(), doc({ path: undefined })],
+            ['no git block', kb({}, { git: undefined }), doc()],
+            ['no document id', kb(), doc({ docId: undefined })],
             ['a missing node', kb(), doc({ kind: 'missing' })]
         ])('is unset with %s', (_case, knowledgeBase, node) => {
             expect(links.github(knowledgeBase, node)).toBeUndefined();
@@ -54,8 +51,8 @@ describe('OpenKnowledgeLinks', () => {
             );
         });
 
-        it('is unset without a GitHub URL', () => {
-            expect(links.share(kb({ webUrl: undefined }), doc())).toBeUndefined();
+        it('is unset without a git block', () => {
+            expect(links.share(kb({}, { git: undefined }), doc())).toBeUndefined();
         });
     });
 
@@ -75,12 +72,12 @@ describe('OpenKnowledgeLinks', () => {
         });
 
         it('is unset for a file outside the content root', () => {
-            expect(links.local('/kb', kb(), doc({ path: 'contentious/a.md' }))).toBeUndefined();
+            expect(links.local('/kb', kb(), doc({ docId: 'contentious/a.md' }))).toBeUndefined();
         });
 
         it('is unset for a blank folder, a missing node or no knowledge base', () => {
             expect(links.local('  ', kb(), doc())).toBeUndefined();
-            expect(links.local('/kb', kb(), doc({ kind: 'missing', path: undefined }))).toBeUndefined();
+            expect(links.local('/kb', kb(), doc({ kind: 'missing' }))).toBeUndefined();
             expect(links.local('/kb', undefined, doc())).toBeUndefined();
         });
     });
@@ -95,7 +92,7 @@ describe('OpenKnowledgeLinks', () => {
         });
 
         it('falls back to the share route for a file outside the content root', () => {
-            const outside = doc({ path: 'README.md' });
+            const outside = doc({ docId: 'README.md' });
             expect(links.open(kb(), outside, '/kb')).toBe(links.share(kb(), outside));
         });
 

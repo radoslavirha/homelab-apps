@@ -6,7 +6,6 @@ export interface GraphNodeDTO {
     kind: GraphNodeKind;
     kb: string;
     docId?: string;
-    path?: string;
     title?: string | null;
     type?: string | null;
     area?: string | null;

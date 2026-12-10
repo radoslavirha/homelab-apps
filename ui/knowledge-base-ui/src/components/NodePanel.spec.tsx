@@ -9,9 +9,8 @@ const kb: KnowledgeBase = {
     id: 'dev',
     linkId: 'development',
     level: 'READER',
-    branch: 'main',
-    contentRoot: 'content',
-    webUrl: 'https://github.com/jdoe/kb'
+    source: 'GIT',
+    git: { webUrl: 'https://github.com/jdoe/kb', branch: 'main', contentRoot: 'content/' }
 };
 
 const doc: GraphNode = {
@@ -19,7 +18,6 @@ const doc: GraphNode = {
     kind: 'doc',
     kb: 'development',
     docId: 'content/a.md',
-    path: 'content/a.md',
     title: 'A',
     type: 'spec',
     area: 'specs',

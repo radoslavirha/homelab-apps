@@ -38,7 +38,7 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                         <dd>{node.docId ?? node.id}{node.reason !== undefined && ` (${node.reason})`}</dd>
                     </>
                 )}
-                {node.path !== undefined && (<><dt>Path</dt><dd><code>{node.path}</code></dd></>)}
+                {node.kind === 'doc' && node.docId !== undefined && (<><dt>Id</dt><dd><code>{node.docId}</code></dd></>)}
                 {node.type !== undefined && (<><dt>Type</dt><dd>{node.type}</dd></>)}
                 {node.area !== undefined && (<><dt>Area</dt><dd>{node.area}</dd></>)}
                 {node.in !== undefined && (<><dt>Linked from</dt><dd>{node.in}</dd></>)}
@@ -49,7 +49,7 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                 {github !== undefined && <a href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
             </p>
             {node.kind === 'doc' && <button type="button" onClick={onShowAround}>Show neighbourhood</button>}
-            {knowledgeBase !== undefined && (
+            {knowledgeBase?.git !== undefined && (
                 <form
                     className="node-panel__folder"
                     onSubmit={e => {

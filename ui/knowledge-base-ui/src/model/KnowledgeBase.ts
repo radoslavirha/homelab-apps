@@ -1,4 +1,7 @@
+import type { KnowledgeBaseGit } from './KnowledgeBaseGit.js';
+import type { KnowledgeBaseLayout } from './KnowledgeBaseLayout.js';
 import type { KnowledgeBaseLevel } from './KnowledgeBaseLevel.js';
+import type { KnowledgeBaseSource } from './KnowledgeBaseSource.js';
 
 /** A knowledge base the caller may read. */
 export interface KnowledgeBase {
@@ -7,10 +10,9 @@ export interface KnowledgeBase {
     /** `kb.yaml` id: what graph nodes name. */
     readonly linkId: string;
     readonly level: KnowledgeBaseLevel;
-    /** `owner/name`; unset for a source that is not a repository, as are `branch` and `webUrl`. */
-    readonly repository?: string;
-    readonly branch?: string;
-    readonly contentRoot?: string;
-    readonly mirrorRoot?: string;
-    readonly webUrl?: string;
+    /** Unset when the content follows no convention. */
+    readonly layout?: KnowledgeBaseLayout;
+    readonly source: KnowledgeBaseSource;
+    /** Only when `source` is `GIT`. */
+    readonly git?: KnowledgeBaseGit;
 }

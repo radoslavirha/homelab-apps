@@ -21,11 +21,11 @@ export class GraphModelMapper {
             id: dto.id,
             linkId: dto.linkId,
             level: dto.level,
-            repository: dto.repository ?? undefined,
-            branch: dto.branch ?? undefined,
-            contentRoot: dto.contentRoot ?? undefined,
-            mirrorRoot: dto.mirrorRoot ?? undefined,
-            webUrl: dto.webUrl ?? undefined
+            layout: dto.layout,
+            source: dto.source,
+            git: dto.git === undefined
+                ? undefined
+                : { webUrl: dto.git.webUrl, branch: dto.git.branch, contentRoot: dto.git.contentRoot }
         };
     }
 
@@ -35,7 +35,6 @@ export class GraphModelMapper {
             kind: dto.kind,
             kb: dto.kb,
             docId: dto.docId,
-            path: dto.path,
             title: dto.title ?? undefined,
             type: dto.type ?? undefined,
             area: dto.area ?? undefined,
