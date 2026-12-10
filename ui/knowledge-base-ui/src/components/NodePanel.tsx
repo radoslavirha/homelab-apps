@@ -48,7 +48,7 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                 {open !== undefined && <a href={open}>Open in OpenKnowledge</a>}
                 {github !== undefined && <a href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
             </p>
-            <button type="button" onClick={onShowAround}>Show neighbourhood</button>
+            {node.kind === 'doc' && <button type="button" onClick={onShowAround}>Show neighbourhood</button>}
             {knowledgeBase !== undefined && (
                 <form
                     className="node-panel__folder"

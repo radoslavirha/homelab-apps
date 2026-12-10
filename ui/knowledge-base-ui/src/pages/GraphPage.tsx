@@ -82,7 +82,8 @@ export const GraphPage = () => {
         if (url !== undefined) window.location.assign(url);
     }, [model, knowledgeBaseOf]);
 
-    if (error !== undefined) {
+    // A failed neighbourhood keeps the filters, which hold the way back to the whole graph.
+    if (error !== undefined && (around === undefined || model === undefined)) {
         return <p role="alert">{error}</p>;
     }
 
@@ -100,28 +101,35 @@ export const GraphPage = () => {
                 around={around}
                 depth={depth}
                 onDepthChange={setDepth}
-                onClearAround={() => setAround(undefined)}
+                onClearAround={() => {
+                    setAround(undefined);
+                    setError(undefined);
+                }}
             />
-            <p className="graph-page__summary">
-                Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
-            </p>
-            <div className="graph-page__body">
-                <GraphCanvas view={view} selectedId={selectedId} onSelect={onSelect} />
-                {selected !== undefined && (
-                    <NodePanel
-                        key={`${selected.id}:${foldersVersion}`}
-                        node={selected}
-                        knowledgeBase={knowledgeBaseOf(selected.kb)}
-                        folder={folderStore.get(selected.kb)}
-                        onFolderChange={folder => {
-                            folderStore.set(selected.kb, folder);
-                            setFoldersVersion(v => v + 1);
-                        }}
-                        onShowAround={() => setAround(selected.id)}
-                        onClose={() => setSelectedId(undefined)}
-                    />
-                )}
-            </div>
+            {error !== undefined ? <p role="alert">{error}</p> : (
+                <>
+                    <p className="graph-page__summary">
+                        Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
+                    </p>
+                    <div className="graph-page__body">
+                        <GraphCanvas view={view} selectedId={selectedId} onSelect={onSelect} />
+                        {selected !== undefined && (
+                            <NodePanel
+                                key={`${selected.id}:${foldersVersion}`}
+                                node={selected}
+                                knowledgeBase={knowledgeBaseOf(selected.kb)}
+                                folder={folderStore.get(selected.kb)}
+                                onFolderChange={folder => {
+                                    folderStore.set(selected.kb, folder);
+                                    setFoldersVersion(v => v + 1);
+                                }}
+                                onShowAround={() => setAround(selected.id)}
+                                onClose={() => setSelectedId(undefined)}
+                            />
+                        )}
+                    </div>
+                </>
+            )}
         </div>
     );
 };

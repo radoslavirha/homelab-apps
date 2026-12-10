@@ -11,20 +11,20 @@ interface Props {
     createRenderer?: () => GraphRenderer;
 }
 
-const createCytoscape = (): GraphRenderer => new CytoscapeRenderer();
-
 /** The drawn graph. The renderer lives as long as the component; a new view redraws it. */
-export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = createCytoscape }: Props) => {
+export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = () => new CytoscapeRenderer() }: Props) => {
     const container = useRef<HTMLDivElement>(null);
     const renderer = useRef<GraphRenderer>(undefined);
     const latestSelect = useRef(onSelect);
     latestSelect.current = onSelect;
     const latestSelected = useRef(selectedId);
     latestSelected.current = selectedId;
+    // The default factory is new on every render, so no effect may depend on it.
+    const initialCreate = useRef(createRenderer);
 
     useEffect(() => {
         if (container.current === null) return undefined;
-        const created = createRenderer();
+        const created = initialCreate.current();
         created.mount(container.current);
         created.onNodeTap(nodeId => latestSelect.current(nodeId));
         renderer.current = created;
@@ -32,12 +32,12 @@ export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = creat
             created.destroy();
             renderer.current = undefined;
         };
-    }, [createRenderer]);
+    }, []);
 
     useEffect(() => {
         renderer.current?.render(view);
         renderer.current?.select(latestSelected.current);
-    }, [view, createRenderer]);
+    }, [view]);
 
     useEffect(() => {
         renderer.current?.select(selectedId);

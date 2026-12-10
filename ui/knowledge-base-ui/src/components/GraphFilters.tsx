@@ -1,5 +1,6 @@
 import type { GraphFilterOptions } from '../model/GraphFilterOptions.js';
 import type { GraphFilterValue } from '../model/GraphFilterValue.js';
+import { GraphFilter } from '../services/GraphFilter.js';
 
 interface Props {
     options: GraphFilterOptions;
@@ -12,30 +13,31 @@ interface Props {
     onClearAround: () => void;
 }
 
-const DEPTHS = [1, 2, 3, 4, 5];
+/** The depths the graph endpoint accepts. */
+const DEPTHS = [1, 2, 3];
 
-const orUnset = (value: string): string | undefined => value === '' ? undefined : value;
+const graphFilter = new GraphFilter();
 
 export const GraphFilters = ({ options, value, onChange, around, depth, onDepthChange, onClearAround }: Props) => (
     <fieldset className="filters">
         <legend>Filters</legend>
         <label>
             Knowledge base
-            <select value={value.kb ?? ''} onChange={e => onChange({ ...value, kb: orUnset(e.target.value) })}>
+            <select value={value.kb ?? ''} onChange={e => onChange({ ...value, kb: graphFilter.fieldValue(e.target.value) })}>
                 <option value="">All</option>
                 {options.kbs.map(kb => <option key={kb} value={kb}>{kb}</option>)}
             </select>
         </label>
         <label>
             Area
-            <select value={value.area ?? ''} onChange={e => onChange({ ...value, area: orUnset(e.target.value) })}>
+            <select value={value.area ?? ''} onChange={e => onChange({ ...value, area: graphFilter.fieldValue(e.target.value) })}>
                 <option value="">All</option>
                 {options.areas.map(area => <option key={area} value={area}>{area}</option>)}
             </select>
         </label>
         <label>
             Type
-            <select value={value.type ?? ''} onChange={e => onChange({ ...value, type: orUnset(e.target.value) })}>
+            <select value={value.type ?? ''} onChange={e => onChange({ ...value, type: graphFilter.fieldValue(e.target.value) })}>
                 <option value="">All</option>
                 {options.types.map(type => <option key={type} value={type}>{type}</option>)}
             </select>

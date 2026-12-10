@@ -35,6 +35,11 @@ export class GraphFilter {
         };
     }
 
+    /** The value of a filter field picked in a select, whose empty option does not filter. */
+    public fieldValue(selected: string): string | undefined {
+        return selected === '' ? undefined : selected;
+    }
+
     private matches(node: GraphNode, filter: GraphFilterValue): boolean {
         return node.kind === 'doc'
             && (filter.kb === undefined || node.kb === filter.kb)
