@@ -18,6 +18,8 @@ export * from './GraphNode.js';
 export * from './IndexerStatus.js';
 export * from './KnowledgeBaseId.js';
 export * from './KnowledgeBaseStatus.js';
+export * from './KnowledgeBaseSummary.js';
+export * from './KnowledgeBasesGetResponse.js';
 export * from './LastRunStatus.js';
 export * from './MetadataFilter.js';
 export * from './ModelStatus.js';

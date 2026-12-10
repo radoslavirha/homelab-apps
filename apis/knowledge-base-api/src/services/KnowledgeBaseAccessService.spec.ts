@@ -115,6 +115,21 @@ describe('KnowledgeBaseAccessService', () => {
         });
     });
 
+    describe('level', () => {
+        it('is the highest level the caller holds: admin, else editor, else reader', () => {
+            const home = (): KnowledgeBaseConfig => access.resolve('home')[0];
+
+            callerHolds('home.reader');
+            expect(access.level(home())).toBe(KnowledgeBaseRole.Reader);
+
+            callerHolds('home.reader', 'home.editor');
+            expect(access.level(home())).toBe(KnowledgeBaseRole.Editor);
+
+            callerHolds('home.reader', 'home.editor', 'home.admin');
+            expect(access.level(home())).toBe(KnowledgeBaseRole.Admin);
+        });
+    });
+
     describe('serving', () => {
         it('requires an id of every named knowledge base', async () => {
             expect.assertions(1);

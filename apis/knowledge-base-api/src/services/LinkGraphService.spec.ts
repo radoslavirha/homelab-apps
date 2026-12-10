@@ -35,9 +35,9 @@ describe('LinkGraphService', () => {
         });
 
         expect(graph.nodes).toEqual([
-            { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: 'spec', area: 'specs', in: 0, out: 2, external: 3 },
-            { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', title: 'b.md', type: null, area: null, in: 1, out: 1, external: 0 },
-            { id: 'kb:dev/c.md', kind: 'doc', kb: 'dev', docId: 'c.md', title: 'c.md', type: null, area: null, in: 2, out: 0, external: 0 }
+            { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', path: 'a.md', title: 'A', type: 'spec', area: 'specs', in: 0, out: 2, external: 3 },
+            { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', path: 'b.md', title: 'b.md', type: null, area: null, in: 1, out: 1, external: 0 },
+            { id: 'kb:dev/c.md', kind: 'doc', kb: 'dev', docId: 'c.md', path: 'c.md', title: 'c.md', type: null, area: null, in: 2, out: 0, external: 0 }
         ]);
         expect(graph.links).toEqual([
             { source: 'kb:dev/a.md', target: 'kb:dev/b.md', count: 2 },

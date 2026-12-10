@@ -13,6 +13,7 @@ export interface LinkGraphNode {
     readonly kind: GraphNodeKind;
     readonly kb: string;
     readonly docId?: string;
+    readonly path?: string;
     readonly title?: string | null;
     readonly type?: string | null;
     readonly area?: string | null;
@@ -205,6 +206,8 @@ export class LinkGraphService {
             kind: 'doc',
             kb,
             docId: row.externalId,
+            // A repository source's id is the file's path in the repository.
+            path: row.externalId,
             title: row.title,
             type: LinkGraphService.stringField(row.metadata['type']),
             area: LinkGraphService.stringField(row.computed['area']),

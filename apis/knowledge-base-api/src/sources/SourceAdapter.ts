@@ -1,5 +1,6 @@
 import type { SourceChanges } from './SourceChanges.js';
 import type { SourceLocation } from './SourceLocation.js';
+import type { SourceRepository } from './SourceRepository.js';
 import type { SourceRootPrefixes } from './SourceRootPrefixes.js';
 import type { SourceFile, SourceWriter } from './SourceWriter.js';
 
@@ -42,6 +43,9 @@ export interface SourceAdapter {
      * source without it has no rules to check.
      */
     head?(signal?: AbortSignal): Promise<string>;
+
+    /** The repository and branch the source reads, resolved. Optional: a source need not be a repository. */
+    repository?(): Promise<SourceRepository>;
 
     /** `signal` cancels the read: the adapter stops between files and aborts the call in flight. */
     changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges>;

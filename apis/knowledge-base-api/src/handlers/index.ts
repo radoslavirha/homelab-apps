@@ -5,6 +5,7 @@ export * from './DocumentsGraphGetHandler.js';
 export * from './DocumentsLinksGetHandler.js';
 export * from './DocumentsListGetHandler.js';
 export * from './DocumentsPutHandler.js';
+export * from './KnowledgeBasesGetHandler.js';
 export * from './ReindexPostHandler.js';
 export * from './SearchGetHandler.js';
 export * from './StatusGetHandler.js';

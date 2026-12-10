@@ -3,6 +3,7 @@ export * from './SourceAdapterFactory.js';
 export * from './SourceChanges.js';
 export * from './SourceDocument.js';
 export * from './SourceLocation.js';
+export * from './SourceRepository.js';
 export * from './SourceRoot.enum.js';
 export * from './SourceRootPrefixes.js';
 export * from './SourceWriteNote.js';

@@ -331,7 +331,7 @@ describe('DocumentsController (integration)', () => {
         const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = [], overrides: Parameters<typeof TestSeed.documentDTO>[1] = {}): Promise<unknown> =>
             PlatformTest.get<DocumentRepository>(DocumentRepository)
                 .upsert(TestSeed.documentDTO(id, { kb, ...overrides }), 'english', [], outgoing, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
-        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), type: null, area: 'content', ...fields });
+        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), path: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), type: null, area: 'content', ...fields });
 
         /** A second knowledge base, link id `business`, which the caller reads when `readable`. */
         const addOther = async (readable: boolean): Promise<void> => {

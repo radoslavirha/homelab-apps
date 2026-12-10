@@ -34,6 +34,14 @@ export class KnowledgeBaseAccessService {
         return this.resolve(undefined, KnowledgeBaseRole.Reader);
     }
 
+    /** The highest level the caller holds in a knowledge base it reads: admin, else editor, else reader. */
+    public level(kb: KnowledgeBaseConfig): KnowledgeBaseRole {
+        const caller = this.principals.require();
+        const roles = new RoleMapping(kb.roles);
+
+        return [KnowledgeBaseRole.Admin, KnowledgeBaseRole.Editor].find((level) => roles.holds(caller, level)) ?? KnowledgeBaseRole.Reader;
+    }
+
     /**
      * As {@link resolve}, for a call that uses the knowledge bases: a named one without a valid id in
      * `kb.yaml` is a `503`; when none is named, such ones are left out (`503` if that leaves none).

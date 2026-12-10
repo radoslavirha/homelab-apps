@@ -430,6 +430,15 @@ describe('GitSourceAdapter', () => {
         });
     });
 
+    describe('repository', () => {
+        it('names the repository, its web page and the configured branch, else the default one', async () => {
+            expect.assertions(2);
+
+            await expect(adapter().repository()).resolves.toEqual({ name: 'someone/kb', branch: 'main', webUrl: 'https://github.test/someone/kb' });
+            await expect(adapter({ ...kb, git: { ...kb.git, branch: 'next' } }).repository()).resolves.toEqual(expect.objectContaining({ branch: 'next' }));
+        });
+    });
+
     describe('a run that is stopped', () => {
         it('hands its signal to every GitHub call', async () => {
             expect.assertions(4);

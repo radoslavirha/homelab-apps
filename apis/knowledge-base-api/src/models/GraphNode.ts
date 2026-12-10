@@ -27,6 +27,12 @@ export class GraphNode {
     @Property(String)
     public docId?: string;
 
+    @Description('The document\'s file path in its repository. Only on a `doc` node.')
+    @Optional()
+    @Property(String)
+    @Example('content/specs/a/spec.md')
+    public path?: string;
+
     @Description('Only on a `doc` node.')
     @Optional()
     @Nullable(String)
