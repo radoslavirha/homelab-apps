@@ -24,12 +24,14 @@ const DEFAULT_DEPTH = 2;
 export const GraphPage = () => {
     const client = useKnowledgeBaseApiClient();
     const [model, setModel] = useState<GraphModel>();
+    // The last whole graph: a link in the preview may lead out of the neighbourhood shown.
+    const [whole, setWhole] = useState<GraphModel>();
     const [error, setError] = useState<string>();
     const [filter, setFilter] = useState<GraphFilterValue>({ showHidden: true });
     const [around, setAround] = useState<string>();
     const [depth, setDepth] = useState(DEFAULT_DEPTH);
     const [selectedId, setSelectedId] = useState<string>();
-    const [preview, setPreview] = useState<{ kb: string; id: string; title: string }>();
+    const [previewId, setPreviewId] = useState<string>();
     // Bumped when a local folder is saved, so the panel reads the new one.
     const [foldersVersion, setFoldersVersion] = useState(0);
 
@@ -52,7 +54,9 @@ export const GraphPage = () => {
         Promise.all([client.getKnowledgeBases(), client.getGraph(query)])
             .then(([knowledgeBases, graph]) => {
                 if (!cancelled) {
-                    setModel(mapper.toModel(knowledgeBases, graph));
+                    const next = mapper.toModel(knowledgeBases, graph);
+                    setModel(next);
+                    if (around === undefined) setWhole(next);
                     setError(undefined);
                 }
             })
@@ -69,6 +73,8 @@ export const GraphPage = () => {
     const view = useMemo(() => model === undefined ? undefined : graphFilter.apply(model, filter), [model, filter]);
     const options = useMemo(() => model === undefined ? undefined : graphFilter.options(model), [model]);
     const selected = model?.nodes.find(node => node.id === selectedId);
+    const previewGraph = whole ?? model;
+    const previewed = previewGraph?.nodes.find(node => node.id === previewId);
     const knowledgeBaseOf = useCallback(
         (kb: string) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
         [model]
@@ -116,19 +122,21 @@ export const GraphPage = () => {
                                     setFoldersVersion(v => v + 1);
                                 }}
                                 onShowAround={() => setAround(selected.id)}
-                                onPreview={() => {
-                                    const kb = knowledgeBaseOf(selected.kb)?.id;
-                                    const id = selected.docId;
-                                    if (kb !== undefined && id !== undefined) setPreview({ kb, id, title: selected.title ?? id });
-                                }}
+                                onPreview={() => setPreviewId(selected.id)}
                                 onClose={() => setSelectedId(undefined)}
                             />
                         )}
                     </div>
                 </>
             )}
-            {preview !== undefined && (
-                <DocumentPreview client={client} {...preview} onClose={() => setPreview(undefined)} />
+            {previewGraph !== undefined && previewed !== undefined && (
+                <DocumentPreview
+                    client={client}
+                    node={previewed}
+                    graph={previewGraph}
+                    onOpen={node => setPreviewId(node.id)}
+                    onClose={() => setPreviewId(undefined)}
+                />
             )}
         </div>
     );

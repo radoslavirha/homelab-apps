@@ -230,6 +230,20 @@ a.btn:hover {
     padding-left: 1rem;
 }
 
+/* A link the preview follows itself: a button that reads as a link. */
+.document-preview__link {
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.document-preview__link:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
 .document-preview__body img {
     max-width: 100%;
 }
