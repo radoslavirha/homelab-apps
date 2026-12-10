@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { App } from './App.js';
 import type { RuntimeConfig } from './runtime/RuntimeConfig.js';
@@ -12,11 +13,14 @@ vi.mock('@radoslavirha/ui-auth', async importOriginal => ({
     AuthProvider: ({ children }: { children: ReactNode }) => children
 }));
 
-/** jsdom has no canvas for Cytoscape; the page is tested without drawing. */
+/** jsdom has no canvas for Cytoscape; the page is tested without drawing, and a tap is the captured handler. */
+const { renderer } = vi.hoisted(() => ({ renderer: { tap: (() => {}) as (nodeId: string) => void } }));
 vi.mock('./graph/CytoscapeRenderer.js', () => ({
     CytoscapeRenderer: class {
         public mount(): void {}
-        public onNodeTap(): void {}
+        public onNodeTap(handler: (nodeId: string) => void): void {
+            renderer.tap = handler;
+        }
         public render(): void {}
         public select(): void {}
         public destroy(): void {}
@@ -62,9 +66,49 @@ const mockFetch = () => {
 
 const summary = 'Nodes: 1 of 1, links: 0 of 0';
 
+const docId = 'kb:development/content/a.md';
+
+const docKnowledgeBases = {
+    knowledgeBases: [{
+        id: 'dev',
+        linkId: 'development',
+        level: 'READER',
+        branch: 'main',
+        contentRoot: 'content',
+        webUrl: 'https://github.com/jdoe/kb'
+    }]
+};
+
+const docGraph = {
+    nodes: [{ id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', path: 'content/a.md', title: 'A' }],
+    links: [],
+    orphans: [],
+    hubs: []
+};
+
+const answerDoc = (url: string | URL | Request): Promise<Response> =>
+    Promise.resolve(okJson(String(url).endsWith('/knowledge-bases') ? docKnowledgeBases : docGraph));
+
+const neighbourhoodUrl =
+    `https://api.server.home/kb/documents/graph?include=metadata&around=${encodeURIComponent(docId)}&depth=2`;
+
+/** Renders a graph of one document and taps it; the tap's navigation goes to the returned spy. */
+const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
+    useAuth.mockReturnValue(session);
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(fetchImpl);
+    Object.assign(globalThis, { fetch: fetchMock });
+    render(<App config={config()} />);
+    await screen.findByText(summary);
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    act(() => renderer.tap(docId));
+    return { fetchMock, assign };
+};
+
 afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
 });
 
@@ -128,6 +172,40 @@ describe('<App />', () => {
 
         expect(await screen.findByRole('heading', { name: 'Link graph' })).toBeInTheDocument();
         expect(window.location.pathname).toBe('/knowledge-base');
+    });
+
+    it('opens the share URL of a tapped document', async () => {
+        expect.assertions(1);
+
+        const { assign } = await tapDocument();
+
+        expect(assign).toHaveBeenCalledExactlyOnceWith(
+            'openknowledge://share?url=https%3A%2F%2Fgithub.com%2Fjdoe%2Fkb%2Fblob%2Fmain%2Fcontent%2Fa.md'
+        );
+    });
+
+    it('loads the neighbourhood of the selected document', async () => {
+        expect.assertions(1);
+        const { fetchMock } = await tapDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Show neighbourhood' }));
+
+        expect(fetchMock.mock.calls.map(call => call[0])).toContain(neighbourhoodUrl);
+    });
+
+    it('returns to the whole graph after a neighbourhood fails to load', async () => {
+        expect.assertions(3);
+        await tapDocument(url => String(url) === neighbourhoodUrl
+            ? Promise.resolve(new Response('no such node', { status: 404 }))
+            : answerDoc(url));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Show neighbourhood' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('404');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Whole graph' }));
+
+        expect(await screen.findByText(summary)).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('loads again once the recovery probe clears the banner', async () => {

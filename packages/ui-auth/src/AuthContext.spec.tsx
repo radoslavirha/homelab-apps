@@ -198,6 +198,8 @@ describe('AuthProvider — token renewal', () => {
     it('renews a minute early, so a request in flight cannot outlive its token', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         try {
+            // `expires_at` is in whole seconds, so a mid-second start would open the window early.
+            vi.setSystemTime(Math.floor(Date.now() / 1000) * 1000);
             const client = await renderSignedIn(liveUser());
 
             // One second before the skew window opens: still nothing.

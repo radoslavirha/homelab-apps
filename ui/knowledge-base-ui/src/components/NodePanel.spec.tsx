@@ -83,6 +83,7 @@ describe('<NodePanel />', () => {
         expect(screen.getByRole('heading', { name: 'loxone' })).toBeInTheDocument();
         expect(screen.getByText('You may not read this knowledge base.')).toBeInTheDocument();
         expect(screen.queryByLabelText(/Local folder/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Show neighbourhood' })).not.toBeInTheDocument();
     });
 
     it('asks for the neighbourhood and closes', async () => {
