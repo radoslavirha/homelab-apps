@@ -1,0 +1,107 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import ForceGraph2D from 'react-force-graph-2d';
+import type { ForceGraphMethods } from 'react-force-graph-2d';
+import type { ForceGraphData } from './ForceGraphData.js';
+import type { ForceLink } from './ForceLink.js';
+import type { ForceNode } from './ForceNode.js';
+import type { PaintState } from './GraphPainter.js';
+import { GraphPainter } from './GraphPainter.js';
+import { GraphTheme } from './GraphTheme.js';
+
+interface Props {
+    data: ForceGraphData;
+    selectedId?: string;
+    dark: boolean;
+    /** Unset until the container has a size; the graph then takes the window's. */
+    width?: number;
+    height?: number;
+    onTap: (nodeId: string | undefined) => void;
+}
+
+const painter = new GraphPainter();
+const theme = new GraphTheme();
+
+/** Physics as in OpenKnowledge's graph: d3's default decays, stopped after 150 ticks. */
+const ALPHA_DECAY = 0.0228;
+const VELOCITY_DECAY = 0.4;
+const COOLDOWN_TICKS = 150;
+/** Zoom to fit, as OpenKnowledge does: 400 ms, 44 px padding, at most once per 650 ms. */
+const FIT_MS = 400;
+const FIT_PADDING = 44;
+const FIT_THROTTLE_MS = 650;
+/** Links: 1 px, an arrow of 3 at the target end. */
+const ARROW_LENGTH = 3;
+
+/**
+ * The live force graph: d3 physics, draggable nodes, zoom and pan. A new `data` object is
+ * zoomed to fit once the simulation settles; a drag only lets it settle again.
+ */
+export const ForceGraphView = ({ data, selectedId, dark, width, height, onTap }: Props) => {
+    const graph = useRef<ForceGraphMethods<ForceNode, ForceLink>>(undefined);
+    const [hoveredId, setHoveredId] = useState<string>();
+    const pendingFit = useRef(true);
+    const lastFit = useRef(0);
+
+    useEffect(() => {
+        pendingFit.current = true;
+        setHoveredId(undefined);
+    }, [data]);
+
+    const highlight = useMemo(() => {
+        if (hoveredId === undefined) return undefined;
+        const ids = new Set([hoveredId]);
+        for (const link of data.links) {
+            const source = painter.endId(link.source);
+            const target = painter.endId(link.target);
+            if (source === hoveredId) ids.add(target);
+            if (target === hoveredId) ids.add(source);
+        }
+        return ids;
+    }, [data, hoveredId]);
+
+    const palette = theme.palette(dark);
+    const state: PaintState = { palette, selectedId, highlight, hoveredId };
+
+    const fit = () => {
+        const now = Date.now();
+        if (!pendingFit.current || now - lastFit.current < FIT_THROTTLE_MS) return;
+        pendingFit.current = false;
+        lastFit.current = now;
+        graph.current?.zoomToFit(FIT_MS, FIT_PADDING);
+    };
+
+    return (
+        <ForceGraph2D<ForceNode, ForceLink>
+            ref={graph}
+            graphData={data}
+            width={width}
+            height={height}
+            backgroundColor={palette.background}
+            nodeId="id"
+            nodeLabel={node => painter.tooltip(node)}
+            cooldownTicks={COOLDOWN_TICKS}
+            d3AlphaDecay={ALPHA_DECAY}
+            d3VelocityDecay={VELOCITY_DECAY}
+            onEngineStop={fit}
+            nodeCanvasObjectMode={() => 'replace'}
+            nodeCanvasObject={(node, ctx, scale) => painter.paintNode(node, ctx, scale, state)}
+            nodePointerAreaPaint={(node, colour, ctx, scale) => painter.paintPointerArea(node, colour, ctx, scale, state)}
+            onRenderFramePost={(ctx, scale) => {
+                const methods = graph.current;
+                if (methods === undefined) return;
+                const canvas = ctx.canvas as HTMLCanvasElement | undefined;
+                const ratio = window.devicePixelRatio || 1;
+                const viewport = { width: width ?? (canvas?.width ?? 0) / ratio, height: height ?? (canvas?.height ?? 0) / ratio };
+                painter.paintLabels(ctx, data.nodes, scale, viewport, (x, y) => methods.graph2ScreenCoords(x, y), state);
+            }}
+            linkColor={link => painter.linkColour(link, state)}
+            linkWidth={1}
+            linkDirectionalArrowLength={ARROW_LENGTH}
+            linkDirectionalArrowRelPos={1}
+            onNodeHover={node => setHoveredId(node?.id)}
+            onNodeClick={node => onTap(node.id)}
+            onLinkClick={() => onTap(undefined)}
+            onBackgroundClick={() => onTap(undefined)}
+        />
+    );
+};

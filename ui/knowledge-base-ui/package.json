@@ -21,9 +21,9 @@
     "@radoslavirha/ui-auth": "workspace:*",
     "@radoslavirha/ui-kit": "workspace:*",
     "@radoslavirha/ui-runtime": "workspace:*",
-    "cytoscape": "^3.35.0",
     "react": "catalog:react",
     "react-dom": "catalog:react",
+    "react-force-graph-2d": "^1.29.3",
     "react-router-dom": "catalog:react",
     "zod": "catalog:"
   },

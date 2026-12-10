@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { GraphRenderer } from '../graph/GraphRenderer.js';
-import { CytoscapeRenderer } from '../graph/CytoscapeRenderer.js';
+import { ForceGraphRenderer } from '../graph/ForceGraphRenderer.js';
 import type { GraphView } from '../model/GraphView.js';
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** The drawn graph. The renderer lives as long as the component; a new view redraws it. */
-export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = () => new CytoscapeRenderer() }: Props) => {
+export const GraphCanvas = ({ view, selectedId, onSelect, createRenderer = () => new ForceGraphRenderer() }: Props) => {
     const container = useRef<HTMLDivElement>(null);
     const renderer = useRef<GraphRenderer>(undefined);
     const latestSelect = useRef(onSelect);

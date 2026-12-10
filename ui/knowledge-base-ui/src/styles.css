@@ -51,6 +51,9 @@
 
 .graph-canvas {
     flex: 1;
+    /* The canvas is sized to this box; without these it would keep the box from shrinking. */
+    min-width: 0;
+    overflow: hidden;
     min-height: 70vh;
     background: var(--surface);
     border: 1px solid var(--border);

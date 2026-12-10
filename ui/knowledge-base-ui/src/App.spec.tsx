@@ -13,10 +13,10 @@ vi.mock('@radoslavirha/ui-auth', async importOriginal => ({
     AuthProvider: ({ children }: { children: ReactNode }) => children
 }));
 
-/** jsdom has no canvas for Cytoscape; the page is tested without drawing, and a tap is the captured handler. */
+/** jsdom has no canvas for the force graph; the page is tested without drawing, and a tap is the captured handler. */
 const { renderer } = vi.hoisted(() => ({ renderer: { tap: (() => {}) as (nodeId: string) => void } }));
-vi.mock('./graph/CytoscapeRenderer.js', () => ({
-    CytoscapeRenderer: class {
+vi.mock('./graph/ForceGraphRenderer.js', () => ({
+    ForceGraphRenderer: class {
         public mount(): void {}
         public onNodeTap(handler: (nodeId: string) => void): void {
             renderer.tap = handler;
