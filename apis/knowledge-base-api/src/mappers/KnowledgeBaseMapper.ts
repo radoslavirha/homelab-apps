@@ -2,6 +2,7 @@ import { CommonUtils, MappingUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import type { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
+import { KnowledgeBaseGitSummary } from '../models/KnowledgeBaseGitSummary.js';
 import { KnowledgeBasesGetResponse } from '../models/KnowledgeBasesGetResponse.js';
 import { KnowledgeBaseSummary } from '../models/KnowledgeBaseSummary.js';
 import type { SourceRepository } from '../sources/SourceRepository.js';
@@ -34,11 +35,13 @@ export class KnowledgeBaseMapper extends MappingUtils {
             id: config.id,
             linkId,
             level,
-            repository: repository?.name ?? null,
-            branch: repository?.branch ?? null,
-            contentRoot: roots[SourceRoot.Content] ?? null,
-            mirrorRoot: roots[SourceRoot.Mirror] ?? null,
-            webUrl: repository?.webUrl ?? null
+            layout: config.layout,
+            source: config.source,
+            git: CommonUtils.isNull(repository) ? undefined : this.toGit(repository, roots)
         });
+    }
+
+    private toGit({ webUrl, branch }: SourceRepository, roots: SourceRootPrefixes): KnowledgeBaseGitSummary {
+        return CommonUtils.buildModelStrict(KnowledgeBaseGitSummary, { webUrl, branch, contentRoot: roots[SourceRoot.Content] });
     }
 }

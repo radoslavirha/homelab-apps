@@ -25,7 +25,7 @@ describe('KnowledgeBaseMapper', () => {
             linkId: 'dev-link',
             level: KnowledgeBaseRole.Editor,
             roots: { [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' },
-            repository: { name: 'someone/kb', branch: 'main', webUrl: 'https://github.test/someone/kb' }
+            repository: { branch: 'main', webUrl: 'https://github.test/someone/kb' }
         }]);
 
         expect(response).toBeInstanceOf(KnowledgeBasesGetResponse);
@@ -34,17 +34,15 @@ describe('KnowledgeBaseMapper', () => {
             id: 'development',
             linkId: 'dev-link',
             level: 'EDITOR',
-            repository: 'someone/kb',
-            branch: 'main',
-            contentRoot: 'content/',
-            mirrorRoot: 'mirror/',
-            webUrl: 'https://github.test/someone/kb'
+            layout: config.layout,
+            source: 'GIT',
+            git: { webUrl: 'https://github.test/someone/kb', branch: 'main', contentRoot: 'content/' }
         }]);
     });
 
-    it('gives null for what a source without roots or a repository does not have', () => {
+    it('leaves out what a source without roots or a repository does not have', () => {
         const response = mapper.toResponse([{ config, linkId: 'dev', level: KnowledgeBaseRole.Reader, roots: {}, repository: null }]);
 
-        expect(response.knowledgeBases[0]).toEqual(expect.objectContaining({ repository: null, branch: null, contentRoot: null, mirrorRoot: null, webUrl: null }));
+        expect(JSON.parse(JSON.stringify(response.knowledgeBases[0]))).not.toHaveProperty('git');
     });
 });

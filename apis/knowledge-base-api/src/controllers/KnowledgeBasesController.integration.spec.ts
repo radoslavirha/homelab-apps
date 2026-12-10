@@ -31,11 +31,8 @@ describe('KnowledgeBasesController (integration)', () => {
                 id: 'development',
                 linkId: 'development',
                 level: 'READER',
-                repository: 'someone/kb',
-                branch: 'main',
-                contentRoot: 'content/',
-                mirrorRoot: 'mirror/',
-                webUrl: 'https://github.test/someone/kb'
+                source: 'GIT',
+                git: { webUrl: 'https://github.test/someone/kb', branch: 'main', contentRoot: 'content/' }
             }]
         });
     });

@@ -16,6 +16,7 @@ export * from './GraphHub.js';
 export * from './GraphLink.js';
 export * from './GraphNode.js';
 export * from './IndexerStatus.js';
+export * from './KnowledgeBaseGitSummary.js';
 export * from './KnowledgeBaseId.js';
 export * from './KnowledgeBaseStatus.js';
 export * from './KnowledgeBaseSummary.js';

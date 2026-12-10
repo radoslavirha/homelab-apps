@@ -82,7 +82,6 @@ export class GitSourceAdapter implements SourceAdapter {
         const repository = await this.repositories.repository(this.kb);
 
         return {
-            name: `${repository.owner.login}/${repository.name}`,
             branch: this.kb.git.branch ?? repository.defaultBranch,
             webUrl: repository.htmlUrl
         };

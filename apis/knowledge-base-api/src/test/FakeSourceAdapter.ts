@@ -34,7 +34,7 @@ export class FakeSourceAdapter implements SourceAdapter {
     public readonly roots: SourceRootPrefixes = { [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' };
 
     public repository(): Promise<SourceRepository> {
-        return Promise.resolve({ name: 'someone/kb', branch: 'main', webUrl: 'https://github.test/someone/kb' });
+        return Promise.resolve({ branch: 'main', webUrl: 'https://github.test/someone/kb' });
     }
 
     /** Which of {@link roots} `id` starts with, and the rest of it. */
