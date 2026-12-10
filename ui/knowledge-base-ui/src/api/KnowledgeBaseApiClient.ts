@@ -1,0 +1,69 @@
+import { classifyError, classifyResponse } from '@radoslavirha/ui-runtime';
+import type { DocumentsGraphGetResponseDTO } from './dto/DocumentsGraphGetResponseDTO.js';
+import type { KnowledgeBasesGetResponseDTO } from './dto/KnowledgeBasesGetResponseDTO.js';
+import type { GraphQuery } from './GraphQuery.js';
+import type { KnowledgeBaseApiClientOptions } from './KnowledgeBaseApiClientOptions.js';
+
+/** The read routes of knowledge-base-api the UI uses. */
+export class KnowledgeBaseApiClient {
+    public constructor(
+        private readonly apiBaseURL: string,
+        private readonly options: KnowledgeBaseApiClientOptions = {}
+    ) {}
+
+    public async getKnowledgeBases(): Promise<KnowledgeBasesGetResponseDTO> {
+        const body = await this.get<KnowledgeBasesGetResponseDTO>('/knowledge-bases');
+        if (!Array.isArray(body?.knowledgeBases)) {
+            throw new Error('Malformed response: missing knowledgeBases array');
+        }
+        return body;
+    }
+
+    public async getGraph(query: GraphQuery = {}): Promise<DocumentsGraphGetResponseDTO> {
+        const body = await this.get<DocumentsGraphGetResponseDTO>(this.graphPath(query));
+        if (!Array.isArray(body?.nodes) || !Array.isArray(body.links)) {
+            throw new Error('Malformed response: missing nodes or links array');
+        }
+        return body;
+    }
+
+    private graphPath({ kb, include, around, depth }: GraphQuery): string {
+        const params = new URLSearchParams();
+        if (kb?.length) {
+            params.set('kb', kb.join(','));
+        }
+        if (include?.length) {
+            params.set('include', include.join(','));
+        }
+        if (around) {
+            params.set('around', around);
+        }
+        if (depth !== undefined) {
+            params.set('depth', String(depth));
+        }
+        const search = params.toString();
+        return search ? `/documents/graph?${search}` : '/documents/graph';
+    }
+
+    private async get<T>(path: string): Promise<T> {
+        const headers = new Headers();
+        const token = this.options.getAccessToken?.();
+        if (token) {
+            headers.set('Authorization', `Bearer ${token}`);
+        }
+
+        let response: Response;
+        try {
+            response = await fetch(`${this.apiBaseURL}${path}`, { headers });
+        } catch (error) {
+            this.options.onOutcome?.(classifyError());
+            throw error;
+        }
+        this.options.onOutcome?.(classifyResponse(response));
+
+        if (!response.ok) {
+            throw new Error(`Request failed with ${response.status}: ${await response.text()}`);
+        }
+        return response.json() as Promise<T>;
+    }
+}

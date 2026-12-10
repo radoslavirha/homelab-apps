@@ -250,3 +250,72 @@ ENTRYPOINT ["node", "/app/validate-config.js"]
 # Local-run convenience only. In-cluster the chart supplies the path as an arg,
 # derived from templates.<name>.file — never hardcode a filename here.
 CMD ["/config/config.json"]
+
+# ─── knowledge-base-ui ─────────────────────────────────────────────────────────
+FROM deps AS build-knowledge-base-ui
+
+RUN pnpm --filter=knowledge-base-ui run build
+
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS knowledge-base-ui
+
+# Unprivileged variant: nginx runs as UID 101 and binds 8080, because a non-root
+# process cannot bind a port below 1024. Same upstream image otherwise — same
+# entrypoint, same /docker-entrypoint.d pipeline, same STOPSIGNAL SIGQUIT.
+#
+# USER 0 is only for the package install and the chmod below; the image's own
+# USER 101 is restored before anything runs. Both are numeric because hadolint
+# DL3066 rejects a name here, and because Kubernetes verifies runAsNonRoot
+# against the image's configured user and cannot resolve a username — a named
+# user fails closed with CreateContainerConfigError.
+USER 0
+
+# Pinned per hadolint DL3018. Alpine keeps only the current revision of a
+# package, so this pin rots the moment upstream bumps it: 1.8.1-r0 vanished and
+# every image build failed with "unable to select packages". A renovate custom
+# regex manager now proposes bumps against the `apk` datasource, so this should
+# arrive as a PR rather than as a red build — but the Alpine branch it queries
+# (v3.23, this base image's) is hand-maintained in renovate.json. If
+# nginx-unprivileged moves to a newer Alpine, that manager keeps offering valid
+# v3.23 versions instead of erroring, and this pin silently stops tracking.
+RUN apk add --no-cache jq=1.8.2-r0
+
+# dist/ carries no config.json: vite.config.ts sets build.copyPublicDir false so
+# the development config never enters the image. A ConfigMap that fails to mount
+# is therefore a hard failure, not a pod quietly serving localhost defaults.
+COPY --from=build-knowledge-base-ui /usr/src/app/ui/knowledge-base-ui/dist /usr/share/nginx/html
+COPY packages/nginx-runtime/conf.d/healthz.conf /etc/nginx/snippets/healthz.conf
+COPY packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
+# Template is processed at container start by the nginx image's built-in
+# envsubst entrypoint. Set NGINX_BASE_PATH env var in the deployment
+# (e.g. /knowledge-base or /) to configure the sub-path at runtime.
+COPY ui/knowledge-base-ui/nginx.conf.template /etc/nginx/templates/default.conf.template
+# Strips a trailing slash from NGINX_BASE_PATH before envsubst, so "/" means root.
+COPY ui/knowledge-base-ui/docker-entrypoint.d/10-normalize-base-path.envsh /docker-entrypoint.d/
+RUN chmod +x /docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/10-normalize-base-path.envsh
+USER 101
+EXPOSE 8080
+ENV NGINX_BASE_PATH=/
+# ENTRYPOINT / CMD / STOPSIGNAL inherited from the base image — rule F4.
+
+# ─── knowledge-base-ui-config-validator ────────────────────────────────────────
+FROM deps AS build-knowledge-base-ui-validator
+
+RUN pnpm --filter=knowledge-base-ui run build:validator
+
+FROM node:24-alpine AS knowledge-base-ui-config-validator
+
+COPY --from=build-knowledge-base-ui-validator \
+     /usr/src/app/ui/knowledge-base-ui/dist-validator/validate-config.js /app/validate-config.js
+# Reads one file and exits — nothing here needs root.
+#
+# Numeric UID, NOT `node`. Kubernetes verifies runAsNonRoot against the image's
+# configured user, and cannot map a username to a UID — that mapping lives in
+# the image's /etc/passwd, which the kubelet does not read. With `USER node` it
+# fails closed: CreateContainerConfigError "container has runAsNonRoot and image
+# has non-numeric user (node), cannot verify user is non-root", and the pod never
+# leaves Init. 1000 is the node user in node:*-alpine.
+USER 1000
+ENTRYPOINT ["node", "/app/validate-config.js"]
+# Local-run convenience only. In-cluster the chart supplies the path as an arg,
+# derived from templates.<name>.file — never hardcode a filename here.
+CMD ["/config/config.json"]
