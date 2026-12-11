@@ -279,4 +279,31 @@ describe('<App />', () => {
         expect(await screen.findByText(summary)).toBeInTheDocument();
         expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
     });
+
+    it('previews a document only the neighbourhood holds, indexed after the whole graph loaded', async () => {
+        expect.assertions(1);
+        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+        const newId = 'kb:development/content/new.md';
+        const neighbourhood = {
+            nodes: [...docGraph.nodes, { id: newId, kind: 'doc', kb: 'development', docId: 'content/new.md', title: 'New' }],
+            links: [{ source: docId, target: newId, count: 1 }],
+            orphans: [],
+            hubs: []
+        };
+        await tapDocument(url => {
+            if (String(url) === neighbourhoodUrl) return Promise.resolve(okJson(neighbourhood));
+            if (String(url).includes('/documents?')) {
+                return Promise.resolve(okJson({ kb: 'dev', externalId: 'content/new.md', title: 'New', content: '# New document' }));
+            }
+            return answerDoc(url);
+        });
+        await userEvent.click(screen.getByRole('button', { name: 'Show neighbourhood' }));
+        await screen.findByText(/^Nodes: 2 of 2/);
+        act(() => renderer.tap!(newId));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+
+        expect(await screen.findByRole('heading', { name: 'New document' })).toBeInTheDocument();
+    });
 });

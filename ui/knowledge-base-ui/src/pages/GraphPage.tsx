@@ -94,7 +94,8 @@ export const GraphPage = () => {
         return graph === undefined ? [] : deadLinkList.collect(graph);
     }, [whole, model]);
     const selected = model?.nodes.find(node => node.id === selectedId);
-    const previewGraph = whole ?? model;
+    // The whole-graph snapshot can predate a document the neighbourhood holds: fall back to the shown graph.
+    const previewGraph = whole?.nodes.some(node => node.id === previewId) === true ? whole : model;
     const previewed = previewGraph?.nodes.find(node => node.id === previewId);
     const knowledgeBaseOf = useCallback(
         (kb: string) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
