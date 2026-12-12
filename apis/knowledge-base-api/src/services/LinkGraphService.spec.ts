@@ -14,7 +14,7 @@ describe('LinkGraphService', () => {
     const link = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
         CommonUtils.buildModelStrict(DocumentGraphLinkDTO, { sourceKb: 'development', sourceId, targetKb: null, target, state: 'internal', count: 1, targetExists: true, ...overrides });
     const build = (overrides: Partial<LinkGraphInput>): ReturnType<LinkGraphService['build']> => service.build({
-        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, snippet: false }, ...overrides
+        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, snippet: false, external: false }, ...overrides
     });
 
     beforeEach(PlatformTest.create);
@@ -153,10 +153,57 @@ describe('LinkGraphService', () => {
     });
 
     describe('include', () => {
+        const external = { metadata: false, snippet: false, external: true };
+        const url = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
+            link(sourceId, target, { state: 'external', targetExists: false, ...overrides });
+
+        it('adds one node per distinct URL and one link per document and URL, leaving the documents\' figures as without it', () => {
+            expect.assertions(5);
+
+            const input = {
+                nodes: [node('a.md'), node('b.md'), node('c.md')],
+                links: [
+                    url('a.md', 'https://z.test/page#part', { count: 3 }),
+                    url('a.md', 'mailto:jdoe@example.test'),
+                    link('b.md', 'gone.md', { targetExists: false }),
+                    url('b.md', 'https://z.test/page#part')
+                ]
+            };
+            const plain = build(input);
+            const graph = build({ ...input, include: external });
+
+            expect(graph.nodes).toEqual([
+                ...plain.nodes,
+                { id: 'https://z.test/page#part', kind: 'external', in: 2 },
+                { id: 'mailto:jdoe@example.test', kind: 'external', in: 1 }
+            ]);
+            expect(graph.links).toEqual([
+                { source: 'kb:dev/a.md', target: 'https://z.test/page#part', count: 3 },
+                { source: 'kb:dev/a.md', target: 'mailto:jdoe@example.test', count: 1 },
+                { source: 'kb:dev/b.md', target: 'kb:dev/gone.md', count: 1 },
+                { source: 'kb:dev/b.md', target: 'https://z.test/page#part', count: 1 }
+            ]);
+            expect(graph.orphans).toEqual(['kb:dev/a.md', 'kb:dev/c.md']);
+            expect(graph.hubs).toEqual(plain.hubs);
+            expect(plain.links).toEqual([{ source: 'kb:dev/b.md', target: 'kb:dev/gone.md', count: 1 }]);
+        });
+
+        it('makes no URL node for a link of a document outside the graph, one of a hidden knowledge base included', () => {
+            const graph = build({
+                nodes: [node('a.md')],
+                links: [url('away.md', 'https://away.test')],
+                hiddenLinks: [url('p.md', 'https://private.test', { sourceKb: 'private' })],
+                include: external
+            });
+
+            expect(graph.nodes.map((entry) => entry.id)).toEqual(['kb:dev/a.md']);
+            expect(graph.links).toEqual([]);
+        });
+
         it('adds the metadata and computed fields on request', () => {
             const graph = build({
                 nodes: [node('a.md', { metadata: { type: 'spec', status: 'draft' }, computed: { area: 'specs' } })],
-                include: { metadata: true, snippet: false }
+                include: { metadata: true, snippet: false, external: false }
             });
 
             expect(graph.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', status: 'draft' }, computed: { area: 'specs' } }));
@@ -166,7 +213,7 @@ describe('LinkGraphService', () => {
         it('gives the frontmatter description as the snippet when there is one', () => {
             const graph = build({
                 nodes: [node('a.md', { metadata: { description: '  Why   the\nprobe fails ' }, content: '---\ndescription: x\n---\n# A\nbody' })],
-                include: { metadata: false, snippet: true }
+                include: { metadata: false, snippet: true, external: false }
             });
 
             expect(graph.nodes[0]).toEqual(expect.objectContaining({ snippet: 'Why the probe fails' }));
@@ -182,7 +229,7 @@ describe('LinkGraphService', () => {
                     node('d.md', { content: '# Only a title' }),
                     node('e.md', { content: null })
                 ],
-                include: { metadata: false, snippet: true }
+                include: { metadata: false, snippet: true, external: false }
             });
             const snippets = graph.nodes.map((entry) => entry.snippet);
 

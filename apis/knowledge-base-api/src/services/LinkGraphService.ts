@@ -11,7 +11,7 @@ import { FrontmatterService } from './FrontmatterService.js';
 export interface LinkGraphNode {
     readonly id: string;
     readonly kind: GraphNodeKind;
-    readonly kb: string;
+    readonly kb?: string;
     readonly docId?: string;
     readonly title?: string | null;
     readonly type?: string | null;
@@ -51,7 +51,7 @@ export interface LinkGraphInput {
     readonly scope: readonly string[];
     /** Config ids of the served knowledge bases the caller may not read. */
     readonly hidden: readonly string[];
-    readonly include: { readonly metadata: boolean; readonly snippet: boolean };
+    readonly include: { readonly metadata: boolean; readonly snippet: boolean; readonly external: boolean };
 }
 
 const HUBS = 10;
@@ -62,9 +62,10 @@ type Doc = { -readonly [K in keyof LinkGraphNode]: LinkGraphNode[K] };
 
 /**
  * Builds the link graph out of what the repository read: one node per document in scope, one per
- * link target that is not there, one per knowledge base the caller may not read. A link to a
- * document of a readable knowledge base outside the scope is left out. A link to the document
- * itself is none. Everything is asked once, no document is parsed except for a snippet.
+ * link target that is not there, one per knowledge base the caller may not read and, with
+ * `include.external`, one per URL the documents link to. A link to a document of a readable
+ * knowledge base outside the scope is left out. A link to the document itself is none. A link to
+ * a URL counts in no document's degrees. Everything is asked once, no document is parsed except for a snippet.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -85,6 +86,7 @@ export class LinkGraphService {
         const hidden = new Set(input.hidden);
         const docs = new Map<string, Doc>();
         const others = new Map<string, LinkGraphNode>();
+        const urls = new Set<string>();
         const edges = new Map<string, { source: string; target: string; count: number }>();
         const edge = (source: string, target: string, count: number): void => {
             if (source === target) {
@@ -132,6 +134,12 @@ export class LinkGraphService {
 
             if (link.state === 'external') {
                 source.external = (source.external ?? 0) + link.count;
+
+                if (input.include.external) {
+                    urls.add(link.target);
+                    edge(source.id, link.target, link.count);
+                }
+
                 continue;
             }
 
@@ -172,23 +180,32 @@ export class LinkGraphService {
             }
         }
 
-        return this.assemble(docs, others, [...edges.values()]);
+        return this.assemble(docs, others, urls, [...edges.values()]);
     }
 
-    private assemble(docs: ReadonlyMap<string, Doc>, others: ReadonlyMap<string, LinkGraphNode>, links: LinkGraphEdge[]): LinkGraph {
+    private assemble(
+        docs: ReadonlyMap<string, Doc>,
+        others: ReadonlyMap<string, LinkGraphNode>,
+        urls: ReadonlySet<string>,
+        links: LinkGraphEdge[]
+    ): LinkGraph {
         const inbound = new Map<string, number>();
         const outbound = new Map<string, number>();
 
         for (const link of links) {
-            outbound.set(link.source, (outbound.get(link.source) ?? 0) + 1);
+            if (!urls.has(link.target)) {
+                outbound.set(link.source, (outbound.get(link.source) ?? 0) + 1);
+            }
+
             inbound.set(link.target, (inbound.get(link.target) ?? 0) + 1);
         }
 
         const documents = [...docs.values()].map((doc) => ({ ...doc, in: inbound.get(doc.id) ?? 0, out: outbound.get(doc.id) ?? 0, external: doc.external ?? 0 }));
         const rest = [...others.values()].sort((a, b) => a.kind === b.kind ? a.id.localeCompare(b.id) : a.kind === 'missing' ? -1 : 1);
+        const external: LinkGraphNode[] = [...urls].sort((a, b) => a.localeCompare(b)).map((url) => ({ id: url, kind: 'external', in: inbound.get(url)! }));
 
         return {
-            nodes: [...documents, ...rest],
+            nodes: [...documents, ...rest, ...external],
             links,
             orphans: documents.filter((doc) => doc.in === 0 && doc.out === 0).map((doc) => doc.id),
             hubs: documents

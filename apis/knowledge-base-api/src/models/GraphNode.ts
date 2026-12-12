@@ -2,27 +2,28 @@ import { AdditionalProperties, Description, Enum, Example, Nullable, Optional, P
 import type { DeadLinkReason } from './DocumentForwardLink.js';
 
 /** What a node stands for. */
-export type GraphNodeKind = 'doc' | 'missing' | 'hidden';
+export type GraphNodeKind = 'doc' | 'missing' | 'hidden' | 'external';
 
-@Description('One node of the link graph: an indexed document, a link target that is not there, or a knowledge base the caller may not read.')
+@Description('One node of the link graph: an indexed document, a link target that is not there, a knowledge base the caller may not read, or a URL documents link to.')
 @AdditionalProperties(false)
 export class GraphNode {
-    @Description('`kb:<link id>/<document id>`; for a hidden knowledge base `kb:<link id>`.')
+    @Description('`kb:<link id>/<document id>`; for a hidden knowledge base `kb:<link id>`; for an external node the URL as written.')
     @Required()
     @Example('kb:development/content/specs/a/spec.md')
     public id: string;
 
-    @Description('`doc`: an indexed document. `missing`: a link target that is not indexed (see `reason`). `hidden`: one knowledge base the caller may not read, with nothing else of it.')
+    @Description('`doc`: an indexed document. `missing`: a link target that is not indexed (see `reason`). `hidden`: one knowledge base the caller may not read, with nothing else of it. `external`: a URL, only with `include=external`.')
     @Required()
-    @Enum('doc', 'missing', 'hidden')
+    @Enum('doc', 'missing', 'hidden', 'external')
     public kind: GraphNodeKind;
 
-    @Description('Link id (`kb.yaml`) of the knowledge base.')
-    @Required()
+    @Description('Link id (`kb.yaml`) of the knowledge base. Not on an external node.')
+    @Optional()
+    @Property(String)
     @Example('development')
-    public kb: string;
+    public kb?: string;
 
-    @Description('The document\'s id (path) in its knowledge base. Not on a hidden node.')
+    @Description('The document\'s id (path) in its knowledge base. Not on a hidden or external node.')
     @Optional()
     @Property(String)
     public docId?: string;
@@ -42,12 +43,12 @@ export class GraphNode {
     @Nullable(String)
     public area?: string | null;
 
-    @Description('Distinct nodes linking to it. Only on a `doc` node.')
+    @Description('Distinct nodes linking to it. Only on a `doc` or `external` node.')
     @Optional()
     @Property(Number)
     public in?: number;
 
-    @Description('Distinct nodes it links to. Only on a `doc` node.')
+    @Description('Distinct nodes it links to, URLs not counted. Only on a `doc` node.')
     @Optional()
     @Property(Number)
     public out?: number;

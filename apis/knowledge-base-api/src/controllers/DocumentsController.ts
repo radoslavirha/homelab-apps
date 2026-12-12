@@ -124,7 +124,7 @@ export class DocumentsController {
     }
 
     @Get('/graph')
-    @Description('The links between documents as a graph `{ nodes, links, orphans, hubs }`, for a tool that draws or analyses it. Holds the knowledge bases the caller reads; a link to or from one it may not read shows as one opaque `hidden` node for that knowledge base. A link whose target is not indexed shows a `missing` node with its `reason`.')
+    @Description('The links between documents as a graph `{ nodes, links, orphans, hubs }`, for a tool that draws or analyses it. Holds the knowledge bases the caller reads; a link to or from one it may not read shows as one opaque `hidden` node for that knowledge base. A link whose target is not indexed shows a `missing` node with its `reason`. With `include=external` each URL the documents link to is an `external` node.')
     @Returns(200, DocumentsGraphGetResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
@@ -136,8 +136,8 @@ export class DocumentsController {
         @QueryParams('kb')
         kb?: string,
 
-        @Description('Comma-separated extras for every document node: `metadata` (frontmatter and computed fields), `snippet` (the description, else the start of the body).')
-        @Example('metadata,snippet')
+        @Description('Comma-separated extras. `metadata` (frontmatter and computed fields) and `snippet` (the description, else the start of the body) are on every document node; `external` adds one node per URL the documents link to, and the links to it, which change no document\'s degrees, `orphans` or `hubs`.')
+        @Example('metadata,snippet,external')
         @QueryParams('include')
         include?: string,
 
