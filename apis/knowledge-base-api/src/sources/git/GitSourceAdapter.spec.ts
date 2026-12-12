@@ -173,7 +173,7 @@ describe('GitSourceAdapter', () => {
             });
             expect(note.chunking).toBeUndefined();
             expect(spec).toMatchObject({ title: 'A spec', date: '2026-10-14', metadata: { status: 'draft' }, computed: { area: 'work' } });
-            expect(mirror).toMatchObject({ title: 'Architecture', date: null, metadata: {}, computed: { area: 'mirror' } });
+            expect(mirror).toMatchObject({ title: 'Architecture', date: null, metadata: {}, computed: { area: 'homelab' } });
             expect(history.chunking).toBe(ChunkingMode.Entries);
         });
 
@@ -220,7 +220,7 @@ describe('GitSourceAdapter', () => {
             expect(changes.upserts.map((document) => [document.externalId, document.computed])).toEqual([
                 ['content/users/jdoe/a/b.md', { area: 'users' }],
                 ['content/drafts/x.md', { area: 'drafts' }],
-                ['mirror/homelab/docs/architecture.md', { area: 'mirror' }]
+                ['mirror/homelab/docs/architecture.md', { area: 'homelab' }]
             ]);
         });
 
