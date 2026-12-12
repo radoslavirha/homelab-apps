@@ -20,7 +20,7 @@ without a server.
 | Export | What it fixes |
 | --- | --- |
 | `Principal` | One shape every mechanism resolves to — IdP JWT, Kubernetes SA JWT, API key, MQTT identity. Downstream code never learns which produced it |
-| `VerifierType` | `bearer-jwt`. How an entry's credentials are checked — the `type` field, and the discriminant of `VerifierSchema` |
+| `VerifierType` | `bearer-jwt`, `unauthenticated`, `local-api-key`. How an entry's credentials are checked — the `type` field, and the discriminant of `VerifierSchema` |
 | `VerificationReason` | `ok`, `missing`, `invalid`, `wrong-audience`, `unknown-issuer`, `indeterminate` |
 | `VerificationOutcome` | Discriminated union, so "verified" and "has a principal" cannot drift apart |
 | `ITokenVerifier` | Credential in, outcome out. Async, never throws for a bad credential |
@@ -29,6 +29,7 @@ without a server.
 | `AuthConfigSchemaFactory.create` | The same map tied to the methods a service's routes ask for — each becomes a **required** key |
 | `TestTokenMinter.mint`, `FakeTokenVerifier` | Shared test kit, so later units do not each invent one |
 | `JwtVerifier` | Verifies a JWT against the configured trust sources and yields a `Principal` |
+| `LocalApiKeyVerifier`, `LOCAL_API_KEY_ISSUER` | Matches a bearer key against configured users. A [workaround](#api-keys-a-workaround-for-when-there-is-no-idp) for when there is no IdP |
 | `StaticKeySource` | Serves keys carried inline in the configuration — no network, no cache |
 | `RemoteJwksSource` | Serves keys from a remote JWKS: selected by `kid`, cached, bounded refresh, hard timeout |
 | `UnresolvableKeyError` | Marks a key failure as the *token's* fault, so it reports `invalid` rather than `indeterminate` |
@@ -176,6 +177,41 @@ vulnerability.
 
 Where the IdP is reachable — which, for a homelab, is everywhere — the honest local config is the IdP
 itself, with `key.source: jwks`. `config/localhost.json` for `qr-manager-api` does exactly that.
+
+## API keys: a workaround for when there is no IdP
+
+**Use an IdP where there is one.** `bearer-jwt` against it is the intended setup: tokens expire,
+users are managed in one place and nothing secret is configured here. `type: local-api-key` exists only
+for a deployment that has no IdP.
+
+```jsonc
+"auth": {
+    "IDP": {
+        "type": "local-api-key",
+        "users": {
+            "jdoe": {
+                "key": { "source": "file", "path": "/run/secrets/kb_jdoe" },
+                "roles": ["knowledge-base-api.editor"]
+            }
+        }
+    }
+}
+```
+
+The caller sends `Authorization: Bearer <key>`. The entry keeps whatever name the service's routes
+ask for (`IDP` here), so no route changes, and one deployment uses either the IdP or API keys for it,
+never both.
+
+- `users` is keyed by user name. The name is the principal's `subject`, the `issuer` is `local-api-key`,
+  and `roles` are the same strings an IdP would send. `subjectKind` is optional, default `human`.
+  A service that calls with a key is an ordinary user with its own roles.
+- A key is a secret. `"source": "file"` reads it from a file such as a Docker secret. With
+  `"source": "value"`, set it from the environment (`auth.IDP.users.jdoe.key.value` in
+  `custom-environment-variables.json`) rather than writing it into `config.json`.
+- Key files are read at boot, and surrounding whitespace is ignored. Changing a key needs a restart.
+  A missing or empty key file fails the boot.
+- Keys are not checked for length, format or uniqueness. Generate long random ones, one per user:
+  `openssl rand -base64 32`.
 
 ## The barrel is owned by this package
 

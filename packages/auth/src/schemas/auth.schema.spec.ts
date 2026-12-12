@@ -6,6 +6,7 @@ import {
     AuthConfigSchema,
     JwtVerifierSchema,
     KeySchema,
+    LocalApiKeyVerifierSchema,
     TrustedIssuerSchema,
     UNAUTHENTICATED_SUBJECT_PATTERN,
     UnauthenticatedVerifierSchema
@@ -233,5 +234,34 @@ describe('UnauthenticatedVerifierSchema', () => {
 
     it('is never implied: an entry with no type is still refused', () => {
         expect(() => AuthConfigSchema.parse({ [TEST_METHOD]: { ...open, type: undefined } })).toThrow();
+    });
+});
+
+describe('LocalApiKeyVerifierSchema', () => {
+    const user = { key: { source: 'value', value: 'k' }, roles: ['kb.reader'] };
+    const keyed = (users: Record<string, unknown>) => ({ type: VerifierType.LocalApiKey, users });
+
+    it('is a member of the verifier union, and defaults subjectKind to human', () => {
+        expect(AuthConfigSchema.parse({ [TEST_METHOD]: keyed({ jdoe: user }) }))
+            .toHaveProperty([TEST_METHOD, 'users', 'jdoe', 'subjectKind'], 'human');
+    });
+
+    it('takes a key from a file', () => {
+        const key = { source: 'file', path: '/run/secrets/kb_jdoe' };
+
+        expect(LocalApiKeyVerifierSchema.parse(keyed({ jdoe: { ...user, key } }))).toHaveProperty('users.jdoe.key', key);
+    });
+
+    it.each([
+        ['no key', { roles: ['kb.reader'] }],
+        ['no roles', { key: user.key }],
+        ['an empty inline key', { ...user, key: { source: 'value', value: '' } }],
+        ['an unknown key source', { ...user, key: { source: 'jwks' } }]
+    ])('refuses a user with %s', (_label, entry) => {
+        expect(() => LocalApiKeyVerifierSchema.parse(keyed({ jdoe: entry }))).toThrow();
+    });
+
+    it('refuses a user name that could not be a subject', () => {
+        expect(() => LocalApiKeyVerifierSchema.parse(keyed({ 'two words': user }))).toThrow();
     });
 });

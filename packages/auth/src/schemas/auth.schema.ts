@@ -210,10 +210,49 @@ export const UnauthenticatedVerifierSchema = z.object({
 });
 
 /**
+ * Where one user's API key comes from. A secret, so it is meant to arrive as a
+ * mounted file or an environment variable rather than sit in `config.json`.
+ */
+export const LocalApiKeySchema = z.discriminatedUnion('source', [
+    z.object({
+        source: z.literal('value').describe('Key carried in the configuration. Set it from a secret, e.g. through an environment variable.'),
+        value: z.string().min(1).describe('The key itself.')
+    }),
+    z.object({
+        source: z.literal('file').describe('Key read from a file at boot, e.g. a Docker secret.'),
+        path: z.string().min(1).describe('File holding the key. Surrounding whitespace is ignored. A change needs a restart.')
+    })
+]).describe('This user\'s API key.');
+
+/** One caller of a `local-api-key` entry. The key it is filed under is its name. */
+export const LocalApiKeyUserSchema = z.object({
+    key: LocalApiKeySchema,
+    roles: z.array(z.string().min(1))
+        .describe('Roles this user holds, the same strings an IdP would put in a token.'),
+    subjectKind: z.enum(['human', 'service', 'device']).default('human')
+        .describe('Caller class of this user.')
+});
+
+/**
+ * Settings for a `local-api-key` verifier: `Authorization: Bearer <key>` against a
+ * fixed set of users. A workaround for a deployment with no IdP.
+ *
+ * A user's name becomes the principal's `subject`, so it has the same shape as
+ * an `unauthenticated` subject. Keys themselves are not checked for length,
+ * format or uniqueness.
+ */
+export const LocalApiKeyVerifierSchema = z.object({
+    type: z.literal(VerifierType.LocalApiKey)
+        .describe('Match the bearer token against static per-user keys. A workaround for when there is no IdP.'),
+    users: z.record(z.string().regex(UNAUTHENTICATED_SUBJECT_PATTERN), LocalApiKeyUserSchema)
+        .describe('Callers, keyed by user name. The name is the principal\'s subject.')
+});
+
+/**
  * One entry of the `auth` block: whichever verifier kind it declares.
  *
- * A discriminated union on `type`, so a second mechanism — an API key, an HMAC
- * signature — is a new member here plus a new `ITokenVerifier`, and no change to
+ * A discriminated union on `type`, so another mechanism — an HMAC signature,
+ * say — is a new member here plus a new `ITokenVerifier`, and no change to
  * any controller. Controllers name an `AuthMethod`; they never name a type.
  *
  * **The one permissive member, `unauthenticated`, is explicit and named.** What
@@ -223,7 +262,7 @@ export const UnauthenticatedVerifierSchema = z.object({
  * per-entry choice, mostly for testing without an IdP; it names the principal
  * and roles it grants, and the boot log warns about it.
  */
-export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, UnauthenticatedVerifierSchema])
+export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, UnauthenticatedVerifierSchema, LocalApiKeyVerifierSchema])
     .describe('How callers of the routes guarded by this method are verified.');
 
 /**
@@ -270,4 +309,7 @@ export type KeyConfig = z.output<typeof KeySchema>;
 export type TrustedIssuer = z.output<typeof TrustedIssuerSchema>;
 export type JwtVerifierConfig = z.output<typeof JwtVerifierSchema>;
 export type UnauthenticatedVerifierConfig = z.output<typeof UnauthenticatedVerifierSchema>;
+export type LocalApiKeyConfig = z.output<typeof LocalApiKeySchema>;
+export type LocalApiKeyUser = z.output<typeof LocalApiKeyUserSchema>;
+export type LocalApiKeyVerifierConfig = z.output<typeof LocalApiKeyVerifierSchema>;
 export type VerifierConfig = z.output<typeof VerifierSchema>;

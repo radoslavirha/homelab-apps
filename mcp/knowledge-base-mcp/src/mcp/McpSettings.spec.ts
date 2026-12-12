@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { McpTokenVerifier } from '../auth/McpTokenVerifier.js';
-import { TEST_LOXONE_SERVER, TEST_OPEN_SERVER, TEST_SERVER, TEST_SERVERS } from '../test/fixtures.js';
+import { TEST_KEY_SERVER, TEST_LOXONE_SERVER, TEST_OPEN_SERVER, TEST_SERVER, TEST_SERVERS } from '../test/fixtures.js';
 import { DEFAULT_INSTRUCTIONS, McpSettings } from './McpSettings.js';
 
 class SomeTool {}
@@ -67,6 +67,12 @@ describe('McpSettings.build', () => {
 
     it('gives an unauthenticated endpoint only a pre-auth check: no issuer, so no metadata and no 401 challenge', () => {
         const [settings] = McpSettings.build({ ...CONFIG, mcpServers: [TEST_OPEN_SERVER] }, { version: '1.2.3' }, []);
+
+        expect(settings.auth).toEqual({ preAuth: expect.any(Function) });
+    });
+
+    it('gives a local-api-key endpoint only a pre-auth check: no issuer, so no metadata and no OAuth challenge', () => {
+        const [settings] = McpSettings.build({ ...CONFIG, mcpServers: [TEST_KEY_SERVER] }, { version: '1.2.3' }, []);
 
         expect(settings.auth).toEqual({ preAuth: expect.any(Function) });
     });

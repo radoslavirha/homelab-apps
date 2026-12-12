@@ -154,7 +154,7 @@ Required.
 | `externalApis.MIOT_SPEC.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 
 <details>
-<summary><code>externalApis.MIOT_SPEC.auth</code>: one of 4</summary>
+<summary><code>externalApis.MIOT_SPEC.auth</code>: one of 5</summary>
 <blockquote>
 
 Pick the variant with `strategy`.
@@ -496,6 +496,135 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the token goes. The credential is named `value`. Default: `Authorization: Bearer <token>`. |
+| `externalApis.MIOT_SPEC.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport.headers[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport.headers[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.MIOT_SPEC.auth.transport.headers[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.MIOT_SPEC.auth.transport.headers[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.MIOT_SPEC.auth.transport.headers[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport.headers[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.MIOT_SPEC.auth.transport.headers[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport.queryParams[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport.queryParams[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport.queryParams[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.MIOT_SPEC.auth.transport.queryParams[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth</code> — <code>strategy: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.strategy` | `"api-key"` | yes |  | Send a static key. A workaround for an upstream with no IdP to issue tokens. |
+| `externalApis.MIOT_SPEC.auth.key` | one of (see below) | yes |  | The static key. |
+| `externalApis.MIOT_SPEC.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
+| `externalApis.MIOT_SPEC.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
+| `externalApis.MIOT_SPEC.auth.key.value` | string (non-empty) | yes |  | The key. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.transport</code> — Where the key goes. The credential is named <code>value</code>. Default: <code>Authorization: Bearer &lt;key&gt;</code>.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
 | `externalApis.MIOT_SPEC.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
 | `externalApis.MIOT_SPEC.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
 
@@ -988,7 +1117,7 @@ Required.
 | `auth.IDP` | one of (see below) | yes |  | How callers of the routes guarded by this method are verified. |
 
 <details>
-<summary><code>auth.IDP</code>: one of 2</summary>
+<summary><code>auth.IDP</code>: one of 3</summary>
 <blockquote>
 
 Pick the variant with `type`.
@@ -1072,6 +1201,65 @@ Pick the variant with `source`.
 | `auth.IDP.defaultSubject` | string (pattern `^[\w.@+-]{1,150}$`) | yes |  | Subject of the principal when no usable `subjectHeader` value arrives. |
 | `auth.IDP.subjectHeader` | string (non-empty) |  |  | Header whose value, when present and matching the subject pattern, becomes the subject (e.g. `X-User`). Unverified: a label for logs and attribution, never a basis for access. |
 | `auth.IDP.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of the principal. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP</code> — <code>type: "local-api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.type` | `"local-api-key"` | yes |  | Match the bearer token against static per-user keys. A workaround for when there is no IdP. |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;</code> — Callers, keyed by user name. The name is the principal's subject.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+| `auth.IDP.users.<name>.key` | one of (see below) | yes |  | This user's API key. |
+| `auth.IDP.users.<name>.roles` | array of string (non-empty) | yes |  | Roles this user holds, the same strings an IdP would put in a token. |
+| `auth.IDP.users.<name>.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of this user. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"value"` | yes |  | Key carried in the configuration. Set it from a secret, e.g. through an environment variable. |
+| `auth.IDP.users.<name>.key.value` | string (non-empty) | yes |  | The key itself. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"file"` | yes |  | Key read from a file at boot, e.g. a Docker secret. |
+| `auth.IDP.users.<name>.key.path` | string (non-empty) | yes |  | File holding the key. Surrounding whitespace is ignored. A change needs a restart. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 </blockquote>
 </details>

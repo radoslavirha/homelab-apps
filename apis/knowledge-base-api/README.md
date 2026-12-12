@@ -25,11 +25,11 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 | Postgres (`knowledge_base` database, pgvector) | TCP 5432 | always — readiness depends on it | Index, search, migrations, the indexing lock |
 | Ollama | HTTP `POST /api/embed` | knowledge bases with `models` | Embeds chunks while indexing and questions while searching. Unreachable → search answers full-text only |
 | GitHub REST API (`api.github.com`) | HTTPS, as a GitHub App or with a token | `source: GIT` | Repository discovery (an App's installations, or the one repository a token names), branch tip, compare, tree, blobs; the contents API (read, `PUT`, `DELETE` a file) for writes — needs *Contents: write* |
-| Identity provider JWKS | HTTPS | always | Verifies bearer tokens |
+| Identity provider JWKS | HTTPS | `auth.IDP.type: bearer-jwt` (the intended setup) | Verifies bearer tokens |
 
 ## REST API
 
-Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token. What it may do is decided per knowledge base: each maps the levels `READER` (search, read, links, status, knowledge bases, conventions), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
+Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token (or, with no IdP, one of the configured *API keys*). What it may do is decided per knowledge base: each maps the levels `READER` (search, read, links, status, knowledge bases, conventions), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
 
 Who the caller is and what it may do are configured apart. **Who:** one `auth.IDP` block for the whole API: its trusted issuers (production: `knowledge-base-mcp`, the MCP server's own client, and `postman`, people), each with the API's own audience, `knowledge-base-api-<cluster>-<namespace>`, the same for every knowledge base. The API is one resource, and one request may span several knowledge bases (`kb` defaults to all of them), so a token addressed to one knowledge base would not fit. **What:** each knowledge base's own roles, `knowledge-base-<id>.<level>` from its Authentik application, which callers' tokens carry through `accesses`. knowledge-base-mcp is different on purpose: each of its endpoints is a resource of its own, so its tokens are addressed to the knowledge base's application; the roles are the same.
 
@@ -49,6 +49,50 @@ Who the caller is and what it may do are configured apart. **Who:** one `auth.ID
 
 A knowledge base is served only when its source declares an id in `kb.yaml` at its root (*Knowledge base id*): otherwise search, documents, conventions and reindex answer `503` when they name it, and leave it out (as `GET /knowledge-bases` does) when `kb` is omitted (`503` if none is left).
 
+## API keys (a workaround)
+
+**Use an IdP where there is one.** Trusted issuers (`bearer-jwt`) are the intended setup: tokens expire and users are managed in one place. For a deployment with no IdP, `auth.IDP` can be `type: local-api-key` instead: a static key per user, sent as `Authorization: Bearer <key>`. It is one or the other for the whole API, never both. A key never expires, and changing one means changing its file and restarting.
+
+Each user has roles of its own, the same strings `knowledgeBases[].roles` maps to levels. The MCP server and the UI are ordinary users. With the mapping listing `knowledge-base-api.reader` under `READER` and `knowledge-base-api.editor` under `EDITOR`:
+
+```json
+"auth": {
+    "IDP": {
+        "type": "local-api-key",
+        "users": {
+            "jdoe": { "key": { "source": "file", "path": "/run/secrets/kb_jdoe" }, "roles": ["knowledge-base-api.reader", "knowledge-base-api.editor"] },
+            "knowledge-base-mcp": { "key": { "source": "file", "path": "/run/secrets/kb_mcp" }, "roles": ["knowledge-base-api.reader", "knowledge-base-api.editor"], "subjectKind": "service" },
+            "knowledge-base-ui": { "key": { "source": "file", "path": "/run/secrets/kb_ui" }, "roles": ["knowledge-base-api.reader"], "subjectKind": "service" }
+        }
+    }
+}
+```
+
+The keys are Docker secrets, mounted under `/run/secrets/`:
+
+```bash
+mkdir -p secrets
+for user in jdoe mcp ui; do openssl rand -base64 32 > "secrets/kb_$user"; done
+```
+
+```yaml
+services:
+  knowledge-base-api:
+    secrets: [kb_jdoe, kb_mcp, kb_ui]
+
+secrets:
+  kb_jdoe: { file: ./secrets/kb_jdoe }
+  kb_mcp: { file: ./secrets/kb_mcp }
+  kb_ui: { file: ./secrets/kb_ui }
+```
+
+- **The containers run as UID 65532** and have to be able to read the mounted files.
+- **`jdoe`** calls the API directly: `curl -H "Authorization: Bearer $(cat secrets/kb_jdoe)" http://localhost:4003/status`. A write without `On-Behalf-Of` is for `jdoe`; an editor who sends the header writes for the name in it.
+- **`knowledge-base-mcp`** is the MCP server's own key (`externalApis.KNOWLEDGE_BASE_API.auth`, with the same secret). It names its caller in `On-Behalf-Of` on writes. Its own callers have their own keys: see [its README](../../mcp/knowledge-base-mcp/README.md#api-keys-a-workaround).
+- **`knowledge-base-ui`** is the one user behind the UI, which then has no sign-in of its own: give it reader roles only, because whoever can open the UI reads as this user.
+
+Key files are read at boot; a missing or empty one stops it. `source: value` carries a key in the configuration: set it from the environment rather than writing it into a config file. What a key check does: [`@radoslavirha/auth`](../../packages/auth/README.md#api-keys-a-workaround-for-when-there-is-no-idp).
+
 ## Knowledge base id
 
 Each knowledge base has two ids. `knowledgeBases[].id` is the deployment's local handle: `kb` in requests, the Postgres key, authorization, telemetry. The **link id** is `id` in `kb.yaml` at the source root (git: repository root), format `^[a-z][a-z0-9-]{0,31}$`: what a link to the knowledge base names, served by `GET /conventions`. See [Building a knowledge base](docs/building-a-knowledge-base.md).
@@ -60,7 +104,7 @@ Each knowledge base has two ids. `knowledgeBases[].id` is the deployment's local
 
 ## Writing
 
-`PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so. The header is required, except under an `unauthenticated` auth entry, where a missing one falls back to that entry's subject.
+`PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so. The header is required, except under an `unauthenticated` auth entry, where a missing one falls back to that entry's subject, and under a `local-api-key` one (*API keys*), where it falls back to the name of the user whose key was sent.
 
 ```mermaid
 sequenceDiagram
@@ -216,7 +260,7 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 | `search` | `defaultLimit`, `candidates` per leg, `rrfK`, `weights` (`fullText` default 0, `vector` default 1), `fullTextMatch` (`ANY` ORs the question's lexemes; `ALL` is `websearch_to_tsquery`) |
 | `externalApis.OLLAMA` | Indexing: base URL, timeout, retry, circuit breaker. A batch of chunks on a CPU needs a long budget (60 s) |
 | `externalApis.OLLAMA_SEARCH` | The same Ollama for a question at search time: a short timeout (5 s), no retry. Past it, search answers from full-text. A timeout does not trip the circuit breaker, so a slow Ollama costs every search this timeout |
-| `auth.IDP` | Trusted issuers; or an `unauthenticated` entry (no IdP, trusted networks only: `defaultSubject`, `subjectHeader`, the roles it grants) |
+| `auth.IDP` | Trusted issuers; or an `unauthenticated` entry (no IdP, trusted networks only: `defaultSubject`, `subjectHeader`, the roles it grants); or `type: local-api-key`, a workaround for when there is no IdP (*API keys*) |
 | `logger` | `@radoslavirha/tsed-logger` options: `level`, `requests.headers`, `requests.query`, `requests.ignorePaths`, … `requests.request` and `requests.response` are forced off in code — a value here is ignored |
 | `health` | Health endpoint configuration (optional) |
 | `otel` | OpenTelemetry exporters (optional) |
@@ -250,7 +294,7 @@ A knowledge base in its own repository, its content under `git.contentRoot`. Wha
 
 Spans: `index knowledge bases` (root) › `index knowledge base` › `embed chunks`; Postgres queries (`@opentelemetry/instrumentation-pg`, parameters never recorded) and GitHub calls (`@opentelemetry/instrumentation-undici`) underneath.
 
-Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
+Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`; under `local-api-key`, the user's name), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
 
 ## Health
 

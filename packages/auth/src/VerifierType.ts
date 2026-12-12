@@ -37,5 +37,14 @@ export enum VerifierType {
      * a forgotten `auth` entry still fails at boot, and `AuthConfigDescriber.describe`
      * raises the boot log to `warn` for as long as one is configured.
      */
-    Unauthenticated = 'unauthenticated'
+    Unauthenticated = 'unauthenticated',
+    /**
+     * A static key presented as an RFC 6750 bearer token, matched against the
+     * entry's configured users.
+     *
+     * A workaround for a deployment with no IdP. `bearer-jwt` against an IdP is
+     * the intended setup: a key never expires, and changing one means changing
+     * the configuration and restarting.
+     */
+    LocalApiKey = 'local-api-key'
 }

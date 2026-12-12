@@ -1,4 +1,4 @@
-import { KeySchema, type RoleList, RoleMapping, UnauthenticatedVerifierSchema } from '@radoslavirha/auth';
+import { KeySchema, LocalApiKeyVerifierSchema, type RoleList, RoleMapping, UnauthenticatedVerifierSchema } from '@radoslavirha/auth';
 import { CommonUtils, ObjectUtils } from '@radoslavirha/utils';
 import z from 'zod';
 import { McpAuthType } from './McpAuthType.enum.js';
@@ -66,11 +66,24 @@ export const McpServerUnauthenticatedConfigSchema = UnauthenticatedVerifierSchem
     });
 
 /**
+ * A static key per user, through `@radoslavirha/auth`'s `local-api-key` verifier, whose `users` shape is
+ * reused from there. A workaround for a deployment with no IdP: `oauth` is the intended setup.
+ * No authorization server, so no Protected Resource Metadata and no OAuth challenge.
+ */
+export const McpServerLocalApiKeyConfigSchema = LocalApiKeyVerifierSchema
+    .pick({ users: true })
+    .extend({
+        type: z.literal(McpAuthType.LocalApiKey).describe('`local-api-key`: `Authorization: Bearer <key>` against `users`. A workaround for when there is no IdP.'),
+        roles: RolesSchema.describe('The endpoint\'s roles for each level, one string or a list, as with `oauth`. A user holding none of them is refused with 403; each tool then requires its own level.')
+    });
+
+/**
  * How one endpoint admits its callers, chosen by `type`. Required on every endpoint: there is no
  * default that admits everyone, and `unauthenticated` is only ever an explicit choice.
  */
-export const McpServerAuthConfigSchema = z.discriminatedUnion('type', [McpServerOAuthConfigSchema, McpServerUnauthenticatedConfigSchema]);
+export const McpServerAuthConfigSchema = z.discriminatedUnion('type', [McpServerOAuthConfigSchema, McpServerUnauthenticatedConfigSchema, McpServerLocalApiKeyConfigSchema]);
 
 export type McpServerOAuthConfig = z.infer<typeof McpServerOAuthConfigSchema>;
 export type McpServerUnauthenticatedConfig = z.infer<typeof McpServerUnauthenticatedConfigSchema>;
+export type McpServerLocalApiKeyConfig = z.infer<typeof McpServerLocalApiKeyConfigSchema>;
 export type McpServerAuthConfig = z.infer<typeof McpServerAuthConfigSchema>;

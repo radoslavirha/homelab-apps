@@ -1,6 +1,7 @@
 import { decodeJwt, decodeProtectedHeader, errors, jwtVerify } from 'jose';
 import type { JWTPayload } from 'jose';
 import { AmbiguousKeyError } from '../AmbiguousKeyError.js';
+import { BearerHeader } from '../BearerHeader.js';
 import { UnresolvableKeyError } from '../IKeySource.js';
 import type { IKeySource, VerificationKey } from '../IKeySource.js';
 import type { CredentialSource } from '../CredentialSource.js';
@@ -37,28 +38,9 @@ export class JwtVerifier implements ITokenVerifier {
      * This used to live in the Ts.ED guard, where it made every route
      * bearer-shaped whatever verifier it named. It belongs here: the mechanism
      * knows how its credential travels.
-     *
-     * Anything that is not a bearer scheme returns `undefined` rather than the
-     * raw header, so `Basic …` reads as "no credential for me" instead of
-     * reaching the JWT parser as garbage and being counted as `invalid`. On a
-     * route admitting several methods that distinction is what lets the right
-     * verifier answer.
-     *
-     * The scheme is matched case-insensitively: RFC 7235 says it is, and clients
-     * do send `bearer`.
      */
     extract(source: CredentialSource): Credential | undefined {
-        const header = source.header('authorization');
-        if (!StringUtils.isNotEmpty(header)) {
-            return undefined;
-        }
-
-        const [scheme, ...rest] = header.trim().split(/\s+/);
-        if (scheme?.toLowerCase() !== 'bearer' || CommonUtils.isEmpty(rest)) {
-            return undefined;
-        }
-
-        return rest.join(' ');
+        return BearerHeader.read(source);
     }
 
     async verify(credential: Credential): Promise<VerificationOutcome> {

@@ -180,6 +180,22 @@ describe('HttpProviderFactory', () => {
         });
     });
 
+    describe('api-key strategy', () => {
+        it('sends the key as a bearer token through the default transport', async () => {
+            expect.assertions(1);
+            const factory = new HttpProviderFactory({
+                api: { baseURL: 'http://api.test', auth: { strategy: AuthStrategy.ApiKey, key: { source: 'value', value: 'the-key' } } }
+            });
+            const client = factory.get('api');
+            const mock = new MockAdapter(transport(client));
+            mock.onGet('/resource').reply(200, {});
+
+            await client.get('/resource');
+
+            expect(mock.history.get[0].headers?.['Authorization']).toBe('Bearer the-key');
+        });
+    });
+
     describe('401 retry behaviour', () => {
         afterEach(() => {
             vi.resetAllMocks();

@@ -115,7 +115,7 @@ Required.
 | `externalApis.KNOWLEDGE_BASE_API.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 
 <details>
-<summary><code>externalApis.KNOWLEDGE_BASE_API.auth</code>: one of 4</summary>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth</code>: one of 5</summary>
 <blockquote>
 
 Pick the variant with `strategy`.
@@ -537,6 +537,135 @@ Give exactly one of the shapes below.
 </details>
 
 <details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth</code> — <code>strategy: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.strategy` | `"api-key"` | yes |  | Send a static key. A workaround for an upstream with no IdP to issue tokens. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.key` | one of (see below) | yes |  | The static key. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.key.value` | string (non-empty) | yes |  | The key. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport</code> — Where the key goes. The credential is named <code>value</code>. Default: <code>Authorization: Bearer &lt;key&gt;</code>.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.headers[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.KNOWLEDGE_BASE_API.auth.transport.queryParams[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.KNOWLEDGE_BASE_API.auth</code> — <code>strategy: "none"</code></summary>
 <blockquote>
 
@@ -743,7 +872,7 @@ Required.
 | `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model and RRF weights. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
 
 <details>
-<summary><code>mcpServers[].auth</code>: one of 2</summary>
+<summary><code>mcpServers[].auth</code>: one of 3</summary>
 <blockquote>
 
 Pick the variant with `type`.
@@ -837,6 +966,79 @@ Pick the variant with `source`.
 | `mcpServers[].auth.roles` | object |  |  | The role each level maps to, as with `oauth`; every request holds all of them, so tools keep their per-level checks. Optional: absent grants every level. Leave out `EDITOR` for a read-only endpoint. |
 | `mcpServers[].auth.roles.READER` | array of string (non-empty) (at least 1 item) |  |  | IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools. |
 | `mcpServers[].auth.roles.EDITOR` | array of string (non-empty) (at least 1 item) |  |  | IdP role, or list of roles, that grants the `EDITOR` level: the `write` and `delete` tools. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>mcpServers[].auth</code> — <code>type: "local-api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mcpServers[].auth.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+| `mcpServers[].auth.type` | `"local-api-key"` | yes |  | `local-api-key`: `Authorization: Bearer <key>` against `users`. A workaround for when there is no IdP. |
+| `mcpServers[].auth.roles` | object | yes |  | The endpoint's roles for each level, one string or a list, as with `oauth`. A user holding none of them is refused with 403; each tool then requires its own level. |
+
+<details>
+<summary><code>mcpServers[].auth.users.&lt;name&gt;</code> — Callers, keyed by user name. The name is the principal's subject.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mcpServers[].auth.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+| `mcpServers[].auth.users.<name>.key` | one of (see below) | yes |  | This user's API key. |
+| `mcpServers[].auth.users.<name>.roles` | array of string (non-empty) | yes |  | Roles this user holds, the same strings an IdP would put in a token. |
+| `mcpServers[].auth.users.<name>.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of this user. |
+
+<details>
+<summary><code>mcpServers[].auth.users.&lt;name&gt;.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>mcpServers[].auth.users.&lt;name&gt;.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mcpServers[].auth.users.<name>.key.source` | `"value"` | yes |  | Key carried in the configuration. Set it from a secret, e.g. through an environment variable. |
+| `mcpServers[].auth.users.<name>.key.value` | string (non-empty) | yes |  | The key itself. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>mcpServers[].auth.users.&lt;name&gt;.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mcpServers[].auth.users.<name>.key.source` | `"file"` | yes |  | Key read from a file at boot, e.g. a Docker secret. |
+| `mcpServers[].auth.users.<name>.key.path` | string (non-empty) | yes |  | File holding the key. Surrounding whitespace is ignored. A change needs a restart. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>mcpServers[].auth.roles</code> — The endpoint's roles for each level, one string or a list, as with <code>oauth</code>. A user holding none of them is refused with 403; each tool then requires its own level.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mcpServers[].auth.roles` | object | yes |  | The endpoint's roles for each level, one string or a list, as with `oauth`. A user holding none of them is refused with 403; each tool then requires its own level. |
+| `mcpServers[].auth.roles.READER` | array of string (non-empty) (at least 1 item) | yes |  | IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools. |
+| `mcpServers[].auth.roles.EDITOR` | array of string (non-empty) (at least 1 item) | yes |  | IdP role, or list of roles, that grants the `EDITOR` level: the `write` and `delete` tools. |
 
 </blockquote>
 </details>

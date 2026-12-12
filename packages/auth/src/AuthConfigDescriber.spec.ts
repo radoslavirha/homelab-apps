@@ -116,3 +116,21 @@ describe('AuthConfigDescriber.describe — unauthenticated methods', () => {
         expect(summaryOf(staticIssuer).unauthenticated).toEqual([]);
     });
 });
+
+describe('AuthConfigDescriber.describe — local-api-key methods', () => {
+    it('names the method and its users, and no key or key file', () => {
+        const summary = AuthConfigDescriber.describe(AuthConfigSchema.parse({
+            KEYS: {
+                type: VerifierType.LocalApiKey,
+                users: {
+                    jdoe: { key: { source: 'value', value: 'secret-key' }, roles: ['kb.reader'] },
+                    mcp: { key: { source: 'file', path: '/run/secrets/kb_mcp' }, roles: ['kb.editor'] }
+                }
+            }
+        }));
+
+        expect(summary.level).toBe('info');
+        expect(summary.message).toBe('auth — accepting KEYS; KEYS accepts the API keys of users [jdoe, mcp].');
+        expect(JSON.stringify(summary)).not.toMatch(/secret-key|run\/secrets/);
+    });
+});

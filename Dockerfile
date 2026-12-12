@@ -291,7 +291,10 @@ COPY packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /d
 COPY ui/knowledge-base-ui/nginx.conf.template /etc/nginx/templates/default.conf.template
 # Strips a trailing slash from NGINX_BASE_PATH before envsubst, so "/" means root.
 COPY ui/knowledge-base-ui/docker-entrypoint.d/10-normalize-base-path.envsh /docker-entrypoint.d/
-RUN chmod +x /docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/10-normalize-base-path.envsh
+# The API proxy of a deployment with no IdP; does nothing unless API_UPSTREAM and API_KEY_FILE are set.
+COPY ui/knowledge-base-ui/docker-entrypoint.d/11-api-proxy.sh /docker-entrypoint.d/
+RUN chmod +x /docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/10-normalize-base-path.envsh \
+    /docker-entrypoint.d/11-api-proxy.sh
 USER 101
 EXPOSE 8080
 ENV NGINX_BASE_PATH=/

@@ -1,6 +1,7 @@
 import type { APIInformation } from '@radoslavirha/tsed-configuration';
 import { CommonUtils, DefaultsUtil } from '@radoslavirha/utils';
 import type { PlatformMcpSettings } from '@tsed/platform-mcp';
+import { McpLocalApiKeyPreAuth } from '../auth/McpLocalApiKeyPreAuth.js';
 import { McpTokenVerifier } from '../auth/McpTokenVerifier.js';
 import { McpUnauthenticatedPreAuth } from '../auth/McpUnauthenticatedPreAuth.js';
 import type { ConfigModel } from '../models/config/ConfigModel.js';
@@ -38,6 +39,8 @@ export class McpSettings {
      *   with the `401` challenge pointing there. `McpTokenVerifier` decides.
      * - `unauthenticated`: only a `preAuth` check, `McpUnauthenticatedPreAuth`, which admits every
      *   request as the configured principal. No issuer, so no metadata and no challenge.
+     * - `local-api-key`: only a `preAuth` check, `McpLocalApiKeyPreAuth`, which admits a request carrying a
+     *   configured user's key and answers any other with a `401`. No issuer, as above.
      */
     public static build(
         config: Pick<ConfigModel, 'mcpServers' | 'publicURL'>,
@@ -61,6 +64,12 @@ export class McpSettings {
     private static authOf(publicURL: string, server: McpServerConfig): NonNullable<PlatformMcpSettings['auth']> {
         if (server.auth.type === McpAuthType.Unauthenticated) {
             const check = new McpUnauthenticatedPreAuth(server.name, server.auth);
+
+            return { preAuth: ($ctx) => check.preAuth($ctx) };
+        }
+
+        if (server.auth.type === McpAuthType.LocalApiKey) {
+            const check = new McpLocalApiKeyPreAuth(server.name, server.auth);
 
             return { preAuth: ($ctx) => check.preAuth($ctx) };
         }

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -133,4 +133,105 @@ describe('nginx.conf.template with a sub-path NGINX_BASE_PATH', () => {
         expect(response.status).toBe(301);
         expect(response.headers.get('location')).toBe('/knowledge-base/');
     });
+});
+
+describe('the API proxy of API_UPSTREAM and API_KEY_FILE', () => {
+    const containers: string[] = [];
+    let files = '';
+    let subPath = '';
+    let rootPath = '';
+    let withoutProxy = '';
+
+    const mounts = (): string[] => [
+        '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
+        '-v', `${join(root, 'docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
+        '-v', `${join(root, 'docker-entrypoint.d/11-api-proxy.sh')}:/docker-entrypoint.d/11-api-proxy.sh:ro`,
+        '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+        '-v', `${join(files, 'html')}:/usr/share/nginx/html:ro`,
+        '-v', `${join(files, 'upstream.conf')}:/etc/nginx/conf.d/upstream.conf:ro`,
+        '-v', `${join(files, 'kb_ui')}:/run/secrets/kb_ui:ro`,
+        '-v', `${join(files, 'kb_empty')}:/run/secrets/kb_empty:ro`
+    ];
+
+    const start = async (...env: string[]): Promise<string> => {
+        const id = docker('run', '-d', '-p', '127.0.0.1::8080', ...env.flatMap(e => ['-e', e]), ...mounts(), IMAGE);
+        containers.push(id);
+        const url = `http://127.0.0.1:${docker('port', id, '8080').split(':').pop()}`;
+        for (let i = 0; i < 50; i++) {
+            try {
+                await fetch(`${url}/healthz`);
+                break;
+            } catch {
+                await new Promise(r => setTimeout(r, 200));
+            }
+        }
+        return url;
+    };
+
+    beforeAll(async () => {
+        files = mkdtempSync(join(tmpdir(), 'kb-ui-proxy-'));
+        mkdirSync(join(files, 'html'));
+        writeFileSync(join(files, 'html', 'index.html'), '<!doctype html><html><head><title>x</title></head><body></body></html>');
+        // Stands in for knowledge-base-api, inside the same container: answers with what it was sent.
+        writeFileSync(
+            join(files, 'upstream.conf'),
+            'server { listen 127.0.0.1:9000; location / { return 200 "$request_method $request_uri $http_authorization"; } }'
+        );
+        writeFileSync(join(files, 'kb_ui'), '  test-key\n');
+        writeFileSync(join(files, 'kb_empty'), '\n');
+        execFileSync('chmod', ['-R', 'a+rX', files]);
+
+        const key = 'API_KEY_FILE=/run/secrets/kb_ui';
+        subPath = await start('NGINX_BASE_PATH=/knowledge-base', 'API_UPSTREAM=http://127.0.0.1:9000/kb/', key);
+        rootPath = await start('NGINX_BASE_PATH=/', 'API_UPSTREAM=http://127.0.0.1:9000', key);
+        withoutProxy = await start('NGINX_BASE_PATH=/');
+    }, 120_000);
+
+    afterAll(() => {
+        if (containers.length) docker('rm', '-f', ...containers);
+    });
+
+    it('strips the prefix and replaces the Authorization of the browser with the key', async () => {
+        expect.assertions(2);
+        const response = await fetch(`${subPath}/knowledge-base/api/documents?id=a%2Fb.md&kb=development`, {
+            headers: { Authorization: 'Bearer from-the-browser' }
+        });
+        expect(response.status).toBe(200);
+        expect(await response.text()).toBe('GET /kb/documents?id=a%2Fb.md&kb=development Bearer test-key');
+    });
+
+    it('proxies <base>api/ when the app is mounted at /', async () => {
+        expect.assertions(1);
+        const response = await fetch(`${rootPath}/api/documents/graph`);
+        expect(await response.text()).toBe('GET /documents/graph Bearer test-key');
+    });
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])('refuses %s', async method => {
+        expect.assertions(1);
+        const response = await fetch(`${subPath}/knowledge-base/api/documents`, { method });
+        expect(response.status).toBe(403);
+    });
+
+    it('proxies nothing when neither variable is set', async () => {
+        expect.assertions(1);
+        const response = await fetch(`${withoutProxy}/api/knowledge-bases`);
+        expect(await response.text()).toContain('<title>x</title>');
+    });
+
+    it.each([
+        { name: 'only API_UPSTREAM is set', env: ['API_UPSTREAM=http://127.0.0.1:9000'] },
+        { name: 'only API_KEY_FILE is set', env: ['API_KEY_FILE=/run/secrets/kb_ui'] },
+        { name: 'the key file is empty', env: ['API_UPSTREAM=http://127.0.0.1:9000', 'API_KEY_FILE=/run/secrets/kb_empty'] },
+        { name: 'the key file is missing', env: ['API_UPSTREAM=http://127.0.0.1:9000', 'API_KEY_FILE=/run/secrets/none'] }
+    ])('does not start when $name', ({ env }) => {
+        expect.assertions(3);
+        // A container that starts anyway is stopped by the timeout, and its exit status is not 1.
+        const run = spawnSync('docker', ['run', '--rm', ...env.flatMap(e => ['-e', e]), ...mounts(), IMAGE], {
+            encoding: 'utf8',
+            timeout: 30_000
+        });
+        expect(run.status).toBe(1);
+        expect(run.stderr).toContain('[knowledge-base-ui] FATAL');
+        expect(`${run.stdout}${run.stderr}`).not.toContain('test-key');
+    }, 60_000);
 });

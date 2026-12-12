@@ -75,7 +75,7 @@ export class McpEndpointService {
         return principal.subject;
     }
 
-    /** The caller `McpTokenVerifier` verified, as platform-mcp parks it on the request. */
+    /** The caller the endpoint's auth check admitted, as platform-mcp parks it on the request. */
     private static principalOf(ctx: PlatformContext): Principal | undefined {
         return (ctx.getReq() as IncomingMessage & { auth?: AuthInfo }).auth?.extra?.principal as Principal | undefined;
     }
