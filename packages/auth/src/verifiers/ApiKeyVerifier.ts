@@ -1,4 +1,4 @@
-import { ObjectUtils, StringUtils } from '@radoslavirha/utils';
+import { CommonUtils, ObjectUtils, StringUtils } from '@radoslavirha/utils';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { AuthConfigurationError } from '../AuthConfigurationError.js';
@@ -47,7 +47,7 @@ export class ApiKeyVerifier implements ITokenVerifier {
         const digest = ApiKeyVerifier.digestOf(credential);
         const user = this.#users.find(candidate => timingSafeEqual(candidate.digest, digest));
 
-        return Promise.resolve(user
+        return Promise.resolve(CommonUtils.notNil(user)
             ? { reason: VerificationReason.Ok, principal: { ...user.principal, roles: [...user.principal.roles] } }
             : { reason: VerificationReason.Invalid, detail: 'no user has this API key' });
     }
