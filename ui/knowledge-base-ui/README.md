@@ -54,6 +54,41 @@ silently. Only members of the group `knowledge-base-ui-user` may use the UI. The
 the graph holds the documents of the knowledge bases they may read, and every other one is a single
 grey node. Logging out ends on Authentik's own page.
 
+## API keys (a workaround)
+
+**Use an IdP where there is one.** The sign-in above is the intended setup. This is for a deployment with no IdP,
+whose `knowledge-base-api` runs with [API keys](../../apis/knowledge-base-api/README.md#api-keys-a-workaround). The
+UI then has no sign-in and no user of its own: the image's nginx calls the API as one tech user and adds its key,
+so the browser never gets it.
+
+**Anyone who can open the UI reads as that user.** Give it reader roles only, and limit who can reach the UI.
+
+| Env var | Description |
+|---------|-------------|
+| `API_UPSTREAM` | Base URL of `knowledge-base-api` as the UI's container reaches it, e.g. `http://knowledge-base-api:4003` |
+| `API_KEY_FILE` | File holding the tech user's key, e.g. `/run/secrets/kb_ui`. It must be readable by UID 101, which nginx runs as |
+
+With both set, nginx proxies `<NGINX_BASE_PATH>/api/` to `API_UPSTREAM`: the prefix is stripped, only `GET` (and
+`HEAD`) passes, and `Authorization: Bearer <key>` replaces whatever the browser sent. With neither set there is no
+proxy. With only one set, or a missing or empty key file, the container does not start.
+
+`config.json` then points at the UI's own origin and has no login. For a UI at `http://localhost:8080`:
+
+```json
+{
+    "apiBaseURL": "http://localhost:8080/api",
+    "basePath": "/",
+    "auth": { "type": "unauthenticated" }
+}
+```
+
+- The key is read at start: restart the container after changing it. Surrounding whitespace is ignored.
+- The key is written into nginx's configuration, so it must not contain `$`, `"` or `\`
+  (`openssl rand -base64 32` produces none), and `nginx -T` prints it.
+- The host name in `API_UPSTREAM` is resolved at start: nginx does not start if it does not resolve, and needs a
+  restart if the address changes.
+- An `https` upstream must present a certificate that a public CA signed.
+
 ## API Dependencies
 
 | API | Config key | Operations |
