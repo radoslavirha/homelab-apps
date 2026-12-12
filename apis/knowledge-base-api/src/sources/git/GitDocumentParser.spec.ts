@@ -3,7 +3,6 @@ import type { BaseLogger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
-import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
 import type { GitRootsConfig } from '../../models/config/GitRoots.js';
 import { GitDocumentParser } from './GitDocumentParser.js';
 
@@ -79,11 +78,6 @@ describe('GitDocumentParser', () => {
 
     it('links to the file at the indexed commit, path segments encoded', () => {
         expect(parser.parse('content/raw/a b#c.md', 'x', 'b1', 'abc', REPOSITORY, GIT).url).toBe('https://github.test/someone/kb/blob/abc/content/raw/a%20b%23c.md');
-    });
-
-    it('asks for one chunk per entry for a docs history', () => {
-        expect(parser.parse('generated/copies/homelab/_history.md', '# h', 'b1', 'c1', REPOSITORY, GIT).chunking).toBe(ChunkingMode.Entries);
-        expect(parser.parse('content/raw/a.md', '# a', 'b1', 'c1', REPOSITORY, GIT).chunking).toBeUndefined();
     });
 
     it('indexes a document with a broken header without its metadata, and says so', () => {

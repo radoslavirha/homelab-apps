@@ -3,7 +3,6 @@ import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { DocumentMapper } from '../mappers/DocumentMapper.js';
-import { ChunkingMode } from '../models/ChunkingMode.enum.js';
 import { ContentType } from '../models/config/ContentType.enum.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
@@ -264,7 +263,6 @@ export class IndexerService {
                 return this.chunker.chunk(this.frontmatter.parse(document.content).body, {
                     externalId: document.externalId,
                     title: document.title,
-                    mode: document.chunking ?? ChunkingMode.Sections,
                     maxChars: kb.chunking.maxChars,
                     overlapChars: kb.chunking.overlapChars
                 }).map((chunk) => CommonUtils.buildModelStrict(ChunkDTO, {

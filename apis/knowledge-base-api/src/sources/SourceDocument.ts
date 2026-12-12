@@ -1,5 +1,3 @@
-import type { ChunkingMode } from '../models/ChunkingMode.enum.js';
-
 /** One document as a source reports it. Everything after the adapter is source-neutral. */
 export interface SourceDocument {
     /** Stable id within the KB — git: the path. */
@@ -22,6 +20,4 @@ export interface SourceDocument {
      * from `metadata` so it never overwrites what the author wrote. Filterable. Must be JSON.
      */
     readonly computed: Readonly<Record<string, unknown>>;
-    /** How to cut it, when the source knows better than the KB default. */
-    readonly chunking?: ChunkingMode;
 }

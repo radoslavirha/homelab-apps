@@ -3,7 +3,6 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import type { Heading, Nodes, Root } from 'mdast';
 import { GithubSlugger } from '../markdown/GithubSlugger.js';
-import { ChunkingMode } from '../models/ChunkingMode.enum.js';
 import { MarkdownParserService } from './MarkdownParserService.js';
 
 export interface MarkdownChunk {
@@ -25,7 +24,6 @@ export interface MarkdownChunkOptions {
     readonly externalId: string;
     /** Document title; part of the hash, and what a model template's `{title}` receives. */
     readonly title: string | null;
-    readonly mode: ChunkingMode;
     readonly maxChars: number;
     readonly overlapChars: number;
 }
@@ -74,12 +72,11 @@ const BLANK_LINE = /^[ \t]*$/;
  *   the document title. Text before the first H2 is a chunk with an empty heading.
  * - **Headings are what a markdown renderer sees**: ATX and setext, at the top level only — never
  *   inside a code fence, an HTML block, a list or a quote.
- * - **H2 and H3 start a chunk** (`SECTIONS`); H4–H6 stay inside their section. An H2 directly
+ * - **H2 and H3 start a chunk**; H4–H6 stay inside their section. An H2 directly
  *   followed by an H3 produces no empty chunk — the H2 lives on in the H3's heading path.
  * - **A long section is split at paragraph boundaries** (blank lines outside code and HTML
  *   blocks), every part keeping the section's heading and anchor. A paragraph longer than the
  *   limit is split at line boundaries, and a line longer than that at the limit itself.
- * - **`ENTRIES`** cuts at H2 only and never splits: one chunk per entry of a log.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -89,7 +86,7 @@ export class MarkdownChunkerService {
      * yields: the next scheduled run lists every document again and re-chunks it. Chunks whose
      * text did not change keep their hash, and so their embeddings.
      */
-    public static readonly VERSION = 1;
+    public static readonly VERSION = 2;
 
     public constructor(private readonly parser: MarkdownParserService) {}
 
@@ -128,7 +125,7 @@ export class MarkdownChunkerService {
     public chunk(markdown: string, options: MarkdownChunkOptions): MarkdownChunk[] {
         const chunks: MarkdownChunk[] = [];
 
-        for (const section of this.sections(markdown, options.mode)) {
+        for (const section of this.sections(markdown)) {
             const lines = MarkdownChunkerService.trimLines(section.lines);
             const body = lines.map((line) => line.text).join('\n');
 
@@ -138,7 +135,7 @@ export class MarkdownChunkerService {
 
             const heading = section.path.join(HEADING_SEPARATOR);
             const anchor = CommonUtils.isNull(section.slug) ? options.externalId : `${options.externalId}#${section.slug}`;
-            const parts = options.mode === ChunkingMode.Entries || body.length <= options.maxChars
+            const parts = body.length <= options.maxChars
                 ? [body]
                 : this.split(this.paragraphs(lines), options.maxChars, options.overlapChars);
 
@@ -156,7 +153,7 @@ export class MarkdownChunkerService {
         return chunks;
     }
 
-    private sections(markdown: string, mode: ChunkingMode): Section[] {
+    private sections(markdown: string): Section[] {
         const tree = this.parser.parse(markdown);
         const lines = this.sourceLines(markdown, tree);
         const headings = this.headingLines(markdown, tree);
@@ -189,7 +186,7 @@ export class MarkdownChunkerService {
                 h2 = heading.text;
                 current = { path: [heading.text], slug, lines: [] };
                 sections.push(current);
-            } else if (heading.depth === 3 && mode === ChunkingMode.Sections) {
+            } else if (heading.depth === 3) {
                 current = { path: CommonUtils.isNull(h2) ? [heading.text] : [h2, heading.text], slug, lines: [] };
                 sections.push(current);
             } else {

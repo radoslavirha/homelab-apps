@@ -24,6 +24,9 @@ import { GitSourceWriter } from './GitSourceWriter.js';
 /** GitHub lists at most this many files for a whole comparison; reaching it means "maybe more". */
 export const GITHUB_COMPARE_FILE_LIMIT = 300;
 
+/** A generated docs history: git data, not knowledge, so never indexed. */
+const HISTORY_FILE = '_history.md';
+
 /** A file to read: its path and the SHA of its blob. */
 interface BlobRef {
     readonly path: string;
@@ -239,13 +242,14 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
-    /** Under a root, with one of the `extensions`, and under no `exclude` prefix. */
+    /** Under a root, with one of the `extensions`, under no `exclude` prefix, and no docs history. */
     private included(path: string): boolean {
         const { exclude, extensions } = this.kb.git;
 
         return GitRoots.prefixes(this.kb.git).some((prefix) => path.startsWith(prefix))
             && !exclude.some((prefix) => path.startsWith(prefix))
-            && extensions.some((extension) => path.endsWith(extension));
+            && extensions.some((extension) => path.endsWith(extension))
+            && path.split('/').pop() !== HISTORY_FILE;
     }
 
     /** A blob's content as UTF-8 text. GitHub sends it base64-encoded. */

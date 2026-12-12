@@ -5,7 +5,6 @@ import type { BaseLogger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OllamaEndpoint } from '../endpoints/ollama/OllamaEndpoint.js';
-import { ChunkingMode } from '../models/ChunkingMode.enum.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
@@ -604,13 +603,6 @@ describe('IndexerService', () => {
 
             expect(chunks.map((chunk) => chunk.heading)).toEqual(['Fact', 'How to apply']);
             expect(chunks.some((chunk) => chunk.body.includes('type: gotcha'))).toBe(false);
-        });
-
-        it('follows the source\'s chunking hint', () => {
-            const history = '# h\n\n## entry one\n\n### not a boundary\n\ntext\n\n## entry two\n\ntext';
-            const chunks = indexer.chunk(dev, TestFakes.sourceDocument('mirror/x/_history.md', history, { chunking: ChunkingMode.Entries }));
-
-            expect(chunks.map((chunk) => chunk.heading)).toEqual(['entry one', 'entry two']);
         });
     });
 });

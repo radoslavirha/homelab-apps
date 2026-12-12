@@ -206,9 +206,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
     chunk                             markdown (parsed as mdast: setext headings count, a heading
                                       inside HTML, a list or a quote does not): H2/H3 sections,
                                       heading path on each, split at paragraphs over maxChars,
-                                      never inside code or HTML (tables keep their header row);
-                                      _history.md (a generated docs history): one chunk
-                                      per H2 entry
+                                      never inside code or HTML (tables keep their header row)
     upsert documents + chunks + links chunks reconciled by hash — unchanged text keeps its vectors
     copy vectors to identical chunks  a renamed file is not embedded again
     delete what is gone               complete snapshot: everything not in it
@@ -219,6 +217,8 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 **First builds and big backlogs are started by hand** (`POST /reindex`): a full embed saturates the Ollama node for ~25 minutes and evicts its chat model. A scheduled run skips a knowledge base that was never indexed (no cursor and no successful run; a built one whose cursor a migration cleared is listed in full), and leaves a model's backlog above `indexer.maxScheduledEmbeddings` (300) pending — `/status` shows it. Requests pass a short `keep_alive` (1m) so a chat model gets its memory back.
 
 **A run stops when the pod does.** On shutdown (a deploy) the run is aborted: the indexer stops between documents and embedding batches and cancels the GitHub or Ollama call in flight, so the pod drains inside its deadline. The same happens when the connection holding the index lock is lost. The knowledge base it was on records `INTERRUPTED` (not `FAILURE`, and no `job.run.items` either way); every step is idempotent, so the next run carries on — after a deploy during a first build, `POST /reindex` again.
+
+**A file named `_history.md` is never indexed**, in any folder: a generated docs history is git data, not knowledge. It is not stored, so search, `read`, the list, links and the graph do not have it; it stays in the repository.
 
 **A document Postgres cannot store does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. Editing the file puts it back in the next diff. Any other storage error still fails the run, so the next run retries it.
 
