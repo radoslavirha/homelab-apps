@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/otel"
+description: "OpenTelemetry bootstrap and helpers: SDK start and shutdown, tracer and meter access, span wrappers for entry points and job metrics for scheduled work."
+tags: [observability]
+---
+
 # @radoslavirha/otel
 
 OpenTelemetry bootstrap and telemetry helpers: SDK startup and time-boxed shutdown, tracer/meter

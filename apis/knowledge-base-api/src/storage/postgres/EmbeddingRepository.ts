@@ -3,7 +3,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { PendingChunkDTO } from './dto/PendingChunkDTO.js';
 import { PostgresService } from './PostgresService.js';
-import { toVectorLiteral } from './sql.js';
+import { PostgresSql } from './PostgresSql.js';
 
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -76,7 +76,7 @@ export class EmbeddingRepository {
              FROM unnest($2::bigint[], $3::text[]) AS v(chunk_id, embedding)
              WHERE EXISTS (SELECT 1 FROM chunks c WHERE c.id = v.chunk_id)
              ON CONFLICT (chunk_id, model) DO NOTHING`,
-            [model, vectors.map((v) => v.chunkId), vectors.map((v) => toVectorLiteral(v.vector))]
+            [model, vectors.map((v) => v.chunkId), vectors.map((v) => PostgresSql.toVectorLiteral(v.vector))]
         );
 
         return result.rowCount ?? 0;

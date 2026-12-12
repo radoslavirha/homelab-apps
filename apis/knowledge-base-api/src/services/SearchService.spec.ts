@@ -22,6 +22,7 @@ const hit = (id: string, demoted = false): SearchHitDTO => CommonUtils.buildMode
     date: null,
     url: null,
     metadata: {},
+    computed: {},
     demoted
 });
 

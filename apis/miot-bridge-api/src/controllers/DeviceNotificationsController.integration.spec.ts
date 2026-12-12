@@ -2,7 +2,7 @@ import { describe, beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
-import { authenticateBearerJwt, mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { CommonUtils } from '@radoslavirha/utils';
 import { Server } from '../Server.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
@@ -42,7 +42,7 @@ describe('DeviceNotificationsController (integration)', () => {
         // A second agent carrying a valid token as a default header. Two agents
         // rather than one, because `agent.set` is sticky — an authenticated
         // agent cannot also serve the anonymous cases.
-        api = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
     });
     afterEach(() => TestContainersMongo.reset());
 
@@ -62,7 +62,7 @@ describe('DeviceNotificationsController (integration)', () => {
             });
 
             it('refuses a token signed by somebody else', async () => {
-                const forged = await mintTestToken({ secret: 'a-different-secret-0000000000000' });
+                const forged = await TestTokenMinter.mint({ secret: 'a-different-secret-0000000000000' });
 
                 await call(request).set('Authorization', `Bearer ${forged}`).expect(401);
             });
@@ -82,19 +82,19 @@ describe('DeviceNotificationsController (integration)', () => {
             const probe = () => request.get('/devices/671b00000000000000000001/notifications');
 
             it('refuses a valid token minted for another audience', async () => {
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses a valid token from another issuer', async () => {
-                const elsewhere = await mintTestToken({ issuer: 'https://not-our-idp.test/' });
+                const elsewhere = await TestTokenMinter.mint({ issuer: 'https://not-our-idp.test/' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses an expired token', async () => {
-                const stale = await mintTestToken({ expiresIn: '-5m' });
+                const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
 
                 await probe().set('Authorization', `Bearer ${stale}`).expect(401);
             });
@@ -106,7 +106,7 @@ describe('DeviceNotificationsController (integration)', () => {
             it('leaks nothing about why the credential was refused', async () => {
                 // The operator-facing detail names the audience that did not match.
                 // Handing it back tells an attacker which part to fix next.
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
                 const response = await probe().set('Authorization', `Bearer ${elsewhere}`);
 
                 expect(JSON.stringify(response.body)).not.toContain('some-other-api');

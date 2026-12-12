@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/tsed-health"
+description: "Kubernetes probe endpoints for a Ts.ED API backed by a DI-registered check registry, plus a graceful-shutdown drain."
+tags: [health, tsed, kubernetes, mongodb]
+---
+
 # @radoslavirha/tsed-health
 
 Kubernetes probe endpoints for a Ts.ED API — `/health/live`, `/health/ready` and
@@ -76,12 +83,12 @@ export class HealthProvider extends HealthCheckService {
 }
 ```
 
-**This override is mandatory, not optional.** Ts.ED reads `design:paramtypes` and cannot
-resolve a plain config object — it has no DI token — so resolving `HealthCheckService`
-without an override fails with `Given token is undefined`, which reads like a circular
-dependency and is not. `Logger` and `HttpProviderService` carry the same contract; every
-consumer overrides them, and this package's own test suite registers `TestHealthProvider`
-for exactly this reason.
+The override is how the app's configuration gets in. The constructor's config parameter is
+`@Opts`, so `HealthCheckService` also resolves without one — with the defaults, which is
+rarely what an app wants. That `@Opts` is load-bearing: the build emits
+`design:paramtypes`, a plain config object is emitted as `Object` and has no DI token, and
+without it resolution fails with `Given token is undefined`, which reads like a circular
+dependency and is not. `Logger` and `HttpProviderService` follow the same contract.
 
 ## Built-in: MongoDB
 

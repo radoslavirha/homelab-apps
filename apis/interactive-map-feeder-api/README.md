@@ -1,3 +1,10 @@
+---
+type: component
+component: interactive-map-feeder-api
+description: "Fetches ČHMÚ precipitation radar, composites image layers and returns per-city RGB LED values for the LaskaKit interactive map of the Czech Republic."
+tags: [weather, iot, auth, authentik, health, http-client, resilience]
+---
+
 # interactive-map-feeder-api
 
 Fetches precipitation radar data from ČHMÚ (Czech Hydrometeorological Institute), composites multiple image layers (radar, surface, city markers, borders), and returns per-city RGB LED values for the [LaskaKit Interactive Map of Czech Republic](https://www.laskakit.cz/laskakit-interaktivni-mapa-cr-ws2812b/).

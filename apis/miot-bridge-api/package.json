@@ -1,6 +1,6 @@
 {
   "name": "miot-bridge-api",
-  "version": "0.30.11",
+  "version": "0.31.2",
   "private": true,
   "description": "Bridge between Loxone/other controllers and Xiaomi devices via miot protocol",
   "type": "module",
@@ -31,6 +31,7 @@
     "@radoslavirha/tsed-health": "workspace:*",
     "@radoslavirha/tsed-http-provider": "workspace:*",
     "@radoslavirha/tsed-logger": "catalog:",
+    "@radoslavirha/tsed-migrations": "workspace:*",
     "@radoslavirha/tsed-mongoose": "catalog:",
     "@radoslavirha/tsed-platform": "catalog:",
     "@radoslavirha/tsed-swagger": "catalog:",
@@ -62,6 +63,7 @@
     "express": "catalog:express",
     "mongoose": "catalog:",
     "mqtt": "^5.16.1",
+    "umzug": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -74,6 +76,7 @@
     "@swc-node/register": "catalog:swc",
     "@swc/cli": "catalog:swc",
     "@swc/core": "catalog:swc",
+    "@testcontainers/mongodb": "12.2.1",
     "@tsed/testcontainers-mongo": "catalog:tsed",
     "@types/compression": "catalog:express",
     "@types/cookie-parser": "catalog:express",

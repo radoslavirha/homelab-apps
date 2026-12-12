@@ -1,0 +1,110 @@
+{
+    "name": "@radoslavirha/tsed-migrations",
+    "version": "0.4.1",
+    "description": "Forward-only database migrations for Ts.ED apps: one up/pending/verify contract, reconcilers that apply in the Job and check at boot, a MongoDB engine on umzug with a lease lock and an order check, a PostgreSQL engine on node-pg-migrate, and a boot step that applies or verifies",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/esm/index.d.mts",
+                "import": "./dist/esm/index.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/index.d.cts",
+                "require": "./dist/cjs/index.cjs"
+            }
+        },
+        "./mongodb": {
+            "import": {
+                "types": "./dist/esm/mongodb.d.mts",
+                "import": "./dist/esm/mongodb.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/mongodb.d.cts",
+                "require": "./dist/cjs/mongodb.cjs"
+            }
+        },
+        "./postgres": {
+            "import": {
+                "types": "./dist/esm/postgres.d.mts",
+                "import": "./dist/esm/postgres.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/postgres.d.cts",
+                "require": "./dist/cjs/postgres.cjs"
+            }
+        }
+    },
+    "main": "./dist/cjs/index.cjs",
+    "module": "./dist/esm/index.mjs",
+    "types": "./dist/esm/index.d.mts",
+    "files": [
+        "dist",
+        "package.json",
+        "README.md"
+    ],
+    "scripts": {
+        "build": "tsc --noEmit && tsdown",
+        "cleanup:all": "pnpm run cleanup:artifacts && pnpm run cleanup:modules",
+        "cleanup:artifacts": "rm -rf coverage dist",
+        "cleanup:modules": "rm -rf node_modules",
+        "lint": "eslint --max-warnings 0 .",
+        "lint:fix": "eslint --fix .",
+        "test": "vitest run",
+        "test:watch": "vitest"
+    },
+    "dependencies": {
+        "@radoslavirha/config-typescript": "catalog:",
+        "@radoslavirha/utils": "catalog:",
+        "typescript": "catalog:",
+        "zod": "catalog:"
+    },
+    "devDependencies": {
+        "@radoslavirha/config-eslint": "catalog:",
+        "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-vitest": "catalog:",
+        "@radoslavirha/tsed-logger": "catalog:",
+        "@swc/helpers": "catalog:swc",
+        "@testcontainers/mongodb": "12.2.1",
+        "@testcontainers/postgresql": "12.2.1",
+        "@tsed/core": "catalog:tsed",
+        "@tsed/di": "catalog:tsed",
+        "@tsed/platform-http": "catalog:tsed",
+        "@tsed/testcontainers-mongo": "catalog:tsed",
+        "@types/node": "catalog:",
+        "@types/pg": "^8.23.1",
+        "@vitest/coverage-v8": "catalog:",
+        "eslint": "catalog:",
+        "mongoose": "catalog:",
+        "node-pg-migrate": "^9.0.0",
+        "pg": "^8.23.1",
+        "tsdown": "catalog:",
+        "tslib": "catalog:",
+        "typescript-eslint": "catalog:",
+        "umzug": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@radoslavirha/tsed-logger": "catalog:",
+        "@tsed/di": "catalog:tsed",
+        "mongoose": "catalog:",
+        "node-pg-migrate": "^9.0.0",
+        "pg": "^8.23.1",
+        "umzug": "catalog:"
+    },
+    "peerDependenciesMeta": {
+        "mongoose": {
+            "optional": true
+        },
+        "node-pg-migrate": {
+            "optional": true
+        },
+        "pg": {
+            "optional": true
+        },
+        "umzug": {
+            "optional": true
+        }
+    }
+}

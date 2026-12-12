@@ -3,6 +3,8 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
+import { SourceRoot } from '../SourceRoot.enum.js';
+import { GitRoots, type GitRootsConfig } from '../../models/config/GitRoots.js';
 import { FrontmatterService } from '../../services/FrontmatterService.js';
 import { MarkdownChunkerService } from '../../services/MarkdownChunkerService.js';
 import type { SourceDocument } from '../SourceDocument.js';
@@ -10,16 +12,17 @@ import type { SourceDocument } from '../SourceDocument.js';
 /** File name of a generated docs history: one H2 per commit, one chunk per H2. */
 const HISTORY_FILE = '_history.md';
 
-/** Area whose second path segment names the repository a document was mirrored from. */
-const MIRROR_AREA = 'mirror';
-
 /**
  * Turns one file of a git knowledge base into a {@link SourceDocument}.
  *
- * - `metadata` is the frontmatter, plus `area` — the first path segment (`raw`, `work`,
- *   `mirror`) — and, under `mirror/<repo>/`, `repos: [<repo>]`, so a `repos:` filter finds a
- *   repo's mirrored docs the same way it finds notes that name the repo.
- * - `title` is the first H1, else a `title` field, else the file name.
+ * - `metadata` is the frontmatter, exactly as written.
+ * - `computed` is what the path says about where the document sits in this KB, kept apart from
+ *   `metadata` so a frontmatter `area` is never overwritten. It holds `area` only: under
+ *   `contentRoot`, the first folder inside it (none for a file directly in it); under
+ *   `mirrorRoot`, the mirror root's last folder name. What a document is about, the repository a
+ *   mirrored doc came from included, is frontmatter: the mirror writes `repos` into each copied
+ *   doc, so the path is never read for it.
+ * - `title` is the frontmatter `title`, else the first H1, else the file name.
  * - `date` is the frontmatter `date` (notes) or `created` (specs), when it is a real date.
  * - `version` is the file's blob SHA: it changes exactly when the file does, and it is what
  *   GitHub's contents API compares on a write, so a version from `GET /documents` can be sent
@@ -39,7 +42,8 @@ export class GitDocumentParser {
         this.log = logger.child('GIT_SOURCE');
     }
 
-    public parse(path: string, text: string, blob: string, commit: string, repository: GitHubRepositoryDTO): SourceDocument {
+    /** `git` gives the KB's roots, from which `computed` is derived. */
+    public parse(path: string, text: string, blob: string, commit: string, repository: GitHubRepositoryDTO, git: GitRootsConfig): SourceDocument {
         const { data, body, error } = this.frontmatter.parse(text);
 
         if (CommonUtils.notUndefined(error)) {
@@ -47,45 +51,56 @@ export class GitDocumentParser {
         }
 
         const segments = path.split('/');
-        const metadata: Record<string, unknown> = { ...data };
-
-        if (segments.length > 1) {
-            metadata.area = segments[0];
-        }
-
-        if (segments[0] === MIRROR_AREA && segments.length > 2) {
-            metadata.repos = [segments[1]];
-        }
+        const computed = GitDocumentParser.computed(git, path);
 
         return {
             externalId: path,
-            title: this.chunker.extractTitle(body) ?? stringField(data.title) ?? baseName(path),
-            date: dateField(data.date) ?? dateField(data.created),
+            title: GitDocumentParser.stringField(data.title) ?? this.chunker.extractTitle(body) ?? GitDocumentParser.baseName(path),
+            date: GitDocumentParser.dateField(data.date) ?? GitDocumentParser.dateField(data.created),
             url: `${repository.htmlUrl}/blob/${commit}/${path.split('/').map(encodeURIComponent).join('/')}`,
             content: text,
             version: blob,
-            metadata,
+            metadata: { ...data },
+            computed,
             ...(segments[segments.length - 1] === HISTORY_FILE ? { chunking: ChunkingMode.Entries } : {})
         };
     }
-}
 
-const stringField = (value: unknown): string | null => {
-    // Typed loosely so the guard can narrow it; a non-string fails the guard at runtime.
-    const text = value as string | null | undefined;
+    private static computed(git: GitRootsConfig, path: string): Record<string, unknown> {
+        const location = GitRoots.locate(git, path);
 
-    return StringUtils.isNotEmpty(text) ? text.trim() : null;
-};
+        if (CommonUtils.isNull(location)) {
+            return {};
+        }
 
-/** `YYYY-MM-DD` that is a real calendar date — `2026-02-30` is not, and would fail the insert. */
-const dateField = (value: unknown): string | null => {
-    if (!StringUtils.isString(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        return null;
+        if (location.root === SourceRoot.Content) {
+            const inside = location.relative.split('/');
+
+            return inside.length > 1 ? { area: inside[0] } : {};
+        }
+
+        return { area: git.mirrorRoot!.split('/').filter((segment) => StringUtils.isNotEmpty(segment)).pop() };
     }
 
-    const parsed = new Date(`${value}T00:00:00Z`);
+    private static stringField(value: unknown): string | null {
+        // Typed loosely so the guard can narrow it; a non-string fails the guard at runtime.
+        const text = value as string | null | undefined;
 
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value) ? value : null;
-};
+        return StringUtils.isNotEmpty(text) ? text.trim() : null;
+    }
 
-const baseName = (path: string): string => path.split('/').pop()!.replace(/\.[^.]+$/, '');
+    /** `YYYY-MM-DD` that is a real calendar date — `2026-02-30` is not, and would fail the insert. */
+    private static dateField(value: unknown): string | null {
+        if (!StringUtils.isString(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return null;
+        }
+
+        const parsed = new Date(`${value}T00:00:00Z`);
+
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value) ? value : null;
+    }
+
+    private static baseName(path: string): string {
+        return path.split('/').pop()!.replace(/\.[^.]+$/, '');
+    }
+}

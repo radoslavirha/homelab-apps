@@ -1,11 +1,10 @@
 import z from 'zod';
 import { KNOWLEDGE_BASE_ID_PATTERN } from '../KnowledgeBaseId.js';
 import { ContentType } from './ContentType.enum.js';
-import { GitHubConfigSchema } from './GitHubConfig.js';
+import { GitSourceConfigSchema } from './GitSourceConfig.js';
+import { KnowledgeBaseLayout } from './KnowledgeBaseLayout.enum.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
-
-/** `owner/name`, in the characters GitHub allows in each. */
-const GITHUB_REPOSITORY_PATTERN = /^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
+import { KnowledgeBaseRolesSchema } from './KnowledgeBaseRolesConfig.js';
 
 export const ChunkingConfigSchema = z.object({
     maxChars: z.number().int().min(200).default(3000)
@@ -15,31 +14,21 @@ export const ChunkingConfigSchema = z.object({
 }).prefault({}).describe('How documents are cut into chunks.');
 
 const KnowledgeBaseBaseSchema = z.object({
-    id: z.string().regex(KNOWLEDGE_BASE_ID_PATTERN).describe('Stored in `documents.kb`; what callers pass as `kb`.'),
+    id: z.string().regex(KNOWLEDGE_BASE_ID_PATTERN).describe('The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root.'),
     contentType: z.enum(ContentType).default(ContentType.Markdown)
         .describe('Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3.'),
     tsConfig: z.string().regex(/^[a-z_]+$/).default('english')
         .describe('Postgres text search configuration for this KB\'s full-text index, e.g. `english`, `simple`.'),
     models: z.array(z.string().min(1)).default([])
         .describe('Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only.'),
-    readers: z.array(z.string().min(1)).min(1)
-        .describe('Authentik roles allowed to read this KB. A caller holding none of them never sees it.'),
+    roles: KnowledgeBaseRolesSchema
+        .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
     conventionsPath: z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.').optional()
-        .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none.'),
-    chunking: ChunkingConfigSchema
+        .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none.'),
+    chunking: ChunkingConfigSchema,
+    layout: z.enum(KnowledgeBaseLayout).optional()
+        .describe('The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB\'s schemas. Unset: no convention. Needs a source whose documents have paths.')
 });
-
-export const GitSourceConfigSchema = z.object({
-    branch: z.string().min(1).optional().describe('Branch to index. Defaults to the repository\'s default branch.'),
-    include: z.array(z.string()).default(['raw/', 'work/', 'mirror/'])
-        .describe('Path prefixes to index. The first path segment becomes `metadata.area`.'),
-    extensions: z.array(z.string().startsWith('.')).default(['.md'])
-        .describe('File extensions to index, each starting with `.`. A file is indexed when its path matches both `include` and one of these.'),
-    repository: z.string().regex(GITHUB_REPOSITORY_PATTERN).optional()
-        .describe('`owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values.'),
-    github: GitHubConfigSchema.optional()
-        .describe('The GitHub App or token of this knowledge base. Defaults to the root `github`.')
-}).prefault({});
 
 export const GitKnowledgeBaseConfigSchema = KnowledgeBaseBaseSchema.extend({
     source: z.literal(KnowledgeBaseSource.Git).describe('`GIT`: documents are read from a GitHub repository.'),
@@ -50,6 +39,5 @@ export const GitKnowledgeBaseConfigSchema = KnowledgeBaseBaseSchema.extend({
 export const KnowledgeBaseConfigSchema = z.discriminatedUnion('source', [GitKnowledgeBaseConfigSchema]);
 
 export type ChunkingConfig = z.infer<typeof ChunkingConfigSchema>;
-export type GitSourceConfig = z.infer<typeof GitSourceConfigSchema>;
 export type GitKnowledgeBaseConfig = z.infer<typeof GitKnowledgeBaseConfigSchema>;
 export type KnowledgeBaseConfig = z.infer<typeof KnowledgeBaseConfigSchema>;

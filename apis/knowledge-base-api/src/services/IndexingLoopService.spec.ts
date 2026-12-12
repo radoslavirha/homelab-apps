@@ -50,7 +50,6 @@ describe('IndexingLoopService', () => {
         log = (loop as unknown as { log: BaseLogger }).log;
 
         vi.spyOn(indexer, 'index').mockResolvedValue(RESULT);
-        vi.spyOn(knowledgeBases, 'getCursor').mockResolvedValue('c1');
         vi.spyOn(knowledgeBases, 'recordRunStart').mockResolvedValue();
         vi.spyOn(knowledgeBases, 'recordRunEnd').mockResolvedValue(new Date());
         vi.spyOn(knowledgeBases, 'list').mockResolvedValue([
@@ -121,7 +120,7 @@ describe('IndexingLoopService', () => {
 
         const warn = vi.spyOn(log, 'warn');
 
-        vi.mocked(knowledgeBases.getCursor).mockResolvedValue(null);
+        vi.mocked(knowledgeBases.list).mockResolvedValue([]);
         await loop.run({ ...RUN, manual: false });
 
         expect(indexer.index).not.toHaveBeenCalled();

@@ -1,7 +1,8 @@
 import { OAuthError, OAuthErrorCode } from '@modelcontextprotocol/server';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TEST_ROLES, TEST_SERVER, userToken } from '../test/fixtures.js';
+import { TEST_ROLES, TEST_SERVER } from '../test/fixtures.js';
+import { TestTokens } from '../test/TestTokens.js';
 import { McpTokenVerifier } from './McpTokenVerifier.js';
 
 /** Resolves to the OAuth error code a verification failed with. */
@@ -27,7 +28,7 @@ describe('McpTokenVerifier', () => {
     it('accepts a reader, with what the SDK needs and the principal for the per-tool check', async () => {
         expect.assertions(1);
 
-        const token = await userToken({ subject: 'radoslav', claims: { azp: 'knowledge-base-mcp-clients', scope: 'openid profile email roles' } });
+        const token = await TestTokens.user({ subject: 'radoslav', claims: { azp: 'knowledge-base-mcp-clients', scope: 'openid profile email roles' } });
 
         await expect(verifier.verifyAccessToken(token)).resolves.toEqual({
             token,
@@ -41,19 +42,19 @@ describe('McpTokenVerifier', () => {
     it('leaves out what the token does not carry: no client id, no scopes', async () => {
         expect.assertions(1);
 
-        await expect(verifier.verifyAccessToken(await userToken())).resolves.toEqual(expect.objectContaining({ clientId: '', scopes: [] }));
+        await expect(verifier.verifyAccessToken(await TestTokens.user())).resolves.toEqual(expect.objectContaining({ clientId: '', scopes: [] }));
     });
 
     it('accepts an editor, who holds both roles', async () => {
         expect.assertions(1);
 
-        await expect(refusal(verifier.verifyAccessToken(await userToken({ claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } })))).resolves.toBe('accepted');
+        await expect(refusal(verifier.verifyAccessToken(await TestTokens.user({ claims: { roles: [TEST_ROLES.READER, TEST_ROLES.EDITOR] } })))).resolves.toBe('accepted');
     });
 
     it('refuses a good token holding none of the endpoint\'s roles with insufficient_scope (403): signing in again cannot help', async () => {
         expect.assertions(2);
 
-        const verification = verifier.verifyAccessToken(await userToken({ claims: { roles: ['kb-home.reader'] } }));
+        const verification = verifier.verifyAccessToken(await TestTokens.user({ claims: { roles: ['kb-home.reader'] } }));
 
         await expect(refusal(verification)).resolves.toBe(OAuthErrorCode.InsufficientScope);
         // Nothing about which role was wanted.
@@ -68,7 +69,7 @@ describe('McpTokenVerifier', () => {
     ])('refuses %s with invalid_token (401)', async (_case, options) => {
         expect.assertions(1);
 
-        await expect(refusal(verifier.verifyAccessToken(await userToken(options)))).resolves.toBe(OAuthErrorCode.InvalidToken);
+        await expect(refusal(verifier.verifyAccessToken(await TestTokens.user(options)))).resolves.toBe(OAuthErrorCode.InvalidToken);
     });
 
     it('refuses something that is not a JWT at all with invalid_token, saying nothing about why', async () => {

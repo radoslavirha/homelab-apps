@@ -1,5 +1,17 @@
 # @radoslavirha/tsed-health
 
+## 0.3.9
+
+### Patch Changes
+
+- [#497](https://github.com/radoslavirha/homelab-apps/pull/497) [`f749745`](https://github.com/radoslavirha/homelab-apps/commit/f7497451b918bef6acab8588d2fbedd7e562505a) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Tests run against MongoDB 8.2 (the production major) through the shared `@radoslavirha/config-vitest/mongo-setup` global setup instead of `@tsed/testcontainers-mongo`'s `mongo:6.0.1`.
+
+## 0.3.8
+
+### Patch Changes
+
+- [#460](https://github.com/radoslavirha/homelab-apps/pull/460) [`bbc2b11`](https://github.com/radoslavirha/homelab-apps/commit/bbc2b11a79f42c9f5cfbbe16797b2a53c93331ef) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `HealthCheckService` and `HttpProviderService` take their configuration through an `@Opts` constructor parameter. Their builds now emit decorator metadata, where a plain config object is `Object` and DI failed with `Given token is undefined`; with `@Opts` either resolves without an override, using the defaults. Overrides that call `super(config)` are unchanged.
+
 ## 0.3.7
 
 ### Patch Changes

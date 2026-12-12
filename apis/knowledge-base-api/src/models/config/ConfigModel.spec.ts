@@ -23,7 +23,7 @@ describe('ConfigSchema', () => {
         expect(config.knowledgeBases[0]).toMatchObject({
             contentType: 'MARKDOWN',
             chunking: { maxChars: 3000, overlapChars: 0 },
-            git: { include: ['raw/', 'work/', 'mirror/'], extensions: ['.md'] }
+            git: { contentRoot: 'content/', mirrorRoot: 'mirror/', exclude: [], extensions: ['.md'] }
         });
         expect(config.database).toMatchObject({ sslMode: 'DISABLE', pool: { max: 5 } });
         expect(config.search).toMatchObject({ rrfK: 60, weights: { fullText: 0, vector: 1 }, fullTextMatch: 'ANY' });
@@ -54,7 +54,7 @@ describe('ConfigSchema', () => {
         const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
         delete config.github;
-        config.knowledgeBases = [{ ...kb, git: { github } }];
+        config.knowledgeBases = [{ ...kb, git: { contentRoot: 'content/', github } }];
 
         expect(issues(config)).toEqual([]);
     });
@@ -64,7 +64,7 @@ describe('ConfigSchema', () => {
         const withKb = (config: Record<string, unknown>, git: Record<string, unknown>): Record<string, unknown> => {
             const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
-            return { ...config, knowledgeBases: [{ ...kb, git }] };
+            return { ...config, knowledgeBases: [{ ...kb, git: { contentRoot: 'content/', ...git } }] };
         };
 
         it('reads an App entry written before tokens, without type, as an App', () => {
@@ -136,7 +136,7 @@ describe('ConfigSchema', () => {
             const config = base();
             const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
-            config.knowledgeBases = [{ ...kb, git: { repository } }];
+            config.knowledgeBases = [{ ...kb, git: { contentRoot: 'content/', repository } }];
 
             return config;
         };
@@ -151,6 +151,39 @@ describe('ConfigSchema', () => {
 
         it.each(['', 'repo', 'owner/', '/repo', 'owner/repo/extra', 'owner/re po', 'https://github.test/owner/repo', 'own.er/repo'])('refuses "%s"', (repository) => {
             expect(issues(withRepository(repository)).some((issue) => issue.startsWith('knowledgeBases.0.git.repository'))).toBe(true);
+        });
+    });
+
+    describe('git.contentRoot and git.mirrorRoot', () => {
+        const withGit = (git: Record<string, unknown>): Record<string, unknown> => {
+            const config = base();
+            const [kb] = config.knowledgeBases as Record<string, unknown>[];
+
+            config.knowledgeBases = [{ ...kb, git }];
+
+            return config;
+        };
+
+        it('fails at boot when a knowledge base has no content root, or no git at all', () => {
+            const config = base();
+            const [kb] = config.knowledgeBases as Record<string, unknown>[];
+
+            delete kb.git;
+
+            expect(issues(withGit({ mirrorRoot: 'mirror/' }))).toContain('knowledgeBases.0.git.contentRoot: Invalid input: expected string, received undefined');
+            expect(issues(config)).toContain('knowledgeBases.0.git: Invalid input: expected object, received undefined');
+        });
+
+        it('takes the mirror root as optional', () => {
+            expect(ConfigSchema.parse(withGit({ contentRoot: 'content/' })).knowledgeBases[0].git.mirrorRoot).toBeUndefined();
+        });
+
+        it.each(['content/', 'docs/content/', 'a.b/'])('accept the folder %s', (root) => {
+            expect(ConfigSchema.parse(withGit({ contentRoot: root })).knowledgeBases[0].git.contentRoot).toBe(root);
+        });
+
+        it.each(['', 'content', '/content/', 'content//', './content/', 'docs/../content/', '../content/'])('refuse "%s"', (root) => {
+            expect(issues(withGit({ contentRoot: root })).some((issue) => issue.startsWith('knowledgeBases.0.git.contentRoot'))).toBe(true);
         });
     });
 
@@ -182,12 +215,19 @@ describe('ConfigSchema', () => {
             expect(issues({ ...base(), auth: {} }).some((issue) => issue.startsWith('auth'))).toBe(true);
         });
 
-        it('gives an unauthenticated entry without roles every role this API checks', () => {
+        it('gives an unauthenticated entry without roles every role the knowledge bases map', () => {
             const config = ConfigSchema.parse(withIdp({ type: 'unauthenticated', defaultSubject: 'developer' }));
 
             expect(config.auth.IDP).toMatchObject({
                 type: 'unauthenticated',
-                roles: ['knowledge-base-api.reader', 'knowledge-base-api.editor', 'knowledge-base-api.admin']
+                roles: [
+                    'knowledge-base-development.reader',
+                    'knowledge-base-api.reader',
+                    'knowledge-base-development.editor',
+                    'knowledge-base-api.editor',
+                    'knowledge-base-development.admin',
+                    'knowledge-base-api.admin'
+                ]
             });
         });
 
@@ -200,6 +240,39 @@ describe('ConfigSchema', () => {
         it('fails at boot on an unauthenticated entry that grants no role', () => {
             expect(issues(withIdp({ type: 'unauthenticated', roles: [], defaultSubject: 'developer' }))
                 .some((issue) => issue.startsWith('auth.IDP.roles'))).toBe(true);
+        });
+    });
+
+    describe('knowledgeBases[].roles', () => {
+        /** The test configuration with its knowledge base's `roles` replaced. */
+        const withAccess = (access: Record<string, unknown>): Record<string, unknown> => {
+            const config = base();
+            const [kb] = config.knowledgeBases as Record<string, unknown>[];
+            const rest = Object.fromEntries(Object.entries(kb).filter(([key]) => key !== 'roles'));
+
+            config.knowledgeBases = [{ ...rest, ...access }];
+
+            return config;
+        };
+
+        it('reads a single role per level as a list of one', () => {
+            const config = ConfigSchema.parse(withAccess({ roles: { READER: 'kb.reader', EDITOR: 'kb.editor', ADMIN: 'kb.admin' } }));
+
+            expect(config.knowledgeBases[0].roles).toEqual({ READER: ['kb.reader'], EDITOR: ['kb.editor'], ADMIN: ['kb.admin'] });
+        });
+
+        it.each(['READER', 'EDITOR', 'ADMIN'])('fails at boot without %s: every level is mapped explicitly', (level) => {
+            const roles = Object.fromEntries(['READER', 'EDITOR', 'ADMIN'].filter((name) => name !== level).map((name) => [name, [`kb.${name}`]]));
+
+            expect(issues(withAccess({ roles })).some((issue) => issue.startsWith(`knowledgeBases.0.roles.${level}`))).toBe(true);
+        });
+
+        it('fails at boot on the removed readers field: roles.READER replaced it', () => {
+            expect(issues(withAccess({ readers: ['knowledge-base-api.reader'] })).some((issue) => issue.startsWith('knowledgeBases.0.roles'))).toBe(true);
+        });
+
+        it('fails at boot on an empty role list', () => {
+            expect(issues(withAccess({ roles: { READER: [], EDITOR: ['e'], ADMIN: ['a'] } })).some((issue) => issue.startsWith('knowledgeBases.0.roles.READER'))).toBe(true);
         });
     });
 
@@ -226,6 +299,20 @@ describe('ConfigSchema', () => {
         (config.embeddings as { models: { documentTemplate: string }[] }).models[0].documentTemplate = 'title: {title}';
 
         expect(issues(config).some((issue) => issue.startsWith('embeddings.models.0.documentTemplate'))).toBe(true);
+    });
+});
+
+describe('layout', () => {
+    it('parses without a layout', () => {
+        expect(ConfigSchema.parse(base()).knowledgeBases[0].layout).toBeUndefined();
+    });
+
+    it('refuses a layout value that is not known', () => {
+        const config = base();
+
+        (config.knowledgeBases as { layout?: string }[])[0].layout = 'WIKI';
+
+        expect(issues(config).some((issue) => issue.startsWith('knowledgeBases.0.layout'))).toBe(true);
     });
 });
 

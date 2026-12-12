@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/http-provider"
+description: "Framework-agnostic HTTP clients with pluggable auth strategies and resilience, built from a Zod-validated configuration."
+tags: [http-client, auth, resilience, config]
+---
+
 # @radoslavirha/http-provider
 
 Framework-agnostic HTTP provider: auth-aware, resilience-capable clients built from a typed, Zod-validated configuration.

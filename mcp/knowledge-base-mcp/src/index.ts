@@ -5,7 +5,7 @@ import { Logger } from '@radoslavirha/tsed-logger';
 import { ObjectUtils } from '@radoslavirha/utils';
 import { injector } from '@tsed/di';
 import { Server } from './Server.js';
-import { toMcpSettings } from './mcp/toMcpSettings.js';
+import { McpSettings } from './mcp/McpSettings.js';
 import { ConfigService } from './services/ConfigService.js';
 import * as tools from './tools/index.js';
 
@@ -29,7 +29,7 @@ try {
         api: config.api,
         // One endpoint per `mcpServers` entry: Streamable HTTP, stateless — a new MCP
         // server per POST and no sessions, so any replica answers any request.
-        mcp: toMcpSettings(config.config, config.api, ObjectUtils.values(tools))
+        mcp: McpSettings.build(config.config, config.api, ObjectUtils.values(tools))
     };
 
     const platform = await Platform.bootstrap(configuration);

@@ -31,7 +31,7 @@ export class SearchGetHandler {
     public async execute(params: SearchParams): Promise<SearchGetResponse> {
         const outcome = await this.search.search({
             question: params.q,
-            knowledgeBases: this.access.resolve(params.kb),
+            knowledgeBases: await this.access.serving(params.kb),
             filter: this.filters.parse(params.filter),
             limit: params.limit ?? this.configService.config.search.defaultLimit,
             ...(CommonUtils.isUndefined(params.model) ? {} : { model: params.model }),

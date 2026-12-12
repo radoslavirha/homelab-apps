@@ -1,6 +1,12 @@
+---
+type: reference
+description: "Current overview of every app and shared package: purpose, auth, telemetry routing, how they communicate and what they depend on."
+tags: [auth, observability, health, iot, knowledge-base, authentik, mqtt, mongodb, postgres, ollama, github, openknowledge, miot, loxone]
+---
+
 # Homelab Apps — Knowledge Base
 
-> Maintained by `/updating-docs` skill. Last updated: 2026-11-06.
+> Maintained by `/updating-docs` skill. Last updated: 2026-12-10.
 
 pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 
@@ -9,8 +15,9 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 | Name | Type | Purpose |
 |------|------|---------|
 | `interactive-map-feeder-api` | API | Fetches ČHMÚ precipitation radar, composites image layers, serves city LED RGB values for LaskaKit IoT map |
-| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits notes and specs back to a writable source |
-| `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per audience (`/development`, `/loxone`), sign-in through Authentik; `search`, `read` and `conventions` (the knowledge base's own house rules) for readers, `create_note`, `write_document` and `delete_document` for editors, each write one commit made for the signed-in user |
+| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`). Serves a knowledge base only when its source declares an id in `kb.yaml` |
+| `knowledge-base-ui` | UI | Link graph of the knowledge bases `knowledge-base-api` serves: filters, neighbourhood view, and opening a document in OpenKnowledge or on GitHub. Only reads. Production on server1. Overview of the three knowledge-base apps: [knowledge-base.md](./knowledge-base.md) |
+| `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per knowledge base (`/development`, `/loxone`), sign-in through Authentik; `search`, `list` (complete, by metadata filter and path prefix), `read` and `conventions` (the knowledge base's own house rules and its link id from `kb.yaml`) for readers, `write` and `delete` (any document under the knowledge base's content root) for editors, each write one commit made for the signed-in user |
 | `miot-bridge-api` | API | Gateway between home automation controllers and Xiaomi MIoT devices. Manages device registry, translates commands, polls properties, dispatches change notifications |
 | `qr-manager-api` | API | QR code redirect manager: allocates slugs, stores slug→URL, resolves via 302 redirect, renders QR images |
 | `qr-manager-ui` | UI | Admin UI for `qr-manager-api`: create/edit/deactivate QR records, download images |
@@ -29,8 +36,9 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 | `@radoslavirha/tsed-auth` | Ts.ED wiring for `auth` — the request guard, `@Authenticate` / `@Anonymous` / `@CurrentPrincipal`, `PrincipalService`, OpenAPI security metadata, and a SuperTest helper |
 | `@radoslavirha/tsed-health` | Ts.ED wiring for `health` — `/health/live`, `/health/ready`, `/health`, a `HEALTH_CHECKS` provider-type registry, and the SIGTERM drain sequence. Ships `MongoHealthCheck` on the `/mongoose` subpath (optional peers, so database-free apps never resolve mongoose) |
 | `@radoslavirha/tsed-http-provider` | Ts.ED wiring for `http-provider` — builds clients from `externalApis` config and adds redacted outbound request/response logging |
+| `@radoslavirha/tsed-migrations` | Forward-only migrations for Ts.ED apps — one `up` / `pending` / `verify` contract, run events, and a `MigrationsBootStep` that applies (`APPLY`) or verifies (`VERIFY`) at boot. The MongoDB engine (umzug, lease lock, order check, create-only index reconcile) is on the `/mongodb` subpath (optional peers) |
 | `@radoslavirha/tsed-resilience` | Ts.ED `@RequestSignal()` decorator — an `AbortSignal` tied to the HTTP request lifecycle |
-| `@radoslavirha/ui-auth` | OIDC authorization-code + PKCE login for the browser apps. Public client, **access token in memory only**, and **no iframe anywhere** — Authentik sets `X-Frame-Options: DENY`, so session recovery and renewal are top-level `prompt=none` redirects |
+| `@radoslavirha/ui-auth` | OIDC authorization-code + PKCE login for the browser apps. Public client, **access token in memory only**, and **no iframe anywhere** — Authentik sets `X-Frame-Options: DENY`, so session recovery and renewal are top-level `prompt=none` redirects. A config may instead say `{ "type": "unauthenticated" }`: no login and no token |
 | `@radoslavirha/ui-kit` | Shared design system and UI components for the UIs |
 
 ## Auth
@@ -44,7 +52,7 @@ private knowledge base (skill `knowledge-base`).
 |-----|-------|
 | `qr-manager-api` | **Enforcing.** `/qr-codes` answers `401` without a valid token. `GET /r/:slug`, `/health*` and `GET /qr-codes/:id/image` stay open |
 | `miot-bridge-api` | **Enforcing.** All 16 REST routes need a token; `/health*` stays open. Commands also arrive over MQTT, which no decorator reaches — that identity is the broker's. The UDP command listener is gone |
-| `knowledge-base-api` | **Enforcing.** One trust domain, `IDP`, on every route but `/health*` and the Swagger UI; `knowledge-base-api.reader` as the floor, `knowledge-base-api.editor` added on the write routes, `knowledge-base-api.admin` on `POST /reindex`. Each knowledge base's `readers` roles decide which ones a caller sees |
+| `knowledge-base-api` | **Enforcing.** One trust domain, `IDP`, on every route but `/health*` and the Swagger UI; no role names in code: each knowledge base maps the levels `READER` / `EDITOR` / `ADMIN` to IdP roles (`knowledgeBases[].roles`); reads need `READER`, writes `EDITOR`, `POST /reindex` `ADMIN`, in every knowledge base touched. No level in a knowledge base is `404`, as for a missing one |
 | `knowledge-base-mcp` (MCP) | **Enforcing.** Every endpoint is an OAuth resource server; a token needs one of the endpoint's roles, and each tool its level (`reader` to search and read, `editor` to write). It calls the API with its own `knowledge-base-mcp` token, never the caller's, naming the caller in `On-Behalf-Of` on a write |
 | `interactive-map-feeder-api` | **Enforcing.** One trust domain, `IDP`, on all four routes. The LaskaKit map logs in against the same IdP from its own Authentik application, so it is a second row in `trustedIssuers` rather than a second domain. The map has no credential yet |
 
@@ -68,8 +76,9 @@ Three properties worth knowing before changing any of it:
   second cluster or a second IdP is configuration and no code. **A second entry is warranted only when
   some route must admit one issuer while refusing another** — the sole live case is the map's route in
   `interactive-map-feeder-api`, and it is marked in that service's enum as a workaround pending two
-  `homelab` changes. What a caller may *do* is `roles`, checked with `@RequireRoles`; `Principal.kind`
-  is audit metadata and gates nothing.
+  `homelab` changes. What a caller may *do* is `roles`, checked with `@RequireRoles`, or — where the IdP's role names
+  must stay out of code — by levels mapped to roles in config (`RoleMapping` from `@radoslavirha/auth`, used by
+  `knowledge-base-api` and `knowledge-base-mcp`); `Principal.kind` is audit metadata and gates nothing.
 - **Roles ride the `roles` scope.** A client that omits it is refused with `403` on a role-gated route
   even when the user holds the role — the same answer as not holding it.
 
@@ -77,6 +86,10 @@ Three properties worth knowing before changing any of it:
 
 `qr-manager-ui` logs in through Authentik (`auth.irha.cz`) as a public client. The whole app is gated:
 an anonymous visitor gets a sign-in page and none of the routes.
+
+`knowledge-base-ui` gates the same way with an OIDC `auth` block. With `{ "type": "unauthenticated" }`, which its
+committed development config uses, it renders without a login and sends no token. In production it signs in
+through the Authentik client `knowledge-base-ui`, gated by the group `knowledge-base-ui-user`.
 
 Session handling closed on 2026-09-07 (`ed0bb43`): the access token is renewed a minute before it
 expires, an expired one is never attached to a request, and a `401` reports as `unauthenticated`
@@ -177,10 +190,13 @@ graph LR
     MBA -->|MQTT · HTTP notifications| HA
 
     Clients["MCP clients\nClaude Code, phone"] -->|MCP /development, /loxone| KBM["knowledge-base-mcp"]
-    KBM -->|REST /search /documents /notes /conventions| KBA["knowledge-base-api"]
+    KBM -->|REST /search /documents /conventions| KBA["knowledge-base-api"]
     KBA <-->|TCP| Postgres[("Postgres\npgvector")]
     KBA -->|HTTP /api/embed| Ollama["Ollama\nserver2"]
     KBA -->|HTTPS as GitHub App or token| GitHub["GitHub API\nexternal"]
+
+    KBUI["knowledge-base-ui"] -->|"REST /knowledge-bases /documents/graph"| KBA
+    KBUI -->|"openknowledge:// links"| OK["OpenKnowledge\ndesktop app"]
 
     QRU["qr-manager-ui"] -->|REST| QRA["qr-manager-api"]
     Phone["Phone / scanner"] -->|HTTP GET /:slug| QRA
@@ -192,7 +208,10 @@ graph LR
 | App | System | Protocol | Direction | Purpose |
 |-----|--------|----------|-----------|---------|
 | `interactive-map-feeder-api` | ČHMÚ | HTTPS GET | outbound | Precipitation radar images |
-| `knowledge-base-mcp` (MCP) | `knowledge-base-api` | HTTPS (client credentials) | outbound | Search, read, conventions, and the writes: notes, specs and plans, deletes |
+| `knowledge-base-ui` | `knowledge-base-api` | HTTP (the user's token, or none) | outbound | Knowledge base list and link graph |
+| `knowledge-base-ui` | OpenKnowledge | `openknowledge://` URL | outbound | Opens a document from the graph |
+| `knowledge-base-ui` | GitHub | HTTPS link | outbound | Opens a document's file |
+| `knowledge-base-mcp` (MCP) | `knowledge-base-api` | HTTPS (client credentials) | outbound | Search, list, read, conventions, and the writes: any document under the content root, and deletes |
 | `knowledge-base-api` | Postgres (pgvector) | TCP | bidirectional | Index, search, schema migrations, indexing lock |
 | `knowledge-base-api` | Ollama | HTTP | outbound | Embeds chunks and questions |
 | `knowledge-base-api` | GitHub REST API | HTTPS (GitHub App or token) | outbound | Reads the git source (repository discovery, compare, tree, blobs); writes one file per commit through the contents API |

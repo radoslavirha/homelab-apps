@@ -8,7 +8,7 @@ export class DocumentsGetResponse {
     public kb: string;
 
     @Required()
-    @Example('work/2026-01-07-example/spec.md')
+    @Example('content/specs/2026-01-07-example/spec.md')
     public externalId: string;
 
     @Required()
@@ -30,9 +30,15 @@ export class DocumentsGetResponse {
     @Required()
     public version: string;
 
+    @Description('What the document says about itself — for git, its frontmatter, as written.')
     @Required()
     @Property(Object)
     public metadata: Record<string, unknown>;
+
+    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area`: the first folder inside the content root, or the mirror root\'s own name. Filters match these as well.')
+    @Required()
+    @Property(Object)
+    public computed: Record<string, unknown>;
 
     @Description('The whole document as text, frontmatter included.')
     @Required()

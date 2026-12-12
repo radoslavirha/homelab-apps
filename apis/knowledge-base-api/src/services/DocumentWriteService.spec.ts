@@ -36,18 +36,6 @@ describe('DocumentWriteService', () => {
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
 
-    describe('commitMessage', () => {
-        it('is the subject, then the trailers', () => {
-            expect(writes.commitMessage(PROVENANCE)).toBe('kb: X\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP');
-        });
-
-        it('puts a body between them, and the reason on one line among the trailers', () => {
-            expect(writes.commitMessage({ ...PROVENANCE, subject: 'delete\nX', body: ' Why.\n\nMore. ', reason: 'Merged\ninto Y.' })).toBe(
-                'kb: delete X\n\nWhy.\n\nMore.\n\nOn-behalf-of: akadmin\nVia: knowledge-base MCP\nReason: Merged into Y.'
-            );
-        });
-    });
-
     it('answers 501 for a source that has no writer', () => {
         vi.mocked(PlatformTest.get<SourceAdapterFactory>(SourceAdapterFactory).get).mockReturnValue(new FakeSourceAdapter());
 
@@ -76,7 +64,7 @@ describe('DocumentWriteService', () => {
     it('runs the next write after one that failed', async () => {
         expect.assertions(2);
 
-        writer.write.mockRejectedValueOnce(new SourceWriteRefusedError(ID)).mockResolvedValueOnce({ version: 'b2', commit: 'c2' });
+        writer.write.mockRejectedValueOnce(new SourceWriteRefusedError(ID)).mockResolvedValueOnce({ version: 'b2', revision: 'c2' });
         writer.read.mockResolvedValue({ content: '# Theirs\n', version: 'b1' });
 
         const [refused, written] = await Promise.allSettled([
@@ -85,7 +73,7 @@ describe('DocumentWriteService', () => {
         ]);
 
         expect(refused).toMatchObject({ status: 'rejected', reason: { status: 409, errors: [{ name: 'CURRENT', content: '# Theirs\n', version: 'b1' }] } });
-        expect(written).toEqual({ status: 'fulfilled', value: { version: 'b2', commit: 'c2' } });
+        expect(written).toEqual({ status: 'fulfilled', value: { version: 'b2', revision: 'c2' } });
     });
 
     describe('a refused write at a stale version', () => {
@@ -117,15 +105,31 @@ describe('DocumentWriteService', () => {
         });
     });
 
+    it('hands the source a note: the provenance and the path the write came by', async () => {
+        expect.assertions(1);
+
+        writer.write.mockResolvedValue({ version: 'b1', revision: 'c1' });
+
+        await writes.write(kb, ID, '# X\n', null, { ...PROVENANCE, body: 'Why.', reason: 'r' });
+
+        expect(writer.write).toHaveBeenCalledWith(ID, '# X\n', null, {
+            onBehalfOf: 'akadmin',
+            subject: 'X',
+            body: 'Why.',
+            reason: 'r',
+            via: 'knowledge-base MCP'
+        });
+    });
+
     it('starts an incremental run for the knowledge base after a delete, and only logs when it cannot', async () => {
         expect.assertions(3);
 
         const warn = vi.spyOn((writes as unknown as { log: BaseLogger }).log, 'warn');
 
-        writer.delete.mockResolvedValue({ commit: 'c1' });
+        writer.delete.mockResolvedValue({ revision: 'c1' });
         vi.mocked(loop.trigger).mockRejectedValue(new Error('database down'));
 
-        expect(await writes.delete(kb, ID, 'blob', PROVENANCE)).toEqual({ commit: 'c1' });
+        expect(await writes.delete(kb, ID, 'blob', PROVENANCE)).toEqual({ revision: 'c1' });
         expect(loop.trigger).toHaveBeenCalledWith({ knowledgeBases: ['development'], full: false, manual: false });
         await expect.poll(() => warn.mock.calls[0]?.[1]).toMatchObject({ event: 'DOCUMENT_WRITE_INDEX_FAILED', error: 'database down' });
     });

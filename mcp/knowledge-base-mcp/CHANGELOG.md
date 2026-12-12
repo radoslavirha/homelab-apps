@@ -1,5 +1,88 @@
 # knowledge-base
 
+## 1.4.0
+
+### Minor Changes
+
+- [#508](https://github.com/radoslavirha/homelab-apps/pull/508) [`0b305fa`](https://github.com/radoslavirha/homelab-apps/commit/0b305fa483a4bab2999491240aa973cd13818a35) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `graph` tool: orphans, hubs and dead links of the knowledge base's link graph, as lists.
+
+## 1.3.0
+
+### Minor Changes
+
+- [#502](https://github.com/radoslavirha/homelab-apps/pull/502) [`6d9bb55`](https://github.com/radoslavirha/homelab-apps/commit/6d9bb55b2660ecfe82862fdc0073596560529064) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `links` tool: a document's links, those written in it and those pointing at it.
+
+## 1.2.0
+
+### Minor Changes
+
+- [#499](https://github.com/radoslavirha/homelab-apps/pull/499) [`16b7a56`](https://github.com/radoslavirha/homelab-apps/commit/16b7a566add1e1c5a59abb863237f119a85a7ab2) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The `conventions` tool returns the knowledge base's link `id`. Needs a knowledge-base-api that serves it.
+
+### Patch Changes
+
+- Updated dependencies [[`f749745`](https://github.com/radoslavirha/homelab-apps/commit/f7497451b918bef6acab8588d2fbedd7e562505a)]:
+  - @radoslavirha/tsed-health@0.3.9
+
+## 1.1.3
+
+### Patch Changes
+
+- [#495](https://github.com/radoslavirha/homelab-apps/pull/495) [`6a9bd08`](https://github.com/radoslavirha/homelab-apps/commit/6a9bd08401427a0cf6301770c3d437b0938c96f3) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Bump toolkit-hub packages to their latest releases: `@radoslavirha/tsed-platform` 6.0.9 (Ts.ED TRACE/DEBUG lines are dropped from the logger bridge), `@radoslavirha/tsed-mongoose` 5.1.6, `@radoslavirha/tsed-configuration` 0.11.4, `@radoslavirha/tsed-swagger` 9.1.24, and `@radoslavirha/config-vitest` 0.6.0 for tests.
+
+## 1.1.2
+
+### Patch Changes
+
+- [`454cf90`](https://github.com/radoslavirha/homelab-apps/commit/454cf90b32881fd1a751439c5897a5d48b272c1a) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Docs: why knowledge-base-api checks one audience for every knowledge base while each knowledge-base-mcp endpoint checks its knowledge base's own, and that both check the same per-knowledge-base roles.
+
+## 1.1.1
+
+### Patch Changes
+
+- [#482](https://github.com/radoslavirha/homelab-apps/pull/482) [`dd0f8df`](https://github.com/radoslavirha/homelab-apps/commit/dd0f8dfe7161877528a8f1157852619a062c7d04) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Tool descriptions no longer say a write is "one commit" or that "git history" keeps a deleted document: the source decides.
+
+## 1.1.0
+
+### Minor Changes
+
+- [#476](https://github.com/radoslavirha/homelab-apps/pull/476) [`af76ffb`](https://github.com/radoslavirha/homelab-apps/commit/af76ffb0c49d2213af7196883dc3391b51c7257c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `search` hits carry the document's frontmatter as `metadata`, next to `computed`, so an agent can judge a hit's `type`, `status` or `superseded_by` without reading it.
+
+### Patch Changes
+
+- [`391df4b`](https://github.com/radoslavirha/homelab-apps/commit/391df4bb048c940e4b28d1d649d3e656f6b18696) Thanks [@radoslavirha](https://github.com/radoslavirha)! - READMEs carry YAML frontmatter: `type`, `description`, `tags` and `component`.
+
+- [#477](https://github.com/radoslavirha/homelab-apps/pull/477) [`5be211f`](https://github.com/radoslavirha/homelab-apps/commit/5be211f080f519fa3bca411a275e88f85e3e1952) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Docs match 1.0.0: index and write flow diagrams, per-knowledge-base Authentik roles, `unauthenticated` auth, and a `list` prefix example that names no folder.
+
+- [#474](https://github.com/radoslavirha/homelab-apps/pull/474) [`3630635`](https://github.com/radoslavirha/homelab-apps/commit/3630635ff3fe2bed4154aaa6115180f879c0ba4c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Filter examples in the OpenAPI docs and MCP error messages use `type:` instead of the retired `area:raw` / `area:work` values.
+
+- [#479](https://github.com/radoslavirha/homelab-apps/pull/479) [`442387c`](https://github.com/radoslavirha/homelab-apps/commit/442387cea15b2f840072a23b9ceeffe519bed6ae) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A mirrored doc's `repos` comes from its frontmatter, which the mirror writes, no longer from its path: `computed` holds `area` only. A full reindex moves existing rows.
+
+## 1.0.0
+
+### Major Changes
+
+- [#467](https://github.com/radoslavirha/homelab-apps/pull/467) [`1d01d67`](https://github.com/radoslavirha/homelab-apps/commit/1d01d678177446c926eeea478928d206a25d49b0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Writing tools are generic: `write` creates (no `version`) or rewrites any `.md` path under the knowledge base's content root, at any depth, and `delete` removes one. `write_document`, `delete_document` and `create_note` are removed. `search`, `list` and `read` return the API's `computed` fields (`area`, `repos`, …) beside `metadata`, which is now the frontmatter as written.
+
+## 0.11.0
+
+### Minor Changes
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `mcpServers[].auth.roles` accepts a list of IdP roles per level as well as one string, through `@radoslavirha/auth`'s role mapping.
+
+- [#458](https://github.com/radoslavirha/homelab-apps/pull/458) [`01f0d5b`](https://github.com/radoslavirha/homelab-apps/commit/01f0d5b7a7aa7eea276f6326ea58e1b1600001f6) Thanks [@radoslavirha](https://github.com/radoslavirha)! - New reader tool `list`: every document of the endpoint's knowledge base by metadata `filter` and id `prefix`, a page at a time with `nextCursor`, no content — complete, unlike `search`. Needs knowledge-base-api with `GET /documents/list`.
+
+### Patch Changes
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Internal: helpers moved from exported functions into classes, and callers moved to the class-based `@radoslavirha/auth` / `@radoslavirha/tsed-auth` API. No behaviour change.
+
+- [#460](https://github.com/radoslavirha/homelab-apps/pull/460) [`bbc2b11`](https://github.com/radoslavirha/homelab-apps/commit/bbc2b11a79f42c9f5cfbbe16797b2a53c93331ef) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update `@radoslavirha/tsed-logger` to 0.8.0, `config-typescript` to 1.2.0, `config-vitest` to 0.5.0, `tsed-common` to 0.7.4, `tsed-platform` to 6.0.7, `tsed-configuration` to 0.11.2, `tsed-swagger` to 9.1.22 and `tsed-mongoose` to 5.1.5. Ts.ED packages now build with decorator metadata (`design:paramtypes`), and specs compile with Vite's Oxc transform instead of SWC. knowledge-base-api's `LoggerProvider` passes its `metaProvider` inside the single `Logger` options object.
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update toolkit-hub: `tsed-configuration` 0.11.3, `tsed-logger` 0.8.1, `tsed-platform` 6.0.8, `tsed-swagger` 9.1.23.
+- Updated dependencies [[`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca), [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca), [`bbc2b11`](https://github.com/radoslavirha/homelab-apps/commit/bbc2b11a79f42c9f5cfbbe16797b2a53c93331ef)]:
+  - @radoslavirha/auth@0.5.0
+  - @radoslavirha/tsed-health@0.3.8
+  - @radoslavirha/tsed-http-provider@0.2.16
+
 ## 0.10.2
 
 ### Patch Changes

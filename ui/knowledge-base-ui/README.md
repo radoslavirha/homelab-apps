@@ -1,0 +1,87 @@
+---
+type: component
+component: knowledge-base-ui
+description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, finds documents by title or path, lists dead links, and opens a document in OpenKnowledge."
+tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
+---
+
+# knowledge-base-ui
+
+New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+
+Web UI that draws the graph of links between the documents of the knowledge bases `knowledge-base-api`
+serves, previews a document and opens it in OpenKnowledge. It only reads, and a user sees what the API lets them read.
+
+The graph holds every readable knowledge base, or the neighbourhood of one node. It filters by
+knowledge base, area and type. A knowledge base the user may not read is one grey node, which can be
+hidden; a link to a document that does not exist is marked missing.
+
+The search box finds documents by title or path among the nodes the filters leave drawn: every word
+has to be in one of the two, and title matches come first. Matches are ringed and the other nodes
+dimmed; picking one (or Enter, for the first) selects it and zooms the graph to it.
+
+**Dead links** lists every link that leads to a missing target as source → target, with the API's
+reason (`missing`, `unknown-kb`, `outside-mirror`), filterable by the source's knowledge base. The
+list covers the whole graph, whatever the filters show. A click on a row selects the source and opens
+its side panel, clearing the filters and the neighbourhood view if they hide it, so the link can be
+fixed by hand in the document.
+
+A click on a node only selects it and shows it in the side panel. A document's panel has a preview:
+the whole document rendered as markdown (GFM), without its frontmatter and raw HTML, in a dialog closed
+by its X or Escape. A link in it to another document the graph has opens that document in the preview, whose arrows go back
+and forward through the documents opened this way, an
+`http(s)` link opens a new tab, `#…` scrolls to the heading, and any other link is plain text. Nothing opens in OpenKnowledge until a link in the panel is used. The links need a
+knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
+and the document id is the file's path in the repository. A document of any other source, a missing
+document and a hidden knowledge base get no link, and no local folder can be set for them.
+
+| Link | URL | When |
+|------|-----|------|
+| Share | `openknowledge://share?url=<GitHub blob URL>` | default |
+| Local clone | `openknowledge://open?project=<folder>&doc=<docId under git.contentRoot, no .md>` | a local folder is saved for the knowledge base (kept per browser) and the file is under its content root |
+| GitHub | `<git.webUrl>/blob/<git.branch>/<docId>` | always offered in the side panel |
+
+## Production
+
+Deployed to production on server1 only, at `https://apps.server1.homelab.irha.cz/knowledge-base/`
+(LAN only), calling `https://api.server1.homelab.irha.cz/kb/knowledge-base`.
+
+## Sign-in
+
+OIDC with PKCE through the Authentik client `knowledge-base-ui`; no refresh token, the session renews
+silently. Only members of the group `knowledge-base-ui-user` may use the UI. The token is addressed to
+`knowledge-base-api` and carries the person's knowledge base roles (`knowledge-base-<kb>.reader`, …):
+the graph holds the documents of the knowledge bases they may read, and every other one is a single
+grey node. Logging out ends on Authentik's own page.
+
+## API Dependencies
+
+| API | Config key | Operations |
+|-----|------------|------------|
+| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/graph` (`include=metadata`, `around`, `depth`), `GET /documents` (`id`, `kb`) |
+
+## Runtime Config
+
+Loaded from `/config.json` before React bundle runs. In production: k8s ConfigMap.
+
+| Key | Description |
+|-----|-------------|
+| `apiBaseURL` | Required. Base URL of `knowledge-base-api` |
+| `basePath` | Public sub-path the app is mounted at. Defaults to `/` |
+| `auth` | Required. An OIDC block, or `{ "type": "unauthenticated" }` for an API running its unauthenticated verifier: no login, and no request carries a token |
+| `auth.type` | `oidc` (default) or `unauthenticated` |
+| `auth.issuer` | OIDC. Per-application issuer, **including its trailing slash** |
+| `auth.clientId` | OIDC. Authentik application slug |
+| `auth.scope` | OIDC. Must include `profile` and `roles` |
+| `auth.redirectUri` | OIDC. Absolute callback URL (`<app>/callback`) |
+| `auth.postLogoutRedirectUri` | OIDC. Absolute URL returned to after logout |
+
+Nothing in this file is secret.
+
+## Local Development
+
+`pnpm dev` serves the UI on port 5175 with `public/config.json`, which calls the API same-origin at
+`/api`. Vite proxies `/api` to `http://localhost:4003` (a local `knowledge-base-api`), stripping the
+prefix. Set `KB_API_PROXY_TARGET` to proxy to another instance instead, e.g.
+`KB_API_PROXY_TARGET=https://kb-api.example.test pnpm dev`. The proxy sends the target's host name
+and verifies its TLS certificate.

@@ -1,13 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { User } from 'oidc-client-ts';
+import type { User, UserManager } from 'oidc-client-ts';
 import type { AuthClient } from './createAuthClient.js';
+import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
 /**
  * `loading` covers both "asking the IdP" and "about to navigate away", so the
  * app never renders itself while the answer is unknown.
+ *
+ * `unauthenticated` is the configured mode without login: it never changes, and
+ * unlike `anonymous` there is nothing to sign in to.
  */
-export type AuthState = 'loading' | 'authenticated' | 'anonymous';
+export type AuthState = 'loading' | 'authenticated' | 'anonymous' | 'unauthenticated';
 
 export interface AuthContextValue {
     readonly state: AuthState;
@@ -138,7 +142,7 @@ const rememberSsoAttempt = (value: boolean): void => {
     }
 };
 
-export const AuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) => {
+const OidcAuthProvider = ({ client, children }: { client: UserManager; children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [state, setState] = useState<AuthState>('loading');
 
@@ -318,6 +322,21 @@ export const AuthProvider = ({ client, children }: { client: AuthClient; childre
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+/** Fixed: nothing in the unauthenticated mode can change it. */
+const UNAUTHENTICATED: AuthContextValue = {
+    state: 'unauthenticated',
+    roles: [],
+    login: () => Promise.resolve(),
+    logout: () => Promise.resolve(),
+    resolveAnonymous: () => {},
+    getAccessToken: () => undefined
+};
+
+export const AuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) =>
+    client instanceof UnauthenticatedAuthClient
+        ? <AuthContext.Provider value={UNAUTHENTICATED}>{children}</AuthContext.Provider>
+        : <OidcAuthProvider client={client}>{children}</OidcAuthProvider>;
 
 export const useAuth = (): AuthContextValue => {
     const value = useContext(AuthContext);

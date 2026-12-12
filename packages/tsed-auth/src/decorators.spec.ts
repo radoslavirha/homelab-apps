@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Store } from '@tsed/core';
 import { SpecTypes, getSpec } from '@tsed/schema';
-import { AuthGuard, decodeMethods } from './AuthGuard.js';
+import { AuthGuard } from './AuthGuard.js';
 import { TEST_METHOD } from '@radoslavirha/auth';
 import { SwaggerSecurityScheme } from '@radoslavirha/tsed-swagger';
 import { BEARER_JWT_SCHEME } from './decorators.js';
@@ -53,26 +53,26 @@ describe('@Authenticate(method)', () => {
     it('records the method the route asked for', () => {
         const options = Store.fromMethod(ExplicitController, 'list').get(AuthGuard) as { methods?: string };
 
-        expect(decodeMethods(options.methods)).toEqual([TEST_METHOD]);
+        expect(AuthGuard.decodeMethods(options.methods)).toEqual([TEST_METHOD]);
     });
 
     it('is required, so no route can be guarded without saying by what', () => {
         // A compile-time guarantee, restated at runtime: the guard refuses an
         // endpoint whose store carries no method rather than letting it through.
-        expect(decodeMethods(guardOptionsOn('list')?.methods)).toEqual([TEST_METHOD]);
+        expect(AuthGuard.decodeMethods(guardOptionsOn('list')?.methods)).toEqual([TEST_METHOD]);
     });
 
     it('records several methods in the order the route listed them', () => {
 
         const options = Store.fromMethod(MultiController, 'list').get(AuthGuard) as { methods?: string };
 
-        expect(decodeMethods(options.methods)).toEqual([TEST_METHOD, 'API_KEY']);
+        expect(AuthGuard.decodeMethods(options.methods)).toEqual([TEST_METHOD, 'API_KEY']);
     });
 
     it('lets a method-level decorator REPLACE the class-level one, not add to it', () => {
 
         const read = (key: string) =>
-            decodeMethods((Store.fromMethod(MixedController, key).get(AuthGuard) as { methods?: string }).methods);
+            AuthGuard.decodeMethods((Store.fromMethod(MixedController, key).get(AuthGuard) as { methods?: string }).methods);
 
         expect(read('inherited')).toEqual([TEST_METHOD]);
         expect(read('swapped')).toEqual(['DEVICE']);

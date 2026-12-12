@@ -10,12 +10,12 @@ export class SearchResult {
 
     @Description('Document id within its knowledge base — for git, the file path. Pass it to GET /documents.')
     @Required()
-    @Example('raw/2026-01-01-configmap-env-restart.md')
+    @Example('content/notes/2026-01-01-configmap-env-restart.md')
     public externalId: string;
 
     @Description('The section that matched: externalId#heading-slug.')
     @Required()
-    @Example('raw/2026-01-01-configmap-env-restart.md#fact')
+    @Example('content/notes/2026-01-01-configmap-env-restart.md#fact')
     public anchor: string;
 
     @Description('Document title.')
@@ -47,8 +47,13 @@ export class SearchResult {
     @Nullable(String)
     public url: string | null;
 
-    @Description('Source-specific fields, e.g. area, type, status, repos for the development knowledge base.')
+    @Description('What the document says about itself — for git, its frontmatter, as written: e.g. type, status, repos.')
     @Required()
     @Property(Object)
     public metadata: Record<string, unknown>;
+
+    @Description('What the source derived from where the document lives, kept apart from `metadata` — for git, `area`: the first folder inside the content root, or the mirror root\'s own name. Filters match these as well.')
+    @Required()
+    @Property(Object)
+    public computed: Record<string, unknown>;
 }

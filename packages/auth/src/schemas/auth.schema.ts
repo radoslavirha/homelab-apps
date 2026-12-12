@@ -239,12 +239,12 @@ export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, U
  * **The names are the service's, not this package's.** They describe which
  * callers a deployment admits — its people, its cluster, its devices — which is
  * knowledge no shared package has. Each service declares its own enum and passes
- * it to {@link createAuthConfigSchema}, exactly as it declares `ExternalApi` and
+ * it to {@link AuthConfigSchemaFactory.create}, exactly as it declares `ExternalApi` and
  * passes it to `createExternalApisSchema` on the outbound side.
  *
  * This open form is the runtime's view: `Authenticator` builds whatever it finds
  * and knows nothing about which routes exist. Services should configure with
- * {@link createAuthConfigSchema} instead, which is the form that can check
+ * {@link AuthConfigSchemaFactory.create} instead, which is the form that can check
  * anything.
  *
  * The block is *only* that map. There is no wrapper key and nothing beside it —
@@ -257,41 +257,6 @@ export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, U
  * role checks; only *who* is admitted is decided by the deployment.)
  */
 export const AuthConfigSchema = z.record(z.string(), VerifierSchema);
-
-/**
- * The `auth` block tied to the methods a service's routes actually ask for.
- *
- * The counterpart of `createExternalApisSchema`, and for the same reason: a
- * service names what its own code depends on, and Zod then refuses a
- * configuration that is missing it — at boot, naming the path.
- *
- * ```ts
- * // apis/<api>/src/models/config/AuthMethod.enum.ts
- * export enum AuthMethod { Idp = 'IDP' }
- *
- * // apis/<api>/src/models/config/ConfigModel.ts
- * auth: createAuthConfigSchema(Object.values(AuthMethod))
- * ```
- *
- * Each named method becomes a **required** key, so a deployment that forgets one
- * fails at boot with `auth.IDP` in the error rather than at the first request to
- * a route decorated `@Authenticate(AuthMethod.Idp)`. A map is what makes that
- * possible at all: a key can be required, where an array element can only be
- * counted after the fact.
- *
- * Strict, so a `USRE` typo is a rejected key rather than a silently stripped one
- * — Zod's default would leave the service with no verifier, booting healthy and
- * answering 500 on its first guarded request.
- */
-export function createAuthConfigSchema<M extends string>(
-    methods: readonly M[]
-): z.ZodObject<Record<M, typeof VerifierSchema>, z.core.$strict> {
-    const shape = Object.fromEntries(
-        methods.map(method => [method, VerifierSchema])
-    ) as Record<M, typeof VerifierSchema>;
-
-    return z.strictObject(shape);
-}
 
 /** Config as **authored** — every defaulted field may be omitted. */
 export type AuthConfigInput = z.input<typeof AuthConfigSchema>;

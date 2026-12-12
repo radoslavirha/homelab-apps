@@ -1,7 +1,5 @@
-import type { Type } from '@tsed/core';
-import { getInterceptorOptions, Intercept } from '@tsed/di';
-import type { ResolvedTool } from '@tsed/platform-mcp';
-import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
+import { Intercept } from '@tsed/di';
+import type { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { RoleInterceptor } from './RoleInterceptor.js';
 
 /**
@@ -12,19 +10,3 @@ import { RoleInterceptor } from './RoleInterceptor.js';
  * tool ever be reached. Reading tools take `Reader`, writing tools `Editor`.
  */
 export const RequireRole = (level: KnowledgeBaseRole): MethodDecorator => Intercept(RoleInterceptor, level);
-
-/**
- * The level a tool's `@RequireRole` declares, read from the same interceptor metadata the
- * per-call check runs on, so a tool's level is written once. `undefined` for a tool that declares
- * none, or that is no class method: such a tool is held by nobody.
- */
-export const requiredRoleOf = (tool: ResolvedTool): KnowledgeBaseRole | undefined => {
-    if (!('token' in tool)) {
-        return undefined;
-    }
-
-    // Only reads the method's metadata store, which an abstract class has as well.
-    const level = getInterceptorOptions<unknown>(tool.token as Type<unknown>, tool.propertyKey);
-
-    return Object.values<unknown>(KnowledgeBaseRole).includes(level) ? level as KnowledgeBaseRole : undefined;
-};

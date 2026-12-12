@@ -10,7 +10,7 @@
 
 // ─── Contracts ────────────────────────────────────────────────────────────────
 
-export { credentialSourceOf } from './CredentialSource.js';
+export { HeaderCredentialSource } from './HeaderCredentialSource.js';
 export type { CredentialSource } from './CredentialSource.js';
 export type { RefusedOutcome, VerifiedOutcome } from './VerificationOutcome.js';
 export { VerifierType } from './VerifierType.js';
@@ -26,11 +26,11 @@ export type { IKeySource, KeyLookup, VerificationKey } from './IKeySource.js';
 // ─── Pipeline ─────────────────────────────────────────────────────────────────
 
 export { AuthConfigurationError } from './AuthConfigurationError.js';
-export { Authenticator, buildVerifiers, statusForReason } from './Authenticator.js';
-export { describeAuthConfig } from './describeAuthConfig.js';
+export { Authenticator } from './Authenticator.js';
+export { AuthConfigDescriber } from './AuthConfigDescriber.js';
 
 export type { AuthDecision, AuthVerifiers } from './Authenticator.js';
-export type { AuthConfigSummary, IssuerSummary, UnauthenticatedSummary } from './describeAuthConfig.js';
+export type { AuthConfigSummary, IssuerSummary, UnauthenticatedSummary } from './AuthConfigDescriber.js';
 
 // ─── Observability ────────────────────────────────────────────────────────────
 
@@ -38,15 +38,14 @@ export {
     ATTR_AUTH_ISSUER,
     ATTR_AUTH_OUTCOME,
     AUTH_METER_NAME,
-    METRIC_AUTH_VERIFICATIONS,
-    recordVerification
-} from './authTelemetry.js';
+    AuthTelemetry,
+    METRIC_AUTH_VERIFICATIONS
+} from './AuthTelemetry.js';
 
 // ─── Configuration ────────────────────────────────────────────────────────────
 
 export {
     AuthConfigSchema,
-    createAuthConfigSchema,
     JwksKeySchema,
     JwtVerifierSchema,
     KeySchema,
@@ -56,6 +55,7 @@ export {
     UnauthenticatedVerifierSchema,
     VerifierSchema
 } from './schemas/auth.schema.js';
+export { AuthConfigSchemaFactory } from './schemas/AuthConfigSchemaFactory.js';
 
 export type {
     AuthConfig,
@@ -69,12 +69,18 @@ export type {
     VerifierConfig
 } from './schemas/auth.schema.js';
 
+// ─── Authorization: levels mapped to IdP roles ────────────────────────────────
+
+export { RoleMapping } from './roles/RoleMapping.js';
+
+export type { RoleList, RoleMappingConfig } from './roles/RoleMapping.js';
+
 // ─── Test kit ─────────────────────────────────────────────────────────────────
 
-export { mintTestToken, TEST_SECRET, testSecretBytes } from './test/mintTestToken.js';
-export { FakeTokenVerifier, TEST_METHOD, failureOutcome, successOutcome, verifiersFor } from './test/FakeTokenVerifier.js';
+export { TEST_SECRET, TestTokenMinter } from './test/TestTokenMinter.js';
+export { FakeTokenVerifier, TEST_METHOD } from './test/FakeTokenVerifier.js';
 
-export type { MintTestTokenOptions } from './test/mintTestToken.js';
+export type { MintTestTokenOptions } from './test/TestTokenMinter.js';
 
 // ─── Verification ─────────────────────────────────────────────────────────────
 
@@ -84,6 +90,6 @@ export { StaticAlgorithmMismatchError } from './keys/StaticAlgorithmMismatchErro
 export { StaticKeySource } from './keys/StaticKeySource.js';
 export { UnknownStaticIssuerError } from './keys/UnknownStaticIssuerError.js';
 export { RemoteJwksSource, SERVICE_ACCOUNT_TOKEN_PATH } from './keys/RemoteJwksSource.js';
-export { createKeySource } from './keys/createKeySource.js';
+export { CompositeKeySource } from './keys/CompositeKeySource.js';
 
 export type { RemoteJwksSourceOptions } from './keys/RemoteJwksSource.js';

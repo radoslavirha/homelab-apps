@@ -5,24 +5,26 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
+import { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
+import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
+import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
-import { NoteCreateRequestDTO } from '../endpoints/knowledge-base-api/dto/NoteCreateRequestDTO.js';
-import { NoteCreateResponseDTO } from '../endpoints/knowledge-base-api/dto/NoteCreateResponseDTO.js';
-import { NoteTypeDTO } from '../endpoints/knowledge-base-api/dto/NoteTypeDTO.enum.js';
 import { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
+import { Backlink } from '../models/Backlink.js';
 import { ConventionsOutput } from '../models/ConventionsOutput.js';
-import { CreateNoteInput } from '../models/CreateNoteInput.js';
-import { CreateNoteOutput } from '../models/CreateNoteOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
-import { DeleteDocumentInput } from '../models/DeleteDocumentInput.js';
-import { DeleteDocumentOutput } from '../models/DeleteDocumentOutput.js';
-import { NoteType } from '../models/NoteType.enum.js';
+import { DeleteInput } from '../models/DeleteInput.js';
+import { DeleteOutput } from '../models/DeleteOutput.js';
+import { ForwardLink } from '../models/ForwardLink.js';
+import { GraphOutput } from '../models/GraphOutput.js';
+import { LinksOutput } from '../models/LinksOutput.js';
+import { ListOutput } from '../models/ListOutput.js';
 import { ReadOutput } from '../models/ReadOutput.js';
 import { SearchOutput } from '../models/SearchOutput.js';
-import { WriteDocumentInput } from '../models/WriteDocumentInput.js';
-import { WriteDocumentOutput } from '../models/WriteDocumentOutput.js';
+import { WriteInput } from '../models/WriteInput.js';
+import { WriteOutput } from '../models/WriteOutput.js';
 import { WriteRefusal } from '../models/WriteRefusal.js';
 import { KnowledgeBaseMapper } from './KnowledgeBaseMapper.js';
 
@@ -35,13 +37,13 @@ describe('KnowledgeBaseMapper', () => {
     });
     afterEach(PlatformTest.reset);
 
-    it('turns search results into hits, the document id under `id` and no `kb`: the endpoint is the knowledge base', () => {
+    it('turns search results into hits, the document id under `id`, `metadata` and `computed` kept apart, and no `kb`: the endpoint is the knowledge base', () => {
         const response = Serializer.deserialize({
             mode: 'VECTOR',
             models: [],
             results: [{
-                kb: 'development', externalId: 'raw/a.md', anchor: 'raw/a.md#fact', title: 'A', heading: 'Fact',
-                snippet: 's', score: 0.5, date: '2026-01-01', url: 'https://example.test', metadata: { area: 'raw' }
+                kb: 'development', externalId: 'notes/a.md', anchor: 'notes/a.md#fact', title: 'A', heading: 'Fact',
+                snippet: 's', score: 0.5, date: '2026-01-01', url: 'https://example.test', metadata: { type: 'gotcha' }, computed: { area: 'notes' }
             }]
         }, SearchResponseDTO);
 
@@ -49,73 +51,131 @@ describe('KnowledgeBaseMapper', () => {
 
         expect(output).toBeInstanceOf(SearchOutput);
         expect(output.hits).toEqual([expect.objectContaining({
-            id: 'raw/a.md', anchor: 'raw/a.md#fact', title: 'A', heading: 'Fact', snippet: 's', date: '2026-01-01'
+            id: 'notes/a.md', anchor: 'notes/a.md#fact', title: 'A', heading: 'Fact', snippet: 's', date: '2026-01-01', metadata: { type: 'gotcha' }, computed: { area: 'notes' }
         })]);
         expect(output.hits[0]).not.toHaveProperty('kb');
     });
 
-    it('turns a knowledge base\'s conventions into the tool\'s output, "publishes none" as empty markdown', () => {
-        const some = mapper.toConventions(Serializer.deserialize({ kb: 'development', path: 'README.md', markdown: '# Rules', version: 'b1' }, ConventionsResponseDTO));
-        const none = mapper.toConventions(Serializer.deserialize({ kb: 'development', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+    it('turns a listing page into the tool\'s output, the path under `id` and no `kb`, the cursor kept', () => {
+        const output = mapper.toList(Serializer.deserialize({
+            documents: [{ kb: 'development', path: 'specs/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }],
+            nextCursor: 'next'
+        }, DocumentListResponseDTO));
 
-        expect(some).toBeInstanceOf(ConventionsOutput);
-        expect(some).toEqual({ path: 'README.md', markdown: '# Rules' });
-        expect(none).toEqual({ path: null, markdown: '' });
+        expect(output).toBeInstanceOf(ListOutput);
+        expect(output).toEqual({
+            documents: [{ id: 'specs/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }],
+            nextCursor: 'next'
+        });
     });
 
-    it('gives a read document its markdown under `markdown`, never `content`', () => {
+    it('turns a knowledge base\'s conventions into the tool\'s output, "publishes none" as empty markdown', () => {
+        const some = mapper.toConventions(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: 'README.md', markdown: '# Rules', version: 'b1' }, ConventionsResponseDTO));
+        const none = mapper.toConventions(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+
+        expect(some).toBeInstanceOf(ConventionsOutput);
+        expect(some).toEqual({ id: 'dev-kb', path: 'README.md', markdown: '# Rules' });
+        expect(none).toEqual({ id: 'dev-kb', path: null, markdown: '' });
+    });
+
+    it('gives a read document its markdown under `markdown`, never `content`, `metadata` and `computed` apart', () => {
         // A `content` key would make platform-mcp pass the result through as a finished MCP result.
         const document = Serializer.deserialize({
-            kb: 'development', externalId: 'raw/a.md', title: 'A', date: null, url: null, version: 'c1', metadata: { area: 'raw' }, content: '# A'
+            kb: 'development', externalId: 'notes/a.md', title: 'A', date: null, url: null, version: 'c1',
+            metadata: { area: 'as written' }, computed: { area: 'notes' }, content: '# A'
         }, DocumentResponseDTO);
 
         const output = mapper.toRead(document);
 
         expect(output).toBeInstanceOf(ReadOutput);
-        expect(output).toEqual(expect.objectContaining({ id: 'raw/a.md', title: 'A', date: null, metadata: { area: 'raw' }, version: 'c1', markdown: '# A' }));
+        expect(output).toEqual(expect.objectContaining({
+            id: 'notes/a.md', title: 'A', date: null, metadata: { area: 'as written' }, computed: { area: 'notes' }, version: 'c1', markdown: '# A'
+        }));
         expect(output).not.toHaveProperty('content');
     });
 
-    it('turns a note\'s fields into the API\'s request, in the endpoint\'s knowledge base, its type as the API spells it', () => {
-        const input = CommonUtils.buildModelStrict(CreateNoteInput, {
-            title: 'MongoDB stays on latest', type: NoteType.Decision, context: 'c', decisionOrFact: 'd',
-            alternativesRejected: ['pinning — drifts'], howToApply: 'h', links: ['homelab:a.md'], repos: ['homelab'], date: '2026-10-20', supersedes: 'raw/old.md'
-        });
+    it('turns a document\'s links into the tool\'s output, forward links with their existence and dead reason, backlinks without', () => {
+        const output = mapper.toLinks(Serializer.deserialize({
+            forward: [
+                { kb: 'dev-kb', id: 'notes/a.md', url: null, anchor: 'fact', origin: 'body', exists: true, reason: null },
+                { kb: null, id: null, url: 'https://example.test', anchor: null, origin: 'body', exists: null, reason: null },
+                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', exists: false, reason: 'missing' }
+            ],
+            backlinks: [{ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' }]
+        }, DocumentLinksResponseDTO));
 
-        const request = mapper.toNoteCreateRequest(input, 'development');
-
-        expect(request).toBeInstanceOf(NoteCreateRequestDTO);
-        expect(request).toEqual(expect.objectContaining({
-            kb: 'development', title: 'MongoDB stays on latest', type: NoteTypeDTO.Decision, context: 'c', decisionOrFact: 'd',
-            alternativesRejected: ['pinning — drifts'], howToApply: 'h', links: ['homelab:a.md'], repos: ['homelab'], date: '2026-10-20', supersedes: 'raw/old.md'
-        }));
+        expect(output).toBeInstanceOf(LinksOutput);
+        expect(output.forward).toHaveLength(3);
+        expect(output.forward[0]).toBeInstanceOf(ForwardLink);
+        expect(output.forward).toEqual([
+            expect.objectContaining({ kb: 'dev-kb', id: 'notes/a.md', anchor: 'fact', origin: 'body', exists: true }),
+            expect.objectContaining({ kb: null, id: null, url: 'https://example.test', exists: null }),
+            expect.objectContaining({ id: 'notes/gone.md', origin: 'frontmatter:superseded_by', exists: false, reason: 'missing' })
+        ]);
+        expect(output.backlinks[0]).toBeInstanceOf(Backlink);
+        expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' })]);
     });
 
-    it('turns a document write into the API\'s request, a create without a version', () => {
-        const request = mapper.toDocumentWriteRequest(CommonUtils.buildModelStrict(WriteDocumentInput, { id: 'work/2026-10-20-x/spec.md', content: '# X' }), 'development');
+    describe('toGraph', () => {
+        const graph = Serializer.deserialize({
+            nodes: [
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: 'spec', in: 2, out: 0 },
+                { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', in: 0, out: 2 },
+                { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'outside-mirror' },
+                { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
+            ],
+            links: [
+                { source: 'kb:dev/b.md', target: 'kb:dev/gone.md', count: 1 },
+                { source: 'kb:secret', target: 'kb:dev/a.md', count: 1 },
+                { source: 'kb:dev/a.md', target: 'kb:secret', count: 1 }
+            ],
+            orphans: [],
+            hubs: [{ id: 'kb:dev/a.md', in: 2 }, { id: 'kb:secret', in: 1 }]
+        }, DocumentsGraphResponseDTO);
+
+        it('lists hubs by document id, a node that is no document left out, a missing title and type as null', () => {
+            const output = mapper.toGraph(graph, 'hubs');
+
+            expect(output).toBeInstanceOf(GraphOutput);
+            expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A', type: 'spec' })], dead: [] }));
+        });
+
+        it('lists orphans by mode: none with a link in for incoming, none with a link out for outgoing', () => {
+            expect(mapper.toGraph(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null, type: null })]);
+            expect(mapper.toGraph(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
+            expect(mapper.toGraph(graph, 'orphans').documents).toEqual([]);
+        });
+
+        it('lists dead links from a document to a missing node only, never one from or to a hidden node', () => {
+            expect(mapper.toGraph(graph, 'dead')).toEqual(expect.objectContaining({
+                documents: [],
+                dead: [expect.objectContaining({ source: 'b.md', target: 'kb:dev/gone.md', reason: 'outside-mirror' })]
+            }));
+        });
+    });
+
+    it('turns a write into the API\'s request, a create without a version', () => {
+        const request = mapper.toDocumentWriteRequest(CommonUtils.buildModelStrict(WriteInput, { id: 'users/jdoe/a/b.md', content: '# X' }), 'development');
 
         expect(request).toBeInstanceOf(DocumentWriteRequestDTO);
-        expect(request).toEqual(expect.objectContaining({ kb: 'development', id: 'work/2026-10-20-x/spec.md', content: '# X', version: undefined, message: undefined }));
+        expect(request).toEqual(expect.objectContaining({ kb: 'development', id: 'users/jdoe/a/b.md', content: '# X', version: undefined, message: undefined }));
     });
 
     it('turns a delete into the API\'s request', () => {
-        const request = mapper.toDocumentDeleteRequest(CommonUtils.buildModelStrict(DeleteDocumentInput, { id: 'raw/a.md', version: 'b1', reason: 'mistake' }), 'development');
+        const request = mapper.toDocumentDeleteRequest(CommonUtils.buildModelStrict(DeleteInput, { id: 'notes/a.md', version: 'b1', reason: 'mistake' }), 'development');
 
         expect(request).toBeInstanceOf(DocumentDeleteRequestDTO);
-        expect(request).toEqual(expect.objectContaining({ kb: 'development', id: 'raw/a.md', version: 'b1', reason: 'mistake' }));
+        expect(request).toEqual(expect.objectContaining({ kb: 'development', id: 'notes/a.md', version: 'b1', reason: 'mistake' }));
     });
 
     it('turns the API\'s answers to writes into the tools\' outputs, the new version kept for the next edit', () => {
-        const note = mapper.toCreateNote(Serializer.deserialize({ id: 'raw/a.md', version: 'b1', commit: 'c1' }, NoteCreateResponseDTO));
-        const document = mapper.toWriteDocument(Serializer.deserialize({ id: 'work/x/spec.md', version: 'b2', commit: 'c2' }, DocumentWriteResponseDTO));
-        const deleted = mapper.toDeleteDocument(Serializer.deserialize({ id: 'raw/a.md', commit: 'c3' }, DocumentDeleteResponseDTO));
+        const document = mapper.toWrite(Serializer.deserialize({ id: 'specs/x/spec.md', version: 'b2', commit: 'c2' }, DocumentWriteResponseDTO));
+        const deleted = mapper.toDelete(Serializer.deserialize({ id: 'notes/a.md', commit: 'c3' }, DocumentDeleteResponseDTO));
 
-        expect(note).toBeInstanceOf(CreateNoteOutput);
-        expect(note).toEqual(expect.objectContaining({ id: 'raw/a.md', version: 'b1', commit: 'c1' }));
-        expect(document).toBeInstanceOf(WriteDocumentOutput);
-        expect(document).toEqual(expect.objectContaining({ id: 'work/x/spec.md', version: 'b2', commit: 'c2' }));
-        expect(deleted).toBeInstanceOf(DeleteDocumentOutput);
-        expect(deleted).toEqual(expect.objectContaining({ id: 'raw/a.md', commit: 'c3' }));
+        expect(document).toBeInstanceOf(WriteOutput);
+        expect(document).toEqual(expect.objectContaining({ id: 'specs/x/spec.md', version: 'b2', commit: 'c2' }));
+        expect(deleted).toBeInstanceOf(DeleteOutput);
+        expect(deleted).toEqual(expect.objectContaining({ id: 'notes/a.md', commit: 'c3' }));
     });
 
     it('turns a refusal into a conflict holding the document as it is now', () => {

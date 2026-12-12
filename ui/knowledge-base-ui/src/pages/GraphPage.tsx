@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
+import { DeadLinksPanel } from '../components/DeadLinksPanel.js';
+import { DocumentPreview } from '../components/DocumentPreview.js';
+import { GraphCanvas } from '../components/GraphCanvas.js';
+import { GraphFilters } from '../components/GraphFilters.js';
+import { NodePanel } from '../components/NodePanel.js';
+import { SearchBox } from '../components/SearchBox.js';
+import { GraphModelMapper } from '../mappers/GraphModelMapper.js';
+import type { FocusRequest } from '../model/FocusRequest.js';
+import type { GraphFilterValue } from '../model/GraphFilterValue.js';
+import type { GraphModel } from '../model/GraphModel.js';
+import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
+import { DeadLinkList } from '../services/DeadLinkList.js';
+import { DocumentSearch } from '../services/DocumentSearch.js';
+import { GraphFilter } from '../services/GraphFilter.js';
+import { LocalFolderStore } from '../services/LocalFolderStore.js';
+
+const mapper = new GraphModelMapper();
+const graphFilter = new GraphFilter();
+const folderStore = new LocalFolderStore();
+const documentSearch = new DocumentSearch();
+const deadLinkList = new DeadLinkList();
+
+const DEFAULT_DEPTH = 2;
+
+/**
+ * The link graph of every knowledge base the caller may read, or the neighbourhood of one node.
+ * A tap on a node shows it in the side panel, which opens or previews its document. Documents are
+ * found by title or path, and the dead links of the whole graph are listed beside it.
+ */
+export const GraphPage = () => {
+    const client = useKnowledgeBaseApiClient();
+    const [model, setModel] = useState<GraphModel>();
+    // The last whole graph: a link in the preview may lead out of the neighbourhood shown.
+    const [whole, setWhole] = useState<GraphModel>();
+    const [error, setError] = useState<string>();
+    const [filter, setFilter] = useState<GraphFilterValue>({ showHidden: true });
+    const [around, setAround] = useState<string>();
+    const [depth, setDepth] = useState(DEFAULT_DEPTH);
+    const [selectedId, setSelectedId] = useState<string>();
+    const [previewId, setPreviewId] = useState<string>();
+    // Bumped when a local folder is saved, so the panel reads the new one.
+    const [foldersVersion, setFoldersVersion] = useState(0);
+    const [query, setQuery] = useState('');
+    const [focus, setFocus] = useState<FocusRequest>();
+    const [showDeadLinks, setShowDeadLinks] = useState(false);
+
+    // Bumped on API recovery, but only when the last load failed.
+    const recoveryCount = useApiRecoveryCount();
+    const [reloadKey, setReloadKey] = useState(0);
+    const failedRef = useRef(false);
+    failedRef.current = error !== undefined;
+    const seenRecovery = useRef(recoveryCount);
+    useEffect(() => {
+        if (seenRecovery.current !== recoveryCount) {
+            seenRecovery.current = recoveryCount;
+            if (failedRef.current) setReloadKey(k => k + 1);
+        }
+    }, [recoveryCount]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const query = around === undefined ? { include: ['metadata'] as const } : { include: ['metadata'] as const, around, depth };
+        Promise.all([client.getKnowledgeBases(), client.getGraph(query)])
+            .then(([knowledgeBases, graph]) => {
+                if (!cancelled) {
+                    const next = mapper.toModel(knowledgeBases, graph);
+                    setModel(next);
+                    if (around === undefined) setWhole(next);
+                    setError(undefined);
+                }
+            })
+            .catch((reason: unknown) => {
+                if (!cancelled) {
+                    setError(reason instanceof Error ? reason.message : String(reason));
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [client, reloadKey, around, depth]);
+
+    const view = useMemo(() => model === undefined ? undefined : graphFilter.apply(model, filter), [model, filter]);
+    const options = useMemo(() => model === undefined ? undefined : graphFilter.options(model), [model]);
+    // The search runs over what the filters leave drawn.
+    const matches = useMemo(() => view === undefined ? [] : documentSearch.find(view.nodes, query), [view, query]);
+    const matchedIds = useMemo(
+        () => query.trim() === '' ? undefined : new Set(matches.map(node => node.id)),
+        [matches, query]
+    );
+    const deadLinks = useMemo(() => {
+        const graph = whole ?? model;
+        return graph === undefined ? [] : deadLinkList.collect(graph);
+    }, [whole, model]);
+    const selected = model?.nodes.find(node => node.id === selectedId);
+    // The whole-graph snapshot can predate a document the neighbourhood holds: fall back to the shown graph.
+    const previewGraph = whole?.nodes.some(node => node.id === previewId) === true ? whole : model;
+    const previewed = previewGraph?.nodes.find(node => node.id === previewId);
+    const knowledgeBaseOf = useCallback(
+        (kb: string) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
+        [model]
+    );
+
+    const goTo = (nodeId: string) => {
+        setSelectedId(nodeId);
+        setFocus(previous => ({ nodeId, request: (previous?.request ?? 0) + 1 }));
+    };
+
+    // A failed neighbourhood keeps the filters, which hold the way back to the whole graph.
+    if (error !== undefined && (around === undefined || model === undefined)) {
+        return <p role="alert">{error}</p>;
+    }
+
+    if (model === undefined || view === undefined || options === undefined) {
+        return <p className="app-loading">Loading…</p>;
+    }
+
+    // A dead link's source may be filtered out or outside the neighbourhood: show everything then.
+    const goToSource = (nodeId: string) => {
+        if (!view.nodes.some(node => node.id === nodeId)) {
+            setFilter(previous => ({ showHidden: previous.showHidden }));
+            setAround(undefined);
+            setError(undefined);
+        }
+        goTo(nodeId);
+    };
+
+    return (
+        <div className="graph-page">
+            <div className="graph-page__heading">
+                <h1>Link graph</h1>
+                <SearchBox query={query} onQueryChange={setQuery} matches={matches} onPick={goTo} />
+                <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    aria-pressed={showDeadLinks}
+                    onClick={() => setShowDeadLinks(shown => !shown)}
+                >
+                    Dead links ({deadLinks.length})
+                </button>
+            </div>
+            <GraphFilters
+                options={options}
+                value={filter}
+                onChange={setFilter}
+                around={around}
+                depth={depth}
+                onDepthChange={setDepth}
+                onClearAround={() => {
+                    setAround(undefined);
+                    setError(undefined);
+                }}
+            />
+            {error !== undefined ? <p role="alert">{error}</p> : (
+                <>
+                    <p className="graph-page__summary">
+                        Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
+                    </p>
+                    <div className="graph-page__body">
+                        {showDeadLinks && (
+                            <DeadLinksPanel
+                                links={deadLinks}
+                                selectedId={selectedId}
+                                onPick={goToSource}
+                                onClose={() => setShowDeadLinks(false)}
+                            />
+                        )}
+                        <GraphCanvas
+                            view={view}
+                            selectedId={selectedId}
+                            matchedIds={matchedIds}
+                            focus={focus}
+                            onSelect={setSelectedId}
+                        />
+                        {selected !== undefined && (
+                            <NodePanel
+                                key={`${selected.id}:${foldersVersion}`}
+                                node={selected}
+                                knowledgeBase={knowledgeBaseOf(selected.kb)}
+                                folder={folderStore.get(selected.kb)}
+                                onFolderChange={folder => {
+                                    folderStore.set(selected.kb, folder);
+                                    setFoldersVersion(v => v + 1);
+                                }}
+                                onShowAround={() => setAround(selected.id)}
+                                onPreview={() => setPreviewId(selected.id)}
+                                onClose={() => setSelectedId(undefined)}
+                            />
+                        )}
+                    </div>
+                </>
+            )}
+            {previewGraph !== undefined && previewed !== undefined && (
+                <DocumentPreview
+                    client={client}
+                    node={previewed}
+                    graph={previewGraph}
+                    onClose={() => setPreviewId(undefined)}
+                />
+            )}
+        </div>
+    );
+};

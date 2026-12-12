@@ -2,6 +2,7 @@ import { BaseConfig } from '@radoslavirha/tsed-configuration';
 import { createExternalApisSchema } from '@radoslavirha/tsed-http-provider';
 import { HealthConfigSchema } from '@radoslavirha/tsed-health';
 import { LoggerOptionsSchema } from '@radoslavirha/tsed-logger';
+import { MigrationsConfigSchema } from '@radoslavirha/tsed-migrations';
 import { OtelConfigSchema } from '@radoslavirha/otel';
 import { CommonUtils } from '@radoslavirha/utils';
 import z from 'zod';
@@ -9,22 +10,30 @@ import z from 'zod';
 // wrapper's barrel also carries `AuthenticationService`, whose `@Injectable()`
 // runs on import — so importing a pure schema factory from there registers a DI
 // provider that every unit test then has to satisfy.
-import { createAuthConfigSchema } from '@radoslavirha/auth';
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
 import { AuthMethod } from './AuthMethod.enum.js';
-import { defaultUnauthenticatedRoles } from './defaultUnauthenticatedRoles.js';
+import { UnauthenticatedRoles } from './UnauthenticatedRoles.js';
 import { DatabaseConfigSchema } from './DatabaseConfig.js';
 import { EmbeddingsConfigSchema } from './EmbeddingsConfig.js';
 import { ExternalApi } from './ExternalApi.enum.js';
 import { GitHubConfigSchema } from './GitHubConfig.js';
 import { IndexerConfigSchema } from './IndexerConfig.js';
 import { KnowledgeBaseConfigSchema } from './KnowledgeBaseConfig.js';
+import { KnowledgeBaseSourceCapabilities } from './KnowledgeBaseSourceCapabilities.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
 import { SearchConfigSchema } from './SearchConfig.js';
 
-export const ConfigSchema = BaseConfig.extend({
+/**
+ * The whole configuration. An `unauthenticated` `IDP` entry without `roles` first gets every role
+ * the knowledge bases map (`UnauthenticatedRoles`), which needs both blocks, hence the
+ * preprocess on the root.
+ */
+export const ConfigSchema = z.preprocess((value) => UnauthenticatedRoles.fill(value), BaseConfig.extend({
     externalApis: createExternalApisSchema(Object.values(ExternalApi))
         .describe('External APIs this service calls — base URL, auth, resilience and logging per API.'),
     database: DatabaseConfigSchema.describe('The Postgres database this service owns: schema, index and search.'),
+    // Defaulted, so a ConfigMap without it keeps today's behaviour: apply at boot.
+    migrations: MigrationsConfigSchema.prefault({}).describe('Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs. The `migrate up` command always applies.'),
     github: GitHubConfigSchema.optional().describe('GitHub credentials — an App or a token — for every knowledge base with source GIT that has no `git.github` of its own.'),
     embeddings: EmbeddingsConfigSchema.describe('Embedding models served by Ollama.'),
     knowledgeBases: z.array(KnowledgeBaseConfigSchema).min(1).describe('Every knowledge base this service indexes and serves.'),
@@ -38,9 +47,9 @@ export const ConfigSchema = BaseConfig.extend({
     /**
      * Required, and tied to the methods this API's routes actually ask for: a config
      * without `auth.IDP` fails to parse at boot rather than answering 500 later. An
-     * `unauthenticated` entry without `roles` gets every role this API checks.
+     * `unauthenticated` entry without `roles` gets every role the knowledge bases map.
      */
-    auth: z.preprocess(defaultUnauthenticatedRoles, createAuthConfigSchema(Object.values(AuthMethod))).describe('Authentication configuration.')
+    auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod)).describe('Authentication configuration.')
 }).superRefine((config, ctx) => {
     // Cross-field rules a per-field schema cannot express. Failing here stops the boot
     // with the offending path, rather than a KB that silently never embeds.
@@ -56,6 +65,14 @@ export const ConfigSchema = BaseConfig.extend({
             ctx.addIssue({ code: 'custom', path: ['knowledgeBases', index, 'id'], message: `Duplicate knowledge base id "${kb.id}".` });
         }
         ids.add(kb.id);
+
+        if (CommonUtils.notUndefined(kb.layout) && !KnowledgeBaseSourceCapabilities.of(kb.source).paths) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['knowledgeBases', index, 'layout'],
+                message: `Knowledge base "${kb.id}" has source ${kb.source}, whose documents have no paths, so it cannot have a layout.`
+            });
+        }
 
         kb.models.forEach((model, modelIndex) => {
             if (!models.has(model)) {
@@ -82,5 +99,5 @@ export const ConfigSchema = BaseConfig.extend({
             }
         }
     });
-});
+}));
 export type ConfigModel = z.infer<typeof ConfigSchema>;

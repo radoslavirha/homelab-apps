@@ -43,4 +43,8 @@ if (CommonUtils.notUndefined(host)) {
     process.env.KNOWLEDGE_BASE_DATABASE_NAME = database;
     process.env.KNOWLEDGE_BASE_DATABASE_USER = process.env.KNOWLEDGE_BASE_TEST_PG_USER;
     process.env.KNOWLEDGE_BASE_DATABASE_PASSWORD = process.env.KNOWLEDGE_BASE_TEST_PG_PASSWORD;
+
+    // Registers the boot step, so a unit spec on `PlatformTest.create` gets a migrated schema
+    // as the server does. Imported only now: it loads the configuration.
+    await import('../providers/MigrationsProvider.js');
 }

@@ -20,6 +20,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. `logger.requests.request.redactPaths` and `logger.requests.response.redactPaths` default to `["token","*.token","*.*.token"]` (the device secret), not the `[]` listed in the table; a configured list replaces that default and an explicit `[]` opts out. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies. |
 | [`auth`](#auth) | yes | Authentication configuration. |
 
 ## Minimal example
@@ -268,6 +269,38 @@ Give exactly one of the shapes below.
 | `externalApis.MIOT_SPEC.auth.transport` | object | yes |  | Where the extracted credentials go. |
 
 <details>
+<summary><code>externalApis.MIOT_SPEC.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.MIOT_SPEC.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.MIOT_SPEC.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.MIOT_SPEC.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.MIOT_SPEC.auth.request</code> — The token request.</summary>
 <blockquote>
 
@@ -449,7 +482,7 @@ Pick the variant with `source`.
 | `externalApis.MIOT_SPEC.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.MIOT_SPEC.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.MIOT_SPEC.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.MIOT_SPEC.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.MIOT_SPEC.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.MIOT_SPEC.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.MIOT_SPEC.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
@@ -933,6 +966,16 @@ Optional.
 
 </blockquote>
 </details>
+
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
 
 ## auth
 

@@ -10,41 +10,6 @@ import type { CredentialSource } from '@radoslavirha/auth';
 import { AuthenticationService } from './AuthenticationService.js';
 
 /**
- * Adapts a Ts.ED request into the transport-neutral shape verifiers read.
- *
- * The whole of this package's knowledge about where credentials live, and it is
- * deliberately nothing: it can answer "what is header X", and every verifier
- * decides which X it wants.
- */
-const sourceOf = (ctx: PlatformContext): CredentialSource => ({
-    header: (name: string) => ctx.request.get(name)
-});
-
-/**
- * The methods a route admits, from the encoded store value.
- *
- * Tolerant on the way out: a store written by hand, or by an older build, must
- * not become a 500. An unreadable value is treated as "no methods", which the
- * caller turns into the same loud configuration error as an endpoint that named
- * none — the one outcome that cannot leave a route quietly open.
- */
-export const decodeMethods = (encoded: string | undefined): string[] => {
-    if (!StringUtils.isNotEmpty(encoded)) {
-        return [];
-    }
-
-    try {
-        const parsed: unknown = JSON.parse(encoded);
-        return ArrayUtils.isArray(parsed) ? parsed.filter((m): m is string => StringUtils.isNotEmpty(m)) : [];
-    } catch {
-        return [];
-    }
-};
-
-/** The inverse, used by `@Authenticate` and by tests that build a store by hand. */
-export const encodeMethods = (methods: readonly string[]): string => JSON.stringify(methods);
-
-/**
  * Where the resolved principal is parked on the request context.
  *
  * A single well-known key rather than a property on the request object: Ts.ED
@@ -76,7 +41,7 @@ export interface AuthGuardOptions {
      * default would silently pick one for a route that meant to ask for another.
      *
      * A `string`, because the names belong to the service: it declares its own
-     * enum and uses it here and in `createAuthConfigSchema`, so the two cannot
+     * enum and uses it here and in `AuthConfigSchemaFactory.create`, so the two cannot
      * disagree.
      */
     readonly method?: string;
@@ -105,7 +70,7 @@ export interface AuthGuardOptions {
      * Role requirements, one entry per `@RequireRoles(...)` that applied.
      *
      * **A list of lists, and that shape is the whole design.** The caller must
-     * satisfy *every* entry, and *any one* role inside an entry satisfies it —
+     * satisfy *every* entry, and *any one* role inside an entry AuthGuard.satisfies it —
      * "and" between decorators, "or" within one.
      *
      * It is nested because Ts.ED **concatenates** arrays when it merges endpoint
@@ -167,7 +132,7 @@ export class AuthGuard {
             return;
         }
 
-        const methods = decodeMethods(options?.methods);
+        const methods = AuthGuard.decodeMethods(options?.methods);
         if (CommonUtils.isEmpty(methods)) {
             // The guard ran on a route that never said what it wanted verified,
             // which means it was wired up by hand rather than by `@Authenticate`.
@@ -181,10 +146,10 @@ export class AuthGuard {
         // credential it already extracted. Which header a method reads is the
         // verifier's business — this is what lets an API-key method be added
         // without the transport learning a second shape.
-        const decision = await this.authenticator().authenticate(sourceOf(ctx), methods);
+        const decision = await this.authenticator().authenticate(AuthGuard.sourceOf(ctx), methods);
 
         if (!decision.allowed) {
-            throw exceptionFor(decision.reason);
+            throw AuthGuard.exceptionFor(decision.reason);
         }
 
         ctx.set(PRINCIPAL_CONTEXT_KEY, decision.principal);
@@ -193,7 +158,7 @@ export class AuthGuard {
         // handler that later reads `@CurrentPrincipal()` sees the same caller
         // whether or not the role check passed, and the 403 path is not a
         // special case that skips it.
-        if (ArrayUtils.isArray(options?.roles) && !satisfies(decision.principal, options.roles)) {
+        if (ArrayUtils.isArray(options?.roles) && !AuthGuard.satisfies(decision.principal, options.roles)) {
             // 403, not 401. The credential is good and re-authenticating will
             // not help — telling the caller to sign in again would send them
             // round a loop that cannot terminate.
@@ -204,34 +169,76 @@ export class AuthGuard {
             throw new Forbidden('Insufficient permissions.');
         }
     }
+
+    /**
+     * Adapts a Ts.ED request into the transport-neutral shape verifiers read.
+     *
+     * The whole of this package's knowledge about where credentials live, and it is
+     * deliberately nothing: it can answer "what is header X", and every verifier
+     * decides which X it wants.
+     */
+    private static sourceOf(ctx: PlatformContext): CredentialSource {
+        return {
+            header: (name: string) => ctx.request.get(name)
+        };
+    }
+
+    /**
+     * The methods a route admits, from the encoded store value.
+     *
+     * Tolerant on the way out: a store written by hand, or by an older build, must
+     * not become a 500. An unreadable value is treated as "no methods", which the
+     * caller turns into the same loud configuration error as an endpoint that named
+     * none — the one outcome that cannot leave a route quietly open.
+     */
+    public static decodeMethods(encoded: string | undefined): string[] {
+        if (!StringUtils.isNotEmpty(encoded)) {
+            return [];
+        }
+
+        try {
+            const parsed: unknown = JSON.parse(encoded);
+            return ArrayUtils.isArray(parsed) ? parsed.filter((m): m is string => StringUtils.isNotEmpty(m)) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    /** The inverse, used by `@Authenticate` and by tests that build a store by hand. */
+    public static encodeMethods(methods: readonly string[]): string {
+        return JSON.stringify(methods);
+    }
+
+    /**
+     * Whether a principal AuthGuard.satisfies every role requirement on the endpoint.
+     *
+     * "And" across the entries, "or" within one. An empty entry — `@RequireRoles()`
+     * with no argument — is satisfied by anyone: it is a mistake, but refusing every
+     * caller with a `403` no role could ever satisfy would be indistinguishable from
+     * a policy bug, and authentication still applies either way.
+     *
+     * An exact string match, with no hierarchy and no wildcard. Whether `admin`
+     * implies `reader` is a question for whoever issues the roles — in this
+     * deployment Authentik answers it with group parentage, so the token lists every
+     * role the caller effectively holds and this stays a set-membership test.
+     * Building the implication here instead would mean the token no longer describes
+     * what its holder can do, and every consumer would need the same ordering table
+     * to agree.
+     */
+    private static satisfies(principal: Principal, requirements: readonly (readonly string[])[]): boolean {
+        return requirements.every(
+            (anyOf) => CommonUtils.isEmpty(anyOf) || anyOf.some((role) => principal.roles.includes(role))
+        );
+    }
+
+    private static exceptionFor(reason: VerificationReason): Error {
+        return reason === VerificationReason.Indeterminate
+            ? new ServiceUnavailable('Authentication is temporarily unavailable.')
+            : new Unauthorized('Authentication required.');
+    }
+
+    /** Reads the principal a successful guard run parked on the context. */
+    public static principalOf(ctx: PlatformContext): Principal | undefined {
+        return ctx.get<Principal>(PRINCIPAL_CONTEXT_KEY);
+    }
 }
-
-/**
- * Whether a principal satisfies every role requirement on the endpoint.
- *
- * "And" across the entries, "or" within one. An empty entry — `@RequireRoles()`
- * with no argument — is satisfied by anyone: it is a mistake, but refusing every
- * caller with a `403` no role could ever satisfy would be indistinguishable from
- * a policy bug, and authentication still applies either way.
- *
- * An exact string match, with no hierarchy and no wildcard. Whether `admin`
- * implies `reader` is a question for whoever issues the roles — in this
- * deployment Authentik answers it with group parentage, so the token lists every
- * role the caller effectively holds and this stays a set-membership test.
- * Building the implication here instead would mean the token no longer describes
- * what its holder can do, and every consumer would need the same ordering table
- * to agree.
- */
-const satisfies = (principal: Principal, requirements: readonly (readonly string[])[]): boolean =>
-    requirements.every(
-        (anyOf) => CommonUtils.isEmpty(anyOf) || anyOf.some((role) => principal.roles.includes(role))
-    );
-
-const exceptionFor = (reason: VerificationReason): Error =>
-    reason === VerificationReason.Indeterminate
-        ? new ServiceUnavailable('Authentication is temporarily unavailable.')
-        : new Unauthorized('Authentication required.');
-
-/** Reads the principal a successful guard run parked on the context. */
-export const principalOf = (ctx: PlatformContext): Principal | undefined =>
-    ctx.get<Principal>(PRINCIPAL_CONTEXT_KEY);

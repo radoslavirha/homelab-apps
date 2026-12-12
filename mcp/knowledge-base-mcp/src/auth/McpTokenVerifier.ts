@@ -1,6 +1,6 @@
 import { OAuthError, OAuthErrorCode, type AuthInfo, type OAuthTokenVerifier } from '@modelcontextprotocol/server';
-import { Authenticator, credentialSourceOf, VerificationReason, VerifierType } from '@radoslavirha/auth';
-import { NumberUtils, ObjectUtils, StringUtils } from '@radoslavirha/utils';
+import { Authenticator, HeaderCredentialSource, RoleMapping, VerificationReason, VerifierType } from '@radoslavirha/auth';
+import { CommonUtils, NumberUtils, StringUtils } from '@radoslavirha/utils';
 import { logger } from '@tsed/di';
 import type { McpServerOAuthConfig } from '../models/config/McpServerAuthConfig.js';
 
@@ -13,12 +13,6 @@ interface AccessTokenClaims {
     readonly azp?: string;
     readonly scope?: string;
 }
-
-const claimsOf = (token: string): AccessTokenClaims => {
-    const [, payload] = token.split('.');
-
-    return JSON.parse(Buffer.from(payload ?? '', 'base64url').toString('utf8')) as AccessTokenClaims;
-};
 
 /**
  * Checks a bearer token for one MCP endpoint, as platform-mcp's `auth.verifier`.
@@ -53,7 +47,7 @@ export class McpTokenVerifier implements OAuthTokenVerifier {
     }
 
     public async verifyAccessToken(token: string): Promise<AuthInfo> {
-        const decision = await this.#authenticator.authenticate(credentialSourceOf({ authorization: `Bearer ${token}` }), [this.method]);
+        const decision = await this.#authenticator.authenticate(new HeaderCredentialSource({ authorization: `Bearer ${token}` }), [this.method]);
 
         if (!decision.allowed) {
             logger().info({ event: 'MCP_AUTH_REFUSED', endpoint: this.method, reason: decision.reason, detail: decision.detail });
@@ -67,13 +61,13 @@ export class McpTokenVerifier implements OAuthTokenVerifier {
 
         const { principal } = decision;
 
-        if (!ObjectUtils.values(this.auth.roles).some((role) => principal.roles.includes(role))) {
+        if (CommonUtils.isEmpty(new RoleMapping(this.auth.roles).levelsOf(principal))) {
             logger().info({ event: 'MCP_AUTH_FORBIDDEN', endpoint: this.method, subject: principal.subject });
 
             throw new OAuthError(OAuthErrorCode.InsufficientScope, 'Insufficient permissions.');
         }
 
-        const claims = claimsOf(token);
+        const claims = McpTokenVerifier.claimsOf(token);
 
         return {
             token,
@@ -83,5 +77,11 @@ export class McpTokenVerifier implements OAuthTokenVerifier {
             expiresAt: NumberUtils.isNumber(claims.exp) ? claims.exp : undefined,
             extra: { principal }
         };
+    }
+
+    private static claimsOf(token: string): AccessTokenClaims {
+        const [, payload] = token.split('.');
+
+        return JSON.parse(Buffer.from(payload ?? '', 'base64url').toString('utf8')) as AccessTokenClaims;
     }
 }

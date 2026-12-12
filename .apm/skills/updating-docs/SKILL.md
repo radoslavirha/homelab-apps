@@ -48,12 +48,22 @@ Focus: **what each app does, what it connects to, what it exposes**. No ports, n
 
 ## Step 2 — Write per-app README.md
 
-Overwrite `README.md` in each app dir.
+Overwrite `README.md` in each app dir, **keeping its YAML frontmatter** (keys: `AGENTS.md`,
+*Doc frontmatter*). Bring the frontmatter up to date: `description` and `tags` follow what the
+regenerated README now covers (a new external system or protocol is a new tag, one that is gone
+drops its tag). Reuse tags other docs in this repo already carry. A README without frontmatter gets it.
 **Rules: no badges, no ports, no versions, no docker, no dev setup, no prose padding.**
 
 ### API format
 
 ```markdown
+---
+type: component
+component: {name}
+description: "{one sentence: what the app does today}"
+tags: [{capabilities and systems it covers}]
+---
+
 # {name}
 
 {2-3 sentence description of purpose and responsibilities}
@@ -96,6 +106,13 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 ### UI format
 
 ```markdown
+---
+type: component
+component: {name}
+description: "{one sentence purpose}"
+tags: [ui, {systems and APIs it talks to}]
+---
+
 # {name}
 
 {one sentence purpose}
@@ -149,7 +166,8 @@ states what the code does, not a guess. A default filled inside a `z.preprocess`
 
 ## Step 4 — Rebuild docs/KNOWLEDGE.md
 
-Overwrite `docs/KNOWLEDGE.md`. Update `Last updated` date. Structure:
+Overwrite `docs/KNOWLEDGE.md`, keeping its frontmatter (`type: reference`) and refreshing its
+`tags` from the systems in the tables. Update `Last updated` date. Structure:
 
 1. One-line repo description
 2. **Apps** table: Name | Type | Purpose

@@ -10,7 +10,7 @@ import { LOCK_INDEX } from '../storage/postgres/AdvisoryLock.js';
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { FakeOllamaEndpoint } from '../test/FakeOllamaEndpoint.js';
 import { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
-import { sourceDocument } from '../test/fakes.js';
+import { TestFakes } from '../test/TestFakes.js';
 import { ConfigService } from './ConfigService.js';
 import { IndexingLoopService } from './IndexingLoopService.js';
 
@@ -47,7 +47,7 @@ describe('IndexingLoopService (integration)', () => {
         loop = PlatformTest.get<IndexingLoopService>(IndexingLoopService);
         postgres = PlatformTest.get<PostgresService>(PostgresService);
         await postgres.query('TRUNCATE documents CASCADE');
-        await postgres.query("UPDATE knowledge_bases SET cursor = NULL WHERE id = 'development'");
+        await postgres.query("UPDATE knowledge_bases SET cursor = NULL, last_success_at = NULL WHERE id = 'development'");
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
@@ -55,7 +55,7 @@ describe('IndexingLoopService (integration)', () => {
     it('records a successful run with its cursor', async () => {
         expect.assertions(2);
 
-        sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
 
         await loop.run(RUN);
 
@@ -67,7 +67,7 @@ describe('IndexingLoopService (integration)', () => {
         expect.assertions(2);
 
         ollama.failing = true;
-        sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
 
         await loop.run(RUN);
 
@@ -91,7 +91,7 @@ describe('IndexingLoopService (integration)', () => {
         it('leave a knowledge base that was never indexed for a run started by hand', async () => {
             expect.assertions(2);
 
-            sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
 
             await loop.run(SCHEDULED);
 
@@ -105,11 +105,26 @@ describe('IndexingLoopService (integration)', () => {
             sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
             await loop.run(RUN);
 
-            sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c2', complete: false };
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c2', complete: false };
             await loop.run(SCHEDULED);
 
             expect(sources.adapter.cursors).toEqual([null, 'c1']);
             expect(await count('SELECT count(*) AS n FROM embeddings')).toBe(1);
+        });
+
+        it('list a built knowledge base in full once a migration has cleared its cursor', async () => {
+            expect.assertions(2);
+
+            sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
+            await loop.run(RUN);
+            // What `1796688000000_document-links` did to every knowledge base.
+            await postgres.query("UPDATE knowledge_bases SET cursor = NULL WHERE id = 'development'");
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c2', complete: true };
+            await loop.run(SCHEDULED);
+
+            expect(sources.adapter.cursors).toEqual([null, null]);
+            expect((await knowledgeBase()).cursor).toBe('c2');
         });
     });
 
@@ -124,7 +139,7 @@ describe('IndexingLoopService (integration)', () => {
             await other.query('SELECT pg_advisory_lock($1, $2)', [LOCK_INDEX.namespace, LOCK_INDEX.key]);
 
             try {
-                sources.adapter.next = { upserts: [sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
+                sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/a.md', '## A\n\nalpha')], deletes: [], cursor: 'c1', complete: true };
                 await loop.run(RUN);
 
                 expect(sources.adapter.cursors).toEqual([]);

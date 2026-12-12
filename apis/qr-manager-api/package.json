@@ -1,6 +1,6 @@
 {
   "name": "qr-manager-api",
-  "version": "0.10.13",
+  "version": "0.12.3",
   "private": true,
   "description": "Generic QR code redirect manager. Maps short slugs to target URLs stored in MongoDB; redirect targets are mutable without reprinting the QR code.",
   "type": "module",
@@ -29,6 +29,7 @@
     "@radoslavirha/tsed-configuration": "catalog:",
     "@radoslavirha/tsed-health": "workspace:*",
     "@radoslavirha/tsed-logger": "catalog:",
+    "@radoslavirha/tsed-migrations": "workspace:*",
     "@radoslavirha/tsed-mongoose": "catalog:",
     "@radoslavirha/tsed-platform": "catalog:",
     "@radoslavirha/tsed-resilience": "workspace:*",
@@ -61,6 +62,7 @@
     "mongoose": "catalog:",
     "nanoid": "^6.0.2",
     "qrcode": "^1.5.4",
+    "umzug": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -69,6 +71,7 @@
     "@swc-node/register": "catalog:swc",
     "@swc/cli": "catalog:swc",
     "@swc/core": "catalog:swc",
+    "@testcontainers/mongodb": "12.2.1",
     "@tsed/testcontainers-mongo": "catalog:tsed",
     "@types/compression": "catalog:express",
     "@types/cookie-parser": "catalog:express",

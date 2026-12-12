@@ -18,6 +18,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies. |
 | [`auth`](#auth) | yes | Authentication configuration. |
 
 ## Minimal example
@@ -30,7 +31,7 @@ Only the required keys, with placeholder values. Everything else falls back to i
     "httpPort": 0
   },
   "mongodb": {
-    "enabled": false,
+    "enabled": true,
     "url": "<string>"
   },
   "redirect": {
@@ -118,7 +119,7 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `redirect.baseURL` | string | yes |  | Public base URL a scanner reaches, with no path of its own (e.g. http://qr.home). Combined with the generated slug to compose the URL encoded into each printed QR image. Deliberately does NOT include the /r prefix the redirect controller is mounted under: on qr.home a Traefik addPrefix middleware adds it, which is what keeps the printed URL short and the admin paths off that host. On a host without that middleware (the shared api.<domain>/iot/qr-manager route) the /r must be part of this value. Distinct from BaseConfig.publicURL (admin API URL) and from per-record targetURL (the actual redirect destination, stored in DB and free-form). |
+| `redirect.baseURL` | string | yes |  | Public base URL a scanner reaches, with no path of its own (e.g. http://qr.home). Combined with the generated slug to compose the URL encoded into each printed QR image. Deliberately does NOT include the /r prefix the redirect controller is mounted under: on qr.home a Traefik addPrefix middleware adds it, which is what keeps the printed URL short and the admin paths off that host. On a host without that middleware (the shared api.&lt;domain&gt;/iot/qr-manager route) the /r must be part of this value. Distinct from BaseConfig.publicURL (admin API URL) and from per-record targetURL (the actual redirect destination, stored in DB and free-form). |
 
 ## health
 
@@ -302,6 +303,16 @@ Optional.
 
 </blockquote>
 </details>
+
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
 
 ## auth
 

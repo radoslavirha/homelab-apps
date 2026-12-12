@@ -1,12 +1,11 @@
-import { Authenticate, RequireRoles } from '@radoslavirha/tsed-auth';
+import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
-import { BadRequest, NotFound } from '@tsed/exceptions';
+import { BadRequest, Forbidden, NotFound, ServiceUnavailable } from '@tsed/exceptions';
 import { QueryParams } from '@tsed/platform-params';
 import { Description, Example, Get, Max, MaxLength, Min, MinLength, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { SearchGetHandler } from '../handlers/SearchGetHandler.js';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
-import { ROLE_READER } from '../models/Roles.js';
 import { SearchGetResponse } from '../models/SearchGetResponse.js';
 import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
 
@@ -15,15 +14,17 @@ import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
 @Scope(ProviderScope.SINGLETON)
 @Docs(SwaggerDocs.API)
 @Authenticate(AuthMethod.Idp)
-@RequireRoles(ROLE_READER)
+// Any verified caller gets in; what it may do in which knowledge base is KnowledgeBaseAccessService's call.
 export class SearchController {
     public constructor(private readonly handler: SearchGetHandler) {}
 
     @Get('/')
     @Description('Searches sections of documents. Returns anchors and snippets; read a whole document with GET /documents.')
     @Returns(200, SearchGetResponse)
+    @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
     @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public search(
         @Description('The question, in natural language.')
         @Required()
@@ -39,7 +40,7 @@ export class SearchController {
         kb?: string,
 
         @Description('Comma-separated key:value metadata filters; a repeated key means "or", different keys "and".')
-        @Example('area:raw,repos:homelab')
+        @Example('type:decision,repos:homelab')
         @QueryParams('filter')
         filter?: string,
 

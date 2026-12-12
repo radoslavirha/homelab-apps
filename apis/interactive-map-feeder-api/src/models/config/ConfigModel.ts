@@ -8,7 +8,7 @@ import z from 'zod';
 // wrapper's barrel also carries `AuthenticationService`, whose `@Injectable()`
 // runs on import — so importing a pure schema factory from there registers a DI
 // provider that every unit test then has to satisfy.
-import { createAuthConfigSchema } from '@radoslavirha/auth';
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
 import { AuthMethod } from './AuthMethod.enum.js';
 import { ExternalApi } from './ExternalApi.enum.js';
 
@@ -23,11 +23,11 @@ export const ConfigSchema = BaseConfig.extend({
     /**
      * Required, and tied to the methods this API's routes actually ask for.
      *
-     * `createAuthConfigSchema` turns each `AuthMethod` into a required key, so a
+     * `AuthConfigSchemaFactory.create` turns each `AuthMethod` into a required key, so a
      * config that never configured `DEVICE` fails to parse at boot naming
      * `auth.DEVICE` — rather than booting healthy and refusing the map on its
      * first poll, which is a fault nobody would see until the LEDs went dark.
      */
-    auth: createAuthConfigSchema(Object.values(AuthMethod)).describe('Authentication configuration.')
+    auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod)).describe('Authentication configuration.')
 });
 export type ConfigModel = z.infer<typeof ConfigSchema>;

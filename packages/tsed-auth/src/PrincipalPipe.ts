@@ -2,7 +2,7 @@ import type { Principal } from '@radoslavirha/auth';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import type { PlatformContext } from '@tsed/platform-http';
 import type { PipeMethods } from '@tsed/schema';
-import { principalOf } from './AuthGuard.js';
+import { AuthGuard } from './AuthGuard.js';
 
 /**
  * Pipe backing the {@link CurrentPrincipal} decorator. Ts.ED extracts the
@@ -17,6 +17,6 @@ import { principalOf } from './AuthGuard.js';
 @Scope(ProviderScope.SINGLETON)
 export class PrincipalPipe implements PipeMethods<PlatformContext, Principal | undefined> {
     public transform(ctx: PlatformContext): Principal | undefined {
-        return principalOf(ctx);
+        return AuthGuard.principalOf(ctx);
     }
 }

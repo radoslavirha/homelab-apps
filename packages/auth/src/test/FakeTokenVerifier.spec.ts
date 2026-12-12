@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakeTokenVerifier, failureOutcome, successOutcome } from './FakeTokenVerifier.js';
+import { FakeTokenVerifier } from './FakeTokenVerifier.js';
 import { VerificationReason } from '../VerificationOutcome.js';
 
 describe('FakeTokenVerifier', () => {
@@ -20,7 +20,7 @@ describe('FakeTokenVerifier', () => {
     });
 
     it('returns the outcome it was constructed with', async () => {
-        const verifier = new FakeTokenVerifier(failureOutcome(VerificationReason.WrongAudience, 'aud was other'));
+        const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.WrongAudience, 'aud was other'));
 
         const outcome = await verifier.verify('t');
 
@@ -31,7 +31,7 @@ describe('FakeTokenVerifier', () => {
         const verifier = new FakeTokenVerifier();
 
         const before = await verifier.verify('t');
-        verifier.willReturn(failureOutcome(VerificationReason.Invalid));
+        verifier.willReturn(FakeTokenVerifier.failure(VerificationReason.Invalid));
         const after = await verifier.verify('t');
 
         expect(before.reason).toBe(VerificationReason.Ok);
@@ -39,15 +39,15 @@ describe('FakeTokenVerifier', () => {
     });
 
     it('can produce indeterminate, which a real verifier only reaches via an unreachable key source', async () => {
-        const verifier = new FakeTokenVerifier(failureOutcome(VerificationReason.Indeterminate, 'JWKS timeout'));
+        const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Indeterminate, 'JWKS timeout'));
 
         expect((await verifier.verify('t')).reason).toBe('indeterminate');
     });
 });
 
-describe('successOutcome', () => {
+describe('FakeTokenVerifier.success', () => {
     it('overrides only what it is given', () => {
-        const outcome = successOutcome({ kind: 'service', roles: ['reader'] });
+        const outcome = FakeTokenVerifier.success({ kind: 'service', roles: ['reader'] });
 
         expect(outcome).toEqual({
             reason: 'ok',
@@ -62,8 +62,8 @@ describe('successOutcome', () => {
     });
 });
 
-describe('failureOutcome', () => {
+describe('FakeTokenVerifier.failure', () => {
     it('omits detail when none is given', () => {
-        expect(failureOutcome(VerificationReason.Missing)).toEqual({ reason: 'missing', detail: undefined });
+        expect(FakeTokenVerifier.failure(VerificationReason.Missing)).toEqual({ reason: 'missing', detail: undefined });
     });
 });

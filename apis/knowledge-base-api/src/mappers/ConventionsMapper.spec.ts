@@ -17,13 +17,13 @@ describe('ConventionsMapper', () => {
     afterEach(PlatformTest.reset);
 
     it('maps the file read from the source', () => {
-        const response = mapper.toResponse(kb, { path: 'README.md', content: '# Rules\n', version: 'blob' });
+        const response = mapper.toResponse(kb, 'dev-kb', { path: 'README.md', content: '# Rules\n', version: 'blob' });
 
         expect(response).toBeInstanceOf(ConventionsGetResponse);
-        expect(response).toEqual({ kb: 'development', path: 'README.md', markdown: '# Rules\n', version: 'blob' });
+        expect(response).toEqual({ kb: 'development', id: 'dev-kb', path: 'README.md', markdown: '# Rules\n', version: 'blob' });
     });
 
     it('maps "names none" to nulls', () => {
-        expect(mapper.toResponse(kb, null)).toEqual({ kb: 'development', path: null, markdown: null, version: null });
+        expect(mapper.toResponse(kb, 'dev-kb', null)).toEqual({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null });
     });
 });

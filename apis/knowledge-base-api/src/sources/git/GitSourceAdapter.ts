@@ -1,16 +1,20 @@
 import type { BaseLogger } from '@radoslavirha/tsed-logger';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
-import { type GitHubEndpoint, isGitHubNotFound } from '../../endpoints/github/GitHubEndpoint.js';
+import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import type { GitHubBlobDTO } from '../../endpoints/github/dto/GitHubBlobDTO.js';
 import type { GitHubCompareDTO } from '../../endpoints/github/dto/GitHubCompareDTO.js';
 import { GitHubCompareStatusDTO } from '../../endpoints/github/dto/GitHubCompareStatusDTO.enum.js';
 import { GitHubFileStatusDTO } from '../../endpoints/github/dto/GitHubFileStatusDTO.enum.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitHubTreeEntryTypeDTO } from '../../endpoints/github/dto/GitHubTreeEntryTypeDTO.enum.js';
+import { GitRoots } from '../../models/config/GitRoots.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import type { SourceDocument } from '../SourceDocument.js';
+import type { SourceLocation } from '../SourceLocation.js';
+import type { SourceRepository } from '../SourceRepository.js';
+import type { SourceRootPrefixes } from '../SourceRootPrefixes.js';
 import type { SourceFile, SourceWriter } from '../SourceWriter.js';
 import type { GitDocumentParser } from './GitDocumentParser.js';
 import { GitFileReader } from './GitFileReader.js';
@@ -38,10 +42,11 @@ interface BlobRef {
  * It is writable: {@link writer} commits through GitHub's contents API. {@link file} reads any one
  * file on the branch, indexed or not.
  *
- * Not a DI provider: one instance per knowledge base, built by `SourceAdapterFactory`.
+ * Not a DI provider: one instance per knowledge base, built by `GitSourceAdapterBuilder`.
  */
 export class GitSourceAdapter implements SourceAdapter {
     public readonly writer: SourceWriter;
+    public readonly roots: SourceRootPrefixes;
     private readonly reader: GitFileReader;
 
     public constructor(
@@ -54,10 +59,32 @@ export class GitSourceAdapter implements SourceAdapter {
     ) {
         this.writer = new GitSourceWriter(kb, repositories, github);
         this.reader = new GitFileReader(kb, repositories, github);
+        this.roots = GitRoots.roots(kb.git);
     }
 
-    public file(path: string): Promise<SourceFile | null> {
-        return this.reader.read(path);
+    /** Which of the configured roots `id` lies under. */
+    public locate(id: string): SourceLocation | null {
+        return GitRoots.locate(this.kb.git, id);
+    }
+
+    /** `revision` is a commit SHA: the cursor this adapter reports. */
+    public file(path: string, revision?: string, signal?: AbortSignal): Promise<SourceFile | null> {
+        return this.reader.read(path, revision, signal);
+    }
+
+    /** The branch tip's commit SHA. */
+    public async head(signal?: AbortSignal): Promise<string> {
+        return this.tip(await this.repositories.repository(this.kb), signal);
+    }
+
+    /** The configured branch, else the repository's default one. */
+    public async repository(): Promise<SourceRepository> {
+        const repository = await this.repositories.repository(this.kb);
+
+        return {
+            branch: this.kb.git.branch ?? repository.defaultBranch,
+            webUrl: repository.htmlUrl
+        };
     }
 
     public async changes(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {
@@ -72,8 +99,7 @@ export class GitSourceAdapter implements SourceAdapter {
 
     private async read(cursor: string | null, signal?: AbortSignal): Promise<SourceChanges> {
         const repository = await this.repositories.repository(this.kb);
-        const branch = await this.github.getBranch(repository, this.kb.git.branch ?? repository.defaultBranch, signal);
-        const head = branch.commit.sha;
+        const head = await this.tip(repository, signal);
 
         if (cursor === head) {
             return { upserts: [], deletes: [], cursor: head, complete: false };
@@ -105,6 +131,13 @@ export class GitSourceAdapter implements SourceAdapter {
         return { upserts: await this.fetch(repository, head, blobs, signal), deletes: [], cursor: head, complete: true };
     }
 
+    /** The commit the configured branch (default: the repository's default branch) points at. */
+    private async tip(repository: GitHubRepositoryDTO, signal?: AbortSignal): Promise<string> {
+        const branch = await this.github.getBranch(repository, this.kb.git.branch ?? repository.defaultBranch, signal);
+
+        return branch.commit.sha;
+    }
+
     /** Changed and deleted paths from `base` to `head`, or `null` when a full listing is needed. */
     private async diff(
         repository: GitHubRepositoryDTO,
@@ -117,7 +150,7 @@ export class GitSourceAdapter implements SourceAdapter {
         try {
             comparison = await this.github.compare(repository, base, head, signal);
         } catch (error) {
-            if (isGitHubNotFound(error)) {
+            if (GitHubEndpoint.isNotFound(error)) {
                 this.log.warn('Indexed commit no longer exists; listing the whole tree.', { event: 'GIT_SOURCE_FULL', base, head });
 
                 return null;
@@ -193,7 +226,7 @@ export class GitSourceAdapter implements SourceAdapter {
                     const blob = blobs[index];
                     const text = GitSourceAdapter.text(await this.github.getBlob(repository, blob.sha, workerSignal));
 
-                    documents[index] = this.parser.parse(blob.path, text, blob.sha, commit, repository);
+                    documents[index] = this.parser.parse(blob.path, text, blob.sha, commit, repository, this.kb.git);
                 }
             } catch (error) {
                 failure.abort(error);
@@ -206,10 +239,13 @@ export class GitSourceAdapter implements SourceAdapter {
         return documents;
     }
 
+    /** Under a root, with one of the `extensions`, and under no `exclude` prefix. */
     private included(path: string): boolean {
-        const { include, extensions } = this.kb.git;
+        const { exclude, extensions } = this.kb.git;
 
-        return include.some((prefix) => path.startsWith(prefix)) && extensions.some((extension) => path.endsWith(extension));
+        return GitRoots.prefixes(this.kb.git).some((prefix) => path.startsWith(prefix))
+            && !exclude.some((prefix) => path.startsWith(prefix))
+            && extensions.some((extension) => path.endsWith(extension));
     }
 
     /** A blob's content as UTF-8 text. GitHub sends it base64-encoded. */

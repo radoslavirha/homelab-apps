@@ -1,3 +1,9 @@
+---
+type: guide
+description: "How to run the APIs on a local computer and build their Docker images."
+tags: [local-dev, deployment]
+---
+
 # Documentation
 
 ## Development

@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/resilience"
+description: "Transport-agnostic timeout, retry and circuit breaker policies threaded through an AbortSignal."
+tags: [resilience, mongodb]
+---
+
 # @radoslavirha/resilience
 
 Transport-agnostic resilience for Node.js: **timeout, retry and circuit breaker**, composed via

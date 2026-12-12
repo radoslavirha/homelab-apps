@@ -35,7 +35,19 @@ describe('McpServerAuthConfigSchema', () => {
     });
 
     it('accepts an `unauthenticated` entry granting one level only, without a subject header', () => {
-        expect(McpServerAuthConfigSchema.safeParse({ ...without(OPEN, 'subjectHeader'), roles: { READER: 'kb.reader' } }).data?.roles).toEqual({ READER: 'kb.reader' });
+        expect(McpServerAuthConfigSchema.safeParse({ ...without(OPEN, 'subjectHeader'), roles: { READER: 'kb.reader' } }).data?.roles).toEqual({ READER: ['kb.reader'] });
+    });
+
+    it('reads a single role per level as a list of one: a config from before lists still parses', () => {
+        const roles = { READER: 'kb.reader', EDITOR: 'kb.editor' };
+
+        expect(McpServerAuthConfigSchema.safeParse({ ...TEST_SERVER.auth, roles }).data?.roles).toEqual({ READER: ['kb.reader'], EDITOR: ['kb.editor'] });
+    });
+
+    it('accepts several roles for one level', () => {
+        const roles = { READER: ['kb.reader', 'all.reader'], EDITOR: ['kb.editor', 'all.editor'] };
+
+        expect(McpServerAuthConfigSchema.safeParse({ ...TEST_SERVER.auth, roles }).data?.roles).toEqual(roles);
     });
 
     it.each(['a developer', 'dev\nInjected: trailer', '', 'x'.repeat(151)])('refuses the default subject %j, which On-Behalf-Of would refuse', (defaultSubject) => {

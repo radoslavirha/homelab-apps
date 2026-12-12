@@ -22,7 +22,7 @@ import { GitHubFileStatusDTO } from './dto/GitHubFileStatusDTO.enum.js';
 import { GitHubRepositoryDTO } from './dto/GitHubRepositoryDTO.js';
 import { GitHubTreeDTO } from './dto/GitHubTreeDTO.js';
 import { GitHubTreeEntryTypeDTO } from './dto/GitHubTreeEntryTypeDTO.enum.js';
-import { GitHubEndpoint, isGitHubWriteRefusal } from './GitHubEndpoint.js';
+import { GitHubEndpoint } from './GitHubEndpoint.js';
 
 const octokit = {
     rest: {
@@ -67,11 +67,11 @@ vi.mock('octokit', async (importOriginal) => {
 
 const requestError = (status: number): RequestError => new RequestError('x', status, { request: { method: 'PUT', url: 'x', headers: {} } });
 
-describe('isGitHubWriteRefusal', () => {
+describe('GitHubEndpoint.isWriteRefusal', () => {
     it('is a 404, 409 or 422 from GitHub, nothing else', () => {
-        expect([404, 409, 422].map((status) => isGitHubWriteRefusal(requestError(status)))).toEqual([true, true, true]);
-        expect(isGitHubWriteRefusal(requestError(500))).toBe(false);
-        expect(isGitHubWriteRefusal(new Error('network'))).toBe(false);
+        expect([404, 409, 422].map((status) => GitHubEndpoint.isWriteRefusal(requestError(status)))).toEqual([true, true, true]);
+        expect(GitHubEndpoint.isWriteRefusal(requestError(500))).toBe(false);
+        expect(GitHubEndpoint.isWriteRefusal(new Error('network'))).toBe(false);
     });
 });
 
@@ -486,18 +486,20 @@ describe('GitHubEndpoint', () => {
             expect(blob).toMatchObject({ sha: 'b', content: 'IyBUaXRsZQ==', encoding: 'base64' });
         });
 
-        it('reads a file at a branch, with its blob SHA', async () => {
+        it('reads a file at a branch or commit, with its blob SHA, passing the abort signal on', async () => {
             expect.assertions(3);
+
+            const signal = new AbortController().signal;
 
             octokit.rest.repos.getContent.mockResolvedValue({
                 data: { type: 'file', path: 'raw/a.md', sha: 'blob', size: 7, content: 'IyBUaXRsZQ==\n', encoding: 'base64', html_url: 'x' }
             });
 
-            const file = await github.getContent(repository, 'raw/a.md', 'main');
+            const file = await github.getContent(repository, 'raw/a.md', 'main', signal);
 
             expect(file).toBeInstanceOf(GitHubContentDTO);
             expect(file).toEqual(expect.objectContaining({ type: GitHubContentTypeDTO.File, path: 'raw/a.md', sha: 'blob', encoding: 'base64' }));
-            expect(octokit.rest.repos.getContent).toHaveBeenCalledWith({ owner: 'someone', repo: 'kb', path: 'raw/a.md', ref: 'main' });
+            expect(octokit.rest.repos.getContent).toHaveBeenCalledWith({ owner: 'someone', repo: 'kb', path: 'raw/a.md', ref: 'main', request: { signal } });
         });
 
         it('writes a file with the serialized request, sha only when replacing', async () => {

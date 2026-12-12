@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/ui-runtime"
+description: "Headless runtime primitives for the browser apps: loading and validating config.json and modelling backend reachability."
+tags: [ui, config, validation]
+---
+
 # @radoslavirha/ui-runtime
 
 Headless runtime primitives for the browser apps: loading and validating

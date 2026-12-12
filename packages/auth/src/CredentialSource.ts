@@ -14,15 +14,3 @@
 export interface CredentialSource {
     header(name: string): string | undefined;
 }
-
-/**
- * A `CredentialSource` over a plain record of headers.
- *
- * For transports that already hold headers as an object, and for tests. Keys are
- * lowercased on the way in so lookup is case-insensitive whatever the caller did.
- */
-export const credentialSourceOf = (headers: Readonly<Record<string, string | undefined>>): CredentialSource => {
-    const lower = new Map(Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]));
-
-    return { header: (name: string) => lower.get(name.toLowerCase()) };
-};

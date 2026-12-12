@@ -7,7 +7,7 @@ import type { AmbiguousKeyError } from '../AmbiguousKeyError.js';
 import { UnresolvableKeyError } from '../IKeySource.js';
 import { JwtVerifier } from '../verifiers/JwtVerifier.js';
 import { TrustedIssuerSchema } from '../schemas/auth.schema.js';
-import { mintTestToken } from '../test/mintTestToken.js';
+import { TestTokenMinter } from '../test/TestTokenMinter.js';
 
 vi.mock('node:fs/promises', () => ({ readFile: vi.fn() }));
 
@@ -278,7 +278,7 @@ describe('RemoteJwksSource — algorithm outside what a JWKS can serve', () => {
         const verifier = await verifierFor();
 
         // The algorithm-confusion attempt: an HS256 token aimed at an RS256 JWKS issuer.
-        const token = await mintTestToken({ issuer: ISSUER, audience: AUDIENCE });
+        const token = await TestTokenMinter.mint({ issuer: ISSUER, audience: AUDIENCE });
 
         expect(await verifier.verify(token)).toMatchObject({ reason: 'invalid' });
     });

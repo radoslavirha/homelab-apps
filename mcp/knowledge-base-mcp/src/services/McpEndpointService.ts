@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import type { AuthInfo } from '@modelcontextprotocol/server';
-import type { Principal } from '@radoslavirha/auth';
+import { RoleMapping, type Principal } from '@radoslavirha/auth';
 import { CommonUtils } from '@radoslavirha/utils';
 import { getContext, Injectable, ProviderScope, Scope } from '@tsed/di';
 import { Forbidden, InternalServerError } from '@tsed/exceptions';
@@ -9,13 +9,6 @@ import type { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.
 import { DEFAULT_SEARCH_CONFIG, type McpSearchConfig } from '../models/config/McpSearchConfig.js';
 import type { McpServerConfig } from '../models/config/McpServerConfig.js';
 import { ConfigService } from './ConfigService.js';
-
-/** A request URL's path, without the query and without a trailing slash Express would also route. Compared case-insensitively, as Express routes. */
-const pathOf = (url: string): string => {
-    const path = url.split('?')[0];
-
-    return path.length > 1 ? path.replace(/\/+$/, '') : path;
-};
 
 /**
  * The MCP endpoint a tool call came in on, and who made it.
@@ -43,8 +36,8 @@ export class McpEndpointService {
     }
 
     /**
-     * Refuses the call unless the caller holds this endpoint's role for `level` — an exact
-     * string, no hierarchy, as in the APIs: Authentik gives an editor the reader role too.
+     * Refuses the call unless the caller holds one of this endpoint's roles for `level` — exact
+     * strings, no hierarchy, as in the APIs: Authentik gives an editor the reader role too.
      * `McpTokenVerifier` has already turned away a caller holding none of the endpoint's roles;
      * this is the per-tool floor on top. A level an `unauthenticated` endpoint does not map is
      * held by nobody. The refusal names no role.
@@ -63,9 +56,8 @@ export class McpEndpointService {
     public holdsRole(level: KnowledgeBaseRole): boolean {
         const { endpoint, ctx } = this.current();
         const principal = McpEndpointService.principalOf(ctx);
-        const role = endpoint.auth.roles[level];
 
-        return CommonUtils.notNil(principal) && CommonUtils.notNil(role) && principal.roles.includes(role);
+        return CommonUtils.notNil(principal) && new RoleMapping(endpoint.auth.roles).holds(principal, level);
     }
 
     /**
@@ -99,7 +91,7 @@ export class McpEndpointService {
             throw new InternalServerError('No MCP request is being handled.');
         }
 
-        const path = pathOf(ctx.request.url);
+        const path = McpEndpointService.pathOf(ctx.request.url);
         const endpoint = this.configService.config.mcpServers.find((entry) => entry.path.toLowerCase() === path.toLowerCase());
 
         if (CommonUtils.isUndefined(endpoint)) {
@@ -107,5 +99,12 @@ export class McpEndpointService {
         }
 
         return { endpoint, ctx };
+    }
+
+    /** A request URL's path, without the query and without a trailing slash Express would also route. Compared case-insensitively, as Express routes. */
+    private static pathOf(url: string): string {
+        const path = url.split('?')[0];
+
+        return path.length > 1 ? path.replace(/\/+$/, '') : path;
     }
 }

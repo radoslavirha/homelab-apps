@@ -4,11 +4,11 @@ import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FullTextMatch } from '../../models/config/FullTextMatch.enum.js';
 import { ConfigService } from '../../services/ConfigService.js';
-import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../../test/seed.js';
+import { TestSeed } from '../../test/TestSeed.js';
 import { SearchHitDTO } from './dto/SearchHitDTO.js';
 import { EmbeddingRepository } from './EmbeddingRepository.js';
-import { metadataFilterSql, SearchRepository } from './SearchRepository.js';
-import { modelIndexName } from './sql.js';
+import { SearchRepository } from './SearchRepository.js';
+import { PostgresSql } from './PostgresSql.js';
 
 const NO_FILTER = new Map<string, string[]>();
 
@@ -19,19 +19,19 @@ describe('SearchRepository', () => {
     beforeEach(PlatformTest.create);
     beforeEach(async () => {
         search = PlatformTest.get<SearchRepository>(SearchRepository);
-        await truncateIndex();
+        await TestSeed.truncateIndex();
 
-        const configmap = await seedDocument(
-            documentDTO('raw/configmap.md', { metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] } }),
-            [chunkDTO(0, 'Fact', 'A pod keeps the environment it booted with after a ConfigMap edit.')]
+        const configmap = await TestSeed.seedDocument(
+            TestSeed.documentDTO('content/configmap.md', { metadata: { type: 'gotcha', repos: ['homelab'], superseded_by: '/new.md' } }),
+            [TestSeed.chunkDTO(0, 'Fact', 'A pod keeps the environment it booted with after a ConfigMap edit.')]
         );
-        const traefik = await seedDocument(
-            documentDTO('work/traefik/spec.md', { metadata: { area: 'work', status: 'abandoned', repos: ['homelab', 'homelab-apps'] } }),
-            [chunkDTO(0, 'Scope', 'The kubelet probes Traefik on port 8080.')]
+        const traefik = await TestSeed.seedDocument(
+            TestSeed.documentDTO('content/traefik/spec.md', { metadata: { status: 'deprecated', repos: ['homelab', 'homelab-apps'] } }),
+            [TestSeed.chunkDTO(0, 'Scope', 'The kubelet probes Traefik on port 8080.')]
         );
-        const successor = await seedDocument(
-            documentDTO('raw/new.md', { metadata: { area: 'raw', supersedes: 'raw/configmap.md' } }),
-            [chunkDTO(0, 'Decision', 'Restart the pod after editing a ConfigMap.')]
+        const successor = await TestSeed.seedDocument(
+            TestSeed.documentDTO('content/new.md', { metadata: { status: 'stable' } }),
+            [TestSeed.chunkDTO(0, 'Decision', 'Restart the pod after editing a ConfigMap.')]
         );
 
         ids = { configmap: configmap.Fact, traefik: traefik.Scope, successor: successor.Decision };
@@ -68,7 +68,7 @@ describe('SearchRepository', () => {
         it('keeps to chunks the given model has no vector for, when asked', async () => {
             expect.assertions(2);
 
-            const pending = await seedDocument(documentDTO('raw/pending.md'), [chunkDTO(0, 'Fact', 'The pod waits for its vector.')]);
+            const pending = await TestSeed.seedDocument(TestSeed.documentDTO('content/pending.md'), [TestSeed.chunkDTO(0, 'Fact', 'The pod waits for its vector.')]);
 
             expect(await search.fullText(['development'], 'pod', FullTextMatch.Any, NO_FILTER, 10, 'test-embed:v1')).toEqual([pending.Fact]);
             expect(await search.fullText(['development'], 'pod', FullTextMatch.Any, NO_FILTER, 10, 'other-model:v1'))
@@ -120,7 +120,7 @@ describe('SearchRepository', () => {
 
             await search.vector(['development'], model, [1, 0, 0, 0], NO_FILTER, 10);
 
-            expect(plans.join('\n')).toContain(`Index Scan using ${modelIndexName(model.name, model.dimensions)}`);
+            expect(plans.join('\n')).toContain(`Index Scan using ${PostgresSql.modelIndexName(model.name, model.dimensions)}`);
         });
 
         it('matches a filter value inside an array field', async () => {
@@ -144,15 +144,48 @@ describe('SearchRepository', () => {
             expect(byId.get(ids.traefik)?.snippet).toContain('The kubelet probes Traefik');
         });
 
-        it('marks an abandoned document and a superseded one as demoted', async () => {
+        it('demotes a deprecated document and one naming its replacement in superseded_by, not the replacement', async () => {
             expect.assertions(1);
 
             const hits = await search.details([ids.configmap, ids.traefik, ids.successor], 'pod');
 
             expect(Object.fromEntries(hits.map((hit) => [hit.externalId, hit.demoted]))).toEqual({
-                'raw/configmap.md': true,
-                'work/traefik/spec.md': true,
-                'raw/new.md': false
+                'content/configmap.md': true,
+                'content/traefik/spec.md': true,
+                'content/new.md': false
+            });
+        });
+
+        it('reads superseded_by as a list too, and an empty or null value as absent', async () => {
+            expect.assertions(1);
+
+            const documents: [string, Record<string, unknown>][] = [
+                ['content/list.md', { superseded_by: ['/new.md'] }],
+                ['content/list-with-empty.md', { superseded_by: ['', '/new.md'] }],
+                ['content/empty-list.md', { superseded_by: [] }],
+                ['content/empty-items.md', { superseded_by: ['', null] }],
+                ['content/empty.md', { superseded_by: '' }],
+                ['content/null.md', { superseded_by: null }],
+                ['content/draft.md', { status: 'draft' }]
+            ];
+            const seeded: string[] = [];
+
+            for (const [id, metadata] of documents) {
+                const chunks = await TestSeed.seedDocument(TestSeed.documentDTO(id, { metadata }), [TestSeed.chunkDTO(0, 'Fact', 'A pod.')]);
+
+                seeded.push(chunks.Fact);
+            }
+
+            const hits = await search.details(seeded, 'pod');
+
+            expect(Object.fromEntries(hits.map((hit) => [hit.externalId, hit.demoted]))).toEqual({
+                'content/list.md': true,
+                'content/list-with-empty.md': true,
+                'content/empty-list.md': false,
+                'content/empty-items.md': false,
+                'content/empty.md': false,
+                'content/null.md': false,
+                'content/draft.md': false
             });
         });
 
@@ -160,21 +193,6 @@ describe('SearchRepository', () => {
             expect.assertions(1);
 
             expect(await search.details([], 'x')).toEqual([]);
-        });
-    });
-
-    describe('metadataFilterSql', () => {
-        it('ORs the values of one key, ANDs the keys, and matches scalars and array members alike', () => {
-            const { sql, values } = metadataFilterSql(new Map([['area', ['raw', 'work']], ['repos', ['homelab']]]), 4);
-
-            expect(sql).toBe(
-                ' AND (d.metadata @> $4::jsonb OR d.metadata @> $5::jsonb OR d.metadata @> $6::jsonb OR d.metadata @> $7::jsonb)' +
-                ' AND (d.metadata @> $8::jsonb OR d.metadata @> $9::jsonb)'
-            );
-            expect(values).toEqual([
-                '{"area":"raw"}', '{"area":["raw"]}', '{"area":"work"}', '{"area":["work"]}',
-                '{"repos":"homelab"}', '{"repos":["homelab"]}'
-            ]);
         });
     });
 });

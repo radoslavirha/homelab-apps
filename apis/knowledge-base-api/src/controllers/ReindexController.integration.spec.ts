@@ -7,16 +7,17 @@ import { ConfigService } from '../services/ConfigService.js';
 import { IndexerService } from '../services/IndexerService.js';
 import { IndexingLoopService } from '../services/IndexingLoopService.js';
 import { LOCK_INDEX } from '../storage/postgres/AdvisoryLock.js';
-import { bootstrapIndexed } from '../test/bootstrapIndexed.js';
+import { TestServers } from '../test/TestServers.js';
 import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
-import { adminToken, FOREIGN_AUDIENCE, readerToken, refusedCredentials } from '../test/tokens.js';
+import { TestTokens } from '../test/TestTokens.js';
+import { DEVELOPMENT_ROLES } from '../test/roles.js';
 
 describe('ReindexController (integration)', () => {
     let request: SuperTest.Agent;
     let sources: FakeSourceAdapterFactory;
 
     beforeEach(async () => {
-        ({ request, sources } = await bootstrapIndexed());
+        ({ request, sources } = await TestServers.indexed());
         sources.adapter.cursors.length = 0;
         sources.adapter.next = { upserts: [], deletes: [], cursor: 'c2', complete: false };
     });
@@ -27,7 +28,7 @@ describe('ReindexController (integration)', () => {
     };
 
     const reindex = async (query: Record<string, string | boolean> = {}): Promise<SuperTest.Response> =>
-        request.post('/reindex').query(query).set('Authorization', `Bearer ${await adminToken()}`);
+        request.post('/reindex').query(query).set('Authorization', `Bearer ${await TestTokens.admin()}`);
 
     it('starts a run and answers 202 STARTED once it holds the lock', async () => {
         expect.assertions(4); // idle() polls once more
@@ -55,7 +56,7 @@ describe('ReindexController (integration)', () => {
             return index(kb, options);
         });
 
-        expect((await request.post('/reindex').set('Authorization', `Bearer ${await adminToken()}`)).status).toBe(202);
+        expect((await request.post('/reindex').set('Authorization', `Bearer ${await TestTokens.admin()}`)).status).toBe(202);
 
         await expect.poll(() => callers).toHaveLength(1);
         expect(callers[0]).toBeUndefined();
@@ -99,10 +100,19 @@ describe('ReindexController (integration)', () => {
         }
     });
 
+    it('answers 503 for a knowledge base without a valid id in kb.yaml, and starts nothing', async () => {
+        expect.assertions(2);
+
+        sources.adapter.kbYaml = null;
+
+        expect((await reindex({ kb: 'development' })).status).toBe(503);
+        expect(sources.adapter.cursors).toEqual([]);
+    });
+
     it('runs from scratch with full=true', async () => {
         expect.assertions(4); // idle() polls once more
 
-        const response = await request.post('/reindex').query({ full: true }).set('Authorization', `Bearer ${await adminToken()}`);
+        const response = await request.post('/reindex').query({ full: true }).set('Authorization', `Bearer ${await TestTokens.admin()}`);
 
         expect(response.status).toBe(202);
         expect(response.body.full).toBe(true);
@@ -111,16 +121,37 @@ describe('ReindexController (integration)', () => {
         await idle();
     });
 
-    it('is refused to a reader: admin is required on top of the reader floor', async () => {
+    it('lets a caller holding only this knowledge base\'s admin role reindex it, named or by default', async () => {
+        expect.assertions(4); // idle() polls once more
+
+        const token = await TestTokens.with(DEVELOPMENT_ROLES.ADMIN);
+        const named = await request.post('/reindex').query({ kb: 'development' }).set('Authorization', `Bearer ${token}`);
+
+        expect(named.status).toBe(202);
+        expect(named.body.knowledgeBases).toEqual(['development']);
+        expect((await request.post('/reindex').set('Authorization', `Bearer ${token}`)).body.knowledgeBases).toEqual(['development']);
+        await idle();
+    });
+
+    it('refuses this knowledge base\'s editor role: reindex needs ADMIN', async () => {
+        expect.assertions(2);
+
+        const token = await TestTokens.with(DEVELOPMENT_ROLES.READER, DEVELOPMENT_ROLES.EDITOR);
+
+        expect((await request.post('/reindex').query({ kb: 'development' }).set('Authorization', `Bearer ${token}`)).status).toBe(403);
+        expect((await request.post('/reindex').set('Authorization', `Bearer ${token}`)).status).toBe(403);
+    });
+
+    it('is refused to a reader: reindex needs the knowledge base\'s ADMIN level', async () => {
         expect.assertions(3);
 
-        expect((await request.post('/reindex').set('Authorization', `Bearer ${await readerToken()}`)).status).toBe(403);
+        expect((await request.post('/reindex').set('Authorization', `Bearer ${await TestTokens.reader()}`)).status).toBe(403);
         expect((await request.post('/reindex')).status).toBe(401);
         expect(sources.adapter.cursors).toEqual([]);
     });
 
     it('refuses a forged, foreign, expired or non-bearer credential with 401, saying nothing about why', async () => {
-        const credentials = await refusedCredentials();
+        const credentials = await TestTokens.refusedCredentials();
 
         expect.assertions(credentials.length * 2);
 
@@ -128,13 +159,13 @@ describe('ReindexController (integration)', () => {
             const response = await request.post('/reindex').set('Authorization', authorization);
 
             expect(response.status, reason).toBe(401);
-            expect(JSON.stringify(response.body), reason).not.toContain(FOREIGN_AUDIENCE);
+            expect(JSON.stringify(response.body), reason).not.toContain(TestTokens.FOREIGN_AUDIENCE);
         }
     });
 
     it('answers 404 for a knowledge base the caller cannot read', async () => {
         expect.assertions(1);
 
-        expect((await request.post('/reindex').query({ kb: 'home' }).set('Authorization', `Bearer ${await adminToken()}`)).status).toBe(404);
+        expect((await request.post('/reindex').query({ kb: 'home' }).set('Authorization', `Bearer ${await TestTokens.admin()}`)).status).toBe(404);
     });
 });
