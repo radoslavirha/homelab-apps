@@ -14,11 +14,11 @@ export const GitSourceConfigSchema = z.object({
     contentRoot: GitRootSchema.optional()
         .describe('The folder holding this KB\'s content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. A fallback: the repository\'s own `.ok/config.yml` `content.dir`, or `contentRoot` in `kb.yaml`, wins.'),
     mirrorRoot: GitRootSchema.optional()
-        .describe('A folder of read-only copies of other repositories\' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other.'),
+        .describe('A folder of read-only copies of other repositories\' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other. A fallback: `mirror.root` in `kb.yaml` wins.'),
     exclude: z.array(z.string()).default([])
-        .describe('Path prefixes never indexed, even under a root — e.g. `content/drafts/`.'),
+        .describe('Path prefixes never indexed, even under a root — e.g. `content/drafts/`. A fallback: `exclude` in `kb.yaml` wins.'),
     extensions: z.array(z.string().startsWith('.')).default(['.md'])
-        .describe('File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix.'),
+        .describe('File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix. A fallback: `extensions` in `kb.yaml` wins.'),
     repository: z.string().regex(GITHUB_REPOSITORY_PATTERN).optional()
         .describe('`owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values.'),
     github: GitHubConfigSchema.optional()

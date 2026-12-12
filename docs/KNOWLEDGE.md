@@ -6,7 +6,7 @@ tags: [auth, observability, health, iot, knowledge-base, authentik, mqtt, mongod
 
 # Homelab Apps — Knowledge Base
 
-> Maintained by `/updating-docs` skill. Last updated: 2026-12-10.
+> Maintained by `/updating-docs` skill. Last updated: 2026-12-12.
 
 pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 
@@ -15,7 +15,7 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 | Name | Type | Purpose |
 |------|------|---------|
 | `interactive-map-feeder-api` | API | Fetches ČHMÚ precipitation radar, composites image layers, serves city LED RGB values for LaskaKit IoT map |
-| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`). Serves a knowledge base only when its source declares an id in `kb.yaml` |
+| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`). Serves a knowledge base only when its source declares an id in `kb.yaml`. The settings that describe the content (content and mirror roots, content type, layout, conventions file, excludes, extensions) come from the repository (`kb.yaml`, `.ok/config.yml`), with the API config as fallback |
 | `knowledge-base-ui` | UI | Link graph of the knowledge bases `knowledge-base-api` serves: filters, neighbourhood view, and opening a document in OpenKnowledge or on GitHub. Only reads. Production on server1. Overview of the three knowledge-base apps: [knowledge-base.md](./knowledge-base.md) |
 | `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per knowledge base (`/development`, `/loxone`), sign-in through Authentik; `search`, `list` (complete, by metadata filter and path prefix), `read` and `conventions` (the knowledge base's own house rules and its link id from `kb.yaml`) for readers, `write` and `delete` (any document under the knowledge base's content root) for editors, each write one commit made for the signed-in user |
 | `miot-bridge-api` | API | Gateway between home automation controllers and Xiaomi MIoT devices. Manages device registry, translates commands, polls properties, dispatches change notifications |
