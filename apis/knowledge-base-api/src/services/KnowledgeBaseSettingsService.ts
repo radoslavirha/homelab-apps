@@ -64,6 +64,32 @@ export class KnowledgeBaseSettingsService {
         throw new ServiceUnavailable(`Knowledge base ${kb.id} is not served: its source reports no revision.`);
     }
 
+    /** As {@link require}, for a caller that goes on without them: `null` where that is a `503`. */
+    public async find(kb: KnowledgeBaseConfig): Promise<KnowledgeBaseSettings | null> {
+        try {
+            return await this.require(kb);
+        } catch (error) {
+            if (error instanceof ServiceUnavailable) {
+                return null;
+            }
+
+            throw error;
+        }
+    }
+
+    /** Those of `knowledgeBases` whose settings {@link require} resolves; the first refusal when none does. */
+    public async served(knowledgeBases: readonly KnowledgeBaseConfig[]): Promise<KnowledgeBaseConfig[]> {
+        const results = await Promise.allSettled(knowledgeBases.map((kb) => this.require(kb)));
+        const served = knowledgeBases.filter((_kb, index) => results[index].status === 'fulfilled');
+        const refused = results.find((result) => result.status === 'rejected');
+
+        if (CommonUtils.isEmpty(served) && CommonUtils.notUndefined(refused)) {
+            throw refused.reason;
+        }
+
+        return served;
+    }
+
     /**
      * The settings at `revision`. Rejects with `InvalidSettingsError` when they cannot be used, and
      * with the source's own error when it cannot be read. `signal` cancels the read.

@@ -2,9 +2,11 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { BadRequest } from '@tsed/exceptions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
 import { OK_CONFIG_PATH } from '../rules/OkConfigSchema.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
+import { TestFakes } from '../test/TestFakes.js';
 import { ConfigService } from './ConfigService.js';
 import { FrontmatterRulesService, RULES_FINDING_ERROR_NAME } from './FrontmatterRulesService.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
@@ -26,6 +28,7 @@ describe('FrontmatterRulesService', () => {
     let rules: KnowledgeBaseRulesService;
     let sources: FakeSourceAdapterFactory;
     let kb: KnowledgeBaseConfig;
+    let settings: KnowledgeBaseSettings;
 
     const seed = (commit: string, ok: string): void => {
         sources.adapter.seed(commit, OK_CONFIG_PATH, ok);
@@ -39,6 +42,7 @@ describe('FrontmatterRulesService', () => {
         service = PlatformTest.get<FrontmatterRulesService>(FrontmatterRulesService);
         rules = PlatformTest.get<KnowledgeBaseRulesService>(KnowledgeBaseRulesService);
         [kb] = PlatformTest.get<ConfigService>(ConfigService).config.knowledgeBases;
+        settings = TestFakes.settings(kb);
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
@@ -55,13 +59,13 @@ describe('FrontmatterRulesService', () => {
 
             const at = await rules.at(kb, 'c1');
 
-            expect(service.findings(kb, at, 'content/notes/a.md', { status: 'gone', tags: [1] })).toEqual([
+            expect(service.findings(kb, settings, at, 'content/notes/a.md', { status: 'gone', tags: [1] })).toEqual([
                 { file: '.ok/schemas/note.schema.json', path: 'type', message: 'must have required property \'type\'' },
                 { file: '.ok/schemas/note.schema.json', path: 'status', message: expect.any(String) },
                 { file: '.ok/schemas/tags.schema.json', path: 'tags.0', message: expect.any(String) }
             ]);
-            expect(service.findings(kb, at, 'content/notes/index.md', { tags: ['a'] })).toEqual([]);
-            expect(service.findings(kb, at, 'content/notes/a.md', { type: 'note', status: 'draft', tags: ['a'], extra: true })).toEqual([]);
+            expect(service.findings(kb, settings, at, 'content/notes/index.md', { tags: ['a'] })).toEqual([]);
+            expect(service.findings(kb, settings, at, 'content/notes/a.md', { type: 'note', status: 'draft', tags: ['a'], extra: true })).toEqual([]);
         });
 
         it('validates a schema once though several mappings bring it into scope', async () => {
@@ -73,7 +77,7 @@ describe('FrontmatterRulesService', () => {
                 '      - file: .ok/schemas/note.schema.json'
             ]));
 
-            expect(service.findings(kb, await rules.at(kb, 'c1'), 'content/notes/a.md', {})).toHaveLength(1);
+            expect(service.findings(kb, settings, await rules.at(kb, 'c1'), 'content/notes/a.md', {})).toHaveLength(1);
         });
 
         it('validates nothing when the rules are disabled, a mapping is parked, or the document is outside the content root', async () => {
@@ -83,9 +87,9 @@ describe('FrontmatterRulesService', () => {
             seed('c2', config(true, ['      - file: .ok/schemas/note.schema.json', '        enabled: false']));
             seed('c3', config(true, ['      - file: .ok/schemas/note.schema.json']));
 
-            expect(service.findings(kb, await rules.at(kb, 'c1'), 'content/a.md', {})).toEqual([]);
-            expect(service.findings(kb, await rules.at(kb, 'c2'), 'content/a.md', {})).toEqual([]);
-            expect(service.findings(kb, await rules.at(kb, 'c3'), 'mirror/repo/a.md', {})).toEqual([]);
+            expect(service.findings(kb, settings, await rules.at(kb, 'c1'), 'content/a.md', {})).toEqual([]);
+            expect(service.findings(kb, settings, await rules.at(kb, 'c2'), 'content/a.md', {})).toEqual([]);
+            expect(service.findings(kb, settings, await rules.at(kb, 'c3'), 'mirror/repo/a.md', {})).toEqual([]);
         });
 
         it('validates nothing by a schema that did not load', async () => {
@@ -97,7 +101,7 @@ describe('FrontmatterRulesService', () => {
             const at = await rules.at(kb, 'c1');
 
             expect(at.errors).not.toEqual([]);
-            expect(service.findings(kb, at, 'content/a.md', { a: 1 })).toEqual([]);
+            expect(service.findings(kb, settings, at, 'content/a.md', { a: 1 })).toEqual([]);
         });
     });
 
@@ -108,7 +112,7 @@ describe('FrontmatterRulesService', () => {
             sources.adapter.next = { upserts: [], deletes: [], cursor: 'c7', complete: false };
             seed('c7', config(true, ['      - file: .ok/schemas/note.schema.json']));
 
-            const refusal = await service.check(kb, 'content/a.md', { status: 'gone' }).catch((error: unknown) => error);
+            const refusal = await service.check(kb, settings, 'content/a.md', { status: 'gone' }).catch((error: unknown) => error);
 
             expect(refusal).toBeInstanceOf(BadRequest);
             expect(refusal).toMatchObject({
@@ -126,11 +130,11 @@ describe('FrontmatterRulesService', () => {
 
             seed('c0', config(true, ['      - file: .ok/schemas/note.schema.json']));
 
-            await expect(service.check(kb, 'content/a.md', { type: 'note' })).resolves.toBeUndefined();
+            await expect(service.check(kb, settings, 'content/a.md', { type: 'note' })).resolves.toBeUndefined();
 
             sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: false };
 
-            await expect(service.check(kb, 'content/a.md', {})).resolves.toBeUndefined();
+            await expect(service.check(kb, settings, 'content/a.md', {})).resolves.toBeUndefined();
         });
 
         it('checks nothing for a source that cannot name its head', async () => {
@@ -140,7 +144,7 @@ describe('FrontmatterRulesService', () => {
 
             vi.spyOn(sources, 'get').mockReturnValue({ changes: () => Promise.reject(new Error('unused')) });
 
-            await expect(service.check(kb, 'content/a.md', {})).resolves.toBeUndefined();
+            await expect(service.check(kb, settings, 'content/a.md', {})).resolves.toBeUndefined();
             expect(at).not.toHaveBeenCalled();
         });
     });

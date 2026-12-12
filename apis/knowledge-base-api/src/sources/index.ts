@@ -1,6 +1,7 @@
 export * from './InvalidSettingsError.js';
 export * from './SourceAdapter.js';
 export * from './SourceAdapterFactory.js';
+export type * from './SourceListing.js';
 export * from './SourceChanges.js';
 export * from './SourceDocument.js';
 export * from './SourceLocation.js';

@@ -2,6 +2,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { InternalServerError, NotImplemented } from '@tsed/exceptions';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import type { SourceFile } from '../sources/SourceWriter.js';
 
@@ -13,7 +14,7 @@ export interface ConventionsFile extends SourceFile {
 
 /**
  * Reads a knowledge base's conventions — the file its `conventionsPath` names — from the source,
- * not from the index: the file is usually outside `git.contentRoot` (a `README.md` at the root), and
+ * not from the index: the file is usually outside the content root (a `README.md` at the root), and
  * an agent asks for it rarely, before writing, so a live read costs little.
  */
 @Service()
@@ -25,8 +26,8 @@ export class ConventionsService {
      * `null` when the knowledge base names no conventions file — a normal answer. A file that is
      * named but missing is a configuration mistake, and fails rather than reading as "none".
      */
-    public async read(kb: KnowledgeBaseConfig): Promise<ConventionsFile | null> {
-        const path = kb.conventionsPath;
+    public async read(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings): Promise<ConventionsFile | null> {
+        const path = settings.conventionsPath;
 
         if (CommonUtils.isUndefined(path)) {
             return null;

@@ -2,6 +2,7 @@ import { CommonUtils, MappingUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import type { RunOutcome } from '../models/RunOutcome.enum.js';
 import { AreaCount } from '../models/AreaCount.js';
 import { IndexerStatus } from '../models/IndexerStatus.js';
@@ -22,6 +23,8 @@ export interface KnowledgeBaseState {
     readonly config: KnowledgeBaseConfig;
     /** The roots of the KB's source, by id prefix; empty for a source without roots. */
     readonly roots: SourceRootPrefixes;
+    /** The rule set applied to the content; absent for none. */
+    readonly layout?: KnowledgeBaseLayout;
     /** Undefined until the first boot has written the row. */
     readonly row: KnowledgeBaseDTO | undefined;
     readonly stats: KnowledgeBaseStatsDTO;
@@ -56,7 +59,7 @@ export class StatusMapper extends MappingUtils {
         });
     }
 
-    public toKnowledgeBase({ config, roots, row, stats, models, rules }: KnowledgeBaseState): KnowledgeBaseStatus {
+    public toKnowledgeBase({ config, roots, layout, row, stats, models, rules }: KnowledgeBaseState): KnowledgeBaseStatus {
         const embedded = new Map(stats.embedded.map((entry) => [entry.model, entry.chunks]));
 
         return CommonUtils.buildModelStrict(KnowledgeBaseStatus, {
@@ -64,7 +67,7 @@ export class StatusMapper extends MappingUtils {
             source: config.source,
             contentRoot: roots[SourceRoot.Content] ?? null,
             mirrorRoot: roots[SourceRoot.Mirror] ?? null,
-            layout: config.layout ?? null,
+            layout: layout ?? null,
             cursor: row?.cursor ?? null,
             rules: CommonUtils.isNull(rules) ? null : this.toRules(rules),
             lastRun: CommonUtils.isNil(row?.lastRunStartedAt) ? null : CommonUtils.buildModelStrict(LastRunStatus, {

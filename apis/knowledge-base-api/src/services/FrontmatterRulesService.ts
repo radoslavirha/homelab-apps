@@ -4,6 +4,7 @@ import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
 import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
 import type { KnowledgeBaseRules, RulesFinding } from '../rules/KnowledgeBaseRules.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
@@ -33,12 +34,18 @@ export class FrontmatterRulesService {
     ) {}
 
     /** Every way `frontmatter` of the document at `id` breaks `rules`; empty when it breaks none. */
-    public findings(kb: KnowledgeBaseConfig, rules: KnowledgeBaseRules, id: string, frontmatter: Readonly<Record<string, unknown>>): RulesFinding[] {
+    public findings(
+        kb: KnowledgeBaseConfig,
+        settings: KnowledgeBaseSettings,
+        rules: KnowledgeBaseRules,
+        id: string,
+        frontmatter: Readonly<Record<string, unknown>>
+    ): RulesFinding[] {
         if (!rules.enabled) {
             return [];
         }
 
-        const location = this.sources.get(kb).locate?.(id) ?? null;
+        const location = this.sources.get(kb).locate?.(id, settings) ?? null;
 
         if (location?.root !== SourceRoot.Content) {
             return [];
@@ -65,7 +72,7 @@ export class FrontmatterRulesService {
      * `errors` hold one {@link RULES_FINDING_ERROR_NAME} entry per finding. A source that cannot
      * name its head has no rules to check.
      */
-    public async check(kb: KnowledgeBaseConfig, id: string, frontmatter: Readonly<Record<string, unknown>>): Promise<void> {
+    public async check(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string, frontmatter: Readonly<Record<string, unknown>>): Promise<void> {
         const source = this.sources.get(kb);
 
         if (CommonUtils.isUndefined(source.head)) {
@@ -73,7 +80,7 @@ export class FrontmatterRulesService {
         }
 
         const rules = await this.rules.at(kb, await source.head());
-        const findings = this.findings(kb, rules, id, frontmatter);
+        const findings = this.findings(kb, settings, rules, id, frontmatter);
 
         if (CommonUtils.isEmpty(findings)) {
             return;

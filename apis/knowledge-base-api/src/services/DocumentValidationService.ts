@@ -2,6 +2,7 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest } from '@tsed/exceptions';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
 import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { SourceRoot } from '../sources/SourceRoot.enum.js';
@@ -47,8 +48,8 @@ export class DocumentValidationService {
      * A whole document for `PUT /documents`. Returns the commit subject: its frontmatter `title`,
      * else its first H1, else its path.
      */
-    public document(kb: KnowledgeBaseConfig, id: string, content: string): string {
-        this.contentPath(kb, id);
+    public document(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string, content: string): string {
+        this.contentPath(kb, settings, id);
 
         const { data, body, error } = this.frontmatter.parse(content);
 
@@ -69,12 +70,12 @@ export class DocumentValidationService {
     }
 
     /** What `DELETE /documents` may delete: any `.md` path under the content root. */
-    public deletable(kb: KnowledgeBaseConfig, id: string): void {
-        this.contentPath(kb, id);
+    public deletable(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string): void {
+        this.contentPath(kb, settings, id);
     }
 
     /** A `.md` path under the content root, at any depth: no empty, `.` or `..` segment, nothing under the mirror root. */
-    public contentPath(kb: KnowledgeBaseConfig, id: string): void {
+    public contentPath(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string): void {
         if (id.split('/').some((segment) => !StringUtils.isNotEmpty(segment) || segment === '.' || segment === '..')) {
             throw new BadRequest('A path is relative to the repository: no leading /, no empty segment, no . or .. segment.');
         }
@@ -84,14 +85,14 @@ export class DocumentValidationService {
         }
 
         const source = this.sources.get(kb);
-        const location = source.locate?.(id) ?? null;
+        const location = source.locate?.(id, settings) ?? null;
 
         if (location?.root === SourceRoot.Mirror) {
-            throw new BadRequest(`${source.roots?.[SourceRoot.Mirror]} is generated from other repositories' docs and never written here: change the doc in its repository.`);
+            throw new BadRequest(`${source.roots?.(settings)[SourceRoot.Mirror]} is generated from other repositories' docs and never written here: change the doc in its repository.`);
         }
 
         if (location?.root !== SourceRoot.Content) {
-            throw new BadRequest(`A document of this knowledge base lives under its content root: the path must start with ${source.roots?.[SourceRoot.Content]}.`);
+            throw new BadRequest(`A document of this knowledge base lives under its content root: the path must start with ${source.roots?.(settings)[SourceRoot.Content]}.`);
         }
     }
 

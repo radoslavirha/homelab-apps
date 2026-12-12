@@ -7,6 +7,7 @@ import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.j
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { ConfigService } from './ConfigService.js';
 import { KnowledgeBaseIdService } from './KnowledgeBaseIdService.js';
+import { KnowledgeBaseSettingsService } from './KnowledgeBaseSettingsService.js';
 
 /**
  * What a caller may do in which knowledge base — the whole of this API's authorization. Each
@@ -26,7 +27,8 @@ export class KnowledgeBaseAccessService {
     public constructor(
         private readonly configService: ConfigService,
         private readonly principals: PrincipalService,
-        private readonly ids: KnowledgeBaseIdService
+        private readonly ids: KnowledgeBaseIdService,
+        private readonly settings: KnowledgeBaseSettingsService
     ) {}
 
     /** Every knowledge base the caller may read; `403` when there is none. */
@@ -44,16 +46,20 @@ export class KnowledgeBaseAccessService {
 
     /**
      * As {@link resolve}, for a call that uses the knowledge bases: a named one without a valid id in
-     * `kb.yaml` is a `503`; when none is named, such ones are left out (`503` if that leaves none).
+     * `kb.yaml`, or whose settings cannot be resolved, is a `503`; when none is named, such ones are
+     * left out (`503` if that leaves none).
      */
     public async serving(requested: string | undefined, level: KnowledgeBaseRole = KnowledgeBaseRole.Reader): Promise<KnowledgeBaseConfig[]> {
         const resolved = this.resolve(requested, level);
 
         if (CommonUtils.isEmpty(this.requestedIds(requested))) {
-            return this.ids.served(resolved);
+            return this.settings.served(await this.ids.served(resolved));
         }
 
-        await Promise.all(resolved.map((kb) => this.ids.require(kb)));
+        await Promise.all(resolved.map(async (kb) => {
+            await this.ids.require(kb);
+            await this.settings.require(kb);
+        }));
 
         return resolved;
     }

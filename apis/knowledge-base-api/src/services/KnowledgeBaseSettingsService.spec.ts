@@ -218,4 +218,26 @@ describe('KnowledgeBaseSettingsService', () => {
             await expect(service.require(kb)).rejects.toBe(cursorFailure);
         });
     });
+
+    describe('find and served', () => {
+        it('find answers null where require is a 503, and passes other failures on', async () => {
+            expect.assertions(3);
+
+            await expect(service.find(kb)).resolves.toEqual(CONFIGURED);
+            sources.adapter.seed('c2', 'kb.yaml', 'layout: WIKI\n');
+            cursor = 'c2';
+            await expect(service.find(kb)).resolves.toBeNull();
+            cursorFailure = new Error('database unreachable');
+            await expect(service.find(kb)).rejects.toBe(cursorFailure);
+        });
+
+        it('served leaves out the knowledge bases that do not resolve, and refuses when none does', async () => {
+            expect.assertions(3);
+            const broken = { ...kb, id: 'broken', git: { ...kb.git, contentRoot: undefined } };
+
+            await expect(service.served([broken, kb])).resolves.toEqual([kb]);
+            await expect(service.served([broken])).rejects.toThrow(ServiceUnavailable);
+            await expect(service.served([])).resolves.toEqual([]);
+        });
+    });
 });

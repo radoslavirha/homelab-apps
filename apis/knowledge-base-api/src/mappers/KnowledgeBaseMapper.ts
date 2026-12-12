@@ -1,6 +1,7 @@
 import { CommonUtils, MappingUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import type { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { KnowledgeBaseGitSummary } from '../models/KnowledgeBaseGitSummary.js';
 import { KnowledgeBasesGetResponse } from '../models/KnowledgeBasesGetResponse.js';
@@ -16,6 +17,8 @@ export interface ReadableKnowledgeBase {
     readonly level: KnowledgeBaseRole;
     /** The roots of the KB's source, by id prefix; empty for a source without roots. */
     readonly roots: SourceRootPrefixes;
+    /** The rule set applied to the content; absent for none. */
+    readonly layout?: KnowledgeBaseLayout;
     /** `null` for a source that is not a repository. */
     readonly repository: SourceRepository | null;
 }
@@ -30,12 +33,12 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
-    private toSummary({ config, linkId, level, roots, repository }: ReadableKnowledgeBase): KnowledgeBaseSummary {
+    private toSummary({ config, linkId, level, roots, layout, repository }: ReadableKnowledgeBase): KnowledgeBaseSummary {
         return CommonUtils.buildModelStrict(KnowledgeBaseSummary, {
             id: config.id,
             linkId,
             level,
-            layout: config.layout,
+            layout,
             source: config.source,
             git: CommonUtils.isNull(repository) ? undefined : this.toGit(repository, roots)
         });
