@@ -806,6 +806,25 @@ describe('DocumentsController (integration)', () => {
             expect(server.github.commits).toEqual([]);
         });
 
+        it('writes and deletes under the contentRoot kb.yaml declares, not the configured one', async () => {
+            expect.assertions(7);
+
+            server.github.seed('kb.yaml', 'id: development\nlayout: OKF\ncontentRoot: docs/\n');
+
+            const written = await put({ id: 'docs/a.md', content: SPEC });
+            const refused = await put({ content: SPEC });
+            const refusedDelete = await remove({ version: server.github.seed(ID, SPEC) });
+            const deleted = await remove({ id: 'docs/a.md', version: written.body.version });
+
+            expect(written.status).toBe(200);
+            expect(refused.status).toBe(400);
+            expect(refused.body.message).toContain('must start with docs/');
+            expect(refusedDelete.status).toBe(400);
+            expect(refusedDelete.body.message).toContain('must start with docs/');
+            expect(deleted.status).toBe(200);
+            expect(server.github.files.has('docs/a.md')).toBe(false);
+        });
+
         it('lets a caller holding only this knowledge base\'s editor role write and delete', async () => {
             expect.assertions(3);
 
