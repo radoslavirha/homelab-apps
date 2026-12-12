@@ -1,5 +1,15 @@
 # knowledge-base-ui
 
+## 0.4.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the API proxy for deployments with no IdP, a workaround: with `API_UPSTREAM` and `API_KEY_FILE` set, nginx proxies `<base path>/api/` to knowledge-base-api, `GET` only, and adds the key of one tech user. Anyone who can open the UI reads as that user. Without them the image behaves as before.
+
+### Patch Changes
+
+- [#523](https://github.com/radoslavirha/homelab-apps/pull/523) [`258e4d7`](https://github.com/radoslavirha/homelab-apps/commit/258e4d74f4608b1c09c8f373fd08628a15ea84cb) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Preview opens for a document the neighbourhood shows but the page's whole-graph snapshot predates.
+
 ## 0.3.0
 
 ### Minor Changes

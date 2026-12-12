@@ -1,5 +1,12 @@
 # @radoslavirha/tsed-http-provider
 
+## 0.2.17
+
+### Patch Changes
+
+- Updated dependencies [[`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe)]:
+  - @radoslavirha/http-provider@0.5.0
+
 ## 0.2.16
 
 ### Patch Changes

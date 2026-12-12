@@ -1,5 +1,11 @@
 # @radoslavirha/http-provider
 
+## 0.5.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `api-key` auth strategy, a workaround for upstreams with no IdP: a static key from a value or a file, sent as `Authorization: Bearer <key>` unless `transport` says otherwise.
+
 ## 0.4.4
 
 ### Patch Changes
