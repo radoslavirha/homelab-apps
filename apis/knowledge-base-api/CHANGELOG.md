@@ -1,5 +1,19 @@
 # knowledge-base-api
 
+## 1.9.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Accept `auth.IDP.type: local-api-key`, a workaround for deployments with no IdP: a static key per user as a bearer token, each user with their own roles. A write without `On-Behalf-Of` is then for the user the key belongs to.
+
+### Patch Changes
+
+- [#457](https://github.com/radoslavirha/homelab-apps/pull/457) [`33dab26`](https://github.com/radoslavirha/homelab-apps/commit/33dab2678d4c05d372035ffe323f9e514e9fa6dc) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A write to one knowledge base no longer postpones the scheduled indexing run of the others.
+- Updated dependencies [[`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe)]:
+  - @radoslavirha/auth@0.6.0
+  - @radoslavirha/tsed-auth@0.5.2
+  - @radoslavirha/tsed-http-provider@0.2.17
+
 ## 1.8.2
 
 ### Patch Changes

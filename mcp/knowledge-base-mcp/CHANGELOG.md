@@ -1,5 +1,17 @@
 # knowledge-base
 
+## 1.5.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `local-api-key` endpoint auth type, a workaround for deployments with no IdP: a static key per user as a bearer token, each user with their own roles. knowledge-base-api can be called with a key too (`externalApis.KNOWLEDGE_BASE_API.auth.strategy: api-key`).
+
+### Patch Changes
+
+- Updated dependencies [[`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe)]:
+  - @radoslavirha/auth@0.6.0
+  - @radoslavirha/tsed-http-provider@0.2.17
+
 ## 1.4.0
 
 ### Minor Changes

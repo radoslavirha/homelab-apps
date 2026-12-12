@@ -1,5 +1,14 @@
 # miot-bridge
 
+## 0.31.3
+
+### Patch Changes
+
+- Updated dependencies [[`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe)]:
+  - @radoslavirha/auth@0.6.0
+  - @radoslavirha/tsed-auth@0.5.2
+  - @radoslavirha/tsed-http-provider@0.2.17
+
 ## 0.31.2
 
 ### Patch Changes
