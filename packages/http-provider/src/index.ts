@@ -9,7 +9,7 @@ export { TransportEntrySchema, TransportSchema } from './schemas/transport.schem
 // package. The types are owned by @radoslavirha/resilience, which owns cockatiel.
 export type { CircuitStateLike, ResilienceConfig } from '@radoslavirha/resilience';
 export { CircuitState } from '@radoslavirha/resilience';
-export type { AuthConfig, KubernetesServiceAccountAuth, TokenExchangeAuth, TokenExchangeRequest, TokenExtractorEntry, JwtSelfSignedAuth, JwtKey, JwtClaims } from './schemas/auth.schema.js';
+export type { AuthConfig, KubernetesServiceAccountAuth, TokenExchangeAuth, TokenExchangeRequest, TokenExtractorEntry, JwtSelfSignedAuth, JwtKey, JwtClaims, ApiKeyAuth, ApiKeySource } from './schemas/auth.schema.js';
 export type { HttpProviderEntry, ResolvedHttpProviderEntry } from './schemas/provider.schema.js';
 export type { HttpProvidersConfig } from './schemas/providers.schema.js';
 export type {

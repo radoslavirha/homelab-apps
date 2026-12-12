@@ -23,7 +23,7 @@ Listens on port `4004`.
 
 | Method | Path | |
 |--------|------|---|
-| POST | `/development`, `/loxone` | An MCP endpoint: Streamable HTTP, JSON responses, no sessions. Negotiates protocol `2025-11-25` and the earlier versions through `initialize`. Requires `Authorization: Bearer <token>` — see *Sign-in* |
+| POST | `/development`, `/loxone` | An MCP endpoint: Streamable HTTP, JSON responses, no sessions. Negotiates protocol `2025-11-25` and the earlier versions through `initialize`. Requires `Authorization: Bearer <token>` (or an API key, on an `api-key` endpoint) — see *Sign-in* |
 | GET | `/.well-known/oauth-protected-resource/development`, `…/loxone` | The endpoint's Protected Resource Metadata (RFC 9728): its resource identifier, Authentik as the authorization server, the scopes to ask for |
 | GET, DELETE | `/development`, `/loxone` | `405` — a stateless endpoint has no event stream to open and no session to end |
 | GET | `/health/live` | Liveness. Always `200` |
@@ -34,7 +34,7 @@ Point an MCP client at `http://localhost:4004/development` or `/loxone` (the tra
 
 ## Sign-in
 
-Each endpoint is an OAuth resource server. A request without a valid token gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/<path>", scope="openid profile email roles"`; the client reads the metadata, finds Authentik, signs the user in (PKCE) and calls again with the token.
+Each endpoint is an OAuth resource server (unless configured otherwise: *API keys* below, or `unauthenticated` for trusted networks). A request without a valid token gets `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/<path>", scope="openid profile email roles"`; the client reads the metadata, finds Authentik, signs the user in (PKCE) and calls again with the token.
 
 | Answer | When |
 |--------|------|
@@ -51,6 +51,44 @@ Claude Code uses a pre-registered client with a fixed callback port:
 ```bash
 claude mcp add --transport http --scope user --client-id <client_id> --callback-port 33418 development-kb http://localhost:4004/development
 claude mcp add --transport http --scope user --client-id <client_id> --callback-port 33418 loxone-kb http://localhost:4004/loxone
+```
+
+### API keys (a workaround)
+
+For a deployment with no IdP, an endpoint can be `type: api-key` instead: the server checks a static key per user. This is a workaround — the sign-in above is the intended setup. A key never expires, changing one means changing the file or the configuration and restarting, and there are no OAuth clients to revoke. An endpoint is one type or the other, never both.
+
+```json
+"auth": {
+    "type": "api-key",
+    "users": {
+        "jdoe": { "key": { "source": "file", "path": "/run/secrets/kb_jdoe" }, "roles": ["knowledge-base-development.editor", "knowledge-base-development.reader"] }
+    },
+    "roles": { "READER": "knowledge-base-development.reader", "EDITOR": "knowledge-base-development.editor" }
+}
+```
+
+A client sends `Authorization: Bearer <key>`:
+
+```bash
+claude mcp add --transport http --scope user development-kb http://localhost:4004/development --header "Authorization: Bearer $(cat kb_jdoe)"
+```
+
+| Answer | When |
+|--------|------|
+| `401` | No key, or one no user of the endpoint has. No `WWW-Authenticate` challenge and no Protected Resource Metadata; the reason is logged (`MCP_AUTH_REFUSED`) |
+| `403` | A user's key, the user holding none of the endpoint's roles |
+
+A user's name becomes `On-Behalf-Of` on writes. `users` sits inside the `mcpServers` list, so it is written once per endpoint (roles may differ between them) and an environment variable cannot set a key there: use `source: file` (e.g. a Docker secret), or `value` in the file. Key files are read at boot; a missing or empty one stops it.
+
+With no IdP the server cannot fetch its own token either. Give it a key of its own, a user of knowledge-base-api's `api-key` entry:
+
+```json
+"externalApis": {
+    "KNOWLEDGE_BASE_API": {
+        "baseURL": "http://knowledge-base-api:4003",
+        "auth": { "strategy": "api-key", "key": { "source": "file", "path": "/run/secrets/kb_mcp" } }
+    }
+}
 ```
 
 ## Tools
@@ -76,7 +114,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 **Link id.** `conventions` also returns `id`, which each knowledge base declares in `kb.yaml` at its source root ([Building a knowledge base](../../apis/knowledge-base-api/docs/building-a-knowledge-base.md)). It is not the endpoint's `mcpServers[].kb`, and the server instructions do not carry it. knowledge-base-api answers `503` for a knowledge base without a valid one, so that endpoint's tools return an error.
 
-**Writes.** knowledge-base-api validates every write (a `.md` path under the content root, frontmatter that parses), refuses anything that looks like a secret, and makes one commit through its GitHub App or token; this server holds no key to the repository. The user a write is for is the caller's verified token's `sub` (their Authentik username), sent as `On-Behalf-Of` — never a tool argument. `version` is opaque: pass the newest one held — from `read`, or the one the last write of that document returned.
+**Writes.** knowledge-base-api validates every write (a `.md` path under the content root, frontmatter that parses), refuses anything that looks like a secret, and makes one commit through its GitHub App or token; this server holds no key to the repository. The user a write is for is the caller's verified token's `sub` (their Authentik username; on an `api-key` endpoint, the key's user name), sent as `On-Behalf-Of` — never a tool argument. `version` is opaque: pass the newest one held — from `read`, or the one the last write of that document returned.
 
 | Answer | When |
 |--------|------|
@@ -94,9 +132,9 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 | `server.httpPort` | Port to listen on |
 | `publicURL` | Required. Public base URL: scheme, host and route prefix, no endpoint path — `http://localhost:4004` locally, `https://mcp.irha.cz/kb` deployed. An endpoint's resource identifier (and the audience clients ask Authentik for) is this plus its `path` |
 | `mcpServers[]` | A list, one entry per MCP endpoint the app mounts, as many as configured (production: `development-kb`, `loxone-kb`). Each entry: `path` (in the app; the public route adds its prefix, `/kb`, and Traefik strips it), `kb` (the knowledge base it serves, its id in knowledge-base-api, e.g. `development`, `loxone`), `name`, `title`, optional `description` (what clients are told the endpoint holds; defaults to the package's), optional `instructions` (the MCP server instructions clients hand their agent; defaults to the generic `DEFAULT_INSTRUCTIONS` in `src/mcp/McpSettings.ts`), and `auth`. `name` also identifies the endpoint in logs, refusals and auth, so names must differ. At least one entry is required. Paths must differ, ignoring case |
-| `mcpServers[].auth` | Required. `type` (default `oauth`), then for `oauth`: `issuer` (the shared client registration's Authentik issuer, advertised as the authorization server and the only `iss` accepted), `audience` (the endpoint's Authentik application for this environment), `key` (`{ source: jwks, uri: <issuer>jwks/ }`; an inline HS256 key in tests), `roles` (the endpoint's IdP roles per level, one string or a list: `READER` → `knowledge-base-<kb>.reader`, `EDITOR` → `knowledge-base-<kb>.editor`), `scopes` (default `openid profile email roles`; must include `profile` and `roles`). Or `type: unauthenticated`, for trusted networks only — no sign-in, anyone who reaches the endpoint is one principal: `defaultSubject`, optional `subjectHeader` (an unverified label for logs and `On-Behalf-Of`), `subjectKind`, and `roles` (the levels every request holds; absent grants every level, leave out `EDITOR` for a read-only endpoint) |
+| `mcpServers[].auth` | Required. `type` (default `oauth`), then for `oauth`: `issuer` (the shared client registration's Authentik issuer, advertised as the authorization server and the only `iss` accepted), `audience` (the endpoint's Authentik application for this environment), `key` (`{ source: jwks, uri: <issuer>jwks/ }`; an inline HS256 key in tests), `roles` (the endpoint's IdP roles per level, one string or a list: `READER` → `knowledge-base-<kb>.reader`, `EDITOR` → `knowledge-base-<kb>.editor`), `scopes` (default `openid profile email roles`; must include `profile` and `roles`). Or `type: unauthenticated`, for trusted networks only — no sign-in, anyone who reaches the endpoint is one principal: `defaultSubject`, optional `subjectHeader` (an unverified label for logs and `On-Behalf-Of`), `subjectKind`, and `roles` (the levels every request holds; absent grants every level, leave out `EDITOR` for a read-only endpoint). Or `type: api-key`, a workaround for when there is no IdP (*API keys*): `users`, keyed by user name, each with `key` (`{ source: file, path }` or `{ source: value, value }`), `roles` and optional `subjectKind`; and the endpoint's `roles` per level, both required |
 | `mcpServers[].search` | Optional. How the endpoint searches; never a `search` tool argument. `defaultLimit` (default `8`): hits when the agent gives no `limit`. `maxLimit` (default and at most `50`, the API's cap): a larger `limit` is lowered to it. `defaultLimit` above `maxLimit` fails at boot. `model`: the embedding model for the vector leg (unset: the knowledge base's first configured model; it must be one of that knowledge base's models in knowledge-base-api). `weights.vector` (default `1`) and `weights.fullText` (default `0`), 0–10, at least one above 0: the RRF weights, sent on every search, so they override knowledge-base-api's configured `search.weights`. The defaults are this server's own constants, matching the API's |
-| `externalApis.KNOWLEDGE_BASE_API` | knowledge-base-api: `baseURL` (from a laptop, the LAN route `https://api.server1.homelab.irha.cz/kb/knowledge-base`), resilience, and `auth` — `token-exchange` with a `client_credentials` request for `knowledge-base-mcp` (which holds `editor` on `knowledge-base-api`, for the audience, and on every `knowledge-base-<kb>` it serves, which the API authorizes on) to Authentik's token endpoint, form-encoded, scope `openid profile email roles` (without `profile`, `aud` is the bare client id and the API refuses the token) |
+| `externalApis.KNOWLEDGE_BASE_API` | knowledge-base-api: `baseURL` (from a laptop, the LAN route `https://api.server1.homelab.irha.cz/kb/knowledge-base`), resilience, and `auth` — `token-exchange` with a `client_credentials` request for `knowledge-base-mcp` (which holds `editor` on `knowledge-base-api`, for the audience, and on every `knowledge-base-<kb>` it serves, which the API authorizes on) to Authentik's token endpoint, form-encoded, scope `openid profile email roles` (without `profile`, `aud` is the bare client id and the API refuses the token). With no IdP: `strategy: api-key` (*API keys*) |
 | `health` | Health endpoint configuration (optional) |
 | `logger` | Log level and options (optional). `requests.request` and `requests.response` are forced off in code — a value here is ignored: a tool call's arguments are whole documents and may hold a secret |
 | `otel` | OpenTelemetry exporters (optional, all off locally) |

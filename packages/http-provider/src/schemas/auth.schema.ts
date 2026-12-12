@@ -5,7 +5,8 @@ export enum AuthStrategy {
     None = 'none',
     KubernetesServiceAccount = 'kubernetes-service-account',
     TokenExchange = 'token-exchange',
-    JwtSelfSigned = 'jwt-self-signed'
+    JwtSelfSigned = 'jwt-self-signed',
+    ApiKey = 'api-key'
 }
 
 // ─── Kubernetes Service Account ──────────────────────────────────────────────
@@ -104,6 +105,31 @@ export const JwtSelfSignedAuthSchema = z.object({
         .describe('Where the token goes. The credential is named `value`. Default: `Authorization: Bearer <token>`.')
 });
 
+// ─── API Key ──────────────────────────────────────────────────────────────────
+
+const API_KEY_DEFAULT_TRANSPORT = {
+    headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }]
+};
+
+export const ApiKeySourceSchema = z.discriminatedUnion('source', [
+    z.object({
+        source: z.literal('file').describe('Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up.'),
+        path: z.string().describe('Path of the key file.')
+    }),
+    z.object({
+        source: z.literal('value').describe('Key carried in the configuration itself, e.g. set from an environment variable.'),
+        value: z.string().describe('The key.')
+    })
+]).describe('The static key.');
+
+export const ApiKeyAuthSchema = z.object({
+    strategy: z.literal(AuthStrategy.ApiKey)
+        .describe('Send a static key. A workaround for an upstream with no IdP to issue tokens.'),
+    key: ApiKeySourceSchema,
+    transport: TransportSchema.default(API_KEY_DEFAULT_TRANSPORT)
+        .describe('Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`.')
+});
+
 // ─── No Auth ──────────────────────────────────────────────────────────────────
 
 export const NoAuthSchema = z.object({
@@ -117,6 +143,7 @@ export const AuthConfigSchema = z.union([
     KubernetesServiceAccountAuthSchema,
     TokenExchangeAuthSchema,
     JwtSelfSignedAuthSchema,
+    ApiKeyAuthSchema,
     NoAuthSchema.extend({
         transport: StaticTransportSchema.optional().describe('Fixed headers and query parameters, e.g. an API key.')
     })
@@ -129,4 +156,6 @@ export type TokenExchangeAuth = z.infer<typeof TokenExchangeAuthSchema>;
 export type JwtKey = z.infer<typeof JwtKeySchema>;
 export type JwtClaims = z.infer<typeof JwtClaimsSchema>;
 export type JwtSelfSignedAuth = z.infer<typeof JwtSelfSignedAuthSchema>;
+export type ApiKeySource = z.infer<typeof ApiKeySourceSchema>;
+export type ApiKeyAuth = z.infer<typeof ApiKeyAuthSchema>;
 export type AuthConfig = z.infer<typeof AuthConfigSchema>;

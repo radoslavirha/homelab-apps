@@ -143,7 +143,7 @@ Required.
 | `externalApis.OLLAMA.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 
 <details>
-<summary><code>externalApis.OLLAMA.auth</code>: one of 4</summary>
+<summary><code>externalApis.OLLAMA.auth</code>: one of 5</summary>
 <blockquote>
 
 Pick the variant with `strategy`.
@@ -565,6 +565,135 @@ Give exactly one of the shapes below.
 </details>
 
 <details>
+<summary><code>externalApis.OLLAMA.auth</code> — <code>strategy: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.strategy` | `"api-key"` | yes |  | Send a static key. A workaround for an upstream with no IdP to issue tokens. |
+| `externalApis.OLLAMA.auth.key` | one of (see below) | yes |  | The static key. |
+| `externalApis.OLLAMA.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
+| `externalApis.OLLAMA.auth.key.path` | string | yes |  | Path of the key file. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
+| `externalApis.OLLAMA.auth.key.value` | string | yes |  | The key. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport</code> — Where the key goes. The credential is named <code>value</code>. Default: <code>Authorization: Bearer &lt;key&gt;</code>.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+| `externalApis.OLLAMA.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
+| `externalApis.OLLAMA.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.headers[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.headers[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.headers[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA.auth.transport.headers[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA.auth.transport.headers[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.headers[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.headers[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.queryParams[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.queryParams[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.queryParams[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>externalApis.OLLAMA.auth</code> — <code>strategy: "none"</code></summary>
 <blockquote>
 
@@ -758,7 +887,7 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA_SEARCH.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 
 <details>
-<summary><code>externalApis.OLLAMA_SEARCH.auth</code>: one of 4</summary>
+<summary><code>externalApis.OLLAMA_SEARCH.auth</code>: one of 5</summary>
 <blockquote>
 
 Pick the variant with `strategy`.
@@ -1100,6 +1229,135 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA_SEARCH.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the token goes. The credential is named `value`. Default: `Authorization: Bearer <token>`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.headers[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.headers[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.headers[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.queryParams[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.queryParams[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.queryParams[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth</code> — <code>strategy: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.strategy` | `"api-key"` | yes |  | Send a static key. A workaround for an upstream with no IdP to issue tokens. |
+| `externalApis.OLLAMA_SEARCH.auth.key` | one of (see below) | yes |  | The static key. |
+| `externalApis.OLLAMA_SEARCH.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
+| `externalApis.OLLAMA_SEARCH.auth.key.path` | string | yes |  | Path of the key file. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
+| `externalApis.OLLAMA_SEARCH.auth.key.value` | string | yes |  | The key. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport</code> — Where the key goes. The credential is named <code>value</code>. Default: <code>Authorization: Bearer &lt;key&gt;</code>.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
 | `externalApis.OLLAMA_SEARCH.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
 | `externalApis.OLLAMA_SEARCH.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
 

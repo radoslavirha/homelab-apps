@@ -33,4 +33,16 @@ describe('AuthConfigSchema', () => {
             expect(result.success).toBe(true);
         });
     });
+
+    describe('api-key strategy', () => {
+        it('sends the key as a bearer token by default', () => {
+            const result = AuthConfigSchema.safeParse({ strategy: 'api-key', key: { source: 'file', path: '/run/secrets/key' } });
+
+            expect(result.data).toMatchObject({ transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] } });
+        });
+
+        it('rejects an entry without a key rather than reading it as no auth', () => {
+            expect(AuthConfigSchema.safeParse({ strategy: 'api-key' }).success).toBe(false);
+        });
+    });
 });

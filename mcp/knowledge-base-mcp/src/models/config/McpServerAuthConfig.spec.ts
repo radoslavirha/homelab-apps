@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEST_OPEN_SERVER, TEST_SERVER } from '../../test/fixtures.js';
+import { TEST_KEY_SERVER, TEST_OPEN_SERVER, TEST_SERVER } from '../../test/fixtures.js';
 import { McpAuthType } from './McpAuthType.enum.js';
 import { DEFAULT_UNAUTHENTICATED_ROLES, McpServerAuthConfigSchema } from './McpServerAuthConfig.js';
 
@@ -66,6 +66,17 @@ describe('McpServerAuthConfigSchema', () => {
 
     it('never reads an entry without `type` as `unauthenticated`: it is `oauth` and lacks the issuer', () => {
         expect(McpServerAuthConfigSchema.safeParse(without(OPEN, 'type')).success).toBe(false);
+    });
+
+    it('accepts an `api-key` entry', () => {
+        expect(McpServerAuthConfigSchema.safeParse(TEST_KEY_SERVER.auth).data).toEqual(TEST_KEY_SERVER.auth);
+    });
+
+    it.each(['users', 'roles'] as const)('refuses an `api-key` entry without `%s`', (key) => {
+        const result = McpServerAuthConfigSchema.safeParse(without(TEST_KEY_SERVER.auth, key));
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0].path).toEqual([key]);
     });
 
     it('refuses a type it does not know', () => {

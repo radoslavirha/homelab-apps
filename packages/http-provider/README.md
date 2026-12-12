@@ -13,7 +13,7 @@ Deliberately has **no logging** — see [`@radoslavirha/tsed-http-provider`](../
 
 ## Features
 
-- **Multiple auth strategies**: none, Kubernetes service account, token exchange, JWT self-signed
+- **Multiple auth strategies**: none, Kubernetes service account, token exchange, JWT self-signed, API key
 - **Get/set separation**: auth strategy _gets_ credentials; transport config _sets_ them on requests
 - **Credential-to-header mapping**: a transport entry names the `credential` it carries, with optional `prefix`/`suffix` — no templating syntax, so no config renderer can eat it
 - **Static values**: API keys, bearer tokens, or any fixed header/query param go directly in `transport`
@@ -392,6 +392,28 @@ const response = await client.get('/resource', {
 });
 ```
 
+### 18. API key from a file or the environment
+
+A workaround for an upstream with no IdP to issue tokens. Where there is one, use
+`token-exchange` or `kubernetes-service-account`: those send a token that expires.
+
+```json
+{
+  "internal-api": {
+    "baseURL": "http://internal-api:4000",
+    "auth": {
+      "strategy": "api-key",
+      "key": { "source": "file", "path": "/run/secrets/internal_api_key" }
+    }
+  }
+}
+```
+
+The default transport is `Authorization: Bearer <key>`; set `transport` to send it elsewhere, with
+`"credential": "value"`. A key file is read on every request, without its surrounding whitespace, so
+a replaced file is picked up with no restart. `{ "source": "value", "value": "…" }` carries the key in
+the configuration, for an environment variable override.
+
 ## Auth Strategy Reference
 
 | Strategy | Value | Description |
@@ -400,6 +422,7 @@ const response = await client.get('/resource', {
 | `AuthStrategy.KubernetesServiceAccount` | `"kubernetes-service-account"` | Reads SA token from file; re-reads on invalidation |
 | `AuthStrategy.TokenExchange` | `"token-exchange"` | Calls an auth endpoint (GET/POST); caches response (optionally until `expiresIn`) |
 | `AuthStrategy.JwtSelfSigned` | `"jwt-self-signed"` | Generates a signed JWT locally using `jose`; caches until near expiry |
+| `AuthStrategy.ApiKey` | `"api-key"` | Sends a static key from the configuration or a file (read on every request). A workaround for when there is no IdP |
 
 `TokenExchange` and `JwtSelfSigned` use single-flight acquisition: when credentials are missing
 or expired, concurrent calls share one in-flight refresh. `invalidate()` clears the cache and
@@ -422,7 +445,7 @@ Strategy credentials are a `Record<string, string>`. A transport entry names one
 }
 ```
 
-For single-value strategies (k8s SA, JWT self-signed, shorthand token exchange) the credential is always exposed as `value`.
+For single-value strategies (k8s SA, JWT self-signed, API key, shorthand token exchange) the credential is always exposed as `value`.
 
 A **static** entry keeps the plain `value` field instead — for a fixed API key under `strategy: none`, where no credential is produced at request time.
 

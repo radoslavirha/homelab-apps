@@ -12,6 +12,7 @@ import {
     type ResolvedHttpProviderEntry
 } from './schemas/provider.schema.js';
 import type { TransportConfig } from './schemas/transport.schema.js';
+import { ApiKeyStrategy } from './strategies/ApiKeyStrategy.js';
 import { JwtSelfSignedStrategy } from './strategies/JwtSelfSignedStrategy.js';
 import { KubernetesServiceAccountStrategy } from './strategies/KubernetesServiceAccountStrategy.js';
 import { NoAuthStrategy } from './strategies/NoAuthStrategy.js';
@@ -262,6 +263,9 @@ export class HttpProviderFactory<K extends string> {
         }
         if (auth.strategy === AuthStrategy.JwtSelfSigned) {
             return new JwtSelfSignedStrategy(auth);
+        }
+        if (auth.strategy === AuthStrategy.ApiKey) {
+            return new ApiKeyStrategy(auth);
         }
         return new NoAuthStrategy();
     }
