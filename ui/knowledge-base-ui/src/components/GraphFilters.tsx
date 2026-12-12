@@ -50,6 +50,14 @@ export const GraphFilters = ({ options, value, onChange, around, depth, onDepthC
             />
             Show knowledge bases without access
         </label>
+        <label>
+            <input
+                type="checkbox"
+                checked={value.showExternal}
+                onChange={e => onChange({ ...value, showExternal: e.target.checked })}
+            />
+            Show external links
+        </label>
         {around !== undefined && (
             <>
                 <label>

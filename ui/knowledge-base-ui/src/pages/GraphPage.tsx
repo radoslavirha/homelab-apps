@@ -35,7 +35,7 @@ export const GraphPage = () => {
     // The last whole graph: a link in the preview may lead out of the neighbourhood shown.
     const [whole, setWhole] = useState<GraphModel>();
     const [error, setError] = useState<string>();
-    const [filter, setFilter] = useState<GraphFilterValue>({ showHidden: true });
+    const [filter, setFilter] = useState<GraphFilterValue>({ showHidden: true, showExternal: false });
     const [around, setAround] = useState<string>();
     const [depth, setDepth] = useState(DEFAULT_DEPTH);
     const [selectedId, setSelectedId] = useState<string>();
@@ -61,7 +61,9 @@ export const GraphPage = () => {
 
     useEffect(() => {
         let cancelled = false;
-        const query = around === undefined ? { include: ['metadata'] as const } : { include: ['metadata'] as const, around, depth };
+        // External nodes are always asked for: showing them is a filter, like hidden nodes.
+        const include = ['metadata', 'external'] as const;
+        const query = around === undefined ? { include } : { include, around, depth };
         Promise.all([client.getKnowledgeBases(), client.getGraph(query)])
             .then(([knowledgeBases, graph]) => {
                 if (!cancelled) {
@@ -98,7 +100,7 @@ export const GraphPage = () => {
     const previewGraph = whole?.nodes.some(node => node.id === previewId) === true ? whole : model;
     const previewed = previewGraph?.nodes.find(node => node.id === previewId);
     const knowledgeBaseOf = useCallback(
-        (kb: string) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
+        (kb: string | undefined) => model?.knowledgeBases.find(knowledgeBase => knowledgeBase.linkId === kb),
         [model]
     );
 
@@ -119,7 +121,7 @@ export const GraphPage = () => {
     // A dead link's source may be filtered out or outside the neighbourhood: show everything then.
     const goToSource = (nodeId: string) => {
         if (!view.nodes.some(node => node.id === nodeId)) {
-            setFilter(previous => ({ showHidden: previous.showHidden }));
+            setFilter(previous => ({ showHidden: previous.showHidden, showExternal: previous.showExternal }));
             setAround(undefined);
             setError(undefined);
         }
@@ -178,9 +180,10 @@ export const GraphPage = () => {
                                 key={`${selected.id}:${foldersVersion}`}
                                 node={selected}
                                 knowledgeBase={knowledgeBaseOf(selected.kb)}
-                                folder={folderStore.get(selected.kb)}
+                                folder={selected.kb === undefined ? undefined : folderStore.get(selected.kb)}
                                 onFolderChange={folder => {
-                                    folderStore.set(selected.kb, folder);
+                                    // The panel offers a folder only to a node of a knowledge base.
+                                    folderStore.set(selected.kb!, folder);
                                     setFoldersVersion(v => v + 1);
                                 }}
                                 onShowAround={() => setAround(selected.id)}

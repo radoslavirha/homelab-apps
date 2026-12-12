@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
+import { ExternalUrl } from '../services/ExternalUrl.js';
 import { OpenKnowledgeLinks } from '../services/OpenKnowledgeLinks.js';
 import { CloseButton } from './CloseButton.js';
 
@@ -17,6 +18,7 @@ interface Props {
 }
 
 const links = new OpenKnowledgeLinks();
+const externalUrl = new ExternalUrl();
 
 /** The selected node: what it is, where it opens, and the local folder of its knowledge base. */
 export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowAround, onPreview, onClose }: Props) => {
@@ -25,22 +27,28 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
 
     const open = links.open(knowledgeBase, node, folder);
     const github = links.github(knowledgeBase, node);
+    const external = node.kind === 'external';
+    const title = node.kind === 'hidden' ? node.kb
+        : external ? externalUrl.label(node.id)
+            : node.title ?? node.docId ?? node.id;
 
     return (
         <aside className="node-panel" aria-label="Selected node">
             <CloseButton onClick={onClose} />
-            <h2>{node.kind === 'hidden' ? node.kb : node.title ?? node.docId ?? node.id}</h2>
+            <h2>{title}</h2>
             <p className="node-panel__actions">
                 {node.kind === 'doc' && node.docId !== undefined && knowledgeBase !== undefined && (
                     <button type="button" className="btn btn--ghost btn--sm" onClick={onPreview}>Preview</button>
                 )}
                 {open !== undefined && <a className="btn btn--ghost btn--sm" href={open}>Open in OpenKnowledge</a>}
                 {github !== undefined && <a className="btn btn--ghost btn--sm" href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
+                {external && externalUrl.openable(node.id) && <a className="btn btn--ghost btn--sm" href={node.id} target="_blank" rel="noreferrer">Open link</a>}
                 {node.kind === 'doc' && <button type="button" className="btn btn--ghost btn--sm" onClick={onShowAround}>Show neighbourhood</button>}
             </p>
             <dl>
-                <dt>Knowledge base</dt>
-                <dd>{node.kb}</dd>
+                {external
+                    ? (<><dt>URL</dt><dd><code>{node.id}</code></dd></>)
+                    : (<><dt>Knowledge base</dt><dd>{node.kb}</dd></>)}
                 {node.kind === 'hidden' && <dd>You may not read this knowledge base.</dd>}
                 {node.kind === 'missing' && (
                     <>

@@ -6,4 +6,6 @@ export interface GraphFilterValue {
     readonly type?: string;
     /** Draw the nodes of knowledge bases the caller may not read. */
     readonly showHidden: boolean;
+    /** Draw the URLs that drawn documents link to. */
+    readonly showExternal: boolean;
 }

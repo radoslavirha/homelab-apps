@@ -91,7 +91,7 @@ const answerDoc = (url: string | URL | Request): Promise<Response> =>
     Promise.resolve(okJson(String(url).endsWith('/knowledge-bases') ? docKnowledgeBases : docGraph));
 
 const neighbourhoodUrl =
-    `https://api.server.home/kb/documents/graph?include=metadata&around=${encodeURIComponent(docId)}&depth=2`;
+    `https://api.server.home/kb/documents/graph?include=metadata%2Cexternal&around=${encodeURIComponent(docId)}&depth=2`;
 
 /** Renders a graph of one document and taps it; a navigation would go to the returned spy. */
 const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
@@ -131,7 +131,7 @@ describe('<App />', () => {
         expect(await screen.findByText(summary)).toBeInTheDocument();
         expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
             'https://api.server.home/kb/knowledge-bases',
-            'https://api.server.home/kb/documents/graph?include=metadata'
+            'https://api.server.home/kb/documents/graph?include=metadata%2Cexternal'
         ]);
         expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has('Authorization')).toBe(false);
         expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
@@ -258,6 +258,27 @@ describe('<App />', () => {
         expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
         await userEvent.click(within(screen.getByRole('complementary', { name: 'Selected node' })).getByRole('button', { name: 'Close' }));
         expect(screen.queryByRole('complementary', { name: 'Selected node' })).not.toBeInTheDocument();
+    });
+
+    it('draws external links only once they are turned on', async () => {
+        expect.assertions(2);
+        useAuth.mockReturnValue(session);
+        const url = 'https://example.test/a';
+        const linking = {
+            ...docGraph,
+            nodes: [...docGraph.nodes, { id: url, kind: 'external', in: 1 }],
+            links: [{ source: docId, target: url, count: 1 }]
+        };
+        Object.assign(globalThis, {
+            fetch: vi.fn<typeof fetch>().mockImplementation(request =>
+                Promise.resolve(okJson(String(request).endsWith('/knowledge-bases') ? docKnowledgeBases : linking)))
+        });
+        render(<App config={config()} />);
+
+        expect(await screen.findByText('Nodes: 1 of 2, links: 0 of 1')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('checkbox', { name: 'Show external links' }));
+
+        expect(screen.getByText('Nodes: 2 of 2, links: 1 of 1')).toBeInTheDocument();
     });
 
     it('loads again once the recovery probe clears the banner', async () => {
