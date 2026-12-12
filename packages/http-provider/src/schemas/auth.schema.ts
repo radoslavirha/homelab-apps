@@ -114,11 +114,11 @@ const API_KEY_DEFAULT_TRANSPORT = {
 export const ApiKeySourceSchema = z.discriminatedUnion('source', [
     z.object({
         source: z.literal('file').describe('Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up.'),
-        path: z.string().describe('Path of the key file.')
+        path: z.string().min(1).describe('Path of the key file.')
     }),
     z.object({
         source: z.literal('value').describe('Key carried in the configuration itself, e.g. set from an environment variable.'),
-        value: z.string().describe('The key.')
+        value: z.string().min(1).describe('The key.')
     })
 ]).describe('The static key.');
 

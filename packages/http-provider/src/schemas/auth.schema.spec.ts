@@ -41,6 +41,10 @@ describe('AuthConfigSchema', () => {
             expect(result.data).toMatchObject({ transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] } });
         });
 
+        it('rejects an empty key value', () => {
+            expect(AuthConfigSchema.safeParse({ strategy: 'api-key', key: { source: 'value', value: '' } }).success).toBe(false);
+        });
+
         it('rejects an entry without a key rather than reading it as no auth', () => {
             expect(AuthConfigSchema.safeParse({ strategy: 'api-key' }).success).toBe(false);
         });

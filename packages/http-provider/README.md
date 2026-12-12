@@ -412,7 +412,8 @@ A workaround for an upstream with no IdP to issue tokens. Where there is one, us
 The default transport is `Authorization: Bearer <key>`; set `transport` to send it elsewhere, with
 `"credential": "value"`. A key file is read on every request, without its surrounding whitespace, so
 a replaced file is picked up with no restart. `{ "source": "value", "value": "…" }` carries the key in
-the configuration, for an environment variable override.
+the configuration, for an environment variable override. An empty `path` or `value` is a configuration
+error, and an empty key file fails the request.
 
 ## Auth Strategy Reference
 

@@ -554,7 +554,7 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.CHMI_PORTAL.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
-| `externalApis.CHMI_PORTAL.auth.key.path` | string | yes |  | Path of the key file. |
+| `externalApis.CHMI_PORTAL.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
 
 </blockquote>
 </details>
@@ -566,7 +566,7 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.CHMI_PORTAL.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
-| `externalApis.CHMI_PORTAL.auth.key.value` | string | yes |  | The key. |
+| `externalApis.CHMI_PORTAL.auth.key.value` | string (non-empty) | yes |  | The key. |
 
 </blockquote>
 </details>
@@ -1298,7 +1298,7 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.CHMI_OPENDATA.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
-| `externalApis.CHMI_OPENDATA.auth.key.path` | string | yes |  | Path of the key file. |
+| `externalApis.CHMI_OPENDATA.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
 
 </blockquote>
 </details>
@@ -1310,7 +1310,7 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.CHMI_OPENDATA.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
-| `externalApis.CHMI_OPENDATA.auth.key.value` | string | yes |  | The key. |
+| `externalApis.CHMI_OPENDATA.auth.key.value` | string (non-empty) | yes |  | The key. |
 
 </blockquote>
 </details>

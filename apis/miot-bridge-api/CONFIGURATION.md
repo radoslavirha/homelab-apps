@@ -598,7 +598,7 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
-| `externalApis.MIOT_SPEC.auth.key.path` | string | yes |  | Path of the key file. |
+| `externalApis.MIOT_SPEC.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
 
 </blockquote>
 </details>
@@ -610,7 +610,7 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
-| `externalApis.MIOT_SPEC.auth.key.value` | string | yes |  | The key. |
+| `externalApis.MIOT_SPEC.auth.key.value` | string (non-empty) | yes |  | The key. |
 
 </blockquote>
 </details>

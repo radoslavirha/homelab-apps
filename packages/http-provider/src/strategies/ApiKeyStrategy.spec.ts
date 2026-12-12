@@ -47,6 +47,14 @@ describe('ApiKeyStrategy', () => {
         await expect(strategy.getCredentials()).rejects.toThrow('ENOENT');
     });
 
+    it('rejects an empty key file, naming its path', async () => {
+        expect.assertions(1);
+        vi.mocked(readFile).mockResolvedValue(' \n' as never);
+        const strategy = new ApiKeyStrategy(configWith({ source: 'file', path: '/run/secrets/key' }));
+
+        await expect(strategy.getCredentials()).rejects.toThrow('API key file "/run/secrets/key" is empty');
+    });
+
     it('invalidate() is a no-op', () => {
         const strategy = new ApiKeyStrategy(configWith({ source: 'value', value: 'inline-key' }));
 
