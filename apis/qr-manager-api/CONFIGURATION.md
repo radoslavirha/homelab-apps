@@ -325,7 +325,7 @@ Required.
 | `auth.IDP` | one of (see below) | yes |  | How callers of the routes guarded by this method are verified. |
 
 <details>
-<summary><code>auth.IDP</code>: one of 2</summary>
+<summary><code>auth.IDP</code>: one of 3</summary>
 <blockquote>
 
 Pick the variant with `type`.
@@ -409,6 +409,65 @@ Pick the variant with `source`.
 | `auth.IDP.defaultSubject` | string (pattern `^[\w.@+-]{1,150}$`) | yes |  | Subject of the principal when no usable `subjectHeader` value arrives. |
 | `auth.IDP.subjectHeader` | string (non-empty) |  |  | Header whose value, when present and matching the subject pattern, becomes the subject (e.g. `X-User`). Unverified: a label for logs and attribution, never a basis for access. |
 | `auth.IDP.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of the principal. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP</code> — <code>type: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.type` | `"api-key"` | yes |  | Match the bearer token against static per-user keys. A workaround for when there is no IdP. |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;</code> — Callers, keyed by user name. The name is the principal's subject.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+| `auth.IDP.users.<name>.key` | one of (see below) | yes |  | This user's API key. |
+| `auth.IDP.users.<name>.roles` | array of string (non-empty) | yes |  | Roles this user holds, the same strings an IdP would put in a token. |
+| `auth.IDP.users.<name>.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of this user. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"value"` | yes |  | Key carried in the configuration. Set it from a secret, e.g. through an environment variable. |
+| `auth.IDP.users.<name>.key.value` | string (non-empty) | yes |  | The key itself. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"file"` | yes |  | Key read from a file at boot, e.g. a Docker secret. |
+| `auth.IDP.users.<name>.key.path` | string (non-empty) | yes |  | File holding the key. Surrounding whitespace is ignored. A change needs a restart. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 </blockquote>
 </details>

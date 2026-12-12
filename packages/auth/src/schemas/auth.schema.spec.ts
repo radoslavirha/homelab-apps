@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { VerifierType } from '../VerifierType.js';
 import { TEST_METHOD } from '../test/FakeTokenVerifier.js';
 import {
+    ApiKeyVerifierSchema,
     AuthConfigSchema,
     JwtVerifierSchema,
     KeySchema,
@@ -233,5 +234,34 @@ describe('UnauthenticatedVerifierSchema', () => {
 
     it('is never implied: an entry with no type is still refused', () => {
         expect(() => AuthConfigSchema.parse({ [TEST_METHOD]: { ...open, type: undefined } })).toThrow();
+    });
+});
+
+describe('ApiKeyVerifierSchema', () => {
+    const user = { key: { source: 'value', value: 'k' }, roles: ['kb.reader'] };
+    const keyed = (users: Record<string, unknown>) => ({ type: VerifierType.ApiKey, users });
+
+    it('is a member of the verifier union, and defaults subjectKind to human', () => {
+        expect(AuthConfigSchema.parse({ [TEST_METHOD]: keyed({ jdoe: user }) }))
+            .toHaveProperty([TEST_METHOD, 'users', 'jdoe', 'subjectKind'], 'human');
+    });
+
+    it('takes a key from a file', () => {
+        const key = { source: 'file', path: '/run/secrets/kb_jdoe' };
+
+        expect(ApiKeyVerifierSchema.parse(keyed({ jdoe: { ...user, key } }))).toHaveProperty('users.jdoe.key', key);
+    });
+
+    it.each([
+        ['no key', { roles: ['kb.reader'] }],
+        ['no roles', { key: user.key }],
+        ['an empty inline key', { ...user, key: { source: 'value', value: '' } }],
+        ['an unknown key source', { ...user, key: { source: 'jwks' } }]
+    ])('refuses a user with %s', (_label, entry) => {
+        expect(() => ApiKeyVerifierSchema.parse(keyed({ jdoe: entry }))).toThrow();
+    });
+
+    it('refuses a user name that could not be a subject', () => {
+        expect(() => ApiKeyVerifierSchema.parse(keyed({ 'two words': user }))).toThrow();
     });
 });

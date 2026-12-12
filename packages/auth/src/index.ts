@@ -45,6 +45,9 @@ export {
 // ─── Configuration ────────────────────────────────────────────────────────────
 
 export {
+    ApiKeySchema,
+    ApiKeyUserSchema,
+    ApiKeyVerifierSchema,
     AuthConfigSchema,
     JwksKeySchema,
     JwtVerifierSchema,
@@ -58,6 +61,9 @@ export {
 export { AuthConfigSchemaFactory } from './schemas/AuthConfigSchemaFactory.js';
 
 export type {
+    ApiKeyConfig,
+    ApiKeyUser,
+    ApiKeyVerifierConfig,
     AuthConfig,
     AuthConfigInput,
     JwksKey,
@@ -86,6 +92,7 @@ export type { MintTestTokenOptions } from './test/TestTokenMinter.js';
 
 export { JwtVerifier } from './verifiers/JwtVerifier.js';
 export { UNAUTHENTICATED_ISSUER, UnauthenticatedVerifier } from './verifiers/UnauthenticatedVerifier.js';
+export { API_KEY_ISSUER, ApiKeyVerifier } from './verifiers/ApiKeyVerifier.js';
 export { StaticAlgorithmMismatchError } from './keys/StaticAlgorithmMismatchError.js';
 export { StaticKeySource } from './keys/StaticKeySource.js';
 export { UnknownStaticIssuerError } from './keys/UnknownStaticIssuerError.js';
