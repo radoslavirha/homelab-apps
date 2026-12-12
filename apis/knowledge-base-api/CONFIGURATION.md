@@ -64,9 +64,7 @@ Only the required keys, with placeholder values. Everything else falls back to i
         ]
       },
       "source": "GIT",
-      "git": {
-        "contentRoot": "<string>"
-      }
+      "git": {}
     }
   ],
   "auth": {
@@ -1865,7 +1863,7 @@ Required.
 | --- | --- | --- | --- | --- |
 | `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 | `knowledgeBases[].git.branch` | string (non-empty) |  |  | Branch to index. Defaults to the repository's default branch. |
-| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) | yes |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. |
+| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. A fallback: the repository's own `.ok/config.yml` `content.dir`, or `contentRoot` in `kb.yaml`, wins. |
 | `knowledgeBases[].git.mirrorRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | A folder of read-only copies of other repositories' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other. |
 | `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under a root — e.g. `content/drafts/`. |
 | `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix. |

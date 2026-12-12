@@ -7,7 +7,7 @@ import { GitHubCompareStatusDTO } from '../../endpoints/github/dto/GitHubCompare
 import { GitHubFileStatusDTO } from '../../endpoints/github/dto/GitHubFileStatusDTO.enum.js';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitHubTreeEntryTypeDTO } from '../../endpoints/github/dto/GitHubTreeEntryTypeDTO.enum.js';
-import { GitRoots } from '../../models/config/GitRoots.js';
+import { GitRoots, type GitRootsConfig } from '../../models/config/GitRoots.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
@@ -15,10 +15,12 @@ import type { SourceDocument } from '../SourceDocument.js';
 import type { SourceLocation } from '../SourceLocation.js';
 import type { SourceRepository } from '../SourceRepository.js';
 import type { SourceRootPrefixes } from '../SourceRootPrefixes.js';
+import type { SourceSettings } from '../SourceSettings.js';
 import type { SourceFile, SourceWriter } from '../SourceWriter.js';
 import type { GitDocumentParser } from './GitDocumentParser.js';
 import { GitFileReader } from './GitFileReader.js';
 import type { GitHubRepositoryService } from './GitHubRepositoryService.js';
+import { GitSettingsReader } from './GitSettingsReader.js';
 import { GitSourceWriter } from './GitSourceWriter.js';
 
 /** GitHub lists at most this many files for a whole comparison; reaching it means "maybe more". */
@@ -51,6 +53,9 @@ export class GitSourceAdapter implements SourceAdapter {
     public readonly writer: SourceWriter;
     public readonly roots: SourceRootPrefixes;
     private readonly reader: GitFileReader;
+    private readonly settingsReader: GitSettingsReader;
+    /** Listing and reading ids still go by the API config's roots. */
+    private readonly configured: GitRootsConfig;
 
     public constructor(
         private readonly kb: GitKnowledgeBaseConfig,
@@ -62,17 +67,24 @@ export class GitSourceAdapter implements SourceAdapter {
     ) {
         this.writer = new GitSourceWriter(kb, repositories, github);
         this.reader = new GitFileReader(kb, repositories, github);
-        this.roots = GitRoots.roots(kb.git);
+        this.settingsReader = new GitSettingsReader(this.reader);
+        this.configured = kb.git as GitRootsConfig;
+        this.roots = GitRoots.roots(this.configured);
     }
 
     /** Which of the configured roots `id` lies under. */
     public locate(id: string): SourceLocation | null {
-        return GitRoots.locate(this.kb.git, id);
+        return GitRoots.locate(this.configured, id);
     }
 
     /** `revision` is a commit SHA: the cursor this adapter reports. */
     public file(path: string, revision?: string, signal?: AbortSignal): Promise<SourceFile | null> {
         return this.reader.read(path, revision, signal);
+    }
+
+    /** What `kb.yaml` and `.ok/config.yml` declare at commit `revision`. */
+    public settings(revision: string, signal?: AbortSignal): Promise<SourceSettings> {
+        return this.settingsReader.read(revision, signal);
     }
 
     /** The branch tip's commit SHA. */
@@ -229,7 +241,7 @@ export class GitSourceAdapter implements SourceAdapter {
                     const blob = blobs[index];
                     const text = GitSourceAdapter.text(await this.github.getBlob(repository, blob.sha, workerSignal));
 
-                    documents[index] = this.parser.parse(blob.path, text, blob.sha, commit, repository, this.kb.git);
+                    documents[index] = this.parser.parse(blob.path, text, blob.sha, commit, repository, this.configured);
                 }
             } catch (error) {
                 failure.abort(error);
@@ -246,7 +258,7 @@ export class GitSourceAdapter implements SourceAdapter {
     private included(path: string): boolean {
         const { exclude, extensions } = this.kb.git;
 
-        return GitRoots.prefixes(this.kb.git).some((prefix) => path.startsWith(prefix))
+        return GitRoots.prefixes(this.configured).some((prefix) => path.startsWith(prefix))
             && !exclude.some((prefix) => path.startsWith(prefix))
             && extensions.some((extension) => path.endsWith(extension))
             && path.split('/').pop() !== HISTORY_FILE;

@@ -11,6 +11,7 @@ export * from './IndexingLoopService.js';
 export * from './KnowledgeBaseAccessService.js';
 export * from './KnowledgeBaseIdService.js';
 export * from './KnowledgeBaseRulesService.js';
+export * from './KnowledgeBaseSettingsService.js';
 export * from './LinkExtractorService.js';
 export * from './LinkGraphService.js';
 export * from './MarkdownChunkerService.js';

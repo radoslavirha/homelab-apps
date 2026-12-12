@@ -76,7 +76,7 @@ export class KnowledgeBaseRulesService {
      * resolved against the wrong root. An unset `content.dir` passes.
      */
     public assertContentDir(kb: KnowledgeBaseConfig, rules: KnowledgeBaseRules): void {
-        if (CommonUtils.isUndefined(rules.contentDir)) {
+        if (CommonUtils.isUndefined(rules.contentDir) || CommonUtils.isUndefined(kb.git.contentRoot)) {
             return;
         }
 

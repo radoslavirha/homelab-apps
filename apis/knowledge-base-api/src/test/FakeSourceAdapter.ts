@@ -1,10 +1,12 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
+import { GitSettingsReader } from '../sources/git/GitSettingsReader.js';
 import type { SourceChanges } from '../sources/SourceChanges.js';
 import type { SourceLocation } from '../sources/SourceLocation.js';
 import type { SourceRepository } from '../sources/SourceRepository.js';
 import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import type { SourceRootPrefixes } from '../sources/SourceRootPrefixes.js';
+import type { SourceSettings } from '../sources/SourceSettings.js';
 import type { SourceFile } from '../sources/SourceWriter.js';
 
 /**
@@ -73,6 +75,11 @@ export class FakeSourceAdapter implements SourceAdapter {
             ?? (path === 'kb.yaml' ? this.kbYaml ?? undefined : undefined);
 
         return Promise.resolve(CommonUtils.isUndefined(content) ? null : { content, version: `${revision}:${path}` });
+    }
+
+    /** Declared settings, read from the seeded files as the git source reads them. */
+    public settings(revision: string, signal?: AbortSignal): Promise<SourceSettings> {
+        return new GitSettingsReader({ read: (path, commit, cancel) => this.file(path, commit, cancel) }).read(revision, signal);
     }
 
     /** The source's tip: the cursor its next `changes` reports. */

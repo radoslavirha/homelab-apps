@@ -1,3 +1,4 @@
+export * from './InvalidSettingsError.js';
 export * from './SourceAdapter.js';
 export * from './SourceAdapterFactory.js';
 export * from './SourceChanges.js';
@@ -6,6 +7,7 @@ export * from './SourceLocation.js';
 export * from './SourceRepository.js';
 export * from './SourceRoot.enum.js';
 export * from './SourceRootPrefixes.js';
+export * from './SourceSettings.js';
 export * from './SourceWriteNote.js';
 export * from './SourceWriteRefusedError.js';
 export * from './SourceWriter.js';

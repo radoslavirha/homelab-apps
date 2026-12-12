@@ -5,6 +5,7 @@ import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { DocumentMapper } from '../mappers/DocumentMapper.js';
 import { ContentType } from '../models/config/ContentType.enum.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
+import type { GitRootsConfig } from '../models/config/GitRoots.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import {
@@ -281,7 +282,7 @@ export class IndexerService {
             case ContentType.Markdown: {
                 const { data, body } = this.frontmatter.parse(document.content);
 
-                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: kb.git });
+                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: kb.git as GitRootsConfig });
             }
         }
     }

@@ -13,6 +13,9 @@ export const ChunkingConfigSchema = z.object({
         .describe('Trailing paragraphs of one part repeated at the start of the next, up to this length.')
 }).prefault({}).describe('How documents are cut into chunks.');
 
+/** A file in the source, by its path from the source's root. */
+export const ConventionsPathSchema = z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.');
+
 const KnowledgeBaseBaseSchema = z.object({
     id: z.string().regex(KNOWLEDGE_BASE_ID_PATTERN).describe('The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root.'),
     contentType: z.enum(ContentType).default(ContentType.Markdown)
@@ -23,7 +26,7 @@ const KnowledgeBaseBaseSchema = z.object({
         .describe('Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only.'),
     roles: KnowledgeBaseRolesSchema
         .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
-    conventionsPath: z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.').optional()
+    conventionsPath: ConventionsPathSchema.optional()
         .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none.'),
     chunking: ChunkingConfigSchema,
     layout: z.enum(KnowledgeBaseLayout).optional()
