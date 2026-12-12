@@ -4,14 +4,14 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { logger } from '@tsed/di';
 import { Forbidden } from '@tsed/exceptions';
 import type { PlatformContext } from '@tsed/platform-http';
-import type { McpServerApiKeyConfig } from '../models/config/McpServerAuthConfig.js';
+import type { McpServerLocalApiKeyConfig } from '../models/config/McpServerAuthConfig.js';
 
 /**
- * Checks a user's API key for one `api-key` endpoint, as platform-mcp's `auth.preAuth`. A workaround
+ * Checks a user's API key for one `local-api-key` endpoint, as platform-mcp's `auth.preAuth`. A workaround
  * for a deployment with no IdP.
  *
  * With no `issuer` beside it, platform-mcp serves no Protected Resource Metadata and sends no OAuth
- * challenge. `@radoslavirha/auth`'s `api-key` verifier decides, so keys are read and compared as in
+ * challenge. `@radoslavirha/auth`'s `local-api-key` verifier decides, so keys are read and compared as in
  * the APIs; key files are read here, at boot.
  *
  * - no key, or one no user has: `undefined`, which platform-mcp answers with a plain `401`.
@@ -20,14 +20,14 @@ import type { McpServerApiKeyConfig } from '../models/config/McpServerAuthConfig
  * The key stops here: tools call knowledge-base-api with this server's own credential, naming the
  * user as `On-Behalf-Of`.
  */
-export class McpApiKeyPreAuth {
+export class McpLocalApiKeyPreAuth {
     readonly #authenticator: Authenticator;
 
     public constructor(
         private readonly method: string,
-        private readonly auth: McpServerApiKeyConfig
+        private readonly auth: McpServerLocalApiKeyConfig
     ) {
-        this.#authenticator = new Authenticator({ [method]: { type: VerifierType.ApiKey, users: auth.users } });
+        this.#authenticator = new Authenticator({ [method]: { type: VerifierType.LocalApiKey, users: auth.users } });
     }
 
     public async preAuth($ctx: PlatformContext): Promise<AuthInfo | undefined> {

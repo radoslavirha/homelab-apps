@@ -16,7 +16,7 @@ import type { AuthConfig, TrustedIssuer, UnauthenticatedVerifierConfig } from '.
  * 3. A method that admits everyone (`unauthenticated`) is never quiet: the level
  *    is `warn` while one is configured, and the line names it and its roles.
  *
- * An `api-key` method is named with its user names. No key, and no key file
+ * A `local-api-key` method is named with its user names. No key, and no key file
  * path, is ever part of the summary.
  *
  * Returned as data rather than logged here, so the caller uses its own logger
@@ -59,12 +59,12 @@ export class AuthConfigDescriber {
         return `auth — accepting ${methods.join(', ')}${trusting}${open.join('')}${keyed.join('')}.`;
     };
 
-    /** One clause per `api-key` entry, naming its users and nothing about their keys. */
+    /** One clause per `local-api-key` entry, naming its users and nothing about their keys. */
     private static apiKeyUsersOf(config: AuthConfig): string[] {
         return ObjectUtils.keys(config).flatMap((method) => {
             const entry = config[method];
 
-            return entry?.type === VerifierType.ApiKey
+            return entry?.type === VerifierType.LocalApiKey
                 ? [`; ${method} accepts the API keys of users [${ObjectUtils.keys(entry.users).join(', ')}]`]
                 : [];
         });

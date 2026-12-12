@@ -19,11 +19,11 @@ const MCP_SERVERS = [TEST_KEY_SERVER];
 const UPSTREAM_KEY = 'test-key-knowledge-base-mcp';
 
 /**
- * The pairing for a deployment with no IdP: an MCP endpoint of type `api-key`, the upstream called
+ * The pairing for a deployment with no IdP: an MCP endpoint of type `local-api-key`, the upstream called
  * with http-provider's `api-key` strategy (knowledge-base-api played by a fake that records what it
  * receives).
  */
-describe('api-key MCP endpoint (integration)', () => {
+describe('local-api-key MCP endpoint (integration)', () => {
     const upstream: { url: string; headers: IncomingHttpHeaders }[] = [];
     let fake: HttpServer;
     let request: SuperTest.Agent;

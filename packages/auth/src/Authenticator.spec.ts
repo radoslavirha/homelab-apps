@@ -163,15 +163,15 @@ describe('Authenticator.buildVerifiers', () => {
         });
     });
 
-    it('builds an api-key entry that admits its user and refuses anyone else', async () => {
+    it('builds a local-api-key entry that admits its user and refuses anyone else', async () => {
         expect.assertions(2);
 
         const authenticator = new Authenticator(AuthConfigSchema.parse({
-            [TEST_METHOD]: { type: VerifierType.ApiKey, users: { jdoe: { key: { source: 'value', value: 'k' }, roles: ['my-api.reader'] } } }
+            [TEST_METHOD]: { type: VerifierType.LocalApiKey, users: { jdoe: { key: { source: 'value', value: 'k' }, roles: ['my-api.reader'] } } }
         }));
 
         expect(await authenticator.authenticate(bearer('k'), [TEST_METHOD]))
-            .toMatchObject({ allowed: true, principal: { subject: 'jdoe', issuer: 'api-key' } });
+            .toMatchObject({ allowed: true, principal: { subject: 'jdoe', issuer: 'local-api-key' } });
         expect(await authenticator.authenticate(bearer('other'), [TEST_METHOD]))
             .toMatchObject({ allowed: false, reason: 'invalid', status: 401 });
     });

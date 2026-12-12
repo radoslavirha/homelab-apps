@@ -213,7 +213,7 @@ export const UnauthenticatedVerifierSchema = z.object({
  * Where one user's API key comes from. A secret, so it is meant to arrive as a
  * mounted file or an environment variable rather than sit in `config.json`.
  */
-export const ApiKeySchema = z.discriminatedUnion('source', [
+export const LocalApiKeySchema = z.discriminatedUnion('source', [
     z.object({
         source: z.literal('value').describe('Key carried in the configuration. Set it from a secret, e.g. through an environment variable.'),
         value: z.string().min(1).describe('The key itself.')
@@ -224,9 +224,9 @@ export const ApiKeySchema = z.discriminatedUnion('source', [
     })
 ]).describe('This user\'s API key.');
 
-/** One caller of an `api-key` entry. The key it is filed under is its name. */
-export const ApiKeyUserSchema = z.object({
-    key: ApiKeySchema,
+/** One caller of a `local-api-key` entry. The key it is filed under is its name. */
+export const LocalApiKeyUserSchema = z.object({
+    key: LocalApiKeySchema,
     roles: z.array(z.string().min(1))
         .describe('Roles this user holds, the same strings an IdP would put in a token.'),
     subjectKind: z.enum(['human', 'service', 'device']).default('human')
@@ -234,17 +234,17 @@ export const ApiKeyUserSchema = z.object({
 });
 
 /**
- * Settings for an `api-key` verifier: `Authorization: Bearer <key>` against a
+ * Settings for a `local-api-key` verifier: `Authorization: Bearer <key>` against a
  * fixed set of users. A workaround for a deployment with no IdP.
  *
  * A user's name becomes the principal's `subject`, so it has the same shape as
  * an `unauthenticated` subject. Keys themselves are not checked for length,
  * format or uniqueness.
  */
-export const ApiKeyVerifierSchema = z.object({
-    type: z.literal(VerifierType.ApiKey)
+export const LocalApiKeyVerifierSchema = z.object({
+    type: z.literal(VerifierType.LocalApiKey)
         .describe('Match the bearer token against static per-user keys. A workaround for when there is no IdP.'),
-    users: z.record(z.string().regex(UNAUTHENTICATED_SUBJECT_PATTERN), ApiKeyUserSchema)
+    users: z.record(z.string().regex(UNAUTHENTICATED_SUBJECT_PATTERN), LocalApiKeyUserSchema)
         .describe('Callers, keyed by user name. The name is the principal\'s subject.')
 });
 
@@ -262,7 +262,7 @@ export const ApiKeyVerifierSchema = z.object({
  * per-entry choice, mostly for testing without an IdP; it names the principal
  * and roles it grants, and the boot log warns about it.
  */
-export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, UnauthenticatedVerifierSchema, ApiKeyVerifierSchema])
+export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, UnauthenticatedVerifierSchema, LocalApiKeyVerifierSchema])
     .describe('How callers of the routes guarded by this method are verified.');
 
 /**
@@ -309,7 +309,7 @@ export type KeyConfig = z.output<typeof KeySchema>;
 export type TrustedIssuer = z.output<typeof TrustedIssuerSchema>;
 export type JwtVerifierConfig = z.output<typeof JwtVerifierSchema>;
 export type UnauthenticatedVerifierConfig = z.output<typeof UnauthenticatedVerifierSchema>;
-export type ApiKeyConfig = z.output<typeof ApiKeySchema>;
-export type ApiKeyUser = z.output<typeof ApiKeyUserSchema>;
-export type ApiKeyVerifierConfig = z.output<typeof ApiKeyVerifierSchema>;
+export type LocalApiKeyConfig = z.output<typeof LocalApiKeySchema>;
+export type LocalApiKeyUser = z.output<typeof LocalApiKeyUserSchema>;
+export type LocalApiKeyVerifierConfig = z.output<typeof LocalApiKeyVerifierSchema>;
 export type VerifierConfig = z.output<typeof VerifierSchema>;

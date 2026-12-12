@@ -68,11 +68,11 @@ describe('McpServerAuthConfigSchema', () => {
         expect(McpServerAuthConfigSchema.safeParse(without(OPEN, 'type')).success).toBe(false);
     });
 
-    it('accepts an `api-key` entry', () => {
+    it('accepts a `local-api-key` entry', () => {
         expect(McpServerAuthConfigSchema.safeParse(TEST_KEY_SERVER.auth).data).toEqual(TEST_KEY_SERVER.auth);
     });
 
-    it.each(['users', 'roles'] as const)('refuses an `api-key` entry without `%s`', (key) => {
+    it.each(['users', 'roles'] as const)('refuses a `local-api-key` entry without `%s`', (key) => {
         const result = McpServerAuthConfigSchema.safeParse(without(TEST_KEY_SERVER.auth, key));
 
         expect(result.success).toBe(false);

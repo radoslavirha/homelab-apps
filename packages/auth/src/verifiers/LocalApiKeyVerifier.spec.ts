@@ -4,22 +4,22 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthConfigurationError } from '../AuthConfigurationError.js';
 import { HeaderCredentialSource } from '../HeaderCredentialSource.js';
-import { ApiKeyVerifierSchema } from '../schemas/auth.schema.js';
+import { LocalApiKeyVerifierSchema } from '../schemas/auth.schema.js';
 import { VerifierType } from '../VerifierType.js';
-import { API_KEY_ISSUER, ApiKeyVerifier } from './ApiKeyVerifier.js';
+import { LOCAL_API_KEY_ISSUER, LocalApiKeyVerifier } from './LocalApiKeyVerifier.js';
 
-const verifierWith = (users: Record<string, unknown>): ApiKeyVerifier =>
-    new ApiKeyVerifier(ApiKeyVerifierSchema.parse({ type: VerifierType.ApiKey, users }).users);
+const verifierWith = (users: Record<string, unknown>): LocalApiKeyVerifier =>
+    new LocalApiKeyVerifier(LocalApiKeyVerifierSchema.parse({ type: VerifierType.LocalApiKey, users }).users);
 
 const inline = (value: string, roles: string[] = ['kb.reader']) => ({ key: { source: 'value', value }, roles });
 
 const fromFile = (path: string) => ({ key: { source: 'file', path }, roles: ['kb.reader'] });
 
-describe('ApiKeyVerifier', () => {
+describe('LocalApiKeyVerifier', () => {
     let directory: string;
 
     beforeAll(() => {
-        directory = mkdtempSync(join(tmpdir(), 'api-key-'));
+        directory = mkdtempSync(join(tmpdir(), 'local-api-key-'));
         writeFileSync(join(directory, 'jdoe'), 'file-key\n');
         writeFileSync(join(directory, 'blank'), ' \n');
     });
@@ -39,7 +39,7 @@ describe('ApiKeyVerifier', () => {
 
         expect(await verifier.verify(credential ?? '')).toEqual({
             reason: 'ok',
-            principal: { subject: 'mcp', kind: 'service', roles: ['kb.reader', 'kb.editor'], issuer: API_KEY_ISSUER }
+            principal: { subject: 'mcp', kind: 'service', roles: ['kb.reader', 'kb.editor'], issuer: LOCAL_API_KEY_ISSUER }
         });
     });
 

@@ -45,13 +45,13 @@ export {
 // ─── Configuration ────────────────────────────────────────────────────────────
 
 export {
-    ApiKeySchema,
-    ApiKeyUserSchema,
-    ApiKeyVerifierSchema,
     AuthConfigSchema,
     JwksKeySchema,
     JwtVerifierSchema,
     KeySchema,
+    LocalApiKeySchema,
+    LocalApiKeyUserSchema,
+    LocalApiKeyVerifierSchema,
     StaticKeySchema,
     TrustedIssuerSchema,
     UNAUTHENTICATED_SUBJECT_PATTERN,
@@ -61,14 +61,14 @@ export {
 export { AuthConfigSchemaFactory } from './schemas/AuthConfigSchemaFactory.js';
 
 export type {
-    ApiKeyConfig,
-    ApiKeyUser,
-    ApiKeyVerifierConfig,
     AuthConfig,
     AuthConfigInput,
     JwksKey,
     JwtVerifierConfig,
     KeyConfig,
+    LocalApiKeyConfig,
+    LocalApiKeyUser,
+    LocalApiKeyVerifierConfig,
     StaticKey,
     TrustedIssuer,
     UnauthenticatedVerifierConfig,
@@ -92,7 +92,7 @@ export type { MintTestTokenOptions } from './test/TestTokenMinter.js';
 
 export { JwtVerifier } from './verifiers/JwtVerifier.js';
 export { UNAUTHENTICATED_ISSUER, UnauthenticatedVerifier } from './verifiers/UnauthenticatedVerifier.js';
-export { API_KEY_ISSUER, ApiKeyVerifier } from './verifiers/ApiKeyVerifier.js';
+export { LOCAL_API_KEY_ISSUER, LocalApiKeyVerifier } from './verifiers/LocalApiKeyVerifier.js';
 export { StaticAlgorithmMismatchError } from './keys/StaticAlgorithmMismatchError.js';
 export { StaticKeySource } from './keys/StaticKeySource.js';
 export { UnknownStaticIssuerError } from './keys/UnknownStaticIssuerError.js';

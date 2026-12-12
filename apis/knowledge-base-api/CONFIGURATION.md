@@ -2308,12 +2308,12 @@ Pick the variant with `source`.
 </details>
 
 <details>
-<summary><code>auth.IDP</code> — <code>type: "api-key"</code></summary>
+<summary><code>auth.IDP</code> — <code>type: "local-api-key"</code></summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `auth.IDP.type` | `"api-key"` | yes |  | Match the bearer token against static per-user keys. A workaround for when there is no IdP. |
+| `auth.IDP.type` | `"local-api-key"` | yes |  | Match the bearer token against static per-user keys. A workaround for when there is no IdP. |
 | `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
 
 <details>

@@ -51,14 +51,14 @@ A knowledge base is served only when its source declares an id in `kb.yaml` at i
 
 ## API keys (a workaround)
 
-**Use an IdP where there is one.** Trusted issuers (`bearer-jwt`) are the intended setup: tokens expire and users are managed in one place. For a deployment with no IdP, `auth.IDP` can be `type: api-key` instead: a static key per user, sent as `Authorization: Bearer <key>`. It is one or the other for the whole API, never both. A key never expires, and changing one means changing its file and restarting.
+**Use an IdP where there is one.** Trusted issuers (`bearer-jwt`) are the intended setup: tokens expire and users are managed in one place. For a deployment with no IdP, `auth.IDP` can be `type: local-api-key` instead: a static key per user, sent as `Authorization: Bearer <key>`. It is one or the other for the whole API, never both. A key never expires, and changing one means changing its file and restarting.
 
 Each user has roles of its own, the same strings `knowledgeBases[].roles` maps to levels. The MCP server and the UI are ordinary users. With the mapping listing `knowledge-base-api.reader` under `READER` and `knowledge-base-api.editor` under `EDITOR`:
 
 ```json
 "auth": {
     "IDP": {
-        "type": "api-key",
+        "type": "local-api-key",
         "users": {
             "jdoe": { "key": { "source": "file", "path": "/run/secrets/kb_jdoe" }, "roles": ["knowledge-base-api.reader", "knowledge-base-api.editor"] },
             "knowledge-base-mcp": { "key": { "source": "file", "path": "/run/secrets/kb_mcp" }, "roles": ["knowledge-base-api.reader", "knowledge-base-api.editor"], "subjectKind": "service" },
@@ -104,7 +104,7 @@ Each knowledge base has two ids. `knowledgeBases[].id` is the deployment's local
 
 ## Writing
 
-`PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so. The header is required, except under an `unauthenticated` auth entry, where a missing one falls back to that entry's subject, and under an `api-key` one (*API keys*), where it falls back to the name of the user whose key was sent.
+`PUT /documents` and `DELETE /documents` write to the knowledge base's source, one commit per call — for git, one call to GitHub's contents API as the App or the token's owner; no clone, no branch. The caller is a service writing for a person: `On-Behalf-Of` names them (a username — letters, digits, `_ . @ + -`), and the commit says so. The header is required, except under an `unauthenticated` auth entry, where a missing one falls back to that entry's subject, and under a `local-api-key` one (*API keys*), where it falls back to the name of the user whose key was sent.
 
 ```mermaid
 sequenceDiagram
@@ -260,7 +260,7 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 | `search` | `defaultLimit`, `candidates` per leg, `rrfK`, `weights` (`fullText` default 0, `vector` default 1), `fullTextMatch` (`ANY` ORs the question's lexemes; `ALL` is `websearch_to_tsquery`) |
 | `externalApis.OLLAMA` | Indexing: base URL, timeout, retry, circuit breaker. A batch of chunks on a CPU needs a long budget (60 s) |
 | `externalApis.OLLAMA_SEARCH` | The same Ollama for a question at search time: a short timeout (5 s), no retry. Past it, search answers from full-text. A timeout does not trip the circuit breaker, so a slow Ollama costs every search this timeout |
-| `auth.IDP` | Trusted issuers; or an `unauthenticated` entry (no IdP, trusted networks only: `defaultSubject`, `subjectHeader`, the roles it grants); or `type: api-key`, a workaround for when there is no IdP (*API keys*) |
+| `auth.IDP` | Trusted issuers; or an `unauthenticated` entry (no IdP, trusted networks only: `defaultSubject`, `subjectHeader`, the roles it grants); or `type: local-api-key`, a workaround for when there is no IdP (*API keys*) |
 | `logger` | `@radoslavirha/tsed-logger` options: `level`, `requests.headers`, `requests.query`, `requests.ignorePaths`, … `requests.request` and `requests.response` are forced off in code — a value here is ignored |
 | `health` | Health endpoint configuration (optional) |
 | `otel` | OpenTelemetry exporters (optional) |
@@ -294,7 +294,7 @@ A knowledge base in its own repository, its content under `git.contentRoot`. Wha
 
 Spans: `index knowledge bases` (root) › `index knowledge base` › `embed chunks`; Postgres queries (`@opentelemetry/instrumentation-pg`, parameters never recorded) and GitHub calls (`@opentelemetry/instrumentation-undici`) underneath.
 
-Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`; under `api-key`, the user's name), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
+Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`; under `local-api-key`, the user's name), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
 
 ## Health
 

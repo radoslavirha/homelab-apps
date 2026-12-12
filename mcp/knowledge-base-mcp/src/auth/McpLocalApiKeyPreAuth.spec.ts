@@ -1,21 +1,21 @@
-import { API_KEY_ISSUER } from '@radoslavirha/auth';
+import { LOCAL_API_KEY_ISSUER } from '@radoslavirha/auth';
 import type { PlatformContext } from '@tsed/platform-http';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_KEY_ROLES, TEST_KEY_SERVER, TEST_KEYS } from '../test/fixtures.js';
-import { McpApiKeyPreAuth } from './McpApiKeyPreAuth.js';
+import { McpLocalApiKeyPreAuth } from './McpLocalApiKeyPreAuth.js';
 
 /** A request to the key endpoint carrying `headers`, as platform-mcp hands it to `preAuth`. */
 const requestWith = (headers: Record<string, string>): PlatformContext =>
     PlatformTest.createRequestContext({ event: { request: PlatformTest.createRequest({ url: '/keys', headers }), response: PlatformTest.createResponse() } });
 
-describe('McpApiKeyPreAuth', () => {
-    let check: McpApiKeyPreAuth;
+describe('McpLocalApiKeyPreAuth', () => {
+    let check: McpLocalApiKeyPreAuth;
 
     // For the logger its refusals go to.
     beforeEach(PlatformTest.create);
     beforeEach(() => {
-        check = new McpApiKeyPreAuth('KEY_KB', TEST_KEY_SERVER.auth);
+        check = new McpLocalApiKeyPreAuth('KEY_KB', TEST_KEY_SERVER.auth);
     });
     afterEach(PlatformTest.reset);
 
@@ -31,7 +31,7 @@ describe('McpApiKeyPreAuth', () => {
                     subject: 'jdoe',
                     kind: 'human',
                     roles: [TEST_KEY_ROLES.READER, TEST_KEY_ROLES.EDITOR],
-                    issuer: API_KEY_ISSUER
+                    issuer: LOCAL_API_KEY_ISSUER
                 }
             }
         });
@@ -58,6 +58,6 @@ describe('McpApiKeyPreAuth', () => {
     it('fails at construction for a key file that is not there', () => {
         const users = { jdoe: { key: { source: 'file' as const, path: '/nowhere/key' }, roles: [TEST_KEY_ROLES.READER], subjectKind: 'human' as const } };
 
-        expect(() => new McpApiKeyPreAuth('KEY_KB', { ...TEST_KEY_SERVER.auth, users })).toThrow('Cannot read the API key file of user \'jdoe\'');
+        expect(() => new McpLocalApiKeyPreAuth('KEY_KB', { ...TEST_KEY_SERVER.auth, users })).toThrow('Cannot read the API key file of user \'jdoe\'');
     });
 });

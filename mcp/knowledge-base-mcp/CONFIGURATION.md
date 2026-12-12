@@ -974,13 +974,13 @@ Pick the variant with `source`.
 </details>
 
 <details>
-<summary><code>mcpServers[].auth</code> — <code>type: "api-key"</code></summary>
+<summary><code>mcpServers[].auth</code> — <code>type: "local-api-key"</code></summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `mcpServers[].auth.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
-| `mcpServers[].auth.type` | `"api-key"` | yes |  | `api-key`: `Authorization: Bearer <key>` against `users`. A workaround for when there is no IdP. |
+| `mcpServers[].auth.type` | `"local-api-key"` | yes |  | `local-api-key`: `Authorization: Bearer <key>` against `users`. A workaround for when there is no IdP. |
 | `mcpServers[].auth.roles` | object | yes |  | The endpoint's roles for each level, one string or a list, as with `oauth`. A user holding none of them is refused with 403; each tool then requires its own level. |
 
 <details>

@@ -13,5 +13,5 @@ export enum McpAuthType {
     /** No sign-in: every request is one configured principal with every configured role. Trusted networks only. */
     Unauthenticated = VerifierType.Unauthenticated,
     /** A static key per user, sent as a bearer token. A workaround for a deployment with no IdP. */
-    ApiKey = VerifierType.ApiKey
+    LocalApiKey = VerifierType.LocalApiKey
 }

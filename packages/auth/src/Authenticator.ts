@@ -5,7 +5,7 @@ import { AuthTelemetry } from './AuthTelemetry.js';
 import { CompositeKeySource } from './keys/CompositeKeySource.js';
 import { JwtVerifier } from './verifiers/JwtVerifier.js';
 import { UnauthenticatedVerifier } from './verifiers/UnauthenticatedVerifier.js';
-import { ApiKeyVerifier } from './verifiers/ApiKeyVerifier.js';
+import { LocalApiKeyVerifier } from './verifiers/LocalApiKeyVerifier.js';
 import type { CredentialSource } from './CredentialSource.js';
 import type { ITokenVerifier } from './ITokenVerifier.js';
 import type { Principal } from './Principal.js';
@@ -164,8 +164,8 @@ export class Authenticator {
                 case VerifierType.Unauthenticated:
                     built.set(method, new UnauthenticatedVerifier(entry));
                     break;
-                case VerifierType.ApiKey:
-                    built.set(method, new ApiKeyVerifier(entry.users));
+                case VerifierType.LocalApiKey:
+                    built.set(method, new LocalApiKeyVerifier(entry.users));
                     break;
             }
         }

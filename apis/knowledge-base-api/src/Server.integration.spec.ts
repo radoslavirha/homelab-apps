@@ -7,7 +7,7 @@ import { OllamaEndpoint } from './endpoints/ollama/OllamaEndpoint.js';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
 import { Server } from './Server.js';
 import { PostgresService } from './storage/postgres/PostgresService.js';
-import { ApiKeyAuth } from './test/ApiKeyAuth.js';
+import { LocalApiKeyAuth } from './test/LocalApiKeyAuth.js';
 import { API_ROLES } from './test/roles.js';
 import { TestServers, type WritableServer } from './test/TestServers.js';
 import { FakeOllamaEndpoint } from './test/FakeOllamaEndpoint.js';
@@ -214,11 +214,11 @@ describe('Server — under an unauthenticated IDP entry', () => {
     });
 });
 
-describe('Server — under an api-key IDP entry', () => {
+describe('Server — under a local-api-key IDP entry', () => {
     let server: WritableServer;
 
     beforeEach(async () => {
-        server = await TestServers.writable([ApiKeyAuth.provider({
+        server = await TestServers.writable([LocalApiKeyAuth.provider({
             'kb-reader': [API_ROLES.READER],
             'jdoe': [API_ROLES.READER, API_ROLES.EDITOR],
             'kb-admin': [API_ROLES.ADMIN],
@@ -231,7 +231,7 @@ describe('Server — under an api-key IDP entry', () => {
         expect.assertions(4);
 
         expect((await server.request.get('/status')).status).toBe(401);
-        expect((await server.request.get('/status').set('Authorization', ApiKeyAuth.bearer('stranger'))).status).toBe(401);
+        expect((await server.request.get('/status').set('Authorization', LocalApiKeyAuth.bearer('stranger'))).status).toBe(401);
         expect((await server.request.get('/status').set('Authorization', 'Basic dXNlcjpwYXNz')).status).toBe(401);
         expect((await server.request.put('/documents').set('On-Behalf-Of', 'akadmin').send(DOCUMENT)).status).toBe(401);
     });
@@ -239,13 +239,13 @@ describe('Server — under an api-key IDP entry', () => {
     it('answers 403 to a user holding no role', async () => {
         expect.assertions(1);
 
-        expect((await server.request.get('/status').set('Authorization', ApiKeyAuth.bearer('nobody'))).status).toBe(403);
+        expect((await server.request.get('/status').set('Authorization', LocalApiKeyAuth.bearer('nobody'))).status).toBe(403);
     });
 
     it('lets a reader read, and neither write nor reindex', async () => {
         expect.assertions(4);
 
-        const authorization = ApiKeyAuth.bearer('kb-reader');
+        const authorization = LocalApiKeyAuth.bearer('kb-reader');
 
         expect((await server.request.get('/status').set('Authorization', authorization)).status).toBe(200);
         expect((await server.request.put('/documents').set('Authorization', authorization).send(DOCUMENT)).status).toBe(403);
@@ -256,7 +256,7 @@ describe('Server — under an api-key IDP entry', () => {
     it('lets an admin reindex, and not read', async () => {
         expect.assertions(2);
 
-        const authorization = ApiKeyAuth.bearer('kb-admin');
+        const authorization = LocalApiKeyAuth.bearer('kb-admin');
 
         expect((await server.request.post('/reindex').set('Authorization', authorization)).status).toBe(202);
         expect((await server.request.get('/status').set('Authorization', authorization)).status).toBe(403);
@@ -265,7 +265,7 @@ describe('Server — under an api-key IDP entry', () => {
     it('writes for the user the key belongs to when On-Behalf-Of is absent, and not above its level', async () => {
         expect.assertions(3);
 
-        const authorization = ApiKeyAuth.bearer('jdoe');
+        const authorization = LocalApiKeyAuth.bearer('jdoe');
         const response = await server.request.put('/documents').set('Authorization', authorization).send(DOCUMENT);
 
         expect(response.status).toBe(200);
@@ -277,7 +277,7 @@ describe('Server — under an api-key IDP entry', () => {
         expect.assertions(2);
 
         const response = await server.request.put('/documents')
-            .set('Authorization', ApiKeyAuth.bearer('jdoe'))
+            .set('Authorization', LocalApiKeyAuth.bearer('jdoe'))
             .set('On-Behalf-Of', 'akadmin')
             .send(DOCUMENT);
 

@@ -46,5 +46,5 @@ export enum VerifierType {
      * the intended setup: a key never expires, and changing one means changing
      * the configuration and restarting.
      */
-    ApiKey = 'api-key'
+    LocalApiKey = 'local-api-key'
 }

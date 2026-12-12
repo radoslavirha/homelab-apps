@@ -1,4 +1,4 @@
-import { API_KEY_ISSUER, UNAUTHENTICATED_ISSUER, type Principal } from '@radoslavirha/auth';
+import { LOCAL_API_KEY_ISSUER, UNAUTHENTICATED_ISSUER, type Principal } from '@radoslavirha/auth';
 import { PrincipalService } from '@radoslavirha/tsed-auth';
 import { BadRequest, Unauthorized } from '@tsed/exceptions';
 import { PlatformTest } from '@tsed/platform-http/testing';
@@ -9,7 +9,7 @@ import { OnBehalfOfService } from './OnBehalfOfService.js';
 
 const verified: Principal = { subject: 'ak-development-kb-mcp-client_credentials', kind: 'service', roles: [], issuer: 'https://issuer.test/' };
 const unauthenticated: Principal = { subject: 'developer', kind: 'human', roles: [], issuer: UNAUTHENTICATED_ISSUER };
-const apiKeyUser: Principal = { subject: 'jdoe', kind: 'human', roles: [], issuer: API_KEY_ISSUER };
+const localApiKeyUser: Principal = { subject: 'jdoe', kind: 'human', roles: [], issuer: LOCAL_API_KEY_ISSUER };
 
 describe('OnBehalfOfService', () => {
     let author: OnBehalfOfService;
@@ -56,8 +56,8 @@ describe('OnBehalfOfService', () => {
         });
     });
 
-    describe('under an api-key auth entry', () => {
-        beforeEach(() => callerIs(apiKeyUser));
+    describe('under a local-api-key auth entry', () => {
+        beforeEach(() => callerIs(localApiKeyUser));
 
         it('still prefers the header the caller sent', () => {
             expect(author.resolve('akadmin')).toBe('akadmin');

@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { VerifierType } from '../VerifierType.js';
 import { TEST_METHOD } from '../test/FakeTokenVerifier.js';
 import {
-    ApiKeyVerifierSchema,
     AuthConfigSchema,
     JwtVerifierSchema,
     KeySchema,
+    LocalApiKeyVerifierSchema,
     TrustedIssuerSchema,
     UNAUTHENTICATED_SUBJECT_PATTERN,
     UnauthenticatedVerifierSchema
@@ -237,9 +237,9 @@ describe('UnauthenticatedVerifierSchema', () => {
     });
 });
 
-describe('ApiKeyVerifierSchema', () => {
+describe('LocalApiKeyVerifierSchema', () => {
     const user = { key: { source: 'value', value: 'k' }, roles: ['kb.reader'] };
-    const keyed = (users: Record<string, unknown>) => ({ type: VerifierType.ApiKey, users });
+    const keyed = (users: Record<string, unknown>) => ({ type: VerifierType.LocalApiKey, users });
 
     it('is a member of the verifier union, and defaults subjectKind to human', () => {
         expect(AuthConfigSchema.parse({ [TEST_METHOD]: keyed({ jdoe: user }) }))
@@ -249,7 +249,7 @@ describe('ApiKeyVerifierSchema', () => {
     it('takes a key from a file', () => {
         const key = { source: 'file', path: '/run/secrets/kb_jdoe' };
 
-        expect(ApiKeyVerifierSchema.parse(keyed({ jdoe: { ...user, key } }))).toHaveProperty('users.jdoe.key', key);
+        expect(LocalApiKeyVerifierSchema.parse(keyed({ jdoe: { ...user, key } }))).toHaveProperty('users.jdoe.key', key);
     });
 
     it.each([
@@ -258,10 +258,10 @@ describe('ApiKeyVerifierSchema', () => {
         ['an empty inline key', { ...user, key: { source: 'value', value: '' } }],
         ['an unknown key source', { ...user, key: { source: 'jwks' } }]
     ])('refuses a user with %s', (_label, entry) => {
-        expect(() => ApiKeyVerifierSchema.parse(keyed({ jdoe: entry }))).toThrow();
+        expect(() => LocalApiKeyVerifierSchema.parse(keyed({ jdoe: entry }))).toThrow();
     });
 
     it('refuses a user name that could not be a subject', () => {
-        expect(() => ApiKeyVerifierSchema.parse(keyed({ 'two words': user }))).toThrow();
+        expect(() => LocalApiKeyVerifierSchema.parse(keyed({ 'two words': user }))).toThrow();
     });
 });

@@ -7,13 +7,13 @@ import { VerificationReason, type VerificationOutcome } from '../VerificationOut
 import type { CredentialSource } from '../CredentialSource.js';
 import type { Credential, ITokenVerifier } from '../ITokenVerifier.js';
 import type { Principal } from '../Principal.js';
-import type { ApiKeyUser, ApiKeyVerifierConfig } from '../schemas/auth.schema.js';
+import type { LocalApiKeyUser, LocalApiKeyVerifierConfig } from '../schemas/auth.schema.js';
 
 /**
- * The `issuer` stamped on every principal an `api-key` entry admits, so it is
+ * The `issuer` stamped on every principal a `local-api-key` entry admits, so it is
  * never mistaken for one an IdP vouched for.
  */
-export const API_KEY_ISSUER = 'api-key';
+export const LOCAL_API_KEY_ISSUER = 'local-api-key';
 
 /**
  * Matches `Authorization: Bearer <key>` against the configured users' keys.
@@ -24,13 +24,13 @@ export const API_KEY_ISSUER = 'api-key';
  * boot and a rotated one needs a restart. Only SHA-256 digests are kept: they
  * are of equal length whatever the keys are, which `timingSafeEqual` needs.
  */
-export class ApiKeyVerifier implements ITokenVerifier {
+export class LocalApiKeyVerifier implements ITokenVerifier {
     readonly #users: readonly { readonly digest: Buffer; readonly principal: Principal }[];
 
-    public constructor(users: ApiKeyVerifierConfig['users']) {
+    public constructor(users: LocalApiKeyVerifierConfig['users']) {
         this.#users = Object.entries(users).map(([name, user]) => ({
-            digest: ApiKeyVerifier.digestOf(ApiKeyVerifier.keyOf(name, user)),
-            principal: { subject: name, kind: user.subjectKind, roles: ObjectUtils.cloneDeep(user.roles), issuer: API_KEY_ISSUER }
+            digest: LocalApiKeyVerifier.digestOf(LocalApiKeyVerifier.keyOf(name, user)),
+            principal: { subject: name, kind: user.subjectKind, roles: ObjectUtils.cloneDeep(user.roles), issuer: LOCAL_API_KEY_ISSUER }
         }));
     }
 
@@ -44,7 +44,7 @@ export class ApiKeyVerifier implements ITokenVerifier {
             return Promise.resolve({ reason: VerificationReason.Missing });
         }
 
-        const digest = ApiKeyVerifier.digestOf(credential);
+        const digest = LocalApiKeyVerifier.digestOf(credential);
         const user = this.#users.find(candidate => timingSafeEqual(candidate.digest, digest));
 
         return Promise.resolve(CommonUtils.notNil(user)
@@ -52,7 +52,7 @@ export class ApiKeyVerifier implements ITokenVerifier {
             : { reason: VerificationReason.Invalid, detail: 'no user has this API key' });
     }
 
-    private static keyOf(name: string, { key }: ApiKeyUser): string {
+    private static keyOf(name: string, { key }: LocalApiKeyUser): string {
         if (key.source === 'value') {
             return key.value;
         }

@@ -1,6 +1,6 @@
 import { TEST_SECRET } from '@radoslavirha/auth';
 import { McpAuthType } from '../models/config/McpAuthType.enum.js';
-import { DEFAULT_SCOPES, type McpServerApiKeyConfig, type McpServerOAuthConfig, type McpServerUnauthenticatedConfig } from '../models/config/McpServerAuthConfig.js';
+import { DEFAULT_SCOPES, type McpServerLocalApiKeyConfig, type McpServerOAuthConfig, type McpServerUnauthenticatedConfig } from '../models/config/McpServerAuthConfig.js';
 import type { McpServerConfig } from '../models/config/McpServerConfig.js';
 
 /** An endpoint whose `auth` is narrowed to one type, so a spec can read that type's fields. */
@@ -65,20 +65,20 @@ export const TEST_OPEN_SERVER: ServerWith<McpServerUnauthenticatedConfig> = {
     }
 };
 
-/** The `api-key` endpoint's roles, by level. */
+/** The `local-api-key` endpoint's roles, by level. */
 export const TEST_KEY_ROLES = { READER: 'knowledge-base-mcp-keys.reader', EDITOR: 'knowledge-base-mcp-keys.editor' };
 
-/** The keys of the `api-key` endpoint's users: an editor, a reader, and one holding no role of it. */
+/** The keys of the `local-api-key` endpoint's users: an editor, a reader, and one holding no role of it. */
 export const TEST_KEYS = { jdoe: 'test-key-jdoe', viewer: 'test-key-viewer', stranger: 'test-key-stranger' };
 
-/** An `api-key` endpoint. Not in config/test.json; a spec adds it. */
-export const TEST_KEY_SERVER: ServerWith<McpServerApiKeyConfig> = {
+/** A `local-api-key` endpoint. Not in config/test.json; a spec adds it. */
+export const TEST_KEY_SERVER: ServerWith<McpServerLocalApiKeyConfig> = {
     path: '/keys',
     kb: 'keys',
     name: 'key-server',
     title: 'Key title',
     auth: {
-        type: McpAuthType.ApiKey,
+        type: McpAuthType.LocalApiKey,
         users: {
             jdoe: { key: { source: 'value', value: TEST_KEYS.jdoe }, roles: [TEST_KEY_ROLES.READER, TEST_KEY_ROLES.EDITOR], subjectKind: 'human' },
             viewer: { key: { source: 'value', value: TEST_KEYS.viewer }, roles: [TEST_KEY_ROLES.READER], subjectKind: 'human' },

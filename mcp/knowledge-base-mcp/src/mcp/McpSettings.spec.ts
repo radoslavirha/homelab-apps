@@ -71,7 +71,7 @@ describe('McpSettings.build', () => {
         expect(settings.auth).toEqual({ preAuth: expect.any(Function) });
     });
 
-    it('gives an api-key endpoint only a pre-auth check: no issuer, so no metadata and no OAuth challenge', () => {
+    it('gives a local-api-key endpoint only a pre-auth check: no issuer, so no metadata and no OAuth challenge', () => {
         const [settings] = McpSettings.build({ ...CONFIG, mcpServers: [TEST_KEY_SERVER] }, { version: '1.2.3' }, []);
 
         expect(settings.auth).toEqual({ preAuth: expect.any(Function) });
