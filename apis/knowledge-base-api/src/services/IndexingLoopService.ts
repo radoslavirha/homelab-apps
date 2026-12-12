@@ -70,6 +70,10 @@ export class IndexingLoopService {
     private timer: NodeJS.Timeout | undefined;
     private running: Promise<void> | undefined;
     private pending: RunRequest | undefined;
+    /** The scheduled timer is armed and has not fired yet. */
+    private timerArmed = false;
+    /** The scheduled timer fired while another run was in progress; it runs right after. */
+    private scheduledDue = false;
     private abort: AbortController | undefined;
     private stopped = false;
     private readonly log: BaseLogger;
@@ -103,6 +107,8 @@ export class IndexingLoopService {
     public async $onDestroy(): Promise<void> {
         this.stopped = true;
         clearTimeout(this.timer);
+        this.timerArmed = false;
+        this.scheduledDue = false;
         // An AbortError, so a GitHub or Ollama call it cancels is not retried.
         this.abort?.abort(new DOMException('The pod is shutting down.', 'AbortError'));
         await this.running;
@@ -121,8 +127,8 @@ export class IndexingLoopService {
             return Promise.resolve(RunStart.Queued);
         }
 
-        clearTimeout(this.timer);
-
+        // The scheduled timer stays armed: a triggered run (a write, one knowledge base) must not
+        // postpone the scheduled run of every knowledge base.
         return new Promise<RunStart>((resolve, reject) => {
             // Off the request's async context. Started inside it, the run — and every run the loop
             // schedules after it — would carry the request along, and with it the caller who asked.
@@ -228,8 +234,18 @@ export class IndexingLoopService {
         }
 
         clearTimeout(this.timer);
+        this.timerArmed = true;
         this.timer = setTimeout(() => {
-            void this.start({ knowledgeBases: this.allKnowledgeBases(), full: false, manual: false });
+            this.timerArmed = false;
+
+            if (CommonUtils.notUndefined(this.running)) {
+                // Runs never overlap; the scheduled one follows the run in progress.
+                this.scheduledDue = true;
+
+                return;
+            }
+
+            void this.start(this.scheduledRequest());
         }, delayMs);
         // A pending timer must not keep a draining process alive.
         this.timer.unref();
@@ -258,7 +274,10 @@ export class IndexingLoopService {
 
         if (CommonUtils.notUndefined(next)) {
             await this.start(next);
-        } else if (this.configService.config.indexer.enabled) {
+        } else if (this.scheduledDue) {
+            this.scheduledDue = false;
+            await this.start(this.scheduledRequest());
+        } else if (this.configService.config.indexer.enabled && !this.timerArmed) {
             this.schedule(this.configService.config.indexer.intervalMs);
         }
     }
@@ -289,6 +308,10 @@ export class IndexingLoopService {
                 error: IndexingLoopService.messageOf(error)
             });
         }
+    }
+
+    private scheduledRequest(): RunRequest {
+        return { knowledgeBases: this.allKnowledgeBases(), full: false, manual: false };
     }
 
     private allKnowledgeBases(): string[] {
