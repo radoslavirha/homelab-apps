@@ -69,7 +69,13 @@ export function attachRequestLogging(
         response: config.response
     });
 
+    // Configs captured by THIS attachment. A rejection from another client's request
+    // (e.g. the token-exchange call made inside the auth interceptor) also reaches the
+    // response handler below, carrying that client's config; it is logged by its own client.
+    const captured = new WeakSet<object>();
+
     instance.interceptors.request.use((requestConfig: LoggedRequestConfig) => {
+        captured.add(requestConfig);
         requestConfig._logCaptured = redaction.collect({
             headers: requestConfig.headers,
             query: requestConfig.params,
@@ -110,6 +116,9 @@ export function attachRequestLogging(
         },
         (error: unknown) => {
             const failure = error as LoggedError;
+            if (CommonUtils.notNil(failure.config) && !captured.has(failure.config)) {
+                return Promise.reject(error);
+            }
             logger.error('Upstream HTTP request failed', {
                 ...buildMeta(failure.config, failure.response),
                 error_name: failure.name ?? failure.code,
