@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.4.1
+
+### Patch Changes
+
+- [#530](https://github.com/radoslavirha/homelab-apps/pull/530) [`bac6713`](https://github.com/radoslavirha/homelab-apps/commit/bac6713acbd747bc11fa914f9a218325432ee53e) Thanks [@radoslavirha](https://github.com/radoslavirha)! - An external link to github.com offers **Open on GitHub**, like a document does; other links keep **Open link**.
+
 ## 0.4.0
 
 ### Minor Changes

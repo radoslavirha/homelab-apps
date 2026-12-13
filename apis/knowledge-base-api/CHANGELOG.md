@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.10.0
+
+### Minor Changes
+
+- [#532](https://github.com/radoslavirha/homelab-apps/pull/532) [`cffb498`](https://github.com/radoslavirha/homelab-apps/commit/cffb4987a20c01558ec24d71f36c8091fb030af7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `links.exclude` in `kb.yaml` (or `knowledgeBases[]`): globs of documents that are indexed and searched but record no links, e.g. changelogs.
+
 ## 1.9.0
 
 ### Minor Changes
