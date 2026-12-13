@@ -36,7 +36,8 @@ my-knowledge-base/
 ```
 
 Only the content folder and the mirror folder are indexed. The folder names are yours: the API
-learns them from `git.contentRoot` and `git.mirrorRoot`.
+learns them from `git.contentRoot` and `git.mirrorRoot`. Files named `_history.md` are never
+indexed.
 
 ## Id: kb.yaml
 
