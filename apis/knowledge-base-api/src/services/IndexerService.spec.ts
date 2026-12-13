@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OllamaEndpoint } from '../endpoints/ollama/OllamaEndpoint.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
+import { InvalidSettingsError } from '../sources/InvalidSettingsError.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 import { EmbeddingRepository } from '../storage/postgres/EmbeddingRepository.js';
@@ -18,6 +19,7 @@ import { TestFakes } from '../test/TestFakes.js';
 import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import { ConfigService } from './ConfigService.js';
 import { IndexerService } from './IndexerService.js';
+import { KnowledgeBaseSettingsService } from './KnowledgeBaseSettingsService.js';
 
 const NOTE = `---
 date: 2026-01-01
@@ -107,6 +109,65 @@ describe('IndexerService', () => {
         expect(sources.adapter.cursors).toEqual([null, 'c1', null]);
     });
 
+    describe('the settings of the listed commit', () => {
+        const cursorOf = (): Promise<string | null> => PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository).getCursor('development');
+        const at = (cursor: string): void => {
+            sources.adapter.next = { upserts: [], deletes: [], cursor, complete: false };
+        };
+
+        it('lists by them, the repository\'s content.dir winning over the API config', async () => {
+            expect.assertions(2);
+
+            sources.adapter.seed('c1', '.ok/config.yml', 'content:\n  dir: docs\n');
+            at('c1');
+
+            await expect(indexer.index(dev, MANUAL)).resolves.toMatchObject({ cursor: 'c1' });
+            expect(sources.adapter.listings.map(({ revision, settings }) => [revision, settings.contentRoot])).toEqual([['c1', 'docs/']]);
+        });
+
+        it('lists everything when they differ from those at the cursor, and compares again after', async () => {
+            expect.assertions(1);
+
+            sources.adapter.seed('c2', 'kb.yaml', 'id: development\nexclude: [content/drafts/]\n');
+            sources.adapter.seed('c3', 'kb.yaml', 'id: development\nexclude: [content/drafts/]\n');
+            sources.adapter.seed('c4', 'kb.yaml', 'id: development\nexclude: [content/drafts/]\n');
+
+            for (const cursor of ['c1', 'c2', 'c3', 'c4']) {
+                at(cursor);
+                await indexer.index(dev, MANUAL);
+            }
+
+            expect(sources.adapter.cursors).toEqual([null, null, 'c2', 'c3']);
+        });
+
+        it('fails the run when they are invalid, before anything is listed, and keeps the cursor', async () => {
+            expect.assertions(3);
+
+            at('c1');
+            await indexer.index(dev, MANUAL);
+            sources.adapter.seed('c2', 'kb.yaml', 'id: development\ncontentType: nope\n');
+            at('c2');
+
+            await expect(indexer.index(dev, MANUAL)).rejects.toBeInstanceOf(InvalidSettingsError);
+            expect(sources.adapter.cursors).toEqual([null]);
+            expect(await cursorOf()).toBe('c1');
+        });
+
+        it('lists everything when those at the cursor cannot be used', async () => {
+            expect.assertions(1);
+
+            at('c1');
+            await indexer.index(dev, MANUAL);
+            sources.adapter.seed('c1', 'kb.yaml', 'id: development\ncontentType: nope\n');
+            // As after a restart: the settings at the cursor are read again.
+            (PlatformTest.get<KnowledgeBaseSettingsService>(KnowledgeBaseSettingsService) as unknown as { cache: Map<string, unknown> }).cache.clear();
+            at('c2');
+            await indexer.index(dev, MANUAL);
+
+            expect(sources.adapter.cursors).toEqual([null, null]);
+        });
+    });
+
     it('reads the rules at the commit it indexes, and not again while that commit stays', async () => {
         expect.assertions(2);
 
@@ -118,10 +179,12 @@ describe('IndexerService', () => {
         sources.adapter.next = { upserts: [], deletes: [], cursor: 'c2', complete: false };
         await indexer.index(dev, MANUAL);
 
-        expect(sources.adapter.fileReads).toEqual([
-            { path: '.ok/config.yml', revision: 'c1' },
-            { path: '.ok/config.yml', revision: 'c2' }
-        ]);
+        // At each commit: the settings (kb.yaml, content.dir), then the rules.
+        expect(sources.adapter.fileReads).toEqual(['c1', 'c2'].flatMap((revision) => [
+            { path: 'kb.yaml', revision },
+            { path: '.ok/config.yml', revision },
+            { path: '.ok/config.yml', revision }
+        ]));
         expect(await count("SELECT count(*) AS n FROM knowledge_bases WHERE id = 'development' AND cursor = 'c2'")).toBe(1);
     });
 
@@ -132,7 +195,11 @@ describe('IndexerService', () => {
         sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
 
         expect(await indexer.index(dev, MANUAL)).toMatchObject({ cursor: 'c1', upserted: 1 });
-        expect(sources.adapter.fileReads).toEqual([{ path: '.ok/config.yml', revision: 'c1' }]);
+        expect(sources.adapter.fileReads).toEqual([
+            { path: 'kb.yaml', revision: 'c1' },
+            { path: '.ok/config.yml', revision: 'c1' },
+            { path: '.ok/config.yml', revision: 'c1' }
+        ]);
     });
 
     it('indexes a document that breaks the KB\'s schemas, and logs and counts each finding', async () => {
@@ -407,7 +474,7 @@ describe('IndexerService', () => {
             expect(await PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository).getCursor('development')).toBeNull();
         });
 
-        it('cancels the rules read, and reads them again on the next run since nothing was kept', async () => {
+        it('cancels the settings read, and reads them again on the next run since nothing was kept', async () => {
             expect.assertions(2);
 
             const stop = new AbortController();
@@ -420,6 +487,8 @@ describe('IndexerService', () => {
             await indexer.index(dev, MANUAL);
 
             expect(sources.adapter.fileReads).toEqual([
+                { path: 'kb.yaml', revision: 'c1' },
+                { path: 'kb.yaml', revision: 'c1' },
                 { path: '.ok/config.yml', revision: 'c1' },
                 { path: '.ok/config.yml', revision: 'c1' }
             ]);
@@ -599,7 +668,7 @@ describe('IndexerService', () => {
 
     describe('chunk', () => {
         it('cuts markdown at sections, skipping the frontmatter', () => {
-            const chunks = indexer.chunk(dev, TestFakes.sourceDocument('raw/note.md', NOTE));
+            const chunks = indexer.chunk(dev, TestFakes.settings(dev), TestFakes.sourceDocument('raw/note.md', NOTE));
 
             expect(chunks.map((chunk) => chunk.heading)).toEqual(['Fact', 'How to apply']);
             expect(chunks.some((chunk) => chunk.body.includes('type: gotcha'))).toBe(false);

@@ -1,3 +1,5 @@
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { type KnowledgeBaseSettings, KnowledgeBaseSettingsSchema } from '../models/config/KnowledgeBaseSettings.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 
 /**
@@ -14,6 +16,13 @@ export class TestFakes {
         const length = Math.hypot(...vector);
 
         return vector.map((value) => value / length);
+    }
+
+    /** The settings `kb`'s API config alone gives, as for a repository that declares none. */
+    public static settings(kb: KnowledgeBaseConfig, overrides: Partial<KnowledgeBaseSettings> = {}): KnowledgeBaseSettings {
+        const configured = KnowledgeBaseSettingsSchema.parse({ ...kb.git, contentType: kb.contentType, conventionsPath: kb.conventionsPath });
+
+        return { ...configured, layout: kb.layout, ...overrides };
     }
 
     /** A source document; its url names the version, as a git permalink names the commit. */

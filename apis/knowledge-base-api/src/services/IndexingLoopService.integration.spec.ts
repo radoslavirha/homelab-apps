@@ -160,10 +160,10 @@ describe('IndexingLoopService (integration)', () => {
             });
             const changes = sources.adapter.changes.bind(sources.adapter);
 
-            sources.adapter.changes = async (cursor) => {
+            sources.adapter.changes = async (cursor, listing) => {
                 await blocked;
 
-                return changes(cursor);
+                return changes(cursor, listing);
             };
             sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
 

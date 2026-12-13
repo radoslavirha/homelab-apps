@@ -8,13 +8,13 @@ tags: [knowledge-base, git]
 # Building a knowledge base
 
 A knowledge base is one git repository. This page covers what goes in it. One file is required:
-`kb.yaml`, with the knowledge base's id. Registering it with the
+`kb.yaml`, with the knowledge base's id and the settings of its content. Registering it with the
 API is the *Adding a git knowledge base* section of the [README](../README.md); every key is in
 [CONFIGURATION.md](../CONFIGURATION.md).
 
 ```mermaid
 flowchart TB
-    REPO["Knowledge base repo"] --> Y["kb.yaml: the id, required, not indexed"]
+    REPO["Knowledge base repo"] --> Y["kb.yaml: id and settings, required, not indexed"]
     REPO --> C["content/: notes, indexed and writable"]
     REPO --> M["mirror/: optional, copies of other repos' docs, indexed, read-only"]
     REPO --> R[".ok/: rules for frontmatter, not indexed"]
@@ -25,7 +25,7 @@ flowchart TB
 
 ```text
 my-knowledge-base/
-├── kb.yaml             # required: the id of this knowledge base
+├── kb.yaml             # required: the id and the settings of this knowledge base
 ├── content/            # your notes, any folders inside; the only place writes go
 ├── mirror/             # optional: read-only copies of other repos' docs
 ├── .ok/
@@ -36,19 +36,19 @@ my-knowledge-base/
 ```
 
 Only the content folder and the mirror folder are indexed. The folder names are yours: the API
-learns them from `git.contentRoot` and `git.mirrorRoot`. Files named `_history.md` are never
-indexed.
+learns them from `.ok/config.yml` `content.dir` and from `kb.yaml` (*Settings*). Files named
+`_history.md` are never indexed.
 
-## Id: kb.yaml
+## kb.yaml
 
-Required, at the repository root, under exactly this name:
+Required, at the repository root, under exactly this name. Only the id is required:
 
 ```yaml
 id: my-knowledge-base
 ```
 
 - **The id is what a link to this knowledge base names** (`kb:<id>/<path>`). Format:
-  `^[a-z][a-z0-9-]{0,31}$`. Other keys in the file are ignored.
+  `^[a-z][a-z0-9-]{0,31}$`.
 - **It is not `knowledgeBases[].id`** in the API's configuration, which is the deployment's own
   handle (`kb` in requests). The two may differ. The API does not check that two knowledge bases
   declare different ids, so keep them unique yourself.
@@ -58,6 +58,32 @@ id: my-knowledge-base
   branch). Writes through the API cannot touch the file.
 
 `GET /conventions` returns the id.
+
+## Settings
+
+The rest of `kb.yaml` says how to work with the content. All of it is optional; what is left out
+comes from the API's configuration, then from the default.
+
+```yaml
+id: my-knowledge-base
+contentType: MARKDOWN        # the default
+layout: OKF                  # see OKF layout
+conventionsPath: README.md   # see Conventions
+# contentRoot: content/      # only without .ok/config.yml content.dir
+mirror:
+  root: mirror/              # see Mirror
+exclude: ["content/drafts/"] # path prefixes never indexed
+extensions: [".md"]          # the default
+```
+
+- **The content folder** is `content.dir` of `.ok/config.yml`. A repository without OpenKnowledge
+  sets `contentRoot` instead. Both set and different is an error.
+- **Folders end in `/`**, have no leading `/`, and the content and mirror folders may not lie
+  inside one another.
+- **Other keys are ignored.** A value that cannot be used (an unknown `layout`, a folder without
+  its `/`) fails the index run: the knowledge base goes on serving the last indexed commit, or
+  answers `503` when there is none.
+- **A change counts once it is indexed**, and that run reads the whole repository again.
 
 ## Content
 
@@ -83,12 +109,11 @@ In a link, `/x` means `content/x`. Outside `content/`, use `kb:<kb-id>/<read id>
 - In a mirrored document, `/x` starts at its `mirror/<repo>/` folder, and a relative link may not
   leave that folder.
 - Images and links inside code are ignored. Headings after `#` are not checked.
-- If `.ok/config.yml` sets `content.dir`, it must name the same folder as `git.contentRoot`;
-  otherwise the index run fails.
 
 ## Conventions: README.md
 
-Assistants read this file before they write (`conventionsPath`, served by `GET /conventions`). Say:
+Assistants read this file before they write (`conventionsPath` in `kb.yaml`, served by
+`GET /conventions`). Say:
 
 - which folders exist and what goes in each;
 - how files are named;
@@ -135,8 +160,10 @@ validation in OpenKnowledge, so a repo edited there follows the same rules.
 ## OKF layout (optional)
 
 To follow [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format), make the
-content folder an OKF bundle and set `layout: OKF_V0_3`. Files named `index.md` or `log.md`, and
-anything starting with `.`, inside it are then not indexed.
+content folder an OKF bundle and set `layout: OKF` in `kb.yaml`. The version is the bundle's own,
+`okf_version` in the frontmatter of the content folder's `index.md`; without one the API knows, the
+newest rules apply. Files named `index.md` or `log.md`, and anything starting with `.`, inside the
+folder are then not indexed.
 
 ## Mirror (optional)
 
@@ -144,6 +171,22 @@ A folder of read-only copies of other repositories' docs, so assistants know the
 to the code. The API only reads it and refuses writes there; something else fills it. One way: a
 CI workflow in the knowledge base repo that copies the chosen docs into `mirror/<repo>/`, started
 by those repos when their docs change, and nightly as a safety net. Never edit it by hand.
+
+`mirror.root` in `kb.yaml` names the folder. The API ignores `mirror.sources`: a workflow of your
+own can keep its list of repositories and git pathspecs there, changelogs included:
+
+```yaml
+mirror:
+  root: mirror/
+  sources:                   # read by your workflow, not by the API
+    - repo: my-service
+      paths:
+        - "README.md"
+        - ":(glob)docs/**/*.md"
+        - ":(glob)apis/*/README.md"
+        - ":(glob)apis/*/CHANGELOG.md"
+        - ":(glob)packages/*/CHANGELOG.md"
+```
 
 ## .gitignore
 

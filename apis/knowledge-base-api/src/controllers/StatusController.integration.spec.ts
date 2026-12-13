@@ -3,7 +3,8 @@ import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import { RunOutcome } from '../models/RunOutcome.enum.js';
-import { ConfigService } from '../services/ConfigService.js';
+import { IndexingLoopService } from '../services/IndexingLoopService.js';
+import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
 import { TestServers } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { TestTokens } from '../test/TestTokens.js';
@@ -11,9 +12,10 @@ import { DEVELOPMENT_ROLES } from '../test/roles.js';
 
 describe('StatusController (integration)', () => {
     let request: SuperTest.Agent;
+    let sources: FakeSourceAdapterFactory;
 
     beforeEach(async () => {
-        ({ request } = await TestServers.indexed());
+        ({ request, sources } = await TestServers.indexed());
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
@@ -53,13 +55,10 @@ describe('StatusController (integration)', () => {
 
         expect(unset.body.knowledgeBases[0]).toMatchObject({ contentRoot: 'content/', mirrorRoot: 'mirror/', layout: null });
 
-        const configService = PlatformTest.get<ConfigService>(ConfigService);
-        const config = configService.config;
-
-        vi.spyOn(configService, 'config', 'get').mockReturnValue({
-            ...config,
-            knowledgeBases: config.knowledgeBases.map((kb) => ({ ...kb, layout: KnowledgeBaseLayout.OkfV03 }))
-        });
+        // The repository declares a layout from the next commit on; a run indexes it.
+        sources.adapter.seed('c2', 'kb.yaml', 'id: development\nlayout: OKF\n');
+        sources.adapter.next = { upserts: [], deletes: [], cursor: 'c2', complete: false };
+        await PlatformTest.get<IndexingLoopService>(IndexingLoopService).run({ knowledgeBases: ['development'], full: false, manual: true });
 
         const set = await request.get('/status').set('Authorization', `Bearer ${await TestTokens.reader()}`);
 

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { withSpan } from '@radoslavirha/otel';
 import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
@@ -6,6 +7,7 @@ import { DocumentMapper } from '../mappers/DocumentMapper.js';
 import { ContentType } from '../models/config/ContentType.enum.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
 import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import {
     ATTR_CHUNKS_EMBEDDED,
@@ -28,6 +30,7 @@ import {
 } from '../otel/telemetry.js';
 import type { KnowledgeBaseRules } from '../rules/KnowledgeBaseRules.js';
 import { LayoutRules } from '../rules/LayoutRules.js';
+import { InvalidSettingsError } from '../sources/InvalidSettingsError.js';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
@@ -41,6 +44,7 @@ import { EmbeddingService } from './EmbeddingService.js';
 import { FrontmatterRulesService } from './FrontmatterRulesService.js';
 import { FrontmatterService } from './FrontmatterService.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
+import { KnowledgeBaseSettingsService } from './KnowledgeBaseSettingsService.js';
 import { type LinkEdge, LinkExtractorService } from './LinkExtractorService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
 
@@ -80,6 +84,9 @@ export interface IndexOptions {
  * searchable at once and the vectors catch up on a later run, because "pending" is simply "no
  * row for this model", not a list kept somewhere. The same order makes stopping safe: an aborted
  * run is an interrupted one, whichever step it stopped at.
+ *
+ * A run goes by the settings of the revision it lists. Settings that cannot be used fail it before
+ * anything is written; settings that differ from those at the cursor make it list everything.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -99,6 +106,7 @@ export class IndexerService {
         private readonly rules: KnowledgeBaseRulesService,
         private readonly frontmatterRules: FrontmatterRulesService,
         private readonly linkExtractor: LinkExtractorService,
+        private readonly settings: KnowledgeBaseSettingsService,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('INDEXER');
@@ -121,17 +129,26 @@ export class IndexerService {
             const relist = options.full
                 || await this.documents.hasLinksOlderThan(kb.id, LinkExtractorService.VERSION)
                 || await this.documents.hasChunksOlderThan(kb.id, MarkdownChunkerService.VERSION);
-            const cursor = relist ? null : await this.knowledgeBases.getCursor(kb.id);
+            const stored = relist ? null : await this.knowledgeBases.getCursor(kb.id);
             const source = this.sources.get(kb);
-            const changes = await source.changes(cursor, options.signal);
+            const revision = await source.head?.(options.signal);
+
+            if (CommonUtils.isUndefined(revision)) {
+                throw new Error(`The source of knowledge base "${kb.id}" reports no revision to index.`);
+            }
+
+            // Those at the cursor first: the settings service keeps the last revision asked about.
+            const previous = CommonUtils.isNull(stored) || stored === revision ? undefined : await this.previous(kb, stored, options.signal);
+            const settings = await this.settings.at(kb, revision, options.signal);
+            // Comparing from the cursor would keep what the new settings leave out.
+            const cursor = CommonUtils.isUndefined(previous) || isDeepStrictEqual(previous, settings) ? stored : null;
+            const changes = await source.changes(cursor, { revision, settings, signal: options.signal });
             // What the KB's layout leaves out is never stored; a complete run then deletes it if stored before.
-            const upserts = changes.upserts.filter((document) => !this.excluded(kb, source, document.externalId));
+            const upserts = changes.upserts.filter((document) => !this.excluded(source, settings, document.externalId));
 
             // The rules at the revision being indexed; read once per revision, reading them never fails the run.
             const rules = await this.rules.at(kb, changes.cursor, options.signal);
             options.signal?.throwIfAborted();
-            // Fails the run before anything is written: `/` links must resolve against the right folder.
-            this.rules.assertContentDir(kb, rules);
 
             let upserted = 0;
             let unchanged = 0;
@@ -158,13 +175,13 @@ export class IndexerService {
                 }
 
                 // A document that breaks the KB's schemas (pushed past the API) is reported, never skipped.
-                findings += this.report(kb, rules, document);
+                findings += this.report(kb, settings, rules, document);
 
                 const change = await this.documents.upsert(
                     this.documentMapper.sourceToStorage(kb.id, document),
                     kb.tsConfig,
-                    this.chunk(kb, document),
-                    this.documentMapper.linksToStorage(this.links(kb, document)),
+                    this.chunk(kb, settings, document),
+                    this.documentMapper.linksToStorage(this.links(settings, document)),
                     LinkExtractorService.VERSION,
                     MarkdownChunkerService.VERSION
                 );
@@ -249,16 +266,29 @@ export class IndexerService {
         });
     }
 
-    /** Whether the KB's `layout` leaves the document at `id` out: only ever inside the content root. */
-    private excluded(kb: KnowledgeBaseConfig, source: SourceAdapter, id: string): boolean {
-        const location = source.locate?.(id) ?? null;
+    /** The settings at the cursor; `null` when they cannot be used, so they match no others. */
+    private async previous(kb: KnowledgeBaseConfig, cursor: string, signal?: AbortSignal): Promise<KnowledgeBaseSettings | null> {
+        try {
+            return await this.settings.at(kb, cursor, signal);
+        } catch (error) {
+            if (error instanceof InvalidSettingsError) {
+                return null;
+            }
 
-        return location?.root === SourceRoot.Content && LayoutRules.excludes(kb.layout, location.relative);
+            throw error;
+        }
+    }
+
+    /** Whether the KB's `layout` leaves the document at `id` out: only ever inside the content root. */
+    private excluded(source: SourceAdapter, settings: KnowledgeBaseSettings, id: string): boolean {
+        const location = source.locate?.(id, settings) ?? null;
+
+        return location?.root === SourceRoot.Content && LayoutRules.excludes(settings.layout, location.relative);
     }
 
     /** Chunks one document the way its KB's content type says. */
-    public chunk(kb: KnowledgeBaseConfig, document: SourceDocument): ChunkDTO[] {
-        switch (kb.contentType) {
+    public chunk(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, document: SourceDocument): ChunkDTO[] {
+        switch (settings.contentType) {
             case ContentType.Markdown:
                 return this.chunker.chunk(this.frontmatter.parse(document.content).body, {
                     externalId: document.externalId,
@@ -276,12 +306,12 @@ export class IndexerService {
     }
 
     /** The document's outgoing links, found the way its KB's content type says. */
-    public links(kb: KnowledgeBaseConfig, document: SourceDocument): LinkEdge[] {
-        switch (kb.contentType) {
+    public links(settings: KnowledgeBaseSettings, document: SourceDocument): LinkEdge[] {
+        switch (settings.contentType) {
             case ContentType.Markdown: {
                 const { data, body } = this.frontmatter.parse(document.content);
 
-                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: kb.git });
+                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: settings });
             }
         }
     }
@@ -290,8 +320,8 @@ export class IndexerService {
      * Logs and counts how the document's frontmatter breaks the KB's schemas at the indexed revision;
      * returns how many findings there were.
      */
-    private report(kb: KnowledgeBaseConfig, rules: KnowledgeBaseRules, document: SourceDocument): number {
-        const findings = this.frontmatterRules.findings(kb, rules, document.externalId, document.metadata);
+    private report(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, rules: KnowledgeBaseRules, document: SourceDocument): number {
+        const findings = this.frontmatterRules.findings(kb, settings, rules, document.externalId, document.metadata);
 
         if (CommonUtils.isEmpty(findings)) {
             return 0;

@@ -13,21 +13,24 @@ export const ChunkingConfigSchema = z.object({
         .describe('Trailing paragraphs of one part repeated at the start of the next, up to this length.')
 }).prefault({}).describe('How documents are cut into chunks.');
 
+/** A file in the source, by its path from the source's root. */
+export const ConventionsPathSchema = z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.');
+
 const KnowledgeBaseBaseSchema = z.object({
     id: z.string().regex(KNOWLEDGE_BASE_ID_PATTERN).describe('The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root.'),
     contentType: z.enum(ContentType).default(ContentType.Markdown)
-        .describe('Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3.'),
+        .describe('Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. A fallback: `contentType` in the repository\'s `kb.yaml` wins.'),
     tsConfig: z.string().regex(/^[a-z_]+$/).default('english')
         .describe('Postgres text search configuration for this KB\'s full-text index, e.g. `english`, `simple`.'),
     models: z.array(z.string().min(1)).default([])
         .describe('Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only.'),
     roles: KnowledgeBaseRolesSchema
         .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
-    conventionsPath: z.string().min(1).regex(/^[^/]/, 'A path inside the source, without a leading /.').optional()
-        .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none.'),
+    conventionsPath: ConventionsPathSchema.optional()
+        .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none.'),
     chunking: ChunkingConfigSchema,
     layout: z.enum(KnowledgeBaseLayout).optional()
-        .describe('The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB\'s schemas. Unset: no convention. Needs a source whose documents have paths.')
+        .describe('The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB\'s schemas. Needs a source whose documents have paths. A fallback: `layout: OKF` in `kb.yaml` wins, its version read from `okf_version` in the content root\'s `index.md`. Unset in both: no convention.')
 });
 
 export const GitKnowledgeBaseConfigSchema = KnowledgeBaseBaseSchema.extend({

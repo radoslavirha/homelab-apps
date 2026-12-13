@@ -15,6 +15,8 @@ import { GitHubTreeDTO } from '../../endpoints/github/dto/GitHubTreeDTO.js';
 import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../../services/ConfigService.js';
+import { TestFakes } from '../../test/TestFakes.js';
+import type { SourceChanges } from '../SourceChanges.js';
 import { SourceRoot } from '../SourceRoot.enum.js';
 import { GitDocumentParser } from './GitDocumentParser.js';
 import { GitHubRepositoryService } from './GitHubRepositoryService.js';
@@ -88,6 +90,13 @@ describe('GitSourceAdapter', () => {
         PlatformTest.get<Logger>(Logger).child('GIT_SOURCE')
     );
 
+    /** What an index run asks for: the branch tip, by the settings `config` alone gives. */
+    const changes = async (cursor: string | null, config: GitKnowledgeBaseConfig = kb, signal?: AbortSignal): Promise<SourceChanges> => {
+        const git = adapter(config);
+
+        return git.changes(cursor, { revision: await git.head(signal), settings: TestFakes.settings(config), signal });
+    };
+
     beforeEach(PlatformTest.create);
     beforeEach(() => {
         github = PlatformTest.get<GitHubEndpoint>(GitHubEndpoint);
@@ -138,16 +147,39 @@ describe('GitSourceAdapter', () => {
         expect(github.getBranch).toHaveBeenCalledWith(REPOSITORY, 'main', signal);
     });
 
+    it('forgets the repository when the tip cannot be read, so the next call looks it up again', async () => {
+        expect.assertions(2);
+
+        const forget = vi.spyOn(repositories, 'forget');
+
+        vi.mocked(github.getBranch).mockRejectedValue(new RequestError('Server Error', 500, { request: { method: 'GET', url: 'x', headers: {} } }));
+
+        await expect(adapter().head()).rejects.toThrow('Server Error');
+        expect(forget).toHaveBeenCalled();
+    });
+
+    it('lists the revision it is given, by the roots of its settings', async () => {
+        expect.assertions(3);
+
+        vi.mocked(github.getTree).mockResolvedValue(ROOTED_TREE);
+
+        const listed = await adapter().changes(null, { revision: 'a1b2c3', settings: TestFakes.settings(kb, { contentRoot: 'notes/', mirrorRoot: undefined }) });
+
+        expect(github.getBranch).not.toHaveBeenCalled();
+        expect(github.getTree).toHaveBeenCalledWith(REPOSITORY, 'a1b2c3', undefined);
+        expect(listed.upserts.map((document) => document.externalId)).toEqual(['notes/2026-01-09-note.md']);
+    });
+
     describe('first run', () => {
         it('lists the whole tree at the branch tip and reports a complete snapshot of the included files', async () => {
             expect.assertions(4);
 
-            const changes = await adapter().changes(null);
+            const listed = await changes(null);
 
             expect(github.getBranch).toHaveBeenCalledWith(REPOSITORY, 'main', undefined);
-            expect(changes.complete).toBe(true);
-            expect(changes.cursor).toBe('head');
-            expect(changes.upserts.map((document) => document.externalId)).toEqual([
+            expect(listed.complete).toBe(true);
+            expect(listed.cursor).toBe('head');
+            expect(listed.upserts.map((document) => document.externalId)).toEqual([
                 'content/raw/2026-01-09-note.md',
                 'content/work/2026-01-10-x/spec.md',
                 'mirror/homelab/docs/architecture.md'
@@ -157,7 +189,7 @@ describe('GitSourceAdapter', () => {
         it('builds documents with metadata, computed fields, title, date, the blob SHA as version and a link to the indexed commit', async () => {
             expect.assertions(3);
 
-            const { upserts } = await adapter().changes(null);
+            const { upserts } = await changes(null);
             const [note, spec, mirror] = upserts;
 
             expect(note).toMatchObject({
@@ -177,7 +209,7 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'getTree').mockResolvedValue(Serializer.deserialize({ sha: 'head', truncated: true, tree: [] }, GitHubTreeDTO));
 
-            await expect(adapter().changes(null)).rejects.toThrow(/truncated/);
+            await expect(changes(null)).rejects.toThrow(/truncated/);
         });
 
         it('starts no further file reads once one read has failed', async () => {
@@ -185,7 +217,7 @@ describe('GitSourceAdapter', () => {
 
             vi.mocked(github.getBlob).mockImplementationOnce(() => Promise.reject(new RequestError('Server Error', 502, { request: { method: 'GET', url: 'x', headers: {} } })));
 
-            await expect(adapter().changes(null)).rejects.toThrow('Server Error');
+            await expect(changes(null)).rejects.toThrow('Server Error');
             // Let any worker still running finish what it would do next.
             await new Promise((resolve) => setTimeout(resolve, 20));
             // Two workers: the failed read and at most one other already in flight.
@@ -197,9 +229,9 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, exclude: ['content/drafts/'] } }).changes(null);
+            const listed = await changes(null, { ...kb, git: { ...kb.git, exclude: ['content/drafts/'] } });
 
-            expect(changes.upserts.map((document) => document.externalId)).toEqual([
+            expect(listed.upserts.map((document) => document.externalId)).toEqual([
                 'content/users/jdoe/a/b.md',
                 'mirror/homelab/docs/architecture.md'
             ]);
@@ -210,9 +242,9 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
 
-            const changes = await adapter().changes(null);
+            const listed = await changes(null);
 
-            expect(changes.upserts.map((document) => [document.externalId, document.computed])).toEqual([
+            expect(listed.upserts.map((document) => [document.externalId, document.computed])).toEqual([
                 ['content/users/jdoe/a/b.md', { area: 'users' }],
                 ['content/drafts/x.md', { area: 'drafts' }],
                 ['mirror/homelab/docs/architecture.md', { area: 'homelab' }]
@@ -224,15 +256,15 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'getTree').mockResolvedValue(ROOTED_TREE);
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, mirrorRoot: undefined } }).changes(null);
+            const listed = await changes(null, { ...kb, git: { ...kb.git, mirrorRoot: undefined } });
 
-            expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md', 'content/drafts/x.md']);
+            expect(listed.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md', 'content/drafts/x.md']);
         });
 
         it('uses the configured branch when one is set', async () => {
             expect.assertions(1);
 
-            await adapter({ ...kb, git: { ...kb.git, branch: 'next' } }).changes('head');
+            await changes('head', { ...kb, git: { ...kb.git, branch: 'next' } });
 
             expect(github.getBranch).toHaveBeenCalledWith(REPOSITORY, 'next', undefined);
         });
@@ -244,7 +276,7 @@ describe('GitSourceAdapter', () => {
 
             const compareSpy = vi.spyOn(github, 'compare');
 
-            await adapter().changes('head');
+            await changes('head');
 
             expect(compareSpy).not.toHaveBeenCalled();
         });
@@ -268,16 +300,16 @@ describe('GitSourceAdapter', () => {
                 ]
             }));
 
-            const changes = await adapter().changes('base');
+            const listed = await changes('base');
 
             expect(github.compare).toHaveBeenCalledWith(REPOSITORY, 'base', 'head', undefined);
-            expect(changes.complete).toBe(false);
-            expect(changes.upserts.map((document) => document.externalId)).toEqual([
+            expect(listed.complete).toBe(false);
+            expect(listed.upserts.map((document) => document.externalId)).toEqual([
                 'content/raw/2026-01-09-note.md',
                 'content/work/2026-01-10-x/spec.md',
                 'mirror/homelab/docs/architecture.md'
             ]);
-            expect(changes.deletes).toEqual(['content/raw/gone.md', 'mirror/homelab/docs/old.md']);
+            expect(listed.deletes).toEqual(['content/raw/gone.md', 'mirror/homelab/docs/old.md']);
         });
 
         it('skips a changed or removed file under an exclude prefix', async () => {
@@ -291,10 +323,10 @@ describe('GitSourceAdapter', () => {
                 ]
             }));
 
-            const changes = await adapter({ ...kb, git: { ...kb.git, exclude: ['content/.claude/', 'content/.github/'] } }).changes('base');
+            const listed = await changes('base', { ...kb, git: { ...kb.git, exclude: ['content/.claude/', 'content/.github/'] } });
 
-            expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/raw/2026-01-09-note.md']);
-            expect(changes.deletes).toEqual([]);
+            expect(listed.upserts.map((document) => document.externalId)).toEqual(['content/raw/2026-01-09-note.md']);
+            expect(listed.deletes).toEqual([]);
         });
 
         it('skips a changed or removed file outside the roots', async () => {
@@ -310,10 +342,10 @@ describe('GitSourceAdapter', () => {
                 ]
             }));
 
-            const changes = await adapter().changes('base');
+            const listed = await changes('base');
 
-            expect(changes.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md']);
-            expect(changes.deletes).toEqual(['mirror/homelab/gone.md']);
+            expect(listed.upserts.map((document) => document.externalId)).toEqual(['content/users/jdoe/a/b.md']);
+            expect(listed.deletes).toEqual(['mirror/homelab/gone.md']);
         });
 
         it('falls back to a complete listing when the indexed commit no longer exists', async () => {
@@ -321,7 +353,7 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'compare').mockRejectedValue(notFound());
 
-            expect((await adapter().changes('force-pushed-away')).complete).toBe(true);
+            expect((await changes('force-pushed-away')).complete).toBe(true);
         });
 
         it.each(['diverged', 'behind'])('falls back to a complete listing when history is %s', async (status) => {
@@ -329,7 +361,7 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'compare').mockResolvedValue(compare({ status }));
 
-            expect((await adapter().changes('base')).complete).toBe(true);
+            expect((await changes('base')).complete).toBe(true);
         });
 
         it('falls back to a complete listing when the comparison may be cut off at GitHub\'s file limit', async () => {
@@ -339,7 +371,7 @@ describe('GitSourceAdapter', () => {
                 files: Array.from({ length: GITHUB_COMPARE_FILE_LIMIT }, (_, i) => ({ filename: `content/raw/${i}.md`, status: 'added', sha: 'sha-note' }))
             }));
 
-            expect((await adapter().changes('base')).complete).toBe(true);
+            expect((await changes('base')).complete).toBe(true);
         });
 
         it('passes on other GitHub errors and forgets the repository so the next run looks it up again', async () => {
@@ -349,7 +381,7 @@ describe('GitSourceAdapter', () => {
 
             vi.spyOn(github, 'compare').mockRejectedValue(new RequestError('Server Error', 500, { request: { method: 'GET', url: 'x', headers: {} } }));
 
-            await expect(adapter().changes('base')).rejects.toThrow('Server Error');
+            await expect(changes('base')).rejects.toThrow('Server Error');
             expect(forget).toHaveBeenCalled();
         });
     });
@@ -396,7 +428,7 @@ describe('GitSourceAdapter', () => {
         it('keeps the frontmatter as written: a scalar tags stays a scalar, lifecycle keys pass through', async () => {
             expect.assertions(2);
 
-            const { upserts } = await adapter().changes(null);
+            const { upserts } = await changes(null);
 
             expect(upserts.find((document) => document.externalId === 'content/notes/tagged.md')?.metadata).toEqual({ type: 'Note', tags: 'finance' });
             expect(upserts.find((document) => document.externalId === 'content/metrics/gross-margin-legacy.md')?.metadata)
@@ -406,22 +438,23 @@ describe('GitSourceAdapter', () => {
         it('reads every .md file under the roots, reserved names included: the layout is applied above the source', async () => {
             expect.assertions(1);
 
-            const changes = await adapter().changes(null);
+            const listed = await changes(null);
 
-            expect(ids(changes.upserts)).toEqual(Object.keys(files).sort());
+            expect(ids(listed.upserts)).toEqual(Object.keys(files).sort());
         });
     });
 
     describe('roots', () => {
-        it('names the configured roots and says which one an id lies under', () => {
+        it('names the settings\' roots and says which one an id lies under', () => {
             expect.assertions(4);
 
-            const git = adapter({ ...kb, git: { ...kb.git, contentRoot: 'content/', mirrorRoot: 'mirror/' } });
+            const git = adapter();
+            const settings = TestFakes.settings(kb, { contentRoot: 'content/', mirrorRoot: 'mirror/' });
 
-            expect(git.roots).toEqual({ [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' });
-            expect(git.locate('content/a/b.md')).toEqual({ root: SourceRoot.Content, relative: 'a/b.md' });
-            expect(git.locate('mirror/x.md')).toEqual({ root: SourceRoot.Mirror, relative: 'x.md' });
-            expect(git.locate('other/x.md')).toBeNull();
+            expect(git.roots(settings)).toEqual({ [SourceRoot.Content]: 'content/', [SourceRoot.Mirror]: 'mirror/' });
+            expect(git.locate('content/a/b.md', settings)).toEqual({ root: SourceRoot.Content, relative: 'a/b.md' });
+            expect(git.locate('mirror/x.md', settings)).toEqual({ root: SourceRoot.Mirror, relative: 'x.md' });
+            expect(git.locate('other/x.md', settings)).toBeNull();
         });
     });
 
@@ -441,7 +474,7 @@ describe('GitSourceAdapter', () => {
             const stop = new AbortController();
             const { signal } = stop;
 
-            await adapter().changes(null, signal);
+            await changes(null, kb, signal);
 
             expect(github.getBranch).toHaveBeenCalledWith(REPOSITORY, 'main', signal);
             expect(github.getTree).toHaveBeenCalledWith(REPOSITORY, 'head', signal);
@@ -468,7 +501,7 @@ describe('GitSourceAdapter', () => {
                 return Promise.reject(reason);
             });
 
-            await expect(adapter().changes(null, stop.signal)).rejects.toBe(reason);
+            await expect(changes(null, kb, stop.signal)).rejects.toBe(reason);
             // Two workers: each had at most one read in flight when the run stopped.
             expect(vi.mocked(github.getBlob).mock.calls.length).toBeLessThanOrEqual(2);
         });

@@ -60,6 +60,32 @@ describe('ConventionsController (integration)', () => {
         expect(response.body.message).toBe('Knowledge base development is not served: no valid id in kb.yaml at its source root.');
     });
 
+    it('returns the file the conventionsPath of kb.yaml names, not the configured one', async () => {
+        expect.assertions(2);
+
+        const declared = '# Declared conventions\n';
+
+        server.github.seed('kb.yaml', 'id: development\nlayout: OKF\nconventionsPath: docs/conventions.md\n');
+        server.github.seed('README.md', README);
+        server.github.seed('docs/conventions.md', declared);
+
+        const response = await get({ kb: 'development' });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({ kb: 'development', id: 'development', path: 'docs/conventions.md', markdown: declared, version: FakeGitHubEndpoint.blobSha(declared) });
+    });
+
+    it('answers 503 naming the knowledge base when kb.yaml declares an unknown layout', async () => {
+        expect.assertions(2);
+
+        server.github.seed('kb.yaml', 'id: development\nlayout: NOPE\n');
+
+        const response = await get({ kb: 'development' });
+
+        expect(response.status).toBe(503);
+        expect(response.body.message).toBe('Knowledge base development is not served: its settings could not be resolved.');
+    });
+
     it('answers 500 when the named file is missing from the source', async () => {
         expect.assertions(2);
 

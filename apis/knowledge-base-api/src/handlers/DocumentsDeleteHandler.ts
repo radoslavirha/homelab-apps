@@ -6,6 +6,7 @@ import { DocumentValidationService } from '../services/DocumentValidationService
 import { DocumentWriteService } from '../services/DocumentWriteService.js';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
+import { KnowledgeBaseSettingsService } from '../services/KnowledgeBaseSettingsService.js';
 import { OnBehalfOfService } from '../services/OnBehalfOfService.js';
 
 @Injectable()
@@ -14,6 +15,7 @@ export class DocumentsDeleteHandler {
     public constructor(
         private readonly access: KnowledgeBaseAccessService,
         private readonly author: OnBehalfOfService,
+        private readonly settings: KnowledgeBaseSettingsService,
         private readonly validation: DocumentValidationService,
         private readonly writes: DocumentWriteService,
         private readonly mapper: DocumentWriteMapper
@@ -24,7 +26,7 @@ export class DocumentsDeleteHandler {
         const onBehalfOf = this.author.resolve(header);
         const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
 
-        this.validation.deletable(kb, request.id);
+        this.validation.deletable(kb, await this.settings.require(kb), request.id);
         this.validation.refuseSecrets(request.reason, 'the reason');
 
         const result = await this.writes.delete(kb, request.id, request.version, {

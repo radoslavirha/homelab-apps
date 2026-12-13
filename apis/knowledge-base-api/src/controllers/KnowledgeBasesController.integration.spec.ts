@@ -1,7 +1,10 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../services/ConfigService.js';
+import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseRepository.js';
+import { FakeSourceAdapter } from '../test/FakeSourceAdapter.js';
 import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
 import { TestServers } from '../test/TestServers.js';
 import { TestTokens } from '../test/TestTokens.js';
@@ -60,6 +63,42 @@ describe('KnowledgeBasesController (integration)', () => {
         sources.adapter.kbYaml = null;
 
         expect((await get(await TestTokens.reader())).status).toBe(503);
+    });
+
+    it('gives the layout and contentRoot that kb.yaml declares at the indexed revision', async () => {
+        expect.assertions(2);
+
+        sources.adapter.seed('c2', 'kb.yaml', 'id: development\nlayout: OKF\nconventionsPath: docs/conventions.md\ncontentRoot: docs/\n');
+        await PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository).setCursor('development', 'c2');
+
+        const response = await get(await TestTokens.reader());
+
+        expect(response.status).toBe(200);
+        expect(response.body.knowledgeBases).toEqual([expect.objectContaining({
+            layout: 'OKF_V0_3',
+            git: { webUrl: 'https://github.test/someone/kb', branch: 'main', contentRoot: 'docs/' }
+        })]);
+    });
+
+    it('leaves out a knowledge base whose kb.yaml declares an unknown layout', async () => {
+        expect.assertions(2);
+
+        const configService = PlatformTest.get<ConfigService>(ConfigService);
+        const { config } = configService;
+        const [development] = config.knowledgeBases;
+        const adapter = sources.adapter;
+        const other = new FakeSourceAdapter();
+
+        other.kbYaml = 'id: business\nlayout: NOPE\n';
+
+        vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, knowledgeBases: [development, { ...development, id: 'other' }] });
+        vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+            (args[0] as KnowledgeBaseConfig).id === 'other' ? other : adapter);
+
+        const response = await get(await TestTokens.reader());
+
+        expect(response.status).toBe(200);
+        expect(response.body.knowledgeBases.map((kb: { id: string }) => kb.id)).toEqual(['development']);
     });
 
     it('answers 401 without a token and 403 to a caller that may read no knowledge base', async () => {

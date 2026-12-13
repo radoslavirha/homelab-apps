@@ -8,6 +8,7 @@ import { FrontmatterRulesService } from '../services/FrontmatterRulesService.js'
 import { FrontmatterService } from '../services/FrontmatterService.js';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
+import { KnowledgeBaseSettingsService } from '../services/KnowledgeBaseSettingsService.js';
 import { OnBehalfOfService } from '../services/OnBehalfOfService.js';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class DocumentsPutHandler {
     public constructor(
         private readonly access: KnowledgeBaseAccessService,
         private readonly author: OnBehalfOfService,
+        private readonly settings: KnowledgeBaseSettingsService,
         private readonly validation: DocumentValidationService,
         private readonly frontmatter: FrontmatterService,
         private readonly rules: FrontmatterRulesService,
@@ -30,10 +32,11 @@ export class DocumentsPutHandler {
     public async execute(request: DocumentsPutRequest, header: string | undefined): Promise<DocumentsPutResponse> {
         const onBehalfOf = this.author.resolve(header);
         const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
-        const title = this.validation.document(kb, request.id, request.content);
+        const settings = await this.settings.require(kb);
+        const title = this.validation.document(kb, settings, request.id, request.content);
 
         this.validation.refuseSecrets(request.message ?? '', 'the message');
-        await this.rules.check(kb, request.id, this.frontmatter.parse(request.content).data);
+        await this.rules.check(kb, settings, request.id, this.frontmatter.parse(request.content).data);
 
         const result = await this.writes.write(kb, request.id, request.content, request.version ?? null, {
             onBehalfOf,

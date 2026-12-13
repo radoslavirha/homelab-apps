@@ -164,13 +164,16 @@ describe('ConfigSchema', () => {
             return config;
         };
 
-        it('fails at boot when a knowledge base has no content root, or no git at all', () => {
+        it('takes the content root as optional, the repository may declare it', () => {
+            expect(issues(withGit({ mirrorRoot: 'mirror/' }))).toEqual([]);
+        });
+
+        it('fails at boot when a knowledge base has no git at all', () => {
             const config = base();
             const [kb] = config.knowledgeBases as Record<string, unknown>[];
 
             delete kb.git;
 
-            expect(issues(withGit({ mirrorRoot: 'mirror/' }))).toContain('knowledgeBases.0.git.contentRoot: Invalid input: expected string, received undefined');
             expect(issues(config)).toContain('knowledgeBases.0.git: Invalid input: expected object, received undefined');
         });
 

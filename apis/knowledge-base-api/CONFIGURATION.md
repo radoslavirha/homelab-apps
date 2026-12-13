@@ -64,9 +64,7 @@ Only the required keys, with placeholder values. Everything else falls back to i
         ]
       },
       "source": "GIT",
-      "git": {
-        "contentRoot": "<string>"
-      }
+      "git": {}
     }
   ],
   "auth": {
@@ -1820,13 +1818,13 @@ Required.
 | --- | --- | --- | --- | --- |
 | `knowledgeBases` | array of object (at least 1 item) | yes |  | Every knowledge base this service indexes and serves. |
 | `knowledgeBases[].id` | string (pattern `^[a-z][a-z0-9-]{0,31}$`) | yes |  | The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root. |
-| `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. |
+| `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. A fallback: `contentType` in the repository's `kb.yaml` wins. |
 | `knowledgeBases[].tsConfig` | string (pattern `^[a-z_]+$`) |  | `"english"` | Postgres text search configuration for this KB's full-text index, e.g. `english`, `simple`. |
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
 | `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
-| `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.contentRoot`. Unset: the KB publishes none. |
+| `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
-| `knowledgeBases[].layout` | `"OKF_V0_3"` |  |  | The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB's schemas. Unset: no convention. Needs a source whose documents have paths. |
+| `knowledgeBases[].layout` | `"OKF_V0_3"` |  |  | The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB's schemas. Needs a source whose documents have paths. A fallback: `layout: OKF` in `kb.yaml` wins, its version read from `okf_version` in the content root's `index.md`. Unset in both: no convention. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
 | `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 
@@ -1865,10 +1863,10 @@ Required.
 | --- | --- | --- | --- | --- |
 | `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 | `knowledgeBases[].git.branch` | string (non-empty) |  |  | Branch to index. Defaults to the repository's default branch. |
-| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) | yes |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. |
-| `knowledgeBases[].git.mirrorRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | A folder of read-only copies of other repositories' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other. |
-| `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under a root — e.g. `content/drafts/`. |
-| `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix. |
+| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. A fallback: the repository's own `.ok/config.yml` `content.dir`, or `contentRoot` in `kb.yaml`, wins. |
+| `knowledgeBases[].git.mirrorRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | A folder of read-only copies of other repositories' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other. A fallback: `mirror.root` in `kb.yaml` wins. |
+| `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under a root — e.g. `content/drafts/`. A fallback: `exclude` in `kb.yaml` wins. |
+| `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix. A fallback: `extensions` in `kb.yaml` wins. |
 | `knowledgeBases[].git.repository` | string (pattern `^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$`) |  |  | `owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values. |
 | `knowledgeBases[].git.github` | one of (see below) |  |  | The GitHub App or token of this knowledge base. Defaults to the root `github`. |
 
