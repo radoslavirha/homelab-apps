@@ -32,20 +32,20 @@ catalogs:
       specifier: ^0.7.4
       version: 0.7.4
     '@radoslavirha/tsed-configuration':
-      specifier: ^0.11.4
-      version: 0.11.4
+      specifier: ^0.11.5
+      version: 0.11.5
     '@radoslavirha/tsed-logger':
-      specifier: ^0.8.1
-      version: 0.8.1
+      specifier: ^0.8.2
+      version: 0.8.2
     '@radoslavirha/tsed-mongoose':
       specifier: ^5.1.6
       version: 5.1.6
     '@radoslavirha/tsed-platform':
-      specifier: ^6.0.9
-      version: 6.0.9
+      specifier: ^6.0.11
+      version: 6.0.11
     '@radoslavirha/tsed-swagger':
-      specifier: ^9.1.24
-      version: 9.1.24
+      specifier: ^9.1.26
+      version: 9.1.26
     '@radoslavirha/utils':
       specifier: ^0.11.0
       version: 0.11.0
@@ -350,13 +350,13 @@ importers:
         version: link:../../packages/otel
       '@radoslavirha/tsed-auth':
         specifier: workspace:*
-        version: file:packages/tsed-auth(a0b37564f8a763f6b632bf275d1b4440)
+        version: file:packages/tsed-auth(819b3952ed07bb2007add08ef8bf26fa)
       '@radoslavirha/tsed-common':
         specifier: 'catalog:'
         version: 0.7.4(@tsed/core@8.46.2)(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-configuration':
         specifier: 'catalog:'
-        version: 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+        version: 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-health':
         specifier: workspace:*
         version: link:../../packages/tsed-health
@@ -365,13 +365,13 @@ importers:
         version: link:../../packages/tsed-http-provider
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/tsed-platform':
         specifier: 'catalog:'
-        version: 6.0.9(a083d0782dd7839b9d19948d660da827)
+        version: 6.0.11(e88555aeb64e291eb2591e668db2b21e)
       '@radoslavirha/tsed-swagger':
         specifier: 'catalog:'
-        version: 9.1.24(c9b5bbe9db4e7fb910df150197c01d34)
+        version: 9.1.26(666358a1ff3542bea1a174ce4360f593)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.11.0
@@ -540,31 +540,31 @@ importers:
         version: link:../../packages/otel
       '@radoslavirha/tsed-auth':
         specifier: workspace:*
-        version: file:packages/tsed-auth(9b296df8bcd3a57a895b97851e633196)
+        version: file:packages/tsed-auth(fd0835d8600700ae58e188d352c02f1c)
       '@radoslavirha/tsed-common':
         specifier: 'catalog:'
         version: 0.7.4(@tsed/core@8.46.2)(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-configuration':
         specifier: 'catalog:'
-        version: 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+        version: 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-health':
         specifier: workspace:*
         version: link:../../packages/tsed-health
       '@radoslavirha/tsed-http-provider':
         specifier: workspace:*
-        version: file:packages/tsed-http-provider(@radoslavirha/tsed-logger@0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)))(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(axios@1.21.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)
+        version: file:packages/tsed-http-provider(@radoslavirha/tsed-logger@0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)))(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(axios@1.21.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/tsed-migrations':
         specifier: workspace:*
         version: link:../../packages/tsed-migrations
       '@radoslavirha/tsed-platform':
         specifier: 'catalog:'
-        version: 6.0.9(bbff83af65702eb1c2753e63d84877af)
+        version: 6.0.11(0a189efee4224e6214dd8975e5d774df)
       '@radoslavirha/tsed-swagger':
         specifier: 'catalog:'
-        version: 9.1.24(d94b510ca73244655267f28a551a4315)
+        version: 9.1.26(985d615e6887fc37492da5fc80991cd7)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.11.0
@@ -766,13 +766,13 @@ importers:
         version: link:../../packages/otel
       '@radoslavirha/tsed-auth':
         specifier: workspace:*
-        version: file:packages/tsed-auth(9b296df8bcd3a57a895b97851e633196)
+        version: file:packages/tsed-auth(fd0835d8600700ae58e188d352c02f1c)
       '@radoslavirha/tsed-common':
         specifier: 'catalog:'
         version: 0.7.4(@tsed/core@8.46.2)(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-configuration':
         specifier: 'catalog:'
-        version: 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+        version: 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-health':
         specifier: workspace:*
         version: link:../../packages/tsed-health
@@ -781,7 +781,7 @@ importers:
         version: link:../../packages/tsed-http-provider
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/tsed-migrations':
         specifier: workspace:*
         version: link:../../packages/tsed-migrations
@@ -790,10 +790,10 @@ importers:
         version: 5.1.6(254e379b57610ecbda231bd953a06506)
       '@radoslavirha/tsed-platform':
         specifier: 'catalog:'
-        version: 6.0.9(bbff83af65702eb1c2753e63d84877af)
+        version: 6.0.11(0a189efee4224e6214dd8975e5d774df)
       '@radoslavirha/tsed-swagger':
         specifier: 'catalog:'
-        version: 9.1.24(d94b510ca73244655267f28a551a4315)
+        version: 9.1.26(985d615e6887fc37492da5fc80991cd7)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.11.0
@@ -989,19 +989,19 @@ importers:
         version: link:../../packages/resilience
       '@radoslavirha/tsed-auth':
         specifier: workspace:*
-        version: file:packages/tsed-auth(9b296df8bcd3a57a895b97851e633196)
+        version: file:packages/tsed-auth(fd0835d8600700ae58e188d352c02f1c)
       '@radoslavirha/tsed-common':
         specifier: 'catalog:'
         version: 0.7.4(@tsed/core@8.46.2)(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-configuration':
         specifier: 'catalog:'
-        version: 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+        version: 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-health':
         specifier: workspace:*
         version: link:../../packages/tsed-health
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/tsed-migrations':
         specifier: workspace:*
         version: link:../../packages/tsed-migrations
@@ -1010,13 +1010,13 @@ importers:
         version: 5.1.6(254e379b57610ecbda231bd953a06506)
       '@radoslavirha/tsed-platform':
         specifier: 'catalog:'
-        version: 6.0.9(bbff83af65702eb1c2753e63d84877af)
+        version: 6.0.11(0a189efee4224e6214dd8975e5d774df)
       '@radoslavirha/tsed-resilience':
         specifier: workspace:*
         version: link:../../packages/tsed-resilience
       '@radoslavirha/tsed-swagger':
         specifier: 'catalog:'
-        version: 9.1.24(d94b510ca73244655267f28a551a4315)
+        version: 9.1.26(985d615e6887fc37492da5fc80991cd7)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.11.0
@@ -1194,19 +1194,19 @@ importers:
         version: 0.7.4(@tsed/core@8.46.2)(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-configuration':
         specifier: 'catalog:'
-        version: 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+        version: 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/tsed-health':
         specifier: workspace:*
         version: link:../../packages/tsed-health
       '@radoslavirha/tsed-http-provider':
         specifier: workspace:*
-        version: file:packages/tsed-http-provider(@radoslavirha/tsed-logger@0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)))(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(axios@1.21.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)
+        version: file:packages/tsed-http-provider(@radoslavirha/tsed-logger@0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)))(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(axios@1.21.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/tsed-platform':
         specifier: 'catalog:'
-        version: 6.0.9(bbff83af65702eb1c2753e63d84877af)
+        version: 6.0.11(0a189efee4224e6214dd8975e5d774df)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.11.0
@@ -1677,7 +1677,7 @@ importers:
         version: 1.2.0(tslib@2.9.1)(typescript@6.0.3)
       '@radoslavirha/tsed-swagger':
         specifier: 'catalog:'
-        version: 9.1.24(d94b510ca73244655267f28a551a4315)
+        version: 9.1.26(985d615e6887fc37492da5fc80991cd7)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.11.0
@@ -1863,7 +1863,7 @@ importers:
         version: 0.6.0(@testcontainers/mongodb@12.2.1(supports-color@8.1.1))(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@swc/helpers':
         specifier: catalog:swc
         version: 0.5.24
@@ -1933,7 +1933,7 @@ importers:
         version: 0.6.0(@testcontainers/mongodb@12.2.1(bare-buffer@3.7.1)(supports-color@8.1.1))(@vitest/coverage-v8@5.1.0)(vitest@5.1.0)
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
-        version: 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+        version: 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@swc/helpers':
         specifier: catalog:swc
         version: 0.5.24
@@ -3846,8 +3846,8 @@ packages:
       '@tsed/schema': 8.46.2
       zod: 4.6.7
 
-  '@radoslavirha/tsed-configuration@0.11.4':
-    resolution: {integrity: sha512-goUI0jFLlzo7Q+U45zqzDplrK4HuOFaW5+vl+yeJOv2Zd/QvKHjLrc8ZC27jH5CkODunmD8gIVxHf+kLN+YvGQ==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-configuration/0.11.4/abd7ac2a3d0364f8f0cee128229be8e6954f1d9c}
+  '@radoslavirha/tsed-configuration@0.11.5':
+    resolution: {integrity: sha512-VXWuB3JIRr45siej6xK5XeN0GS66pj0CMDOJRL/tZwQK7L/W7Fv1XzNE7GHQqrwdxZP6Bj58+f5b8qYH5IRSGQ==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-configuration/0.11.5/7efe3735469fd1f87ddbd1a0d98f8e4b398fc75e}
     engines: {node: '>= 24', pnpm: '>= 11.26'}
     os: [darwin, linux]
     peerDependencies:
@@ -3863,8 +3863,8 @@ packages:
       '@tsed/exceptions': catalog:tsed
       axios: 'catalog:'
 
-  '@radoslavirha/tsed-logger@0.8.1':
-    resolution: {integrity: sha512-/TJN9jRKdFPiJDohXNkYaJoYNa42j5OHbjALcQy80fRuC3KE5Pq03KTLgndwysfxp72j0RhYx6QuOkXBj3leyw==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-logger/0.8.1/5c5dea5a2c87df3085c0b7a75b01e52f58e60091}
+  '@radoslavirha/tsed-logger@0.8.2':
+    resolution: {integrity: sha512-HFSQolNmW650spYgnWcTBN6nuBWDao1/tkg02x1r1GswwGrodQcJ02aUom9LFZboLWwWFGauPgzoFJ5B8tSFAw==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-logger/0.8.2/698c6234e00bf63c97b103b1d034ae78cb91346b}
     engines: {node: '>= 24', pnpm: '>= 11.26'}
     os: [darwin, linux]
     peerDependencies:
@@ -3884,12 +3884,12 @@ packages:
       '@tsed/schema': 8.46.2
       mongoose: 9.12.0
 
-  '@radoslavirha/tsed-platform@6.0.9':
-    resolution: {integrity: sha512-59jJKL64/vq3amiajwUQGMU735a6Uk9nnkaYzBX6coh6tOr3xRR0e3REPZQEn1AtZydjxTib70NiSaSVuw/w2w==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-platform/6.0.9/a618aaadea243c4856972532e9ccfeeb49b37896}
+  '@radoslavirha/tsed-platform@6.0.11':
+    resolution: {integrity: sha512-yb5QHcCKtk4NvUX697l0MdbWpRP5zOntLtJyP5ozTCDbkmq0DA5SOo5dlS1g1jKb8jfgivcRmpPa6HcOo61A4Q==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-platform/6.0.11/9527845a631d770c4170093bb45ca7ced0f3f064}
     engines: {node: '>= 24', pnpm: '>= 11.26'}
     os: [darwin, linux]
     peerDependencies:
-      '@radoslavirha/tsed-logger': 0.8.1
+      '@radoslavirha/tsed-logger': 0.8.2
       '@tsed/ajv': 8.46.2
       '@tsed/core': 8.46.2
       '@tsed/di': 8.46.2
@@ -3900,14 +3900,14 @@ packages:
       '@tsed/schema': 8.46.2
       ajv: 8.20.0
 
-  '@radoslavirha/tsed-swagger@9.1.24':
-    resolution: {integrity: sha512-coivE4sLIZTJVn0TaoNvra6weHIlI+dkf8ij5i/ezKppqvq4tmmVSouMo9K0cjZNB3yXBgJj1dMFT7eMmR0Ftw==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-swagger/9.1.24/4a825d0f91fa6c562a27712e647baab2b8e28aa9}
+  '@radoslavirha/tsed-swagger@9.1.26':
+    resolution: {integrity: sha512-QZ9U45n70pvBajF1JmREWkFn1fZzHFWa0xzha/oEAWWJO5DvRl3+Bobw6Wij5KXVgwiF0uyefxeAlt2ToRzB0A==, tarball: https://npm.pkg.github.com/download/@radoslavirha/tsed-swagger/9.1.26/ffef81188de5a1d590082d3dbbb3f9bf3fe94930}
     engines: {node: '>= 24', pnpm: '>= 11.26'}
     os: [darwin, linux]
     peerDependencies:
-      '@radoslavirha/tsed-configuration': 0.11.4
-      '@radoslavirha/tsed-logger': 0.8.1
-      '@radoslavirha/tsed-platform': 6.0.9
+      '@radoslavirha/tsed-configuration': 0.11.5
+      '@radoslavirha/tsed-logger': 0.8.2
+      '@radoslavirha/tsed-platform': 6.0.11
       '@tsed/di': 8.46.2
       '@tsed/json-mapper': 8.46.2
       '@tsed/openspec': 8.46.2
@@ -9540,11 +9540,11 @@ snapshots:
     transitivePeerDependencies:
       - tslib
 
-  '@radoslavirha/tsed-auth@file:packages/tsed-auth(9b296df8bcd3a57a895b97851e633196)':
+  '@radoslavirha/tsed-auth@file:packages/tsed-auth(819b3952ed07bb2007add08ef8bf26fa)':
     dependencies:
       '@radoslavirha/auth': file:packages/auth(@opentelemetry/api@1.10.0)(tslib@2.9.1)
       '@radoslavirha/config-typescript': 1.2.0(tslib@2.9.1)(typescript@6.0.3)
-      '@radoslavirha/tsed-swagger': 9.1.24(d94b510ca73244655267f28a551a4315)
+      '@radoslavirha/tsed-swagger': 9.1.26(666358a1ff3542bea1a174ce4360f593)
       '@radoslavirha/utils': 0.11.0
       '@swc/helpers': 0.5.24
       '@tsed/core': 8.46.2
@@ -9566,11 +9566,11 @@ snapshots:
       - '@tsed/swagger'
       - tslib
 
-  '@radoslavirha/tsed-auth@file:packages/tsed-auth(a0b37564f8a763f6b632bf275d1b4440)':
+  '@radoslavirha/tsed-auth@file:packages/tsed-auth(fd0835d8600700ae58e188d352c02f1c)':
     dependencies:
       '@radoslavirha/auth': file:packages/auth(@opentelemetry/api@1.10.0)(tslib@2.9.1)
       '@radoslavirha/config-typescript': 1.2.0(tslib@2.9.1)(typescript@6.0.3)
-      '@radoslavirha/tsed-swagger': 9.1.24(c9b5bbe9db4e7fb910df150197c01d34)
+      '@radoslavirha/tsed-swagger': 9.1.26(985d615e6887fc37492da5fc80991cd7)
       '@radoslavirha/utils': 0.11.0
       '@swc/helpers': 0.5.24
       '@tsed/core': 8.46.2
@@ -9602,7 +9602,7 @@ snapshots:
       ajv-formats: 3.0.1(ajv@8.20.0)
       zod: 4.6.7
 
-  '@radoslavirha/tsed-configuration@0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)':
+  '@radoslavirha/tsed-configuration@0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)':
     dependencies:
       '@radoslavirha/tsed-common': 0.7.4(@tsed/core@8.46.2)(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
       '@radoslavirha/utils': 0.11.0
@@ -9615,13 +9615,13 @@ snapshots:
       - '@tsed/core'
       - '@tsed/json-mapper'
 
-  '@radoslavirha/tsed-http-provider@file:packages/tsed-http-provider(@radoslavirha/tsed-logger@0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)))(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(axios@1.21.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)':
+  '@radoslavirha/tsed-http-provider@file:packages/tsed-http-provider(@radoslavirha/tsed-logger@0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)))(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(axios@1.21.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)':
     dependencies:
       '@radoslavirha/config-typescript': 1.2.0(tslib@2.9.1)(typescript@6.0.3)
       '@radoslavirha/http-provider': file:packages/http-provider(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(tslib@2.9.1)
       '@radoslavirha/redaction': 0.3.10(zod@4.6.7)
       '@radoslavirha/resilience': file:packages/resilience(tslib@2.9.1)
-      '@radoslavirha/tsed-logger': 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-logger': 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/utils': 0.11.0
       '@tsed/di': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7)
       '@tsed/exceptions': 8.46.2(@tsed/core@8.46.2)
@@ -9633,7 +9633,7 @@ snapshots:
       - supports-color
       - tslib
 
-  '@radoslavirha/tsed-logger@0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))':
+  '@radoslavirha/tsed-logger@0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))':
     dependencies:
       '@radoslavirha/logger': 0.4.12
       '@radoslavirha/redaction': 0.3.10(zod@4.6.7)
@@ -9653,34 +9653,10 @@ snapshots:
       '@tsed/schema': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)
       mongoose: 9.12.0(socks@2.8.10)
 
-  '@radoslavirha/tsed-platform@6.0.9(a083d0782dd7839b9d19948d660da827)':
+  '@radoslavirha/tsed-platform@6.0.11(0a189efee4224e6214dd8975e5d774df)':
     dependencies:
-      '@radoslavirha/tsed-configuration': 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
-      '@radoslavirha/tsed-logger': 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
-      '@radoslavirha/utils': 0.11.0
-      '@tsed/ajv': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(ajv-errors@3.0.0(ajv@8.20.0))(ajv@8.20.0)
-      '@tsed/core': 8.46.2
-      '@tsed/di': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7)
-      '@tsed/logger': 8.0.7
-      '@tsed/logger-connect': 8.0.7(@tsed/logger@8.0.7)
-      '@tsed/platform-express': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))(@tsed/platform-views@8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/engines@8.46.2)(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(body-parser@2.4.0(supports-color@5.5.0))(express@5.3.0(supports-color@5.5.0))(multer@2.5.0)
-      '@tsed/platform-http': 8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)
-      '@tsed/platform-log-request': 8.46.2(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/platform-middlewares@8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-params@8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))
-      '@tsed/platform-params': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))
-      '@tsed/schema': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)
-      ajv: 8.20.0
-      body-parser: 2.4.0(supports-color@5.5.0)
-      compression: 1.8.2(supports-color@5.5.0)
-      cookie-parser: 1.4.7
-    transitivePeerDependencies:
-      - '@tsed/json-mapper'
-      - supports-color
-      - zod
-
-  '@radoslavirha/tsed-platform@6.0.9(bbff83af65702eb1c2753e63d84877af)':
-    dependencies:
-      '@radoslavirha/tsed-configuration': 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
-      '@radoslavirha/tsed-logger': 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-configuration': 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+      '@radoslavirha/tsed-logger': 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
       '@radoslavirha/utils': 0.11.0
       '@tsed/ajv': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(ajv-errors@3.0.0(ajv@8.20.0))(ajv@8.20.0)
       '@tsed/core': 8.46.2
@@ -9701,11 +9677,35 @@ snapshots:
       - supports-color
       - zod
 
-  '@radoslavirha/tsed-swagger@9.1.24(c9b5bbe9db4e7fb910df150197c01d34)':
+  '@radoslavirha/tsed-platform@6.0.11(e88555aeb64e291eb2591e668db2b21e)':
     dependencies:
-      '@radoslavirha/tsed-configuration': 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
-      '@radoslavirha/tsed-logger': 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
-      '@radoslavirha/tsed-platform': 6.0.9(a083d0782dd7839b9d19948d660da827)
+      '@radoslavirha/tsed-configuration': 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+      '@radoslavirha/tsed-logger': 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+      '@radoslavirha/utils': 0.11.0
+      '@tsed/ajv': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(ajv-errors@3.0.0(ajv@8.20.0))(ajv@8.20.0)
+      '@tsed/core': 8.46.2
+      '@tsed/di': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7)
+      '@tsed/logger': 8.0.7
+      '@tsed/logger-connect': 8.0.7(@tsed/logger@8.0.7)
+      '@tsed/platform-express': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))(@tsed/platform-views@8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/engines@8.46.2)(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(body-parser@2.4.0(supports-color@5.5.0))(express@5.3.0(supports-color@5.5.0))(multer@2.5.0)
+      '@tsed/platform-http': 8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0)
+      '@tsed/platform-log-request': 8.46.2(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/platform-middlewares@8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-params@8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))
+      '@tsed/platform-params': 8.46.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/exceptions@8.46.2(@tsed/core@8.46.2))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))
+      '@tsed/schema': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)
+      ajv: 8.20.0
+      body-parser: 2.4.0(supports-color@5.5.0)
+      compression: 1.8.2(supports-color@5.5.0)
+      cookie-parser: 1.4.7
+    transitivePeerDependencies:
+      - '@tsed/json-mapper'
+      - supports-color
+      - zod
+
+  '@radoslavirha/tsed-swagger@9.1.26(666358a1ff3542bea1a174ce4360f593)':
+    dependencies:
+      '@radoslavirha/tsed-configuration': 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+      '@radoslavirha/tsed-logger': 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-platform': 6.0.11(e88555aeb64e291eb2591e668db2b21e)
       '@radoslavirha/types': 0.4.10
       '@radoslavirha/utils': 0.11.0
       '@tsed/di': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7)
@@ -9717,11 +9717,11 @@ snapshots:
       '@tsed/schema': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)
       '@tsed/swagger': 8.46.2(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
 
-  '@radoslavirha/tsed-swagger@9.1.24(d94b510ca73244655267f28a551a4315)':
+  '@radoslavirha/tsed-swagger@9.1.26(985d615e6887fc37492da5fc80991cd7)':
     dependencies:
-      '@radoslavirha/tsed-configuration': 0.11.4(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
-      '@radoslavirha/tsed-logger': 0.8.1(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
-      '@radoslavirha/tsed-platform': 6.0.9(bbff83af65702eb1c2753e63d84877af)
+      '@radoslavirha/tsed-configuration': 0.11.5(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2))(zod@4.6.7)
+      '@radoslavirha/tsed-logger': 0.8.2(@tsed/core@8.46.2)(@tsed/di@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.46.2(@tsed/core@8.46.2)(@tsed/schema@8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/openspec@8.46.2)))(@tsed/platform-http@8.46.2(@tsed/engines@8.46.2)(@tsed/logger@8.0.7)(@tsed/openspec@8.46.2)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-platform': 6.0.11(0a189efee4224e6214dd8975e5d774df)
       '@radoslavirha/types': 0.4.10
       '@radoslavirha/utils': 0.11.0
       '@tsed/di': 8.46.2(@tsed/core@8.46.2)(@tsed/hooks@8.46.2)(@tsed/logger@8.0.7)
