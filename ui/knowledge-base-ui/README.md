@@ -47,6 +47,10 @@ document and a hidden knowledge base get no link, and no local folder can be set
 | Local clone | `openknowledge://open?project=<folder>&doc=<docId under git.contentRoot, no .md>` | a local folder is saved for the knowledge base (kept per browser) and the file is under its content root |
 | GitHub | `<git.webUrl>/blob/<git.branch>/<docId>` | always offered in the side panel |
 
+The knowledge base repository declares the content root (`.ok/config.yml` `content.dir`, or `kb.yaml`
+`contentRoot`); knowledge-base-api's `knowledgeBases[].git.contentRoot` is the fallback, and the
+repository's value wins.
+
 ## Production
 
 Deployed to production on server1 only, at `https://apps.server1.homelab.irha.cz/knowledge-base/`
