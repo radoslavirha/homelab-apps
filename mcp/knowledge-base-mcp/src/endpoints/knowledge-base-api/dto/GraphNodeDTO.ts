@@ -1,11 +1,11 @@
 import { AdditionalProperties, Nullable, Optional, Property } from '@tsed/schema';
 
-/** One node of a `GET /documents/graph` response: a document, a missing target, or a hidden knowledge base. */
+/** One node of a `GET /documents/graph` response: a document, a missing target, a hidden knowledge base, or an external URL. */
 @AdditionalProperties(false)
 export class GraphNodeDTO {
-    /** `kb:<link id>/<document id>`; `kb:<link id>` for a hidden knowledge base. */
+    /** `kb:<link id>/<document id>`; `kb:<link id>` for a hidden knowledge base; the URL as written for an external node. */
     @Property() public id: string;
-    /** `doc`, `missing` or `hidden`. */
+    /** `doc`, `missing`, `hidden` or `external`. */
     @Property() public kind: string;
     @Property() public kb: string;
     @Optional() @Property(String) public docId?: string;
