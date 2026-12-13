@@ -3,7 +3,6 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
-import { SourceRoot } from '../SourceRoot.enum.js';
 import { GitRoots, type GitRootsConfig } from '../../models/config/GitRoots.js';
 import { FrontmatterService } from '../../services/FrontmatterService.js';
 import { MarkdownChunkerService } from '../../services/MarkdownChunkerService.js';
@@ -17,11 +16,11 @@ const HISTORY_FILE = '_history.md';
  *
  * - `metadata` is the frontmatter, exactly as written.
  * - `computed` is what the path says about where the document sits in this KB, kept apart from
- *   `metadata` so a frontmatter `area` is never overwritten. It holds `area` only: under
- *   `contentRoot`, the first folder inside it (none for a file directly in it); under
- *   `mirrorRoot`, the mirror root's last folder name. What a document is about, the repository a
- *   mirrored doc came from included, is frontmatter: the mirror writes `repos` into each copied
- *   doc, so the path is never read for it.
+ *   `metadata` so a frontmatter `area` is never overwritten. It holds `area` only: the first
+ *   folder inside the root the file is under (none for a file directly in it), so under
+ *   `mirrorRoot` each mirrored repository's folder is an area. What a document is about, the
+ *   repository a mirrored doc came from included, is frontmatter: the mirror writes `repos` into
+ *   each copied doc, and `repos` is never derived from the path.
  * - `title` is the frontmatter `title`, else the first H1, else the file name.
  * - `date` is the frontmatter `date` (notes) or `created` (specs), when it is a real date.
  * - `version` is the file's blob SHA: it changes exactly when the file does, and it is what
@@ -73,13 +72,9 @@ export class GitDocumentParser {
             return {};
         }
 
-        if (location.root === SourceRoot.Content) {
-            const inside = location.relative.split('/');
+        const inside = location.relative.split('/');
 
-            return inside.length > 1 ? { area: inside[0] } : {};
-        }
-
-        return { area: git.mirrorRoot!.split('/').filter((segment) => StringUtils.isNotEmpty(segment)).pop() };
+        return inside.length > 1 ? { area: inside[0] } : {};
     }
 
     private static stringField(value: unknown): string | null {

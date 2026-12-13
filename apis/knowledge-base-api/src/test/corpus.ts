@@ -88,6 +88,6 @@ export const CORPUS: readonly SourceDocument[] = [
         title: 'homelab-apps',
         // `repos` as the mirror stamps it into a copied doc's frontmatter.
         metadata: { repos: ['homelab-apps'] },
-        computed: { area: 'mirror' }
+        computed: { area: 'homelab-apps' }
     })
 ];

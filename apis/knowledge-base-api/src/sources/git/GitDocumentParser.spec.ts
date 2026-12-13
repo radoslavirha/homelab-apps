@@ -39,7 +39,7 @@ describe('GitDocumentParser', () => {
             const document = parser.parse('generated/copies/homelab/docs/a.md', '---\narea: x\nrepos: [toolkit-hub]\n---\n# A\n', 'b1', 'c1', REPOSITORY, GIT);
 
             expect(document.metadata).toEqual({ area: 'x', repos: ['toolkit-hub'] });
-            expect(document.computed).toEqual({ area: 'copies' });
+            expect(document.computed).toEqual({ area: 'homelab' });
         });
 
         it('computes the area from the first folder inside the content root, at any depth', () => {
@@ -50,9 +50,9 @@ describe('GitDocumentParser', () => {
             expect(parser.parse('content/index.md', '# I', 'b1', 'c1', REPOSITORY, GIT).computed).toEqual({});
         });
 
-        it('computes the area from the configured mirror root\'s last folder, and no repos from the folder under it', () => {
-            expect(parser.parse('generated/copies/homelab/docs/a.md', '# A', 'b1', 'c1', REPOSITORY, GIT).computed).toEqual({ area: 'copies' });
-            expect(parser.parse('generated/copies/a.md', '# A', 'b1', 'c1', REPOSITORY, GIT).computed).toEqual({ area: 'copies' });
+        it('computes the area from the first folder inside the configured mirror root, and no repos from it', () => {
+            expect(parser.parse('generated/copies/homelab/docs/a.md', '# A', 'b1', 'c1', REPOSITORY, GIT).computed).toEqual({ area: 'homelab' });
+            expect(parser.parse('generated/copies/a.md', '# A', 'b1', 'c1', REPOSITORY, GIT).computed).toEqual({});
         });
 
         it('does not treat a literal mirror/ folder as the mirror root', () => {

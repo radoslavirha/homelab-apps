@@ -36,7 +36,7 @@ describe('StatusController (integration)', () => {
             documents: CORPUS.length,
             chunks: CORPUS.length,
             areas: [
-                { area: 'mirror', documents: 1 },
+                { area: 'homelab-apps', documents: 1 },
                 { area: 'notes', documents: 4 },
                 { area: 'specs', documents: 2 }
             ],
