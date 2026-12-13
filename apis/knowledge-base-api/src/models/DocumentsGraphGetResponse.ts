@@ -6,12 +6,12 @@ import { GraphNode } from './GraphNode.js';
 @Description('The links between documents as a graph, in the shape of d3-force, graphology and Cytoscape: nodes and links.')
 @AdditionalProperties(false)
 export class DocumentsGraphGetResponse {
-    @Description('Documents, then link targets that are missing, then one per hidden knowledge base.')
+    @Description('Documents, then link targets that are missing, then one per hidden knowledge base, then with `include=external` one per URL.')
     @Required()
     @CollectionOf(GraphNode)
     public nodes: GraphNode[];
 
-    @Description('One per distinct (source, target). A link to a document of a knowledge base outside a `kb` slice is left out.')
+    @Description('One per distinct (source, target). A link to a document of a knowledge base outside a `kb` slice is left out. Links to a URL only with `include=external`.')
     @Required()
     @CollectionOf(GraphLink)
     public links: GraphLink[];

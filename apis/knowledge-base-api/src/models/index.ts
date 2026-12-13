@@ -1,5 +1,4 @@
 export * from './AreaCount.js';
-export * from './ChunkingMode.enum.js';
 export * from './ConventionsGetResponse.js';
 export * from './DocumentBacklink.js';
 export * from './DocumentForwardLink.js';

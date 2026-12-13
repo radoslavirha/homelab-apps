@@ -16,6 +16,12 @@ The graph holds every readable knowledge base, or the neighbourhood of one node.
 knowledge base, area and type. A knowledge base the user may not read is one grey node, which can be
 hidden; a link to a document that does not exist is marked missing.
 
+**Show external links** (off at first) adds one hollow node for each URL the drawn documents link to.
+It is labelled `<repo>/<last segment>` on GitHub (`<repo>@<sha7>` for a commit),
+`<host>/<last segment>` elsewhere, and with the URL itself when it is not a web address. Its side panel
+has the full URL, how many documents link to it, and **Open link** (a new tab) for `http(s)`, `//…`
+and `mailto:` URLs. The search and the dead links list cover documents only.
+
 The search box finds documents by title or path among the nodes the filters leave drawn: every word
 has to be in one of the two, and title matches come first. Matches are ringed and the other nodes
 dimmed; picking one (or Enter, for the first) selects it and zooms the graph to it.
@@ -93,7 +99,7 @@ proxy. With only one set, or a missing or empty key file, the container does not
 
 | API | Config key | Operations |
 |-----|------------|------------|
-| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/graph` (`include=metadata`, `around`, `depth`), `GET /documents` (`id`, `kb`) |
+| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/graph` (`include=metadata,external`, `around`, `depth`), `GET /documents` (`id`, `kb`) |
 
 ## Runtime Config
 

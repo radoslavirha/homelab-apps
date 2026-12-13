@@ -39,7 +39,8 @@ describe('GraphModelMapper', () => {
             {
                 nodes: [
                     { id: 'kb:development/content/a.md', kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A', type: null, area: 'specs' },
-                    { id: 'kb:loxone', kind: 'hidden', kb: 'loxone' }
+                    { id: 'kb:loxone', kind: 'hidden', kb: 'loxone' },
+                    { id: 'https://example.test/a', kind: 'external', in: 1 }
                 ],
                 links: [{ source: 'kb:development/content/a.md', target: 'kb:loxone', count: 2 }],
                 orphans: [],
@@ -49,6 +50,7 @@ describe('GraphModelMapper', () => {
 
         expect(model.nodes[0]).toMatchObject({ docId: 'content/a.md', title: 'A', type: undefined, area: 'specs' });
         expect(model.nodes[1]).toMatchObject({ id: 'kb:loxone', kind: 'hidden', title: undefined });
+        expect(model.nodes[2]).toMatchObject({ id: 'https://example.test/a', kind: 'external', kb: undefined, in: 1 });
         expect(model.edges).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:loxone', count: 2 }]);
     });
 });

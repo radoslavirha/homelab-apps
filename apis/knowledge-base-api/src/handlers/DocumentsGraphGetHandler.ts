@@ -6,11 +6,11 @@ import type { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetRespo
 import { ConfigService } from '../services/ConfigService.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { KnowledgeBaseIdService } from '../services/KnowledgeBaseIdService.js';
-import { LinkGraphService } from '../services/LinkGraphService.js';
+import { LinkGraphService, type LinkGraphInput } from '../services/LinkGraphService.js';
 import type { DocumentGraphNodeDTO } from '../storage/postgres/dto/DocumentGraphNodeDTO.js';
 import { DocumentRepository, type KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 
-const INCLUDES = ['metadata', 'snippet'];
+const INCLUDES = ['metadata', 'snippet', 'external'];
 const DEFAULT_DEPTH = 2;
 
 @Injectable()
@@ -29,7 +29,8 @@ export class DocumentsGraphGetHandler {
      * The graph holds the documents of the knowledge bases the caller reads (`kb`, or all of them).
      * A served knowledge base the caller may not read is one opaque node, wherever a link meets it.
      * With `around` (a node id) only the documents within `depth` links of it, both ways, across
-     * the readable knowledge bases; 404 when that document is not readable or not indexed.
+     * the readable knowledge bases; 404 when that document is not readable or not indexed. The walk
+     * never goes through a URL, and `around` cannot be one.
      */
     public async execute(kb: string | undefined, include: string | undefined, around?: string, depth?: number): Promise<DocumentsGraphGetResponse> {
         const flags = this.includes(include);
@@ -69,7 +70,7 @@ export class DocumentsGraphGetHandler {
         throw new NotFound(`No readable document ${around}`);
     }
 
-    private includes(include: string | undefined): { metadata: boolean; snippet: boolean } {
+    private includes(include: string | undefined): LinkGraphInput['include'] {
         const requested = DefaultsUtil.string(include, '').split(',').map((part) => part.trim()).filter((part) => StringUtils.isNotEmpty(part));
         const unknown = requested.filter((part) => !INCLUDES.includes(part));
 
@@ -77,6 +78,6 @@ export class DocumentsGraphGetHandler {
             throw new BadRequest(`Unknown include: ${unknown.join(', ')}. Use ${INCLUDES.join(' or ')}.`);
         }
 
-        return { metadata: requested.includes('metadata'), snippet: requested.includes('snippet') };
+        return { metadata: requested.includes('metadata'), snippet: requested.includes('snippet'), external: requested.includes('external') };
     }
 }

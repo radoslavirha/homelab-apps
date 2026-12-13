@@ -2,14 +2,10 @@ import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
-import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
 import { GitRoots, type GitRootsConfig } from '../../models/config/GitRoots.js';
 import { FrontmatterService } from '../../services/FrontmatterService.js';
 import { MarkdownChunkerService } from '../../services/MarkdownChunkerService.js';
 import type { SourceDocument } from '../SourceDocument.js';
-
-/** File name of a generated docs history: one H2 per commit, one chunk per H2. */
-const HISTORY_FILE = '_history.md';
 
 /**
  * Turns one file of a git knowledge base into a {@link SourceDocument}.
@@ -49,7 +45,6 @@ export class GitDocumentParser {
             this.log.warn('Frontmatter ignored.', { event: 'GIT_SOURCE_FRONTMATTER', path, error });
         }
 
-        const segments = path.split('/');
         const computed = GitDocumentParser.computed(git, path);
 
         return {
@@ -60,8 +55,7 @@ export class GitDocumentParser {
             content: text,
             version: blob,
             metadata: { ...data },
-            computed,
-            ...(segments[segments.length - 1] === HISTORY_FILE ? { chunking: ChunkingMode.Entries } : {})
+            computed
         };
     }
 

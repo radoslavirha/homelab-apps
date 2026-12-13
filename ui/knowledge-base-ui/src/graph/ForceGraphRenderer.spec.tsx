@@ -172,6 +172,21 @@ describe('ForceGraphRenderer', () => {
         expect(strokes).toEqual([{ style: theme.withAlpha(light.missing, 0.38), dash: [3, 2] }]);
     });
 
+    it('draws an external link as a hollow dot with a border and no tint, named after its URL', () => {
+        const renderer = mounted();
+        const url = 'https://example.test/docs/page';
+        act(() => renderer.render({ kbs: view.kbs, nodes: [view.nodes[0]!, { id: url, kind: 'external', in: 1 }], edges: [] }));
+        const { ctx, fills, strokes } = recorder();
+        node(url).x = 0;
+        node(url).y = 0;
+
+        props().nodeCanvasObject?.(node(url), ctx, 1);
+
+        expect([node(url).label, node(url).kbIndex]).toEqual(['example.test/page', undefined]);
+        expect(fills).toEqual([GraphTheme.LIGHT.background]);
+        expect(strokes).toEqual([{ style: GraphTheme.LIGHT.muted, dash: [] }]);
+    });
+
     it('draws the selected node larger, in the highlight colour with a solid ring', () => {
         const renderer = mounted();
         act(() => renderer.render(view));

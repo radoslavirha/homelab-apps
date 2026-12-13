@@ -13,7 +13,6 @@ import { GitHubContentDTO } from '../../endpoints/github/dto/GitHubContentDTO.js
 import { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitHubTreeDTO } from '../../endpoints/github/dto/GitHubTreeDTO.js';
 import { GitHubEndpoint } from '../../endpoints/github/GitHubEndpoint.js';
-import { ChunkingMode } from '../../models/ChunkingMode.enum.js';
 import type { GitKnowledgeBaseConfig } from '../../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../../services/ConfigService.js';
 import { SourceRoot } from '../SourceRoot.enum.js';
@@ -39,8 +38,7 @@ const notFound = (): RequestError => new RequestError('Not Found', 404, { reques
 const BLOBS: Record<string, string> = {
     'sha-note': '---\ndate: 2026-10-13\ntype: decision\nrepos: [homelab]\n---\n\n# A note\n\n## Decision\n\nYes.\n',
     'sha-spec': '---\nstatus: draft\ncreated: 2026-10-14\n---\n# A spec\n',
-    'sha-mirror': '# Architecture\n',
-    'sha-history': '# history\n\n## entry\n'
+    'sha-mirror': '# Architecture\n'
 };
 
 const TREE = Serializer.deserialize({
@@ -152,16 +150,15 @@ describe('GitSourceAdapter', () => {
             expect(changes.upserts.map((document) => document.externalId)).toEqual([
                 'content/raw/2026-01-09-note.md',
                 'content/work/2026-01-10-x/spec.md',
-                'mirror/homelab/docs/architecture.md',
-                'mirror/homelab/_history.md'
+                'mirror/homelab/docs/architecture.md'
             ]);
         });
 
         it('builds documents with metadata, computed fields, title, date, the blob SHA as version and a link to the indexed commit', async () => {
-            expect.assertions(5);
+            expect.assertions(3);
 
             const { upserts } = await adapter().changes(null);
-            const [note, spec, mirror, history] = upserts;
+            const [note, spec, mirror] = upserts;
 
             expect(note).toMatchObject({
                 title: 'A note',
@@ -171,10 +168,8 @@ describe('GitSourceAdapter', () => {
                 metadata: { type: 'decision', repos: ['homelab'], date: '2026-10-13' },
                 computed: { area: 'raw' }
             });
-            expect(note.chunking).toBeUndefined();
             expect(spec).toMatchObject({ title: 'A spec', date: '2026-10-14', metadata: { status: 'draft' }, computed: { area: 'work' } });
             expect(mirror).toMatchObject({ title: 'Architecture', date: null, metadata: {}, computed: { area: 'homelab' } });
-            expect(history.chunking).toBe(ChunkingMode.Entries);
         });
 
         it('refuses a truncated tree rather than indexing part of it as complete', async () => {

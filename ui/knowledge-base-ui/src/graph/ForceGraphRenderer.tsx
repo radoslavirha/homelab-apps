@@ -3,6 +3,7 @@ import type { Root } from 'react-dom/client';
 import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { GraphView } from '../model/GraphView.js';
+import { ExternalUrl } from '../services/ExternalUrl.js';
 import type { ForceGraphData } from './ForceGraphData.js';
 import { ForceGraphView } from './ForceGraphView.js';
 import type { ForceNode } from './ForceNode.js';
@@ -16,6 +17,7 @@ import type { GraphRenderer } from './GraphRenderer.js';
 export class ForceGraphRenderer implements GraphRenderer {
     private static readonly LIGHT_QUERY = '(prefers-color-scheme: light)';
 
+    private readonly externalUrl = new ExternalUrl();
     private root?: Root;
     private observer?: ResizeObserver;
     private media?: MediaQueryList;
@@ -138,11 +140,13 @@ export class ForceGraphRenderer implements GraphRenderer {
     private label(node: GraphNode): string {
         if (node.kind === 'hidden') return `${node.kb} (no access)`;
         if (node.kind === 'missing') return `${node.docId ?? node.id} (missing)`;
+        if (node.kind === 'external') return this.externalUrl.label(node.id);
         return node.title ?? node.docId ?? node.id;
     }
 
     private kbIndex(view: GraphView, node: GraphNode): number | undefined {
+        if (node.kind === 'hidden' || node.kb === undefined) return undefined;
         const index = view.kbs.indexOf(node.kb);
-        return node.kind === 'hidden' || index < 0 ? undefined : index;
+        return index < 0 ? undefined : index;
     }
 }

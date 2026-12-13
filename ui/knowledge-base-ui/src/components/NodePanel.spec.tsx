@@ -84,6 +84,26 @@ describe('<NodePanel />', () => {
         expect(screen.queryByRole('button', { name: 'Show neighbourhood' })).not.toBeInTheDocument();
     });
 
+    it('shows an external link with its URL, who links to it and a new tab to open it', () => {
+        setup({ id: 'https://github.com/jdoe/kb/pull/12', kind: 'external', in: 3 });
+
+        expect(screen.getByRole('heading', { name: 'kb/12' })).toBeInTheDocument();
+        expect(screen.getByText('https://github.com/jdoe/kb/pull/12', { selector: 'code' })).toBeInTheDocument();
+        expect(screen.getByText('Linked from').nextElementSibling).toHaveTextContent('3');
+        expect(screen.getByRole('link', { name: 'Open link' })).toHaveAttribute('href', 'https://github.com/jdoe/kb/pull/12');
+        expect(screen.getByRole('link', { name: 'Open link' })).toHaveAttribute('target', '_blank');
+        expect(screen.queryByText('Knowledge base')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/Local folder/)).not.toBeInTheDocument();
+        expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Close']);
+    });
+
+    it('does not offer to open an external link of another scheme', () => {
+        setup({ id: 'obsidian://open?file=a', kind: 'external', in: 1 });
+
+        expect(screen.getByRole('heading', { name: 'obsidian://open?file=a' })).toBeInTheDocument();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
     it('asks for the neighbourhood and closes', async () => {
         expect.assertions(2);
         const { onShowAround, onClose } = setup(doc, kb);

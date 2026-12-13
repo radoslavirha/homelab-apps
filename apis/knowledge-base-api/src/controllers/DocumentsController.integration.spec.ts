@@ -466,6 +466,34 @@ describe('DocumentsController (integration)', () => {
             expect(Object.keys(lean.body.nodes[0])).not.toEqual(expect.arrayContaining(['metadata', 'snippet']));
         });
 
+        it('adds the URLs the readable documents link to on request, hanging on a neighbourhood without being walked through', async () => {
+            expect.assertions(5);
+
+            const hidden = 'https://private.test/page';
+            const external = (url: string): DocumentLinkDTO => TestSeed.linkDTO(url, { url, state: 'external' });
+
+            await addOther(false);
+            await seed('other', 'content/c.md', [external(hidden)]);
+            await seed('development', 'content/a.md', [external(URL), external(URL)]);
+            await seed('development', 'content/b.md', [external(URL)]);
+
+            const all = await graph({ include: 'external' });
+            const near = await graph({ include: 'external', around: 'kb:development/content/a.md', depth: '3' });
+
+            expect(all.body.nodes).toEqual([
+                doc('development/content/a.md', { in: 0, out: 0, external: 2 }),
+                doc('development/content/b.md', { in: 0, out: 0, external: 1 }),
+                { id: URL, kind: 'external', in: 2 }
+            ]);
+            expect(all.body.links).toEqual([
+                { source: 'kb:development/content/a.md', target: URL, count: 2 },
+                { source: 'kb:development/content/b.md', target: URL, count: 1 }
+            ]);
+            expect(near.body.nodes.map((entry: { id: string }) => entry.id)).toEqual(['kb:development/content/a.md', URL]);
+            expect(near.body.links).toEqual([{ source: 'kb:development/content/a.md', target: URL, count: 2 }]);
+            expect((await graph({ include: 'external', around: URL })).status).toBe(404);
+        });
+
         it('narrows to the neighbourhood of a document with around and depth, across knowledge bases', async () => {
             expect.assertions(5);
 

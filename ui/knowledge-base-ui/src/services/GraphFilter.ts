@@ -7,6 +7,7 @@ import type { GraphView } from '../model/GraphView.js';
 /**
  * Picks what is drawn. The filters pick documents; while one is set, a missing or hidden node is
  * drawn only when a drawn document links to it or from it. Hidden nodes are drawn only when shown.
+ * External nodes are drawn only when shown and a drawn document links to them.
  */
 export class GraphFilter {
     public apply(model: GraphModel, filter: GraphFilterValue): GraphView {
@@ -18,9 +19,11 @@ export class GraphFilter {
         }
 
         const filtering = filter.kb !== undefined || filter.area !== undefined || filter.type !== undefined;
-        const nodes = model.nodes.filter(node => node.kind === 'doc'
-            ? docs.has(node.id)
-            : (!filtering || linked.has(node.id)) && (node.kind !== 'hidden' || filter.showHidden));
+        const nodes = model.nodes.filter(node => {
+            if (node.kind === 'doc') return docs.has(node.id);
+            if (node.kind === 'external') return filter.showExternal && linked.has(node.id);
+            return (!filtering || linked.has(node.id)) && (node.kind !== 'hidden' || filter.showHidden);
+        });
         const shown = new Set(nodes.map(node => node.id));
         const edges = model.edges.filter(edge => shown.has(edge.source) && shown.has(edge.target));
         return { kbs: this.knowledgeBases(model), nodes, edges };

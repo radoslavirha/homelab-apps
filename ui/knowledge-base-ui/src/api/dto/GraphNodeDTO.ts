@@ -4,7 +4,8 @@ import type { MissingReason } from '../../model/MissingReason.js';
 export interface GraphNodeDTO {
     id: string;
     kind: GraphNodeKind;
-    kb: string;
+    /** Not on an external node. */
+    kb?: string;
     docId?: string;
     title?: string | null;
     type?: string | null;

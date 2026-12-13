@@ -1,12 +1,10 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ChunkingMode } from '../models/ChunkingMode.enum.js';
 import { MarkdownChunkerService, type MarkdownChunkOptions } from './MarkdownChunkerService.js';
 
 const options = (overrides: Partial<MarkdownChunkOptions> = {}): MarkdownChunkOptions => ({
     externalId: 'work/spec.md',
     title: 'Knowledge base index',
-    mode: ChunkingMode.Sections,
     maxChars: 3000,
     overlapChars: 0,
     ...overrides
@@ -204,42 +202,6 @@ describe('MarkdownChunkerService', () => {
                 `${paragraph('a', 100)}\n\n${paragraph('b', 100)}`,
                 `${paragraph('b', 100)}\n\n${paragraph('c', 100)}`
             ]);
-        });
-    });
-
-    describe('entries', () => {
-        const HISTORY = `# homelab — docs history
-
-Generated. Do not edit.
-
-## 2026-10-14 · \`d81caee\` · feat(postgres): generate role passwords
-
-> Role passwords are no longer seeded by hand.
-
-### Not a boundary in entries mode
-
-Files: \`docs/secrets.md\`
-
-## 2026-10-13 · \`8c49715\` · refactor(agents): slim AGENTS.md
-
-> AGENTS.md is rewritten.
-`;
-
-        it('makes one chunk per H2 entry, H3 included, never split', () => {
-            const chunks = chunker.chunk(HISTORY, options({ externalId: 'mirror/homelab/_history.md', mode: ChunkingMode.Entries, maxChars: 50 }));
-
-            expect(chunks.map((chunk) => chunk.heading)).toEqual([
-                '',
-                '2026-10-14 · `d81caee` · feat(postgres): generate role passwords',
-                '2026-10-13 · `8c49715` · refactor(agents): slim AGENTS.md'
-            ]);
-            expect(chunks[1].body).toContain('### Not a boundary in entries mode');
-        });
-
-        it('anchors entries the way GitHub does — punctuation dropped, every space a hyphen', () => {
-            const chunks = chunker.chunk(HISTORY, options({ externalId: 'mirror/homelab/_history.md', mode: ChunkingMode.Entries }));
-
-            expect(chunks[1].anchor).toBe('mirror/homelab/_history.md#2026-10-14--d81caee--featpostgres-generate-role-passwords');
         });
     });
 

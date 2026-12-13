@@ -6,7 +6,7 @@ import type { PaintState } from './PaintState.js';
 
 /**
  * Draws nodes, links and labels on the force graph's canvas. Plain dots: radius 5, 7 when selected
- * with a ring, a dashed ring on a missing node. Sizes, ring alphas and the label zoom threshold
+ * with a ring, a dashed ring on a missing node, and a hollow dot with a border for an external link. Sizes, ring alphas and the label zoom threshold
  * follow OpenKnowledge's graph; the hover dimming is this UI's own.
  */
 export class GraphPainter {
@@ -15,6 +15,8 @@ export class GraphPainter {
     /** Labels show from this zoom on. */
     public static readonly LABEL_ZOOM = 1.8;
     private static readonly DIMMED_ALPHA = 0.2;
+    /** Border of a hollow dot, in graph units, so that it stays hollow at every zoom. */
+    private static readonly BORDER = 1.5;
 
     private readonly theme = new GraphTheme();
     private readonly placer = new LabelPlacer();
@@ -49,10 +51,17 @@ export class GraphPainter {
         const dark = state.palette.dark;
         ctx.save();
         if (this.dimmed(node, state)) ctx.globalAlpha = GraphPainter.DIMMED_ALPHA;
+        const hollow = node.node.kind === 'external';
         ctx.beginPath();
-        ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI, false);
-        ctx.fillStyle = this.nodeColour(node, state);
+        // The border is inside the radius, where the arrows stop.
+        ctx.arc(node.x, node.y, hollow ? radius - GraphPainter.BORDER / 2 : radius, 0, 2 * Math.PI, false);
+        ctx.fillStyle = hollow ? state.palette.background : this.nodeColour(node, state);
         ctx.fill();
+        if (hollow) {
+            ctx.strokeStyle = this.nodeColour(node, state);
+            ctx.lineWidth = GraphPainter.BORDER;
+            ctx.stroke();
+        }
         if (outer > radius) {
             const missing = node.node.kind === 'missing' && node.id !== state.selectedId;
             ctx.beginPath();
@@ -136,6 +145,7 @@ export class GraphPainter {
         const lines = [`<strong>${this.escape(node.label)}</strong>`];
         if (node.node.kind === 'missing') lines.push('Missing: the link target does not exist');
         if (node.node.kind === 'hidden') lines.push('A knowledge base you may not read');
+        if (node.node.kind === 'external') lines.push(`External link: ${this.escape(node.id)}`);
         if (node.node.type !== undefined) lines.push(`type: ${this.escape(node.node.type)}`);
         if (node.node.area !== undefined) lines.push(`area: ${this.escape(node.node.area)}`);
         return lines.join('<br>');

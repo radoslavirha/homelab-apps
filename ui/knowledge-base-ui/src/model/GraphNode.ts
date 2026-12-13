@@ -1,13 +1,13 @@
 import type { GraphNodeKind } from './GraphNodeKind.js';
 import type { MissingReason } from './MissingReason.js';
 
-/** One node of the link graph. Everything past `kb` is unset where the node's kind has none. */
+/** One node of the link graph. Everything past `kind` is unset where the node's kind has none. */
 export interface GraphNode {
     readonly id: string;
     readonly kind: GraphNodeKind;
-    /** `kb.yaml` id of the knowledge base. */
-    readonly kb: string;
-    /** The document's id in its knowledge base; for a `GIT` source, its file path in the repository. Not on a hidden node. */
+    /** `kb.yaml` id of the knowledge base. Not on an external node, whose `id` is the URL as written. */
+    readonly kb?: string;
+    /** The document's id in its knowledge base; for a `GIT` source, its file path in the repository. Not on a hidden or external node. */
     readonly docId?: string;
     readonly title?: string;
     readonly type?: string;
