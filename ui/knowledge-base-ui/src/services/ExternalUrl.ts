@@ -20,6 +20,11 @@ export class ExternalUrl {
         return last === undefined ? parsed.host : `${parsed.host}/${last}`;
     }
 
+    /** The text of the button that opens it: a github.com address is named as a document's GitHub link is. */
+    public action(url: string): string {
+        return this.web(url)?.hostname === 'github.com' ? 'Open on GitHub' : 'Open link';
+    }
+
     /** Only `http(s)`, `//…` and `mailto:` become a link: a document may name any scheme. */
     public openable(url: string): boolean {
         return ExternalUrl.WEB.test(url) || ExternalUrl.MAIL.test(url);
