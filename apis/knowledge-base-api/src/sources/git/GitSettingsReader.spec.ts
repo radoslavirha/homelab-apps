@@ -44,6 +44,8 @@ describe('GitSettingsReader', () => {
             '  root: copies/',
             '  sources:',
             '    - repo: homelab',
+            'links:',
+            '  exclude: ["**/CHANGELOG.md"]',
             'future: true'
         ].join('\n'));
 
@@ -54,7 +56,8 @@ describe('GitSettingsReader', () => {
             contentRoot: 'docs/',
             exclude: ['docs/drafts/'],
             extensions: ['.md', '.mdx'],
-            mirrorRoot: 'copies/'
+            mirrorRoot: 'copies/',
+            linksExclude: ['**/CHANGELOG.md']
         });
     });
 

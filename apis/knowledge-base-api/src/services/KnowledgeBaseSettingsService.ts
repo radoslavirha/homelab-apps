@@ -137,7 +137,8 @@ export class KnowledgeBaseSettingsService {
             contentRoot: declared.contentRoot ?? configured.contentRoot,
             mirrorRoot: declared.mirrorRoot ?? configured.mirrorRoot,
             exclude: declared.exclude ?? configured.exclude,
-            extensions: declared.extensions ?? configured.extensions
+            extensions: declared.extensions ?? configured.extensions,
+            linksExclude: declared.linksExclude ?? kb.links.exclude
         });
 
         if (!merged.success) {

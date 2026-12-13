@@ -47,10 +47,10 @@ export class DocumentRepository {
      * chunk whose hash survives keeps its row, so its embeddings survive with it, and only new
      * or changed text is embedded again.
      *
-     * The links are replaced whenever the document is rewritten, and also when it is unchanged but
-     * its links were extracted by an older `linksVersion` than this one: that is how existing rows
-     * get their links, and how a change to the extractor reaches every document. Neither counts as
-     * a change to the document. `chunksVersion` is recorded the same way: a document listed again
+     * The links are replaced on every upsert, also of an unchanged document: what a document yields
+     * depends on the settings and the extractor, not on its content alone. Only links stored by a
+     * newer `linksVersion` are left alone. That does not count as a change to the document.
+     * `chunksVersion` is recorded the same way: a document listed again
      * because its chunks were cut by an older chunker is re-chunked like any other, and is
      * unchanged when its chunk hashes are.
      */
@@ -81,7 +81,7 @@ export class DocumentRepository {
                         [row.id, document.version, document.url, Math.max(row.links_version, linksVersion), Math.max(row.chunks_version, chunksVersion)]
                     );
 
-                    if (row.links_version < linksVersion) {
+                    if (row.links_version <= linksVersion) {
                         await this.replaceLinks(client, row.id, links);
                     }
 

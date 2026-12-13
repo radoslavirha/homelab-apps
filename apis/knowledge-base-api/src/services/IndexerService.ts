@@ -3,6 +3,7 @@ import { withSpan } from '@radoslavirha/otel';
 import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
+import picomatch from 'picomatch';
 import { DocumentMapper } from '../mappers/DocumentMapper.js';
 import { ContentType } from '../models/config/ContentType.enum.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
@@ -305,8 +306,12 @@ export class IndexerService {
         }
     }
 
-    /** The document's outgoing links, found the way its KB's content type says. */
+    /** The document's outgoing links, found the way its KB's content type says; none under `linksExclude`. */
     public links(settings: KnowledgeBaseSettings, document: SourceDocument): LinkEdge[] {
+        if (picomatch.isMatch(document.externalId, settings.linksExclude, { dot: true })) {
+            return [];
+        }
+
         switch (settings.contentType) {
             case ContentType.Markdown: {
                 const { data, body } = this.frontmatter.parse(document.content);
