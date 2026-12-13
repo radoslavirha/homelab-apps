@@ -90,8 +90,8 @@ describe('<NodePanel />', () => {
         expect(screen.getByRole('heading', { name: 'kb/12' })).toBeInTheDocument();
         expect(screen.getByText('https://github.com/jdoe/kb/pull/12', { selector: 'code' })).toBeInTheDocument();
         expect(screen.getByText('Linked from').nextElementSibling).toHaveTextContent('3');
-        expect(screen.getByRole('link', { name: 'Open link' })).toHaveAttribute('href', 'https://github.com/jdoe/kb/pull/12');
-        expect(screen.getByRole('link', { name: 'Open link' })).toHaveAttribute('target', '_blank');
+        expect(screen.getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute('href', 'https://github.com/jdoe/kb/pull/12');
+        expect(screen.getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute('target', '_blank');
         expect(screen.queryByText('Knowledge base')).not.toBeInTheDocument();
         expect(screen.queryByLabelText(/Local folder/)).not.toBeInTheDocument();
         expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Close']);

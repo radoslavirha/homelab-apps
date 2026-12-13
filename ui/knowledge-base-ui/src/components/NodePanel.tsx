@@ -42,7 +42,7 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                 )}
                 {open !== undefined && <a className="btn btn--ghost btn--sm" href={open}>Open in OpenKnowledge</a>}
                 {github !== undefined && <a className="btn btn--ghost btn--sm" href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
-                {external && externalUrl.openable(node.id) && <a className="btn btn--ghost btn--sm" href={node.id} target="_blank" rel="noreferrer">Open link</a>}
+                {external && externalUrl.openable(node.id) && <a className="btn btn--ghost btn--sm" href={node.id} target="_blank" rel="noreferrer">{externalUrl.action(node.id)}</a>}
                 {node.kind === 'doc' && <button type="button" className="btn btn--ghost btn--sm" onClick={onShowAround}>Show neighbourhood</button>}
             </p>
             <dl>

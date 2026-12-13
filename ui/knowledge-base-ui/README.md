@@ -19,8 +19,9 @@ hidden; a link to a document that does not exist is marked missing.
 **Show external links** (off at first) adds one hollow node for each URL the drawn documents link to.
 It is labelled `<repo>/<last segment>` on GitHub (`<repo>@<sha7>` for a commit),
 `<host>/<last segment>` elsewhere, and with the URL itself when it is not a web address. Its side panel
-has the full URL, how many documents link to it, and **Open link** (a new tab) for `http(s)`, `//…`
-and `mailto:` URLs. The search and the dead links list cover documents only.
+has the full URL, how many documents link to it, and a button (a new tab) for `http(s)`, `//…` and
+`mailto:` URLs: **Open on GitHub** for a github.com address, **Open link** for every other. The search
+and the dead links list cover documents only.
 
 The search box finds documents by title or path among the nodes the filters leave drawn: every word
 has to be in one of the two, and title matches come first. Matches are ringed and the other nodes
