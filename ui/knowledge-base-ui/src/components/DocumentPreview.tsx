@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -8,7 +8,9 @@ import type { GraphNode } from '../model/GraphNode.js';
 import { MarkdownDocument } from '../services/MarkdownDocument.js';
 import { PreviewLinks } from '../services/PreviewLinks.js';
 import { CloseButton } from './CloseButton.js';
+import { DiagramLinkContext } from './DiagramLinkContext.js';
 import { HistoryButton } from './HistoryButton.js';
+import { MarkdownPre } from './MarkdownPre.js';
 
 interface Props {
     client: KnowledgeBaseApiClient;
@@ -63,6 +65,21 @@ export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props)
     };
     const step = (by: number) => setHistory(({ nodes, index }) => ({ nodes, index: index + by }));
 
+    // What a link to a document or to a heading does, written in markdown or in a diagram.
+    const openLink = (href: string) => {
+        const link = links.resolve(href, node, graph);
+        if (link.kind === 'document') {
+            follow(link.node);
+        } else if (link.kind === 'anchor' && rendered.current !== null) {
+            links.anchorTarget(rendered.current, href)?.scrollIntoView?.();
+        }
+    };
+    // Kept while the document is, so that a diagram is not marked up again on every render.
+    const diagramLinks = useMemo(
+        () => ({ kind: (href: string) => links.resolve(href, node, graph).kind, follow: openLink }),
+        [node, graph]
+    );
+
     // No link may navigate the app: only an external one is a real link, and it opens in a new tab.
     const Anchor = ({ href = '', id, title: hint, children }: ComponentProps<'a'>) => {
         const link = links.resolve(href, node, graph);
@@ -78,13 +95,7 @@ export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props)
                 id={id}
                 title={hint}
                 className="document-preview__link"
-                onClick={() => {
-                    if (link.kind === 'document') {
-                        follow(link.node);
-                    } else if (rendered.current !== null) {
-                        links.anchorTarget(rendered.current, href)?.scrollIntoView?.();
-                    }
-                }}
+                onClick={() => openLink(href)}
             >
                 {children}
             </button>
@@ -111,15 +122,17 @@ export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props)
                 {error !== undefined && <p role="alert">{error}</p>}
                 {error === undefined && body === undefined && <p>Loading…</p>}
                 {body !== undefined && (
-                    <Markdown
-                        remarkPlugins={[remarkGfm]}
-                        skipHtml
-                        // `a` decides for itself what a link does, and needs `kb:` links as written.
-                        urlTransform={(url, key) => key === 'href' ? url : defaultUrlTransform(url)}
-                        components={{ a: Anchor }}
-                    >
-                        {body}
-                    </Markdown>
+                    <DiagramLinkContext.Provider value={diagramLinks}>
+                        <Markdown
+                            remarkPlugins={[remarkGfm]}
+                            skipHtml
+                            // `a` decides for itself what a link does, and needs `kb:` links as written.
+                            urlTransform={(url, key) => key === 'href' ? url : defaultUrlTransform(url)}
+                            components={{ a: Anchor, pre: MarkdownPre }}
+                        >
+                            {body}
+                        </Markdown>
+                    </DiagramLinkContext.Provider>
                 )}
             </div>
         </dialog>

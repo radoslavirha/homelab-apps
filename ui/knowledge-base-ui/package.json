@@ -21,6 +21,7 @@
     "@radoslavirha/ui-auth": "workspace:*",
     "@radoslavirha/ui-kit": "workspace:*",
     "@radoslavirha/ui-runtime": "workspace:*",
+    "mermaid": "^12.4.1",
     "react": "catalog:react",
     "react-dom": "catalog:react",
     "react-force-graph-2d": "^1.29.3",
