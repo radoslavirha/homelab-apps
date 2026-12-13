@@ -1,5 +1,11 @@
 # @radoslavirha/auth
 
+## 0.6.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `local-api-key` verifier type, a workaround for deployments with no IdP: `Authorization: Bearer <key>` matched against configured users, each with a key from a file or a value and its own roles.
+
 ## 0.5.0
 
 ### Minor Changes
