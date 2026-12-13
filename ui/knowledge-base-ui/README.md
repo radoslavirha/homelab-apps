@@ -1,7 +1,7 @@
 ---
 type: component
 component: knowledge-base-ui
-description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, finds documents by title or path, lists dead links, and opens a document in OpenKnowledge."
+description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, can show the external URLs they link to, finds documents by title or path, lists dead links, and opens a document in OpenKnowledge."
 tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
 ---
 
