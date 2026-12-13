@@ -1,8 +1,8 @@
 ---
 type: component
 component: knowledge-base-ui
-description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, can show the external URLs they link to, finds documents by title or path, lists dead links, and opens a document in OpenKnowledge."
-tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
+description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, can show the external URLs they link to, finds documents by title or path, lists dead links, previews a document with its mermaid diagrams, and opens it in OpenKnowledge."
+tags: [ui, knowledge-base, mermaid, openknowledge, github, auth, authentik]
 ---
 
 # knowledge-base-ui
@@ -41,6 +41,13 @@ and forward through the documents opened this way, an
 knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
 and the document id is the file's path in the repository. A document of any other source, a missing
 document and a hidden knowledge base get no link, and no local folder can be set for them.
+
+In the preview, a `mermaid` fence is drawn as a diagram, laid out with dagre, in the system's light or
+dark theme. Mermaid is loaded when a document first has one, and runs at its `strict` security level. A
+diagram wider than the column is fitted to it and gets zoom buttons, up to twice its natural size. One
+that cannot be drawn shows mermaid's message and its source. A link in a diagram (`click … href`)
+follows the same rules as a link in the text, except a `kb:` link, which mermaid removes. Diagrams need
+a browser mermaid 12 supports (Safari 17.4 or newer).
 
 | Link | URL | When |
 |------|-----|------|
