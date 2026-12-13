@@ -1824,6 +1824,7 @@ Required.
 | `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
 | `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
+| `knowledgeBases[].links` | object |  | `{}` | Which documents' links are recorded. |
 | `knowledgeBases[].layout` | `"OKF_V0_3"` |  |  | The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB's schemas. Needs a source whose documents have paths. A fallback: `layout: OKF` in `kb.yaml` wins, its version read from `okf_version` in the content root's `index.md`. Unset in both: no convention. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
 | `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
@@ -1851,6 +1852,18 @@ Required.
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
 | `knowledgeBases[].chunking.maxChars` | integer (≥ 200) |  | `3000` | A section longer than this is split at paragraph boundaries, the heading kept on every part. 3000 is what the model measurement ran with: chunks p50 721, p95 2719, max 3226 characters on the development KB — inside embeddinggemma's 2k-token context. |
 | `knowledgeBases[].chunking.overlapChars` | integer (≥ 0) |  | `0` | Trailing paragraphs of one part repeated at the start of the next, up to this length. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>knowledgeBases[].links</code> — Which documents' links are recorded.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `knowledgeBases[].links` | object |  | `{}` | Which documents' links are recorded. |
+| `knowledgeBases[].links.exclude` | array of string (non-empty) |  | `[]` | Globs over a document's path from the source's root, e.g. `**/CHANGELOG.md`. A matching document is indexed and searched, but its links are not recorded. A fallback: `links.exclude` in `kb.yaml` wins. |
 
 </blockquote>
 </details>

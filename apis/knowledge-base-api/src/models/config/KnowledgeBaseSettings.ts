@@ -15,7 +15,8 @@ export const KnowledgeBaseSettingsSchema = z.object({
     contentRoot: GitRootSchema,
     mirrorRoot: GitRootSchema.optional(),
     exclude: z.array(z.string()),
-    extensions: z.array(z.string().startsWith('.'))
+    extensions: z.array(z.string().startsWith('.')),
+    linksExclude: z.array(z.string())
 }).superRefine((settings, context) => GitRoots.check(settings, context));
 
 /** The settings of one knowledge base at one revision, resolved. */

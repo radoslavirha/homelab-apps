@@ -155,14 +155,24 @@ describe('DocumentRepository', () => {
             ]);
         });
 
-        it('leaves an unchanged document\'s links alone when they are of the current version', async () => {
+        it('replaces an unchanged document\'s links, still as unchanged: the settings decide them too', async () => {
             expect.assertions(2);
 
             await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [TestSeed.linkDTO('content/b.md')], VERSION, MarkdownChunkerService.VERSION);
 
             expect(await documents.upsert(TestSeed.documentDTO('content/a.md', { version: 'c2' }), 'english', chunks, [TestSeed.linkDTO('content/other.md')], VERSION, MarkdownChunkerService.VERSION))
                 .toBe(DOCUMENT_CHANGE_VALUE_UNCHANGED);
+            expect((await links()).map((link) => link.target)).toEqual(['content/other.md']);
+        });
+
+        it('leaves links of a newer version alone, as an older instance finds during a rollout', async () => {
+            expect.assertions(2);
+
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [TestSeed.linkDTO('content/b.md')], VERSION + 1, MarkdownChunkerService.VERSION);
+            await documents.upsert(TestSeed.documentDTO('content/a.md', { version: 'c2' }), 'english', chunks, [TestSeed.linkDTO('content/other.md')], VERSION, MarkdownChunkerService.VERSION);
+
             expect((await links()).map((link) => link.target)).toEqual(['content/b.md']);
+            expect(await linksVersion()).toEqual([VERSION + 1]);
         });
 
         it('backfills an unchanged document whose links are of an older version, still as unchanged', async () => {

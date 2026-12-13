@@ -13,4 +13,5 @@ export interface SourceSettings {
     readonly mirrorRoot?: string;
     readonly exclude?: readonly string[];
     readonly extensions?: readonly string[];
+    readonly linksExclude?: readonly string[];
 }

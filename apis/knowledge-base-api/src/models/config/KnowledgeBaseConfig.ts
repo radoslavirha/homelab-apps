@@ -29,6 +29,10 @@ const KnowledgeBaseBaseSchema = z.object({
     conventionsPath: ConventionsPathSchema.optional()
         .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none.'),
     chunking: ChunkingConfigSchema,
+    links: z.object({
+        exclude: z.array(z.string().min(1)).default([])
+            .describe('Globs over a document\'s path from the source\'s root, e.g. `**/CHANGELOG.md`. A matching document is indexed and searched, but its links are not recorded. A fallback: `links.exclude` in `kb.yaml` wins.')
+    }).prefault({}).describe('Which documents\' links are recorded.'),
     layout: z.enum(KnowledgeBaseLayout).optional()
         .describe('The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB\'s schemas. Needs a source whose documents have paths. A fallback: `layout: OKF` in `kb.yaml` wins, its version read from `okf_version` in the content root\'s `index.md`. Unset in both: no convention.')
 });

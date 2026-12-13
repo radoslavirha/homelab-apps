@@ -17,5 +17,6 @@ export const KbYamlSettingsSchema = z.object({
     /** `mirror.sources` is the sync workflow's. */
     mirror: z.object({ root: GitRootSchema.optional() }).optional(),
     exclude: z.array(z.string()).optional(),
-    extensions: z.array(z.string().startsWith('.')).optional()
+    extensions: z.array(z.string().startsWith('.')).optional(),
+    links: z.object({ exclude: z.array(z.string().min(1)).optional() }).optional()
 });

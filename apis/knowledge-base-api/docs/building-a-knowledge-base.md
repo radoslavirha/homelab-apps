@@ -74,6 +74,8 @@ mirror:
   root: mirror/              # see Mirror
 exclude: ["content/drafts/"] # path prefixes never indexed
 extensions: [".md"]          # the default
+links:
+  exclude: ["**/CHANGELOG.md"] # globs: searched, but their links are not recorded, see Links
 ```
 
 - **The content folder** is `content.dir` of `.ok/config.yml`. A repository without OpenKnowledge
@@ -109,6 +111,9 @@ In a link, `/x` means `content/x`. Outside `content/`, use `kb:<kb-id>/<read id>
 - In a mirrored document, `/x` starts at its `mirror/<repo>/` folder, and a relative link may not
   leave that folder.
 - Images and links inside code are ignored. Headings after `#` are not checked.
+- A document whose path from the repository root matches a `links.exclude` glob has no links
+  recorded: for generated files such as changelogs, where every line links a commit or a pull
+  request. It is still searched, and links that point at it still count.
 
 ## Conventions: README.md
 

@@ -568,6 +568,37 @@ describe('IndexerService', () => {
             expect(await links()).toEqual([['content/a.md', 'content/c.md', 'internal']]);
         });
 
+        it('records no links for a document under links.exclude, and follows the setting when it changes', async () => {
+            expect.assertions(4);
+
+            const upserts = [
+                TestFakes.sourceDocument('content/a.md', '## A\n\n[b](b.md)\n'),
+                TestFakes.sourceDocument('content/x/CHANGELOG.md', '## 1.0.0\n\n[#1](https://example.test/pull/1)\n')
+            ];
+            const all = [
+                ['content/a.md', 'content/b.md', 'internal'],
+                ['content/x/CHANGELOG.md', 'https://example.test/pull/1', 'external']
+            ];
+
+            sources.adapter.seed('c2', 'kb.yaml', 'id: development\nlinks:\n  exclude: ["**/CHANGELOG.md"]\n');
+
+            sources.adapter.next = { upserts, deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual(all);
+
+            sources.adapter.next = { upserts, deletes: [], cursor: 'c2', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual([all[0]]);
+            expect(await count('SELECT count(*) AS n FROM documents')).toBe(2);
+
+            sources.adapter.next = { upserts, deletes: [], cursor: 'c3', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual(all);
+        });
+
         it('backfills the links of an unchanged document indexed before them, without re-embedding it', async () => {
             expect.assertions(3);
 

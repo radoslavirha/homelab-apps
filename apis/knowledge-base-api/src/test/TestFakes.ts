@@ -20,7 +20,7 @@ export class TestFakes {
 
     /** The settings `kb`'s API config alone gives, as for a repository that declares none. */
     public static settings(kb: KnowledgeBaseConfig, overrides: Partial<KnowledgeBaseSettings> = {}): KnowledgeBaseSettings {
-        const configured = KnowledgeBaseSettingsSchema.parse({ ...kb.git, contentType: kb.contentType, conventionsPath: kb.conventionsPath });
+        const configured = KnowledgeBaseSettingsSchema.parse({ ...kb.git, contentType: kb.contentType, conventionsPath: kb.conventionsPath, linksExclude: kb.links.exclude });
 
         return { ...configured, layout: kb.layout, ...overrides };
     }

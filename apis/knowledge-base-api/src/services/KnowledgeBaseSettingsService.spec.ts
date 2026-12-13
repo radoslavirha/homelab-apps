@@ -18,7 +18,8 @@ const CONFIGURED = {
     contentRoot: 'content/',
     mirrorRoot: 'mirror/',
     exclude: [],
-    extensions: ['.md']
+    extensions: ['.md'],
+    linksExclude: []
 };
 
 describe('KnowledgeBaseSettingsService', () => {
@@ -60,6 +61,8 @@ describe('KnowledgeBaseSettingsService', () => {
                 'conventionsPath: docs/RULES.md',
                 'exclude: [docs/drafts/]',
                 'extensions: [.mdx]',
+                'links:',
+                '  exclude: ["**/CHANGELOG.md"]',
                 'mirror:',
                 '  root: copies/'
             ].join('\n'));
@@ -71,7 +74,8 @@ describe('KnowledgeBaseSettingsService', () => {
                 contentRoot: 'docs/',
                 mirrorRoot: 'copies/',
                 exclude: ['docs/drafts/'],
-                extensions: ['.mdx']
+                extensions: ['.mdx'],
+                linksExclude: ['**/CHANGELOG.md']
             });
         });
 

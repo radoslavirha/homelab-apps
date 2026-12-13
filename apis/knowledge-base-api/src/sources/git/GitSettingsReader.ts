@@ -23,14 +23,14 @@ export class GitSettingsReader {
      * propagates as itself.
      */
     public async read(revision: string, signal?: AbortSignal): Promise<SourceSettings> {
-        const { mirror, contentRoot: declared, ...settings } = await this.kbYaml(revision, signal);
+        const { mirror, links, contentRoot: declared, ...settings } = await this.kbYaml(revision, signal);
         const contentDir = await this.contentDir(revision, signal);
 
         if (CommonUtils.notUndefined(declared) && CommonUtils.notUndefined(contentDir) && declared !== contentDir) {
             throw new InvalidSettingsError(`${KB_YAML_PATH} sets contentRoot to "${declared}", but ${OK_CONFIG_PATH} sets content.dir to "${contentDir}"; they must name the same folder.`);
         }
 
-        return { ...settings, contentRoot: contentDir ?? declared, mirrorRoot: mirror?.root };
+        return { ...settings, contentRoot: contentDir ?? declared, mirrorRoot: mirror?.root, linksExclude: links?.exclude };
     }
 
     private async kbYaml(revision: string, signal?: AbortSignal): Promise<z.infer<typeof KbYamlSettingsSchema>> {
