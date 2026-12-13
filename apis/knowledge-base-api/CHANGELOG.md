@@ -1,5 +1,30 @@
 # knowledge-base-api
 
+## 1.9.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Accept `auth.IDP.type: local-api-key`, a workaround for deployments with no IdP: a static key per user as a bearer token, each user with their own roles. A write without `On-Behalf-Of` is then for the user the key belongs to.
+
+- [#528](https://github.com/radoslavirha/homelab-apps/pull/528) [`88bd4b9`](https://github.com/radoslavirha/homelab-apps/commit/88bd4b9aa736fa029a497a35ae569ee6e69b38d0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `GET /documents/graph` takes `include=external`: each URL the documents link to is a node of kind `external`, linked from the documents citing it. `kb` is now optional on a graph node; without the include the response is as before.
+
+- [#527](https://github.com/radoslavirha/homelab-apps/pull/527) [`884dc6b`](https://github.com/radoslavirha/homelab-apps/commit/884dc6be5889006c326c05575eff2f2b2bfe106c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A knowledge base's repository declares the settings of its content: `kb.yaml` (`contentType`, `layout: OKF`, `conventionsPath`, `contentRoot`, `mirror.root`, `exclude`, `extensions`) and `.ok/config.yml` `content.dir`. The API config is the fallback and `git.contentRoot` is now optional. A `content.dir` that differs from `git.contentRoot` no longer fails the index run.
+
+- [#526](https://github.com/radoslavirha/homelab-apps/pull/526) [`496ff45`](https://github.com/radoslavirha/homelab-apps/commit/496ff45ecb9c5bdb11bf5e001ae3b58bae2e6ba5) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A mirrored document's computed `area` is now the first folder under the mirror root (the repository it came from) instead of the mirror root's own name. Run `POST /reindex?full=true` once to update documents already indexed.
+
+### Patch Changes
+
+- [#457](https://github.com/radoslavirha/homelab-apps/pull/457) [`33dab26`](https://github.com/radoslavirha/homelab-apps/commit/33dab2678d4c05d372035ffe323f9e514e9fa6dc) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A write to one knowledge base no longer postpones the scheduled indexing run of the others.
+
+- [#528](https://github.com/radoslavirha/homelab-apps/pull/528) [`88bd4b9`](https://github.com/radoslavirha/homelab-apps/commit/88bd4b9aa736fa029a497a35ae569ee6e69b38d0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Files named `_history.md` are no longer indexed. The first index run after the upgrade lists every knowledge base in full and removes the ones already stored.
+
+- [#529](https://github.com/radoslavirha/homelab-apps/pull/529) [`cdd1962`](https://github.com/radoslavirha/homelab-apps/commit/cdd1962ec364da4064510ae0d96a58cd3eae0218) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Bump toolkit-hub packages to their latest releases: `@radoslavirha/tsed-logger` 0.8.2 (the logged error response body no longer carries the request query string), `@radoslavirha/tsed-configuration` 0.11.5, `@radoslavirha/tsed-platform` 6.0.11 and `@radoslavirha/tsed-swagger` 9.1.26.
+- Updated dependencies [[`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe), [`cdd1962`](https://github.com/radoslavirha/homelab-apps/commit/cdd1962ec364da4064510ae0d96a58cd3eae0218)]:
+  - @radoslavirha/auth@0.6.0
+  - @radoslavirha/tsed-auth@0.5.2
+  - @radoslavirha/tsed-http-provider@0.2.17
+  - @radoslavirha/tsed-migrations@0.4.2
+
 ## 1.8.2
 
 ### Patch Changes
