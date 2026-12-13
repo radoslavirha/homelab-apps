@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.5.0
+
+### Minor Changes
+
+- [#533](https://github.com/radoslavirha/homelab-apps/pull/533) [`c0ac96e`](https://github.com/radoslavirha/homelab-apps/commit/c0ac96e688ebe9bc4310b55f1bed061ce96a3564) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The document preview draws mermaid diagrams, with zoom for wide ones and links that follow the preview's rules.
+
 ## 0.4.1
 
 ### Patch Changes
