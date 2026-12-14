@@ -125,6 +125,21 @@ describe('IndexerService', () => {
             expect(sources.adapter.listings.map(({ revision, settings }) => [revision, settings.contentRoot])).toEqual([['c1', 'docs/']]);
         });
 
+        it('indexes nothing under the skills folder', async () => {
+            expect.assertions(2);
+
+            sources.adapter.seed('c1', 'kb.yaml', 'id: development\nskillsPath: content/.agents/skills/\n');
+            sources.adapter.next = {
+                upserts: [TestFakes.sourceDocument('content/a.md', NOTE), TestFakes.sourceDocument('content/.agents/skills/x/SKILL.md', NOTE)],
+                deletes: [],
+                cursor: 'c1',
+                complete: true
+            };
+
+            await expect(indexer.index(dev, MANUAL)).resolves.toMatchObject({ upserted: 1 });
+            expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows).toEqual([{ external_id: 'content/a.md' }]);
+        });
+
         it('lists everything when they differ from those at the cursor, and compares again after', async () => {
             expect.assertions(1);
 

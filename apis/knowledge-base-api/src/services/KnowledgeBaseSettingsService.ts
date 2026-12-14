@@ -16,6 +16,12 @@ import type { SourceSettings } from '../sources/SourceSettings.js';
 import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseRepository.js';
 import { FrontmatterService } from './FrontmatterService.js';
 
+/** The revision requests go by and the settings there. */
+export interface RevisionSettings {
+    readonly revision: string;
+    readonly settings: KnowledgeBaseSettings;
+}
+
 /** The settings of one knowledge base at one revision, resolved or being resolved. */
 interface CachedSettings {
     readonly revision: string;
@@ -49,13 +55,18 @@ export class KnowledgeBaseSettingsService {
      * index run at the source's head. `503` when they cannot be resolved.
      */
     public async require(kb: KnowledgeBaseConfig): Promise<KnowledgeBaseSettings> {
+        return (await this.current(kb)).settings;
+    }
+
+    /** As {@link require}, with the revision the settings are of, for a caller that reads the source there. */
+    public async current(kb: KnowledgeBaseConfig): Promise<RevisionSettings> {
         const cursor = await this.knowledgeBases.getCursor(kb.id);
 
         try {
             const revision = cursor ?? await this.sources.get(kb).head?.();
 
             if (CommonUtils.notUndefined(revision)) {
-                return await this.at(kb, revision);
+                return { revision, settings: await this.at(kb, revision) };
             }
         } catch {
             throw new ServiceUnavailable(`Knowledge base ${kb.id} is not served: its settings could not be resolved.`);
@@ -134,6 +145,7 @@ export class KnowledgeBaseSettingsService {
         const merged = KnowledgeBaseSettingsSchema.safeParse({
             contentType: declared.contentType ?? kb.contentType,
             conventionsPath: declared.conventionsPath ?? kb.conventionsPath,
+            skillsPath: declared.skillsPath ?? kb.skillsPath,
             contentRoot: declared.contentRoot ?? configured.contentRoot,
             mirrorRoot: declared.mirrorRoot ?? configured.mirrorRoot,
             exclude: declared.exclude ?? configured.exclude,

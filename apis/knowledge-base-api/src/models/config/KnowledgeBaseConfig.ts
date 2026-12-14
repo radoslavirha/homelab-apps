@@ -1,7 +1,7 @@
 import z from 'zod';
 import { KNOWLEDGE_BASE_ID_PATTERN } from '../KnowledgeBaseId.js';
 import { ContentType } from './ContentType.enum.js';
-import { GitSourceConfigSchema } from './GitSourceConfig.js';
+import { GitRootSchema, GitSourceConfigSchema } from './GitSourceConfig.js';
 import { KnowledgeBaseLayout } from './KnowledgeBaseLayout.enum.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
 import { KnowledgeBaseRolesSchema } from './KnowledgeBaseRolesConfig.js';
@@ -28,6 +28,8 @@ const KnowledgeBaseBaseSchema = z.object({
         .describe('Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.'),
     conventionsPath: ConventionsPathSchema.optional()
         .describe('The file in the source that holds this KB\'s house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none.'),
+    skillsPath: GitRootSchema.optional()
+        .describe('The folder in the source that holds this KB\'s skills, ending in `/`, e.g. `skills/`: each skill is a folder with a `SKILL.md`. `GET /skills` serves them as they are at the indexed revision, and nothing under it is indexed or written through the API. A fallback: `skillsPath` in `kb.yaml` wins. Unset in both: the KB serves none.'),
     chunking: ChunkingConfigSchema,
     links: z.object({
         exclude: z.array(z.string().min(1)).default([])

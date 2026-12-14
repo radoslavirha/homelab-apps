@@ -37,6 +37,7 @@ describe('GitSettingsReader', () => {
             'contentType: MARKDOWN',
             'layout: OKF',
             'conventionsPath: README.md',
+            'skillsPath: docs/.agents/skills/',
             'contentRoot: docs/',
             'exclude: [docs/drafts/]',
             'extensions: [.md, .mdx]',
@@ -53,6 +54,7 @@ describe('GitSettingsReader', () => {
             contentType: 'MARKDOWN',
             layout: 'OKF',
             conventionsPath: 'README.md',
+            skillsPath: 'docs/.agents/skills/',
             contentRoot: 'docs/',
             exclude: ['docs/drafts/'],
             extensions: ['.md', '.mdx'],
@@ -92,6 +94,7 @@ describe('GitSettingsReader', () => {
         ['names a rule set as the layout', 'layout: OKF_V0_3\n'],
         ['has an unknown contentType', 'contentType: PDF\n'],
         ['has a root without /', 'contentRoot: content\n'],
+        ['has a skillsPath without /', 'skillsPath: skills\n'],
         ['has a mirror root outside the repository', 'mirror:\n  root: ../copies/\n'],
         ['has a conventionsPath with a leading /', 'conventionsPath: /README.md\n'],
         ['has an extension without .', 'extensions: [md]\n']

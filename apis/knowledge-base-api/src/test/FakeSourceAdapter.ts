@@ -4,6 +4,7 @@ import { GitRoots } from '../models/config/GitRoots.js';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import { GitSettingsReader } from '../sources/git/GitSettingsReader.js';
 import type { SourceChanges } from '../sources/SourceChanges.js';
+import type { SourceFolderReader } from '../sources/SourceFolderReader.js';
 import type { SourceListing } from '../sources/SourceListing.js';
 import type { SourceLocation } from '../sources/SourceLocation.js';
 import type { SourceRepository } from '../sources/SourceRepository.js';
@@ -32,6 +33,20 @@ export class FakeSourceAdapter implements SourceAdapter {
     public readonly fileReads: { path: string; revision: string | undefined }[] = [];
     /** When set, `file` rejects with it: the source unreachable. */
     public fileFailure: Error | undefined;
+
+    /** Folders of the seeded files of a revision. */
+    public readonly folders: SourceFolderReader = {
+        list: (folder, revision) => Promise.resolve(
+            [...this.files.get(revision)?.keys() ?? []]
+                .filter((path) => path.startsWith(folder))
+                .map((path) => ({ path, version: `${revision}:${path}` }))
+        ),
+        read: ({ path, version }) => {
+            const revision = version.slice(0, -(path.length + 1));
+
+            return Promise.resolve(Buffer.from(this.files.get(revision)?.get(path) ?? '', 'utf-8'));
+        }
+    };
 
     /** The `kb.yaml` of every revision that seeds none; `null` for a source without one. */
     public kbYaml: string | null = 'id: development\n';

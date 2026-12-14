@@ -144,7 +144,8 @@ export class IndexerService {
             // Comparing from the cursor would keep what the new settings leave out.
             const cursor = CommonUtils.isUndefined(previous) || isDeepStrictEqual(previous, settings) ? stored : null;
             const changes = await source.changes(cursor, { revision, settings, signal: options.signal });
-            // What the KB's layout leaves out is never stored; a complete run then deletes it if stored before.
+            // Skill files, and what the KB's layout leaves out, are never stored; a complete run then
+            // deletes them if stored before.
             const upserts = changes.upserts.filter((document) => !this.excluded(source, settings, document.externalId));
 
             // The rules at the revision being indexed; read once per revision, reading them never fails the run.
@@ -280,8 +281,15 @@ export class IndexerService {
         }
     }
 
-    /** Whether the KB's `layout` leaves the document at `id` out: only ever inside the content root. */
+    /**
+     * Whether the document at `id` stays out of the index: it lies under `skillsPath`, or the KB's
+     * `layout` leaves it out, which it only ever does inside the content root.
+     */
     private excluded(source: SourceAdapter, settings: KnowledgeBaseSettings, id: string): boolean {
+        if (CommonUtils.notUndefined(settings.skillsPath) && id.startsWith(settings.skillsPath)) {
+            return true;
+        }
+
         const location = source.locate?.(id, settings) ?? null;
 
         return location?.root === SourceRoot.Content && LayoutRules.excludes(settings.layout, location.relative);

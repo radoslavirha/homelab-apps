@@ -13,6 +13,7 @@ import type { KnowledgeBaseSettings } from '../../models/config/KnowledgeBaseSet
 import type { SourceAdapter } from '../SourceAdapter.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import type { SourceDocument } from '../SourceDocument.js';
+import type { SourceFolderReader } from '../SourceFolderReader.js';
 import type { SourceListing } from '../SourceListing.js';
 import type { SourceLocation } from '../SourceLocation.js';
 import type { SourceRepository } from '../SourceRepository.js';
@@ -21,6 +22,7 @@ import type { SourceSettings } from '../SourceSettings.js';
 import type { SourceFile, SourceWriter } from '../SourceWriter.js';
 import type { GitDocumentParser } from './GitDocumentParser.js';
 import { GitFileReader } from './GitFileReader.js';
+import { GitFolderReader } from './GitFolderReader.js';
 import type { GitHubRepositoryService } from './GitHubRepositoryService.js';
 import { GitSettingsReader } from './GitSettingsReader.js';
 import { GitSourceWriter } from './GitSourceWriter.js';
@@ -47,12 +49,13 @@ interface BlobRef {
  * cut off at GitHub's 300-file limit.
  *
  * It is writable: {@link writer} commits through GitHub's contents API. {@link file} reads any one
- * file on the branch, indexed or not.
+ * file on the branch, indexed or not, and {@link folders} a whole folder at one commit.
  *
  * Not a DI provider: one instance per knowledge base, built by `GitSourceAdapterBuilder`.
  */
 export class GitSourceAdapter implements SourceAdapter {
     public readonly writer: SourceWriter;
+    public readonly folders: SourceFolderReader;
     private readonly reader: GitFileReader;
     private readonly settingsReader: GitSettingsReader;
 
@@ -66,6 +69,7 @@ export class GitSourceAdapter implements SourceAdapter {
     ) {
         this.writer = new GitSourceWriter(kb, repositories, github);
         this.reader = new GitFileReader(kb, repositories, github);
+        this.folders = new GitFolderReader(kb, repositories, github);
         this.settingsReader = new GitSettingsReader(this.reader);
     }
 

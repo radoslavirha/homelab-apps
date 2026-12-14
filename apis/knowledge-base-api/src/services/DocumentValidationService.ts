@@ -18,8 +18,8 @@ const FRONTMATTER_OPENING = /^﻿?---[ \t]*\r?\n/;
  * change. Secrets are refused, not flagged.
  *
  * An `EDITOR` may create, rewrite and delete any `.md` path under the content root of the KB's
- * source, at any depth; nothing under the mirror root or outside the content root. Where an id
- * lies is the source's to say (`locate`). The only checks on the content are generic: a
+ * source, at any depth; nothing under the mirror root, under `skillsPath` or outside the content
+ * root. Where an id lies is the source's to say (`locate`). The only checks on the content are generic: a
  * frontmatter, when there is one, is closed and parses as a YAML 1.2 mapping without duplicate keys.
  */
 @Service()
@@ -74,7 +74,7 @@ export class DocumentValidationService {
         this.contentPath(kb, settings, id);
     }
 
-    /** A `.md` path under the content root, at any depth: no empty, `.` or `..` segment, nothing under the mirror root. */
+    /** A `.md` path under the content root, at any depth: no empty, `.` or `..` segment, nothing under the mirror root or `skillsPath`. */
     public contentPath(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string): void {
         if (id.split('/').some((segment) => !StringUtils.isNotEmpty(segment) || segment === '.' || segment === '..')) {
             throw new BadRequest('A path is relative to the repository: no leading /, no empty segment, no . or .. segment.');
@@ -82,6 +82,10 @@ export class DocumentValidationService {
 
         if (!id.endsWith('.md')) {
             throw new BadRequest('Only a markdown document can be written: the path must end in .md.');
+        }
+
+        if (CommonUtils.notUndefined(settings.skillsPath) && id.startsWith(settings.skillsPath)) {
+            throw new BadRequest(`${settings.skillsPath} holds this knowledge base's skills, which are never written through the API: change them in the repository.`);
         }
 
         const source = this.sources.get(kb);
