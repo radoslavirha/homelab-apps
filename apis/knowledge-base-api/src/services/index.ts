@@ -22,3 +22,4 @@ export * from './PostgresMigrationsService.js';
 export * from './RankFusionService.js';
 export * from './SearchService.js';
 export * from './SecretScanService.js';
+export * from './SkillService.js';

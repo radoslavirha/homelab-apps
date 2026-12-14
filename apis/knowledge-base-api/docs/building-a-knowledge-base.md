@@ -37,7 +37,7 @@ my-knowledge-base/
 
 Only the content folder and the mirror folder are indexed. The folder names are yours: the API
 learns them from `.ok/config.yml` `content.dir` and from `kb.yaml` (*Settings*). Files named
-`_history.md` are never indexed.
+`_history.md` are never indexed, and neither is anything in the *Skills* folder.
 
 ## kb.yaml
 
@@ -69,6 +69,7 @@ id: my-knowledge-base
 contentType: MARKDOWN        # the default
 layout: OKF                  # see OKF layout
 conventionsPath: README.md   # see Conventions
+skillsPath: content/.agents/skills/ # see Skills
 # contentRoot: content/      # only without .ok/config.yml content.dir
 mirror:
   root: mirror/              # see Mirror
@@ -91,7 +92,8 @@ links:
 
 - **Notes are markdown** (`.md`), with optional YAML frontmatter at the top.
 - **Any folder structure.** Nothing about folder names is built into the API.
-- **Writes land only here**: any `.md` path under the content folder, at any depth.
+- **Writes land only here**: any `.md` path under the content folder, at any depth, except in the
+  *Skills* folder.
 
 ## Links
 
@@ -192,6 +194,51 @@ mirror:
         - ":(glob)apis/*/CHANGELOG.md"
         - ":(glob)packages/*/CHANGELOG.md"
 ```
+
+## Skills (optional)
+
+A skill tells an assistant how to work with this knowledge base: a folder holding a `SKILL.md`,
+as the [Agent Skills specification](https://agentskills.io/specification) defines it, with any
+other files the skill uses beside it. Keep them in one folder and name it in `kb.yaml`:
+
+```yaml
+skillsPath: content/.agents/skills/
+```
+
+```text
+content/.agents/skills/
+└── writing-specs/          # the folder's name is the skill's name
+    ├── SKILL.md
+    └── template.md
+```
+
+`SKILL.md` starts with `name` (lowercase letters, digits and single hyphens, equal to the folder's
+name) and `description` (what the skill does and when to use it):
+
+```markdown
+---
+name: writing-specs
+description: Write a spec for this knowledge base. Use before adding a file under content/specs/.
+---
+```
+
+The API serves that folder with `GET /skills` and `GET /skills/file` (see *Skills* in the
+[README](../README.md#skills)). It never indexes what is under it and never writes there, so
+change a skill in the repository, by commit. A skill that does not fit the rules above is left out,
+and the pod log says why (`KB_SKILL_SKIPPED`). No MCP server serves skills yet.
+
+With `content.dir: content`, the OpenKnowledge editor (0.89.22) shows the skills in these folders:
+
+| Folder | Shown in the editor |
+| --- | --- |
+| `.claude/skills/` | yes |
+| `content/.claude/skills/` | yes |
+| `content/.agents/skills/` | yes |
+| `.agents/skills/` | no |
+
+A skill created by hand in the editor goes to `content/.agents/skills/` first, then
+`content/.claude/skills/`. The editor's auto-sync, when on, commits and pushes a skill in
+`content/.agents/skills/` like a note.
 
 ## .gitignore
 

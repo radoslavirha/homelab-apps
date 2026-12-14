@@ -8,4 +8,6 @@ export * from './DocumentsPutHandler.js';
 export * from './KnowledgeBasesGetHandler.js';
 export * from './ReindexPostHandler.js';
 export * from './SearchGetHandler.js';
+export * from './SkillsFileGetHandler.js';
+export * from './SkillsGetHandler.js';
 export * from './StatusGetHandler.js';

@@ -12,6 +12,7 @@ import type { KnowledgeBaseLayout } from './KnowledgeBaseLayout.enum.js';
 export const KnowledgeBaseSettingsSchema = z.object({
     contentType: z.enum(ContentType),
     conventionsPath: ConventionsPathSchema.optional(),
+    skillsPath: GitRootSchema.optional(),
     contentRoot: GitRootSchema,
     mirrorRoot: GitRootSchema.optional(),
     exclude: z.array(z.string()),

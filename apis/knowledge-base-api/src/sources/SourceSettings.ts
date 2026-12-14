@@ -9,6 +9,7 @@ export interface SourceSettings {
     readonly contentType?: ContentType;
     readonly layout?: KnowledgeBaseLayoutKind;
     readonly conventionsPath?: string;
+    readonly skillsPath?: string;
     readonly contentRoot?: string;
     readonly mirrorRoot?: string;
     readonly exclude?: readonly string[];

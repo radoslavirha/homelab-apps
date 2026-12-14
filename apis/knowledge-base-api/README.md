@@ -1,7 +1,7 @@
 ---
 type: component
 component: knowledge-base-api
-description: "Indexes knowledge bases from git sources into Postgres with pgvector, serves hybrid search over REST and commits schema-checked document writes back to the source."
+description: "Indexes knowledge bases from git sources into Postgres with pgvector, serves hybrid search over REST, hands out a knowledge base's skills and commits schema-checked document writes back to the source."
 tags: [knowledge-base, postgres, ollama, github, auth, health, observability]
 ---
 
@@ -29,7 +29,7 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 
 ## REST API
 
-Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token (or, with no IdP, one of the configured *API keys*). What it may do is decided per knowledge base: each maps the levels `READER` (search, read, links, status, knowledge bases, conventions), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
+Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token (or, with no IdP, one of the configured *API keys*). What it may do is decided per knowledge base: each maps the levels `READER` (search, read, links, status, knowledge bases, conventions, skills), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
 
 Who the caller is and what it may do are configured apart. **Who:** one `auth.IDP` block for the whole API: its trusted issuers (production: `knowledge-base-mcp`, the MCP server's own client, and `postman`, people), each with the API's own audience, `knowledge-base-api-<cluster>-<namespace>`, the same for every knowledge base. The API is one resource, and one request may span several knowledge bases (`kb` defaults to all of them), so a token addressed to one knowledge base would not fit. **What:** each knowledge base's own roles, `knowledge-base-<id>.<level>` from its Authentik application, which callers' tokens carry through `accesses`. knowledge-base-mcp is different on purpose: each of its endpoints is a resource of its own, so its tokens are addressed to the knowledge base's application; the roles are the same.
 
@@ -43,11 +43,13 @@ Who the caller is and what it may do are configured apart. **Who:** one `auth.ID
 | PUT | `/documents` | A whole document: any `.md` path under the content root — see *Writing*. Header `On-Behalf-Of`. Body: `kb`, `id` (the path in the repository), `content` (frontmatter included), `version` (required to rewrite, absent to create), `message?` (commit body). `200 { id, version, commit }`; `400` with one `RULES_FINDING` per way the frontmatter breaks the KB's schemas |
 | DELETE | `/documents` | A document under the content root. Header `On-Behalf-Of`. Body: `kb`, `id`, `version`, `reason`. `200 { id, commit }` |
 | GET | `/conventions` | The knowledge base's house rules — see *Conventions*. Query: `kb` (one id, required). `200 { kb, id, path, markdown, version }` (`id`: the link id from `kb.yaml`), `path`, `markdown` and `version` `null` when it names no `conventionsPath`; `404` for a KB the caller cannot read; `500` when the named file is missing from the source; `501` when the source cannot read single files; `503` without a valid id or usable settings |
+| GET | `/skills` | The knowledge base's skills — see *Skills*. Query: `kb` (one id, required). `200 { kb, revision, skills: [{ path, name, description, frontmatter, resources: [{ path, size, digest }] }] }`; `skills` is empty when it names no `skillsPath`; `404` for a KB the caller cannot read; `501` when the source cannot read folders; `503` without a valid id or usable settings |
+| GET | `/skills/file` | One file of a skill. Query: `kb` (one id, required), `path` (as `/skills` lists it). `200 { kb, revision, path, size, digest, text, blob }`: a UTF-8 file in `text`, any other base64 in `blob`, the other of the two `null`. `404` for a path `/skills` does not list and for a KB the caller cannot read; `501` and `503` as `/skills` |
 | GET | `/status` | Per readable KB: the `layout` rules applied (`null` when none), `contentRoot` and `mirrorRoot` (`null` when unset; all three `null` when its settings cannot be resolved), cursor (git: indexed commit), `rules` at that commit (see *Rules*; `null` before the first run), last run (start, end, outcome, error), last success, document and chunk counts, documents per computed `area`, per model its `dimensions`, whether it is `active` (answers questions) and its embedded and pending chunks; plus this pod's loop state |
 | GET | `/knowledge-bases` | The knowledge bases the caller may read. `200 { knowledgeBases: [{ id, linkId, level, layout?, source, git? }] }`: `id` is what `kb` takes, `linkId` the id in `kb.yaml`, `level` the caller's highest (`ADMIN`, `EDITOR`, `READER`), `layout` the convention the content follows, absent when none. `source` says which block describes it: for `GIT`, `git: { webUrl, branch, contentRoot? }`, the repository's page, the configured branch or the repository's default, and the content root. One without a valid link id or usable settings is left out (`503` if none is left); `403` when the caller reads none |
 | POST | `/reindex` | Starts a run. Query: `kb`, `full=true` (ignore the cursor and read everything — the recovery path). The only way to build a knowledge base for the first time or to embed a backlog above `indexer.maxScheduledEmbeddings`. Answers once it is known what happened: `202 { knowledgeBases, full, state: STARTED }` when this pod took the index lock; `202 { …, state: QUEUED }` when a run is in progress in this pod (this one follows it, merged with other queued requests); **`409`** when another pod holds the lock — nothing was started, try again when its run ends |
 
-A knowledge base is served only when its source declares an id in `kb.yaml` at its root (*Knowledge base id*) and its settings resolve (*Settings the repository declares*): otherwise search, documents, conventions and reindex answer `503` when they name it, and leave it out (as `GET /knowledge-bases` does) when `kb` is omitted (`503` if none is left).
+A knowledge base is served only when its source declares an id in `kb.yaml` at its root (*Knowledge base id*) and its settings resolve (*Settings the repository declares*): otherwise search, documents, conventions, skills and reindex answer `503` when they name it, and leave it out (as `GET /knowledge-bases` does) when `kb` is omitted (`503` if none is left).
 
 ## API keys (a workaround)
 
@@ -112,6 +114,7 @@ What describes the content lives in the knowledge base's repository; what descri
 | mirror root | `kb.yaml` `mirror.root` | `git.mirrorRoot` | no mirror |
 | content type | `kb.yaml` `contentType` | `contentType` | `MARKDOWN` |
 | conventions file | `kb.yaml` `conventionsPath` | `conventionsPath` | none |
+| skills folder | `kb.yaml` `skillsPath` | `skillsPath` | none: no skills |
 | layout | `kb.yaml` `layout: OKF` | `layout: OKF_V0_3` | no convention |
 | excluded prefixes | `kb.yaml` `exclude` | `git.exclude` | `[]` |
 | extensions | `kb.yaml` `extensions` | `git.extensions` | `[".md"]` |
@@ -123,6 +126,7 @@ id: my-knowledge-base
 contentType: MARKDOWN
 layout: OKF
 conventionsPath: README.md
+skillsPath: content/.agents/skills/
 mirror:
   root: mirror/
 links:
@@ -169,7 +173,7 @@ Via: knowledge-base MCP
 Reason: <reason>            (deletes only)
 ```
 
-**Writes go only under the content root**, and there are no rights inside it: an `EDITOR` may create (`PUT` without `version`), rewrite (`PUT` with `version`) and delete any `.md` path under the content root, at any depth (`content/users/jdoe/a/b.md`). Refused with `400`: a path outside the content root, under the mirror root, with an empty, `.` or `..` segment, or not ending in `.md`. Every write gets the generic checks: a frontmatter, when there is one, must be closed and parse as a YAML 1.2 mapping with no key written twice. Then the knowledge base's own frontmatter schemas (*Rules*), read at the branch tip, validate it; a document that breaks them is refused with `400 { name: BAD_REQUEST, message, status, errors: [{ name: RULES_FINDING, file, path, message }] }`, one entry per finding (`file` the schema, `path` the key in the frontmatter, dot-separated, empty for the frontmatter as a whole), and the `message` lists them too. Nothing is committed.
+**Writes go only under the content root**, and there are no rights inside it: an `EDITOR` may create (`PUT` without `version`), rewrite (`PUT` with `version`) and delete any `.md` path under the content root, at any depth (`content/users/jdoe/a/b.md`). Refused with `400`: a path outside the content root, under the mirror root or `skillsPath`, with an empty, `.` or `..` segment, or not ending in `.md`. Every write gets the generic checks: a frontmatter, when there is one, must be closed and parse as a YAML 1.2 mapping with no key written twice. Then the knowledge base's own frontmatter schemas (*Rules*), read at the branch tip, validate it; a document that breaks them is refused with `400 { name: BAD_REQUEST, message, status, errors: [{ name: RULES_FINDING, file, path, message }] }`, one entry per finding (`file` the schema, `path` the key in the frontmatter, dot-separated, empty for the frontmatter as a whole), and the `message` lists them too. Nothing is committed.
 
 **Anything that looks like a secret is refused**, in the content, the message or the reason: private keys, provider token formats, JWTs, a credential in a URL, a secret word with a value (`password: …` holding a digit), a `kv/…` path, and long high-entropy strings mixing cases and digits. Every rule breaks with `400` and says what to change, never the secret.
 
@@ -193,6 +197,22 @@ A knowledge base can name one file in its source as its conventions — `convent
 - **Read from the source, as it is now, on every call** — not from the index: the file is usually outside the content root, and an agent asks for it rarely. For git, one GitHub contents call.
 - **Unset is a normal answer** (`200`, `path`, `markdown` and `version` null). A named file the source does not hold is a configuration mistake and answers `500`, rather than reading as "none".
 - **It informs, it does not enforce.** Indexing takes any markdown under the content root and the mirror root, and the write routes check the generic rules and the KB's schemas (*Writing*, *Rules*), whatever the file says.
+
+## Skills
+
+A knowledge base can keep skills about itself in one folder of its repository — `skillsPath` in `kb.yaml` (or `knowledgeBases[]`), e.g. `content/.agents/skills/`. A skill is a folder holding a `SKILL.md`, as the [Agent Skills specification](https://agentskills.io/specification) defines it. `GET /skills` lists them and `GET /skills/file` returns one file, so a client without the repository can load them; no MCP server serves them yet.
+
+```mermaid
+flowchart LR
+    R["KB repository: skillsPath folder"] -->|"read at the indexed commit"| A["knowledge-base-api"]
+    A -->|"GET /skills"| C["client: names, descriptions, file list"]
+    A -->|"GET /skills/file"| F["client: one file"]
+    R -.->|"never indexed, never written"| X["search and PUT /documents"]
+```
+
+- **Which folders count:** every folder at any depth under `skillsPath` with a `SKILL.md` whose frontmatter has `name` (lowercase letters, digits and single hyphens, at most 64 characters, equal to the folder's name) and `description` (1–1024 characters). At most 512 files and 16 MiB per skill. A nested skill's files belong to the enclosing skill too. A folder that does not fit is left out and logged as `KB_SKILL_SKIPPED`; the others are served.
+- **Read from the source at the indexed commit** (before the first index run, at the branch head), not from the index. The pod keeps the last commit's skills per knowledge base; the first request on a commit reads every file of every skill, to compute its `digest` (`sha256:` and hex).
+- **Outside the search and the write routes:** nothing under `skillsPath` is indexed, even inside the content root, and `PUT`/`DELETE /documents` refuse it with `400`. Skills change through the repository only.
 
 ## Rules
 
@@ -255,7 +275,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 
 **A run stops when the pod does.** On shutdown (a deploy) the run is aborted: the indexer stops between documents and embedding batches and cancels the GitHub or Ollama call in flight, so the pod drains inside its deadline. The same happens when the connection holding the index lock is lost. The knowledge base it was on records `INTERRUPTED` (not `FAILURE`, and no `job.run.items` either way); every step is idempotent, so the next run carries on — after a deploy during a first build, `POST /reindex` again.
 
-**A file named `_history.md` is never indexed**, in any folder: a generated docs history is git data, not knowledge. It is not stored, so search, `read`, the list, links and the graph do not have it; it stays in the repository.
+**A file named `_history.md` is never indexed**, in any folder: a generated docs history is git data, not knowledge. It is not stored, so search, `read`, the list, links and the graph do not have it; it stays in the repository. The same holds for every file under `skillsPath` (*Skills*).
 
 **A document Postgres cannot store does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. Editing the file puts it back in the next diff. Any other storage error still fails the run, so the next run retries it.
 
@@ -292,7 +312,7 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 | `github` | One of two shapes, by `type`. **`app`** (the default when `type` is absent): `clientId`, `privateKey` (`{ source: value, value }` or `{ source: file, path }`, PEM as GitHub issues it). **`token`**: `token` (`{ source: value, value }` or `{ source: file, path }`), a fine-grained personal access token with *Contents: read and write* and *Metadata: read* on the repository; commits are authored by its owner, `On-behalf-of` still names the caller. A token file is read again at every rediscovery after a failed run, so a rotated token needs no restart. Both: `baseUrl`, `timeoutMs` (per attempt: each retry gets its own; a rate-limit wait is not counted), `retries`. The default credentials of every git knowledge base without its own `git.github`. The repository is a knowledge base's `git.repository` |
 | `embeddings.models[]` | `name` (Ollama tag), `dimensions`, `documentTemplate` (`{title}`, `{text}`), `queryTemplate` (`{query}`). Each model gets its own partial HNSW index when migrations run. Correcting a wrong `dimensions` before anything was embedded drops the old index; with vectors of the old size stored, the boot fails — a model's dimensions cannot change under one name, add a new entry |
 | `embeddings` | `batchSize`, `keepAlive` (default `1m`) |
-| `knowledgeBases[]` | `id`, `source` (`GIT`), `tsConfig` (Postgres text search configuration), `models` (first answers questions), `roles` (`READER`, `EDITOR`, `ADMIN`, each required: one IdP role or a list), `chunking` (`maxChars` default 3000, `overlapChars`), `git` (`branch`, `repository`, `github`: this knowledge base's own App or token, same shapes as the root `github`). Fallbacks for what the repository declares (*Settings the repository declares*): `contentType` (`MARKDOWN`), `conventionsPath` (the file in the source `GET /conventions` serves, e.g. `README.md`; no leading `/`), `layout` (`OKF_V0_3`: the content follows the OKF v0.3 bundle layout, see Indexing), `links.exclude` (globs of documents whose links are not recorded), `git.contentRoot` (folder, e.g. `content/`: indexed and writable; only it and the mirror root are indexed, so generated HTML, `.ok/`, CI and README beside them are not), `git.mirrorRoot` (folder of read-only copies of other repositories' docs, e.g. `copies/`; neither root may lie inside the other; both end in `/`, no leading `/`), `git.exclude` (path prefixes skipped even under a root, e.g. `content/drafts/`), `git.extensions`. `git.repository` is `owner/name`, one of the repositories the App's installations cover, compared case-insensitively; a repository the App does not cover refuses. Unset, the App must cover exactly one repository. With a token it is required: a token has no installations to pick from. The name never appears in this repo or in deployment values: the deployment reads it from a secret |
+| `knowledgeBases[]` | `id`, `source` (`GIT`), `tsConfig` (Postgres text search configuration), `models` (first answers questions), `roles` (`READER`, `EDITOR`, `ADMIN`, each required: one IdP role or a list), `chunking` (`maxChars` default 3000, `overlapChars`), `git` (`branch`, `repository`, `github`: this knowledge base's own App or token, same shapes as the root `github`). Fallbacks for what the repository declares (*Settings the repository declares*): `contentType` (`MARKDOWN`), `conventionsPath` (the file in the source `GET /conventions` serves, e.g. `README.md`; no leading `/`), `skillsPath` (folder of the KB's skills, ending in `/`, served by `GET /skills`), `layout` (`OKF_V0_3`: the content follows the OKF v0.3 bundle layout, see Indexing), `links.exclude` (globs of documents whose links are not recorded), `git.contentRoot` (folder, e.g. `content/`: indexed and writable; only it and the mirror root are indexed, so generated HTML, `.ok/`, CI and README beside them are not), `git.mirrorRoot` (folder of read-only copies of other repositories' docs, e.g. `copies/`; neither root may lie inside the other; both end in `/`, no leading `/`), `git.exclude` (path prefixes skipped even under a root, e.g. `content/drafts/`), `git.extensions`. `git.repository` is `owner/name`, one of the repositories the App's installations cover, compared case-insensitively; a repository the App does not cover refuses. Unset, the App must cover exactly one repository. With a token it is required: a token has no installations to pick from. The name never appears in this repo or in deployment values: the deployment reads it from a secret |
 | `indexer` | `enabled`, `intervalMs`, `initialDelayMs`, `fetchConcurrency`, `maxScheduledEmbeddings` (default 300) |
 | `search` | `defaultLimit`, `candidates` per leg, `rrfK`, `weights` (`fullText` default 0, `vector` default 1), `fullTextMatch` (`ANY` ORs the question's lexemes; `ALL` is `websearch_to_tsquery`) |
 | `externalApis.OLLAMA` | Indexing: base URL, timeout, retry, circuit breaker. A batch of chunks on a CPU needs a long budget (60 s) |
