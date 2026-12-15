@@ -64,7 +64,14 @@ export const GraphPage = () => {
         // External nodes are always asked for: showing them is a filter, like hidden nodes.
         const include = ['metadata', 'external'] as const;
         const query = around === undefined ? { include } : { include, around, depth };
-        Promise.all([client.getKnowledgeBases(), client.getGraph(query)])
+        // One after the other, the graph last: if the two ran in parallel, a knowledge-bases answer
+        // arriving after a graph failure would read as an API recovery and reload at once, in a loop.
+        // Now a failed graph is the last outcome, and only the recovery probe retries it.
+        const load = async () => {
+            const knowledgeBases = await client.getKnowledgeBases();
+            return [knowledgeBases, await client.getGraph(query)] as const;
+        };
+        load()
             .then(([knowledgeBases, graph]) => {
                 if (!cancelled) {
                     const next = mapper.toModel(knowledgeBases, graph);
