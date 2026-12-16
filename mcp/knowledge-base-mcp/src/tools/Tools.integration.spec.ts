@@ -510,9 +510,9 @@ describe('Tools (integration, through MCP)', () => {
 
     const GRAPH = {
         nodes: [
-            { id: 'kb:development/a.md', kind: 'doc', kb: 'development', docId: 'a.md', title: 'A', type: 'spec', area: 'specs', in: 2, out: 0, external: 0 },
-            { id: 'kb:development/b.md', kind: 'doc', kb: 'development', docId: 'b.md', title: null, type: null, area: null, in: 0, out: 1, external: 0 },
-            { id: 'kb:development/c.md', kind: 'doc', kb: 'development', docId: 'c.md', title: 'C', type: 'note', area: null, in: 0, out: 0, external: 1 },
+            { id: 'kb:development/a.md', kind: 'doc', kb: 'development', docId: 'a.md', title: 'A', in: 2, out: 0, external: 0 },
+            { id: 'kb:development/b.md', kind: 'doc', kb: 'development', docId: 'b.md', title: null, in: 0, out: 1, external: 0 },
+            { id: 'kb:development/c.md', kind: 'doc', kb: 'development', docId: 'c.md', title: 'C', in: 0, out: 0, external: 1 },
             { id: 'kb:development/gone.md', kind: 'missing', kb: 'development', docId: 'gone.md', reason: 'missing' },
             { id: 'kb:personal', kind: 'hidden', kb: 'personal' }
         ],
@@ -525,10 +525,10 @@ describe('Tools (integration, through MCP)', () => {
     };
 
     it.each([
-        ['orphans', undefined, { documents: [{ id: 'c.md', title: 'C', type: 'note' }], dead: [] }],
-        ['orphans', 'incoming', { documents: [{ id: 'b.md', title: null, type: null }, { id: 'c.md', title: 'C', type: 'note' }], dead: [] }],
-        ['orphans', 'outgoing', { documents: [{ id: 'a.md', title: 'A', type: 'spec' }, { id: 'c.md', title: 'C', type: 'note' }], dead: [] }],
-        ['hubs', undefined, { documents: [{ id: 'a.md', title: 'A', type: 'spec' }], dead: [] }],
+        ['orphans', undefined, { documents: [{ id: 'c.md', title: 'C' }], dead: [] }],
+        ['orphans', 'incoming', { documents: [{ id: 'b.md', title: null }, { id: 'c.md', title: 'C' }], dead: [] }],
+        ['orphans', 'outgoing', { documents: [{ id: 'a.md', title: 'A' }, { id: 'c.md', title: 'C' }], dead: [] }],
+        ['hubs', undefined, { documents: [{ id: 'a.md', title: 'A' }], dead: [] }],
         ['dead', undefined, { documents: [], dead: [{ source: 'b.md', target: 'kb:development/gone.md', reason: 'missing' }] }]
     ])('graph: %s (%s) lists only, in the endpoint\'s knowledge base, never nodes or links', async (kind, mode, expected) => {
         expect.assertions(3);

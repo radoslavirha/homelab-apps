@@ -169,7 +169,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
         expect.assertions(3);
 
         get.mockResolvedValue({
-            nodes: [{ id: 'kb:development/a.md', kind: 'doc', kb: 'development', docId: 'a.md', title: 'A', type: null, area: null, in: 1, out: 0, external: 0, extra: 'not declared' }],
+            nodes: [{ id: 'kb:development/a.md', kind: 'doc', kb: 'development', docId: 'a.md', title: 'A', in: 1, out: 0, external: 0, extra: 'not declared' }],
             links: [{ source: 'kb:development/b.md', target: 'kb:development/a.md', count: 1 }],
             orphans: [],
             hubs: [{ id: 'kb:development/a.md', in: 1 }]

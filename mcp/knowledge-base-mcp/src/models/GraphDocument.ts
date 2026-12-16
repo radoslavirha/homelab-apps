@@ -9,8 +9,4 @@ export class GraphDocument {
 
     @Nullable(String)
     public title: string | null;
-
-    @Description('Its frontmatter `type`; null when it has none.')
-    @Nullable(String)
-    public type: string | null;
 }
