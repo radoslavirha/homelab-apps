@@ -12,7 +12,7 @@ import type { GraphFilterGroup } from '../models/GraphFilterGroup.js';
 import type { DocumentGraphNodeDTO } from '../storage/postgres/dto/DocumentGraphNodeDTO.js';
 import { DocumentRepository, type KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 
-const INCLUDES = ['metadata', 'external'];
+const INCLUDES = ['metadata', 'computed', 'external'];
 const DEFAULT_DEPTH = 2;
 
 @Injectable()
@@ -84,6 +84,6 @@ export class DocumentsGraphGetHandler {
             throw new BadRequest(`Unknown include: ${unknown.join(', ')}. Use ${INCLUDES.join(' or ')}.`);
         }
 
-        return { metadata: requested.includes('metadata'), external: requested.includes('external') };
+        return { metadata: requested.includes('metadata'), computed: requested.includes('computed'), external: requested.includes('external') };
     }
 }

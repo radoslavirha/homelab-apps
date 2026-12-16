@@ -14,7 +14,7 @@ describe('LinkGraphService', () => {
     const link = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
         CommonUtils.buildModelStrict(DocumentGraphLinkDTO, { sourceKb: 'development', sourceId, targetKb: null, target, state: 'internal', count: 1, targetExists: true, ...overrides });
     const build = (overrides: Partial<LinkGraphInput>): ReturnType<LinkGraphService['build']> => service.build({
-        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, external: false }, ...overrides
+        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, computed: false, external: false }, ...overrides
     });
 
     beforeEach(PlatformTest.create);
@@ -35,9 +35,9 @@ describe('LinkGraphService', () => {
         });
 
         expect(graph.nodes).toEqual([
-            { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: 'spec', area: 'specs', in: 0, out: 2, external: 3 },
-            { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', title: 'b.md', type: null, area: null, in: 1, out: 1, external: 0 },
-            { id: 'kb:dev/c.md', kind: 'doc', kb: 'dev', docId: 'c.md', title: 'c.md', type: null, area: null, in: 2, out: 0, external: 0 }
+            { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', in: 0, out: 2, external: 3 },
+            { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', title: 'b.md', in: 1, out: 1, external: 0 },
+            { id: 'kb:dev/c.md', kind: 'doc', kb: 'dev', docId: 'c.md', title: 'c.md', in: 2, out: 0, external: 0 }
         ]);
         expect(graph.links).toEqual([
             { source: 'kb:dev/a.md', target: 'kb:dev/b.md', count: 2 },
@@ -153,7 +153,7 @@ describe('LinkGraphService', () => {
     });
 
     describe('include', () => {
-        const external = { metadata: false, external: true };
+        const external = { metadata: false, computed: false, external: true };
         const url = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
             link(sourceId, target, { state: 'external', targetExists: false, ...overrides });
 
@@ -203,7 +203,7 @@ describe('LinkGraphService', () => {
         it('adds the metadata and computed fields on request', () => {
             const graph = build({
                 nodes: [node('a.md', { metadata: { type: 'spec', status: 'draft' }, computed: { area: 'specs' } })],
-                include: { metadata: true, external: false }
+                include: { metadata: true, computed: true, external: false }
             });
 
             expect(graph.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', status: 'draft' }, computed: { area: 'specs' } }));

@@ -331,7 +331,7 @@ describe('DocumentsController (integration)', () => {
         const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = [], overrides: Parameters<typeof TestSeed.documentDTO>[1] = {}): Promise<unknown> =>
             PlatformTest.get<DocumentRepository>(DocumentRepository)
                 .upsert(TestSeed.documentDTO(id, { kb, ...overrides }), 'english', [], outgoing, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
-        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), type: null, area: 'content', ...fields });
+        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), ...fields });
 
         /** A second knowledge base, link id `business`, which the caller reads when `readable`. */
         const addOther = async (readable: boolean): Promise<void> => {
@@ -388,7 +388,7 @@ describe('DocumentsController (integration)', () => {
             expect(response.body).toEqual({
                 nodes: [
                     doc('development/content/a.md', { in: 0, out: 5, external: 1 }),
-                    { ...doc('development/content/b.md', { in: 2, out: 0, external: 0 }), title: 'B', type: 'spec' },
+                    { ...doc('development/content/b.md', { in: 2, out: 0, external: 0 }), title: 'B' },
                     doc('development/content/lonely.md', { in: 0, out: 0, external: 0 }),
                     doc('business/content/c.md', { in: 1, out: 1, external: 0 }),
                     { id: 'kb:development/content/gone.md', kind: 'missing', kb: 'development', docId: 'content/gone.md', reason: 'missing' },
@@ -457,7 +457,7 @@ describe('DocumentsController (integration)', () => {
             await TestSeed.truncateIndex();
             await seed('development', 'content/a.md', [], { metadata: { type: 'spec', description: 'About a' }, content: '---\ntype: spec\n---\n# A\nbody' });
 
-            const response = await graph({ include: 'metadata' });
+            const response = await graph({ include: 'metadata,computed' });
             const lean = await graph({});
 
             expect(response.body.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', description: 'About a' }, computed: { area: 'content' } }));
