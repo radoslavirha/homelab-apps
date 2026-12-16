@@ -45,8 +45,8 @@ export class MermaidRenderer {
      * The preview's rule for links holds inside a diagram too. Only an external one stays a real link,
      * opened in a new tab. A link to a document or a heading loses its `href`, so that no click of any
      * button can navigate the app, and is named for the preview to follow. Any other is plain text.
-     * The strict level also lets a label bring an image map and a form: an area is a link like any
-     * other, and a form is taken apart, because submitting it would leave the app.
+     * The strict level also lets a label bring an image map and a form: an image-map region is a link
+     * like any other, and a form is taken apart, because submitting it would leave the app.
      */
     public guardLinks(svg: string, kind: (href: string) => PreviewLink['kind']): string {
         const template = document.createElement('template');
@@ -54,7 +54,7 @@ export class MermaidRenderer {
         for (const form of template.content.querySelectorAll('form')) {
             form.replaceWith(...form.childNodes);
         }
-        for (const link of template.content.querySelectorAll('a, area')) {
+        for (const link of template.content.querySelectorAll('a, AREA')) {
             const href = link.getAttribute('xlink:href') ?? link.getAttribute('href');
             if (href === null) continue;
             const does = kind(href);

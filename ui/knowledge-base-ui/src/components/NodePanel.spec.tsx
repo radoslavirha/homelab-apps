@@ -19,8 +19,8 @@ const doc: GraphNode = {
     kb: 'development',
     docId: 'content/a.md',
     title: 'A',
-    type: 'spec',
-    area: 'specs',
+    metadata: { type: 'spec', tags: ['a'] },
+    computed: { area: 'specs' },
     in: 2,
     out: 1
 };
