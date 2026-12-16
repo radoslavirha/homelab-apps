@@ -301,6 +301,24 @@ describe('<App />', () => {
         expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
     });
 
+    it('does not reload in a loop when the graph fails and the knowledge bases answer after it', async () => {
+        expect.assertions(1);
+        useAuth.mockReturnValue(session);
+        // /documents/graph fails at once; /knowledge-bases answers 200 a moment later.
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => String(url).endsWith('/knowledge-bases')
+            ? new Promise(resolve => setTimeout(() => resolve(okJson({ knowledgeBases: [] })), 20))
+            : Promise.resolve(new Response('boom', { status: 500 })));
+        Object.assign(globalThis, { fetch: fetchMock });
+
+        render(<App config={config()} />);
+        await screen.findByRole('alert');
+        // No recovery probe has run yet (its first attempt is 2 s away), so nothing may load again.
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const graphCalls = fetchMock.mock.calls.filter(call => String(call[0]).includes('/documents/graph'));
+        expect(graphCalls).toHaveLength(1);
+    });
+
     it('previews a document only the neighbourhood holds, indexed after the whole graph loaded', async () => {
         expect.assertions(1);
         HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
