@@ -1,5 +1,13 @@
 # knowledge-base-ui
 
+## 0.5.1
+
+### Patch Changes
+
+- [#538](https://github.com/radoslavirha/homelab-apps/pull/538) [`fa74155`](https://github.com/radoslavirha/homelab-apps/commit/fa7415514478dbb778bbac7547a72b67668306b0) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A failing graph request no longer reloads the page in a tight loop when the knowledge bases request succeeds.
+
+- [#542](https://github.com/radoslavirha/homelab-apps/pull/542) [`4696519`](https://github.com/radoslavirha/homelab-apps/commit/4696519109133226fc349e54d3590b385b34101b) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The link graph drops `include=snippet`: nothing asked for it, and it read the frontmatter `description` key. An unknown `include` is `400`.
+
 ## 0.5.0
 
 ### Minor Changes

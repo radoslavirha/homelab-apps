@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.12.0
+
+### Minor Changes
+
+- [#542](https://github.com/radoslavirha/homelab-apps/pull/542) [`4696519`](https://github.com/radoslavirha/homelab-apps/commit/4696519109133226fc349e54d3590b385b34101b) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The link graph drops `include=snippet`: nothing asked for it, and it read the frontmatter `description` key. An unknown `include` is `400`.
+
 ## 1.11.0
 
 ### Minor Changes
