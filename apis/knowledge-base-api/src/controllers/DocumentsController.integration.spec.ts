@@ -450,20 +450,18 @@ describe('DocumentsController (integration)', () => {
             expect(both.body.links).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:business/content/c.md', count: 1 }]);
         });
 
-        it('adds the metadata, computed fields and snippet of each document on request', async () => {
-            expect.assertions(3);
+        it('adds the metadata and computed fields of each document on request', async () => {
+            expect.assertions(2);
 
             ({ request } = await TestServers.indexed());
             await TestSeed.truncateIndex();
             await seed('development', 'content/a.md', [], { metadata: { type: 'spec', description: 'About a' }, content: '---\ntype: spec\n---\n# A\nbody' });
-            await seed('development', 'content/b.md', [], { content: '# B\nStarts here' });
 
-            const response = await graph({ include: 'metadata,snippet' });
+            const response = await graph({ include: 'metadata' });
             const lean = await graph({});
 
-            expect(response.body.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', description: 'About a' }, computed: { area: 'content' }, snippet: 'About a' }));
-            expect(response.body.nodes[1]).toEqual(expect.objectContaining({ snippet: 'Starts here' }));
-            expect(Object.keys(lean.body.nodes[0])).not.toEqual(expect.arrayContaining(['metadata', 'snippet']));
+            expect(response.body.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', description: 'About a' }, computed: { area: 'content' } }));
+            expect(Object.keys(lean.body.nodes[0])).not.toEqual(expect.arrayContaining(['metadata']));
         });
 
         it('adds the URLs the readable documents link to on request, hanging on a neighbourhood without being walked through', async () => {

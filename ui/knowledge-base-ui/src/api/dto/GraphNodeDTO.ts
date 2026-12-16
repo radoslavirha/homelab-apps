@@ -16,5 +16,4 @@ export interface GraphNodeDTO {
     reason?: MissingReason;
     metadata?: Record<string, unknown>;
     computed?: Record<string, unknown>;
-    snippet?: string;
 }

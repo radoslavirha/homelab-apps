@@ -10,11 +10,11 @@ describe('LinkGraphService', () => {
 
     const LINK_IDS = [{ kb: 'development', linkId: 'dev' }, { kb: 'home', linkId: 'home-link' }, { kb: 'private', linkId: 'secret' }];
     const node = (externalId: string, overrides: Partial<DocumentGraphNodeDTO> = {}, kb = 'development'): DocumentGraphNodeDTO =>
-        CommonUtils.buildModelStrict(DocumentGraphNodeDTO, { kb, externalId, title: externalId, metadata: {}, computed: {}, content: null, ...overrides });
+        CommonUtils.buildModelStrict(DocumentGraphNodeDTO, { kb, externalId, title: externalId, metadata: {}, computed: {}, ...overrides });
     const link = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
         CommonUtils.buildModelStrict(DocumentGraphLinkDTO, { sourceKb: 'development', sourceId, targetKb: null, target, state: 'internal', count: 1, targetExists: true, ...overrides });
     const build = (overrides: Partial<LinkGraphInput>): ReturnType<LinkGraphService['build']> => service.build({
-        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, snippet: false, external: false }, ...overrides
+        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, external: false }, ...overrides
     });
 
     beforeEach(PlatformTest.create);
@@ -153,7 +153,7 @@ describe('LinkGraphService', () => {
     });
 
     describe('include', () => {
-        const external = { metadata: false, snippet: false, external: true };
+        const external = { metadata: false, external: true };
         const url = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
             link(sourceId, target, { state: 'external', targetExists: false, ...overrides });
 
@@ -203,39 +203,10 @@ describe('LinkGraphService', () => {
         it('adds the metadata and computed fields on request', () => {
             const graph = build({
                 nodes: [node('a.md', { metadata: { type: 'spec', status: 'draft' }, computed: { area: 'specs' } })],
-                include: { metadata: true, snippet: false, external: false }
+                include: { metadata: true, external: false }
             });
 
             expect(graph.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', status: 'draft' }, computed: { area: 'specs' } }));
-            expect(graph.nodes[0]).not.toHaveProperty('snippet');
-        });
-
-        it('gives the frontmatter description as the snippet when there is one', () => {
-            const graph = build({
-                nodes: [node('a.md', { metadata: { description: '  Why   the\nprobe fails ' }, content: '---\ndescription: x\n---\n# A\nbody' })],
-                include: { metadata: false, snippet: true, external: false }
-            });
-
-            expect(graph.nodes[0]).toEqual(expect.objectContaining({ snippet: 'Why the probe fails' }));
-            expect(graph.nodes[0]).not.toHaveProperty('metadata');
-        });
-
-        it('gives the start of the body after the frontmatter and the title heading otherwise, cut at 200 characters', () => {
-            const graph = build({
-                nodes: [
-                    node('a.md', { content: '---\ntype: spec\n---\n\n# A\n\nFirst   line\nsecond line' }),
-                    node('b.md', { content: 'No heading here.' }),
-                    node('c.md', { content: `# C\n${'word '.repeat(80)}` }),
-                    node('d.md', { content: '# Only a title' }),
-                    node('e.md', { content: null })
-                ],
-                include: { metadata: false, snippet: true, external: false }
-            });
-            const snippets = graph.nodes.map((entry) => entry.snippet);
-
-            expect(snippets.slice(0, 2)).toEqual(['First line second line', 'No heading here.']);
-            expect(snippets[2]).toHaveLength(200);
-            expect(snippets.slice(3)).toEqual(['', '']);
         });
     });
 });
