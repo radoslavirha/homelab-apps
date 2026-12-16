@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 1.6.0
+
+### Minor Changes
+
+- [#539](https://github.com/radoslavirha/homelab-apps/pull/539) [`3628caf`](https://github.com/radoslavirha/homelab-apps/commit/3628caf49e883b6dc8e360bf9bb1f69e707d87f2) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Serve the skills of each knowledge base over MCP (`skills/list`, `skills/get`, `skill://` resources) and speak MCP 2026-07-28 on the HTTP endpoint.
+
 ## 1.5.0
 
 ### Minor Changes
