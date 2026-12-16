@@ -454,17 +454,15 @@ describe('DocumentRepository', () => {
             await documents.upsert(TestSeed.documentDTO('content/c.md', { kb: 'home' }), 'english', [], [TestSeed.linkDTO('content/b.md')], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
         });
 
-        it('reads the documents of the given knowledge bases in (kb, path) order, their content only on request', async () => {
-            expect.assertions(5);
+        it('reads the documents of the given knowledge bases in (kb, path) order, without their content', async () => {
+            expect.assertions(4);
 
-            const lean = await documents.graphNodes(['development', 'home'], false);
-            const full = await documents.graphNodes(['development'], true);
+            const nodes = await documents.graphNodes(['development', 'home']);
 
-            expect(lean.map((node) => `${node.kb}:${node.externalId}`)).toEqual(['development:content/a.md', 'development:content/b.md', 'home:content/c.md']);
-            expect(lean[0]).toBeInstanceOf(DocumentGraphNodeDTO);
-            expect(lean[0]).toEqual(expect.objectContaining({ title: 'A', metadata: { type: 'spec' }, computed: { area: 'content' }, content: null }));
-            expect(full[0].content).toBe('# A\nbody');
-            expect(await documents.graphNodes([], true)).toEqual([]);
+            expect(nodes.map((node) => `${node.kb}:${node.externalId}`)).toEqual(['development:content/a.md', 'development:content/b.md', 'home:content/c.md']);
+            expect(nodes[0]).toBeInstanceOf(DocumentGraphNodeDTO);
+            expect(nodes[0]).toEqual(expect.objectContaining({ title: 'A', metadata: { type: 'spec' }, computed: { area: 'content' } }));
+            expect(await documents.graphNodes([])).toEqual([]);
         });
 
         it('reads the links of the given knowledge bases, counted per target, each saying whether its target is indexed', async () => {
@@ -495,7 +493,7 @@ describe('DocumentRepository', () => {
 
         describe('graphNeighbourhood', () => {
             const reach = async (depth: number, kbs = ['development', 'home'], from = { kb: 'development', externalId: 'content/p.md' }): Promise<string[]> =>
-                (await documents.graphNeighbourhood(kbs, from, depth, IDS, false)).map((node) => `${node.kb}:${node.externalId}`);
+                (await documents.graphNeighbourhood(kbs, from, depth, IDS)).map((node) => `${node.kb}:${node.externalId}`);
 
             beforeEach(async () => {
                 // p -> q -> r -> p (a cycle), r -> h (home, other knowledge base), s -> p (reached backwards), x alone.

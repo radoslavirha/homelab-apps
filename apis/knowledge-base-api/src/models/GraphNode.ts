@@ -72,9 +72,4 @@ export class GraphNode {
     @Optional()
     @Property(Object)
     public computed?: Record<string, unknown>;
-
-    @Description('With `include=snippet`: the frontmatter `description`, else the first ~200 characters of the body after the title.')
-    @Optional()
-    @Property(String)
-    public snippet?: string;
 }

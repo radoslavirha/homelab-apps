@@ -272,19 +272,19 @@ export class DocumentRepository {
 
     /**
      * The documents of the given KBs for the link graph, in `(kb, externalId)` order, without
-     * their chunks. `content` is read only with `withContent`, for snippets; otherwise it is null.
+     * their chunks and content.
      */
-    public async graphNodes(kbs: readonly string[], withContent: boolean): Promise<DocumentGraphNodeDTO[]> {
+    public async graphNodes(kbs: readonly string[]): Promise<DocumentGraphNodeDTO[]> {
         if (CommonUtils.isEmpty(kbs)) {
             return [];
         }
 
         const { rows } = await this.postgres.query(
-            `SELECT d.kb, d.external_id, d.title, d.metadata, d.computed, CASE WHEN $2::boolean THEN d.content END AS content
+            `SELECT d.kb, d.external_id, d.title, d.metadata, d.computed
              FROM documents d
              WHERE d.kb = ANY($1::text[])
              ORDER BY d.kb, d.external_id`,
-            [kbs, withContent]
+            [kbs]
         );
 
         return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);
@@ -299,8 +299,7 @@ export class DocumentRepository {
         kbs: readonly string[],
         start: { readonly kb: string; readonly externalId: string },
         depth: number,
-        linkIds: readonly KnowledgeBaseLinkId[],
-        withContent: boolean
+        linkIds: readonly KnowledgeBaseLinkId[]
     ): Promise<DocumentGraphNodeDTO[]> {
         const { rows } = await this.postgres.query(
             `WITH RECURSIVE edges AS (
@@ -319,11 +318,11 @@ export class DocumentRepository {
                  UNION
                  SELECT e.b, w.hops + 1 FROM walk w JOIN both_ways e ON e.a = w.id WHERE w.hops < $6
              )
-             SELECT d.kb, d.external_id, d.title, d.metadata, d.computed, CASE WHEN $7::boolean THEN d.content END AS content
+             SELECT d.kb, d.external_id, d.title, d.metadata, d.computed
              FROM documents d
              WHERE d.id IN (SELECT id FROM walk)
              ORDER BY d.kb, d.external_id`,
-            [kbs, start.kb, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), start.externalId, depth, withContent]
+            [kbs, start.kb, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), start.externalId, depth]
         );
 
         return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);

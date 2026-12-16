@@ -136,8 +136,8 @@ export class DocumentsController {
         @QueryParams('kb')
         kb?: string,
 
-        @Description('Comma-separated extras. `metadata` (frontmatter and computed fields) and `snippet` (the description, else the start of the body) are on every document node; `external` adds one node per URL the documents link to, and the links to it, which change no document\'s degrees, `orphans` or `hubs`.')
-        @Example('metadata,snippet,external')
+        @Description('Comma-separated extras. `metadata` (frontmatter and computed fields) is on every document node; `external` adds one node per URL the documents link to, and the links to it, which change no document\'s degrees, `orphans` or `hubs`.')
+        @Example('metadata,external')
         @QueryParams('include')
         include?: string,
 

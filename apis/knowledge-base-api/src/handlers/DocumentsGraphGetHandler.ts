@@ -10,7 +10,7 @@ import { LinkGraphService, type LinkGraphInput } from '../services/LinkGraphServ
 import type { DocumentGraphNodeDTO } from '../storage/postgres/dto/DocumentGraphNodeDTO.js';
 import { DocumentRepository, type KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 
-const INCLUDES = ['metadata', 'snippet', 'external'];
+const INCLUDES = ['metadata', 'external'];
 const DEFAULT_DEPTH = 2;
 
 @Injectable()
@@ -40,8 +40,8 @@ export class DocumentsGraphGetHandler {
         const hidden = linkIds.map((entry) => entry.kb).filter((id) => !readable.has(id));
         const [nodes, links, hiddenLinks] = await Promise.all([
             CommonUtils.isUndefined(around)
-                ? this.documents.graphNodes(scope, flags.snippet)
-                : this.neighbourhood(around, DefaultsUtil.number(depth, DEFAULT_DEPTH), scope, linkIds, flags.snippet),
+                ? this.documents.graphNodes(scope)
+                : this.neighbourhood(around, DefaultsUtil.number(depth, DEFAULT_DEPTH), scope, linkIds),
             this.documents.graphLinks(scope, linkIds),
             this.documents.graphLinks(hidden, linkIds)
         ]);
@@ -53,14 +53,13 @@ export class DocumentsGraphGetHandler {
         around: string,
         depth: number,
         scope: readonly string[],
-        linkIds: readonly KnowledgeBaseLinkId[],
-        withContent: boolean
+        linkIds: readonly KnowledgeBaseLinkId[]
     ): Promise<DocumentGraphNodeDTO[]> {
         const candidates = linkIds.filter((entry) => scope.includes(entry.kb) && around.startsWith(`kb:${entry.linkId}/`));
 
         for (const candidate of candidates) {
             const externalId = around.slice(`kb:${candidate.linkId}/`.length);
-            const nodes = await this.documents.graphNeighbourhood(scope, { kb: candidate.kb, externalId }, depth, linkIds, withContent);
+            const nodes = await this.documents.graphNeighbourhood(scope, { kb: candidate.kb, externalId }, depth, linkIds);
 
             if (!CommonUtils.isEmpty(nodes)) {
                 return nodes;
@@ -78,6 +77,6 @@ export class DocumentsGraphGetHandler {
             throw new BadRequest(`Unknown include: ${unknown.join(', ')}. Use ${INCLUDES.join(' or ')}.`);
         }
 
-        return { metadata: requested.includes('metadata'), snippet: requested.includes('snippet'), external: requested.includes('external') };
+        return { metadata: requested.includes('metadata'), external: requested.includes('external') };
     }
 }
