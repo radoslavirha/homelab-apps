@@ -38,7 +38,7 @@ describe('GraphModelMapper', () => {
             { knowledgeBases: [] },
             {
                 nodes: [
-                    { id: 'kb:development/content/a.md', kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A', type: null, area: 'specs' },
+                    { id: 'kb:development/content/a.md', kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A', metadata: { type: 'spec' } },
                     { id: 'kb:loxone', kind: 'hidden', kb: 'loxone' },
                     { id: 'https://example.test/a', kind: 'external', in: 1 }
                 ],
@@ -48,9 +48,23 @@ describe('GraphModelMapper', () => {
             }
         );
 
-        expect(model.nodes[0]).toMatchObject({ docId: 'content/a.md', title: 'A', type: undefined, area: 'specs' });
+        expect(model.nodes[0]).toMatchObject({ docId: 'content/a.md', title: 'A', metadata: { type: 'spec' } });
         expect(model.nodes[1]).toMatchObject({ id: 'kb:loxone', kind: 'hidden', title: undefined });
         expect(model.nodes[2]).toMatchObject({ id: 'https://example.test/a', kind: 'external', kb: undefined, in: 1 });
         expect(model.edges).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:loxone', count: 2 }]);
+    });
+
+    it('maps facets to their value texts, unset when the API lists none', () => {
+        const facets = new GraphModelMapper().toFacets({
+            facets: [
+                { source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', documents: 3 }, { value: 'note', documents: 1 }] },
+                { source: 'computed', key: 'path', distinct: 900, values: null }
+            ]
+        });
+
+        expect(facets).toEqual([
+            { source: 'metadata', key: 'type', distinct: 2, values: ['spec', 'note'] },
+            { source: 'computed', key: 'path', distinct: 900, values: undefined }
+        ]);
     });
 });

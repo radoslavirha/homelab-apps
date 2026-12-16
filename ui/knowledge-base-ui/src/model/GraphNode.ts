@@ -10,8 +10,6 @@ export interface GraphNode {
     /** The document's id in its knowledge base; for a `GIT` source, its file path in the repository. Not on a hidden or external node. */
     readonly docId?: string;
     readonly title?: string;
-    readonly type?: string;
-    readonly area?: string;
     /** Distinct nodes linking to it. */
     readonly in?: number;
     /** Distinct nodes it links to. */
