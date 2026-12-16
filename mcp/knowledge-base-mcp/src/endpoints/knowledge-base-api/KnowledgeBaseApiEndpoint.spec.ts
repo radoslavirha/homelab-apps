@@ -21,6 +21,10 @@ import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from './dto/DocumentWriteResponseDTO.js';
 import { SearchQueryDTO } from './dto/SearchQueryDTO.js';
 import { SearchResponseDTO } from './dto/SearchResponseDTO.js';
+import { SkillFileQueryDTO } from './dto/SkillFileQueryDTO.js';
+import { SkillFileResponseDTO } from './dto/SkillFileResponseDTO.js';
+import { SkillsQueryDTO } from './dto/SkillsQueryDTO.js';
+import { SkillsResponseDTO } from './dto/SkillsResponseDTO.js';
 import { KnowledgeBaseApiEndpoint } from './KnowledgeBaseApiEndpoint.js';
 
 const RESULT = {
@@ -97,6 +101,34 @@ describe('KnowledgeBaseApiEndpoint', () => {
         expect(get).toHaveBeenCalledWith('/documents', { params: { id: RESULT.externalId, kb: 'development' } });
         expect(document).toBeInstanceOf(DocumentResponseDTO);
         expect(document).toEqual(expect.objectContaining({ content: '# A note', computed: { area: 'raw' } }));
+    });
+
+    it('lists the skills of a knowledge base', async () => {
+        expect.assertions(3);
+
+        get.mockResolvedValue({
+            kb: 'development',
+            revision: 'r1',
+            skills: [{ path: 'writing-specs', name: 'writing-specs', description: 'd', frontmatter: { name: 'writing-specs' }, resources: [{ path: 'writing-specs/SKILL.md', size: 4, digest: 'sha256:aa' }] }]
+        });
+
+        const response = await endpoint.skills(CommonUtils.buildModelStrict(SkillsQueryDTO, { kb: 'development' }));
+
+        expect(get).toHaveBeenCalledWith('/skills', { params: { kb: 'development' } });
+        expect(response).toBeInstanceOf(SkillsResponseDTO);
+        expect(response.skills[0].resources[0]).toEqual(expect.objectContaining({ path: 'writing-specs/SKILL.md', digest: 'sha256:aa' }));
+    });
+
+    it('reads one file of a skill by knowledge base and path', async () => {
+        expect.assertions(3);
+
+        get.mockResolvedValue({ kb: 'development', revision: 'r1', path: 'writing-specs/SKILL.md', size: 4, digest: 'sha256:aa', text: '# hi', blob: null });
+
+        const file = await endpoint.skillFile(CommonUtils.buildModelStrict(SkillFileQueryDTO, { kb: 'development', path: 'writing-specs/SKILL.md' }));
+
+        expect(get).toHaveBeenCalledWith('/skills/file', { params: { kb: 'development', path: 'writing-specs/SKILL.md' } });
+        expect(file).toBeInstanceOf(SkillFileResponseDTO);
+        expect(file).toEqual(expect.objectContaining({ text: '# hi', blob: null }));
     });
 
     it('lists a page of documents with the query as query-string parameters, leaving unset ones out', async () => {

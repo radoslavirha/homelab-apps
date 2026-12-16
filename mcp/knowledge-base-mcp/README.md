@@ -1,8 +1,8 @@
 ---
 type: component
 component: knowledge-base-mcp
-description: "MCP server that lets any MCP client search, read and write the knowledge bases served by knowledge-base-api, one endpoint per knowledge base."
-tags: [knowledge-base, mcp, auth, authentik]
+description: "MCP server that lets any MCP client search, read and write the knowledge bases served by knowledge-base-api, and load their skills, one endpoint per knowledge base."
+tags: [knowledge-base, mcp, skills, auth, authentik]
 ---
 
 # knowledge-base-mcp
@@ -23,7 +23,7 @@ Listens on port `4004`.
 
 | Method | Path | |
 |--------|------|---|
-| POST | `/development`, `/loxone` | An MCP endpoint: Streamable HTTP, JSON responses, no sessions. Negotiates protocol `2025-11-25` and the earlier versions through `initialize`. Requires `Authorization: Bearer <token>` (or an API key, on a `local-api-key` endpoint) — see *Sign-in* |
+| POST | `/development`, `/loxone` | An MCP endpoint: Streamable HTTP, JSON responses, no sessions. Negotiates protocol `2026-07-28` (stateless, no `initialize`), `2025-11-25` and the earlier versions through `initialize`. Requires `Authorization: Bearer <token>` (or an API key, on a `local-api-key` endpoint) — see *Sign-in* |
 | GET | `/.well-known/oauth-protected-resource/development`, `…/loxone` | The endpoint's Protected Resource Metadata (RFC 9728): its resource identifier, Authentik as the authorization server, the scopes to ask for |
 | GET, DELETE | `/development`, `/loxone` | `405` — a stateless endpoint has no event stream to open and no session to end |
 | GET | `/health/live` | Liveness. Always `200` |
@@ -113,6 +113,8 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 **Conventions.** Every endpoint sends MCP server `instructions` in its `initialize` result, which clients that support them hand to their agent: by default, to search first, to call `conventions` before writing or preparing files for a manual commit, and to get the user's yes on every write. `conventions` is how an agent facing an empty knowledge base learns what to produce; it describes, the API's write checks still decide. A knowledge base publishes conventions by naming the file in its repository (`conventionsPath` in `kb.yaml`); knowledge-base-api's `knowledgeBases[].conventionsPath` is the fallback, and the repository's value wins.
 
 **Link id.** `conventions` also returns `id`, which each knowledge base declares in `kb.yaml` at its source root ([Building a knowledge base](../../apis/knowledge-base-api/docs/building-a-knowledge-base.md)). It is not the endpoint's `mcpServers[].kb`, and the server instructions do not carry it. knowledge-base-api answers `503` for a knowledge base without a valid one, so that endpoint's tools return an error.
+
+**Skills.** Every endpoint also serves the skills of its knowledge base through the MCP Skills extension (`io.modelcontextprotocol/skills`): `skills/list`, `skills/get`, and `resources/read` of `skill://<folder>/<file>` URIs, so a client that supports it can offer them to its agent. Claude Code asks for skills only on protocol `2026-07-28`; a client on an earlier version still gets the tools, and `skills/list` answers on any version. The skills are those knowledge-base-api's `GET /skills` and `GET /skills/file` serve, read live from the knowledge base's source: this server stores nothing, and a knowledge base without skills lists none. The caller needs `READER`, as for the reading tools, and an endpoint serves only its own knowledge base's skills, so two endpoints never clash on a skill name. A `skill://` URI is read only if a listed skill lists it; each file comes with its `sha256` digest, which the client checks. Like every call, it reaches knowledge-base-api with this server's own token.
 
 **Writes.** knowledge-base-api validates every write (a `.md` path under the content root, frontmatter that parses), refuses anything that looks like a secret, and makes one commit through its GitHub App or token; this server holds no key to the repository. The user a write is for is the caller's verified token's `sub` (their Authentik username; on a `local-api-key` endpoint, the key's user name), sent as `On-Behalf-Of` — never a tool argument. `version` is opaque: pass the newest one held — from `read`, or the one the last write of that document returned.
 
