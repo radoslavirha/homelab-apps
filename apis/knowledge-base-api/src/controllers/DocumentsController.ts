@@ -5,6 +5,7 @@ import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
 import { Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
+import { DocumentsFacetsGetHandler } from '../handlers/DocumentsFacetsGetHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
 import { DocumentsGraphGetHandler } from '../handlers/DocumentsGraphGetHandler.js';
 import { DocumentsLinksGetHandler } from '../handlers/DocumentsLinksGetHandler.js';
@@ -13,6 +14,7 @@ import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
 import { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
+import { DocumentsFacetsGetResponse } from '../models/DocumentsFacetsGetResponse.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
 import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
@@ -36,7 +38,8 @@ export class DocumentsController {
         private readonly putHandler: DocumentsPutHandler,
         private readonly deleteHandler: DocumentsDeleteHandler,
         private readonly linksHandler: DocumentsLinksGetHandler,
-        private readonly graphHandler: DocumentsGraphGetHandler
+        private readonly graphHandler: DocumentsGraphGetHandler,
+        private readonly facetsHandler: DocumentsFacetsGetHandler
     ) {}
 
     @Get('/')
@@ -154,6 +157,22 @@ export class DocumentsController {
         depth?: number
     ): Promise<DocumentsGraphGetResponse> {
         return this.graphHandler.execute(kb, include, around, depth);
+    }
+
+    @Get('/facets')
+    @Description('The keys of the documents\' `metadata` and `computed` fields, each with how many distinct values it has and, when that is within `facets.maxDistinctValues`, the values with their document counts. Holds the knowledge bases the caller reads, the scope of the graph.')
+    @Returns(200, DocumentsFacetsGetResponse)
+    @Returns(Forbidden.STATUS, Forbidden)
+    @Returns(BadRequest.STATUS, BadRequest)
+    @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
+    public facets(
+        @Description('Comma-separated knowledge base ids. Default: every knowledge base the caller may read.')
+        @Example('development')
+        @QueryParams('kb')
+        kb?: string
+    ): Promise<DocumentsFacetsGetResponse> {
+        return this.facetsHandler.execute(kb);
     }
 
     @Put('/')

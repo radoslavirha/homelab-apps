@@ -5,6 +5,7 @@ export * from './DocumentForwardLink.js';
 export * from './DocumentListItem.js';
 export * from './DocumentsDeleteRequest.js';
 export * from './DocumentsDeleteResponse.js';
+export * from './DocumentsFacetsGetResponse.js';
 export * from './DocumentsGetResponse.js';
 export * from './DocumentsGraphGetResponse.js';
 export * from './DocumentsLinksGetResponse.js';

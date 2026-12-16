@@ -557,6 +557,93 @@ describe('DocumentsController (integration)', () => {
         });
     });
 
+    describe('GET /documents/facets', () => {
+        let request: SuperTest.Agent;
+
+        const facets = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
+            request.get('/documents/facets').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
+        const seed = (kb: string, id: string, metadata: Record<string, unknown>): Promise<unknown> =>
+            PlatformTest.get<DocumentRepository>(DocumentRepository)
+                .upsert(TestSeed.documentDTO(id, { kb, metadata }), 'english', [], [], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+
+        beforeEach(async () => {
+            ({ request } = await TestServers.indexed());
+            await TestSeed.truncateIndex();
+            await seed('development', 'content/a.md', { type: 'spec', status: 'draft' });
+            await seed('development', 'content/b.md', { type: 'spec', status: 'done' });
+            await seed('development', 'content/c.md', { type: 'note', repos: ['x'] });
+        });
+        afterEach(async () => {
+            await PlatformTest.get<PostgresService>(PostgresService).query(`DELETE FROM knowledge_bases WHERE id = 'other'`);
+            await PlatformTest.reset();
+            vi.restoreAllMocks();
+        });
+
+        it('lists each key with its values and counts, metadata before computed, arrays left out', async () => {
+            expect.assertions(2);
+
+            const response = await facets({});
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                facets: [
+                    { source: 'metadata', key: 'status', distinct: 2, values: [{ value: 'done', documents: 1 }, { value: 'draft', documents: 1 }] },
+                    { source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', documents: 2 }, { value: 'note', documents: 1 }] },
+                    { source: 'computed', key: 'area', distinct: 1, values: [{ value: 'content', documents: 3 }] }
+                ]
+            });
+        });
+
+        it('lists a key with more distinct values than facets.maxDistinctValues by its count, values null', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, facets: { maxDistinctValues: 1 } });
+
+            const response = await facets({ kb: 'development' });
+
+            expect(response.status).toBe(200);
+            expect(response.body.facets).toEqual([
+                { source: 'metadata', key: 'status', distinct: 2, values: null },
+                { source: 'metadata', key: 'type', distinct: 2, values: null },
+                { source: 'computed', key: 'area', distinct: 1, values: [{ value: 'content', documents: 3 }] }
+            ]);
+        });
+
+        it('counts only the documents of knowledge bases the caller reads', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({
+                ...config,
+                knowledgeBases: [development, { ...development, id: 'other', roles: { READER: ['x'], EDITOR: ['x'], ADMIN: ['x'] } }]
+            });
+            await PlatformTest.get<PostgresService>(PostgresService).query(
+                `INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('other', 'GIT', 'english') ON CONFLICT DO NOTHING`
+            );
+            await seed('other', 'content/d.md', { type: 'secret' });
+
+            const response = await facets({});
+
+            expect(response.status).toBe(200);
+            expect(JSON.stringify(response.body)).not.toContain('secret');
+        });
+
+        it('answers 404 for an unknown or unreadable knowledge base, 403 without the reader level, 401 without a token', async () => {
+            expect.assertions(4);
+
+            expect((await facets({ kb: 'nobody' })).status).toBe(404);
+            expect((await facets({ kb: 'development' }, await TestTokens.noRole())).status).toBe(404);
+            expect((await facets({}, await TestTokens.noRole())).status).toBe(403);
+            expect((await request.get('/documents/facets')).status).toBe(401);
+        });
+    });
+
     describe('PUT and DELETE /documents', () => {
         /** Nested under the content root: no folder name is special. */
         const ID = 'content/users/jdoe/a/b.md';
