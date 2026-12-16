@@ -16,6 +16,7 @@ import { DocumentGraphLinkDTO } from './dto/DocumentGraphLinkDTO.js';
 import { DocumentGraphNodeDTO } from './dto/DocumentGraphNodeDTO.js';
 import type { DocumentLinkDTO } from './dto/DocumentLinkDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
+import { FacetValueDTO } from './dto/FacetValueDTO.js';
 import { PostgresService } from './PostgresService.js';
 import { PostgresSql } from './PostgresSql.js';
 
@@ -271,6 +272,24 @@ export class DocumentRepository {
     }
 
     /**
+     * Every scalar value under every key of the `metadata` and of the `computed` column, with the
+     * documents of the given KBs holding it: one query per column. Objects, arrays and null are
+     * skipped. The `metadata` rows come first, each column by key, then most documents first.
+     */
+    public async facets(kbs: readonly string[]): Promise<FacetValueDTO[]> {
+        if (CommonUtils.isEmpty(kbs)) {
+            return [];
+        }
+
+        const [metadata, computed] = await Promise.all([
+            this.postgres.query(DocumentRepository.facetsSql('metadata'), [kbs]),
+            this.postgres.query(DocumentRepository.facetsSql('computed'), [kbs])
+        ]);
+
+        return Serializer.deserializeArray([...metadata.rows, ...computed.rows], FacetValueDTO);
+    }
+
+    /**
      * The documents of the given KBs for the link graph, in `(kb, externalId)` order, without
      * their chunks and content.
      */
@@ -424,6 +443,15 @@ export class DocumentRepository {
                 links.map((link) => link.state)
             ]
         );
+    }
+
+    /** The column is one of two literals, never input: an identifier cannot be a bind parameter. */
+    private static facetsSql(column: 'metadata' | 'computed'): string {
+        return `SELECT '${column}' AS source, e.key, e.value, count(*)::int AS count
+                FROM documents d, jsonb_each_text(d.${column}) AS e
+                WHERE d.kb = ANY($1::text[]) AND jsonb_typeof(d.${column} -> e.key) IN ('string', 'number', 'boolean')
+                GROUP BY e.key, e.value
+                ORDER BY e.key, count(*) DESC, e.value`;
     }
 
     private static sameDocument(stored: DocumentDTO, incoming: DocumentDTO): boolean {

@@ -21,6 +21,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`knowledgeBases`](#knowledgebases) | yes | Every knowledge base this service indexes and serves. |
 | [`indexer`](#indexer) |  | The background indexing loop. |
 | [`search`](#search) |  | Hybrid search tuning. |
+| [`facets`](#facets) |  | The facets of the documents a knowledge base holds. |
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
@@ -2036,6 +2037,16 @@ Optional. Default `{}`.
 
 </blockquote>
 </details>
+
+## facets
+
+The facets of the documents a knowledge base holds.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `facets.maxDistinctValues` | integer (≥ 1, ≤ 500) |  | `50` | A metadata or computed key with more distinct values than this is listed by `GET /documents/facets` without its values: only how many it has. |
 
 ## health
 

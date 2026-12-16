@@ -8,6 +8,7 @@ import { DocumentDTO } from './dto/DocumentDTO.js';
 import { DocumentGraphLinkDTO } from './dto/DocumentGraphLinkDTO.js';
 import { DocumentGraphNodeDTO } from './dto/DocumentGraphNodeDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
+import { FacetValueDTO } from './dto/FacetValueDTO.js';
 import { DocumentRepository } from './DocumentRepository.js';
 import { PostgresService } from './PostgresService.js';
 
@@ -433,6 +434,38 @@ describe('DocumentRepository', () => {
             expect(paths(await documents.list(['development'], new Map([['area', ['x']]]), null, null, 10))).toEqual(['development:mirror/homelab/README.md']);
             expect((await documents.list(['development'], new Map([['area', ['mirror']]]), null, null, 10))[0])
                 .toEqual(expect.objectContaining({ metadata: { area: 'x' }, computed: { area: 'mirror', repos: ['homelab'] } }));
+        });
+    });
+
+    describe('facets', () => {
+        it('counts the scalar values under every key of both columns, skipping objects, arrays and null', async () => {
+            expect.assertions(2);
+
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { metadata: { type: 'spec', draft: true, rank: 3, tags: ['x'], meta: { a: 1 }, none: null }, computed: { area: 'raw' } }), []);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/b.md', { metadata: { type: 'spec' }, computed: { area: 'raw' } }), []);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/c.md', { metadata: { type: 'gotcha' }, computed: { area: 'raw' } }), []);
+
+            const rows = await documents.facets(['development']);
+
+            expect(rows[0]).toBeInstanceOf(FacetValueDTO);
+            expect(rows.map((row) => `${row.source}.${row.key}=${row.value}:${row.count}`)).toEqual([
+                'metadata.draft=true:1',
+                'metadata.rank=3:1',
+                'metadata.type=spec:2',
+                'metadata.type=gotcha:1',
+                'computed.area=raw:3'
+            ]);
+        });
+
+        it('counts only the given knowledge bases', async () => {
+            expect.assertions(2);
+
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { metadata: { type: 'spec' } }), []);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { kb: 'home', metadata: { type: 'home' } }), []);
+
+            expect((await documents.facets(['home'])).filter((row) => row.key === 'type').map((row) => row.value)).toEqual(['home']);
+            expect(await documents.facets([])).toEqual([]);
         });
     });
 

@@ -16,6 +16,7 @@ import { UnauthenticatedRoles } from './UnauthenticatedRoles.js';
 import { DatabaseConfigSchema } from './DatabaseConfig.js';
 import { EmbeddingsConfigSchema } from './EmbeddingsConfig.js';
 import { ExternalApi } from './ExternalApi.enum.js';
+import { FacetsConfigSchema } from './FacetsConfig.js';
 import { GitHubConfigSchema } from './GitHubConfig.js';
 import { IndexerConfigSchema } from './IndexerConfig.js';
 import { KnowledgeBaseConfigSchema } from './KnowledgeBaseConfig.js';
@@ -39,6 +40,7 @@ export const ConfigSchema = z.preprocess((value) => UnauthenticatedRoles.fill(va
     knowledgeBases: z.array(KnowledgeBaseConfigSchema).min(1).describe('Every knowledge base this service indexes and serves.'),
     indexer: IndexerConfigSchema.describe('The background indexing loop.'),
     search: SearchConfigSchema.describe('Hybrid search tuning.'),
+    facets: FacetsConfigSchema.describe('The facets of the documents a knowledge base holds.'),
     // Every field is defaulted, so omitting `health` entirely is valid — additive, and
     // safe for a rolling deploy where an old pod reads a new ConfigMap or vice versa.
     health: HealthConfigSchema.optional().describe('Health endpoint configuration.'),
