@@ -1,5 +1,8 @@
 import type { APIInformation } from '@radoslavirha/tsed-configuration';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { SkillsExtension } from '@modelcontextprotocol/server/ext/skills';
 import { CommonUtils, DefaultsUtil } from '@radoslavirha/utils';
+import { inject } from '@tsed/di';
 import type { PlatformMcpSettings } from '@tsed/platform-mcp';
 import { McpLocalApiKeyPreAuth } from '../auth/McpLocalApiKeyPreAuth.js';
 import { McpTokenVerifier } from '../auth/McpTokenVerifier.js';
@@ -7,6 +10,7 @@ import { McpUnauthenticatedPreAuth } from '../auth/McpUnauthenticatedPreAuth.js'
 import type { ConfigModel } from '../models/config/ConfigModel.js';
 import { McpAuthType } from '../models/config/McpAuthType.enum.js';
 import type { McpServerConfig } from '../models/config/McpServerConfig.js';
+import { KnowledgeBaseSkillSource } from './KnowledgeBaseSkillSource.js';
 
 /**
  * The MCP `instructions` of an endpoint that sets none. Generic on purpose: what a knowledge base
@@ -56,8 +60,19 @@ export class McpSettings {
             tools,
             // Sent in the `initialize` result; clients that support it hand it to their agent.
             serverOptions: { instructions: DefaultsUtil.string(server.instructions, DEFAULT_INSTRUCTIONS) },
-            auth: McpSettings.authOf(config.publicURL, server)
+            auth: McpSettings.authOf(config.publicURL, server),
+            configureServer: (mcp) => McpSettings.attachSkills(mcp),
+            // MCP 2026-07-28: Claude Code asks for skills only on it.
+            modernProtocol: true
         }));
+    }
+
+    /**
+     * The MCP Skills extension (`skills/list`, `skills/get`, `skill://` resources) on one server.
+     * platform-mcp builds a server per request, so only the source behind it is shared.
+     */
+    private static attachSkills(mcp: McpServer): void {
+        new SkillsExtension({ source: inject(KnowledgeBaseSkillSource) }).attach(mcp);
     }
 
     /** platform-mcp's `auth` for one endpoint, by its `auth.type`. */

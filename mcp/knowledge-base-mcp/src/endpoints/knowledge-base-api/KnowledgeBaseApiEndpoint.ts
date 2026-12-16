@@ -18,6 +18,10 @@ import { DocumentsGraphQueryDTO } from './dto/DocumentsGraphQueryDTO.js';
 import { DocumentsGraphResponseDTO } from './dto/DocumentsGraphResponseDTO.js';
 import { SearchQueryDTO } from './dto/SearchQueryDTO.js';
 import { SearchResponseDTO } from './dto/SearchResponseDTO.js';
+import { SkillFileQueryDTO } from './dto/SkillFileQueryDTO.js';
+import { SkillFileResponseDTO } from './dto/SkillFileResponseDTO.js';
+import { SkillsQueryDTO } from './dto/SkillsQueryDTO.js';
+import { SkillsResponseDTO } from './dto/SkillsResponseDTO.js';
 
 const SEARCH_PATH = '/search';
 const DOCUMENTS_PATH = '/documents';
@@ -25,6 +29,8 @@ const DOCUMENTS_LIST_PATH = '/documents/list';
 const DOCUMENTS_LINKS_PATH = '/documents/links';
 const DOCUMENTS_GRAPH_PATH = '/documents/graph';
 const CONVENTIONS_PATH = '/conventions';
+const SKILLS_PATH = '/skills';
+const SKILLS_FILE_PATH = '/skills/file';
 
 /** Names the person a write is for; the API puts it in the commit. The caller is this server. */
 const ON_BEHALF_OF_HEADER = 'On-Behalf-Of';
@@ -83,6 +89,18 @@ export class KnowledgeBaseApiEndpoint {
         const response = await this.client.get<object>(CONVENTIONS_PATH, { params: KnowledgeBaseApiEndpoint.params(query, ConventionsQueryDTO) });
 
         return Serializer.deserialize(response, ConventionsResponseDTO);
+    }
+
+    public async skills(query: SkillsQueryDTO): Promise<SkillsResponseDTO> {
+        const response = await this.client.get<object>(SKILLS_PATH, { params: KnowledgeBaseApiEndpoint.params(query, SkillsQueryDTO) });
+
+        return Serializer.deserialize(response, SkillsResponseDTO);
+    }
+
+    public async skillFile(query: SkillFileQueryDTO): Promise<SkillFileResponseDTO> {
+        const response = await this.client.get<object>(SKILLS_FILE_PATH, { params: KnowledgeBaseApiEndpoint.params(query, SkillFileQueryDTO) });
+
+        return Serializer.deserialize(response, SkillFileResponseDTO);
     }
 
     /** A write is one commit. A refusal (`409`) carries the current document in its error body. */
