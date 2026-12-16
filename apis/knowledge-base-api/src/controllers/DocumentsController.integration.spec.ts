@@ -326,7 +326,7 @@ describe('DocumentsController (integration)', () => {
 
         let request: SuperTest.Agent;
 
-        const graph = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
+        const graph = async (query: Record<string, string | string[]>, token?: string): Promise<SuperTest.Response> =>
             request.get('/documents/graph').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
         const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = [], overrides: Parameters<typeof TestSeed.documentDTO>[1] = {}): Promise<unknown> =>
             PlatformTest.get<DocumentRepository>(DocumentRepository)
@@ -542,6 +542,42 @@ describe('DocumentsController (integration)', () => {
             expect((await graph({ around: 'kb:development/content/a.md', depth: '0' })).status).toBe(400);
             expect((await graph({ around: 'kb:development/content/a.md', depth: '4' })).status).toBe(400);
             expect((await graph({ around: 'kb:development/content/a.md', depth: '2' })).status).toBe(200);
+        });
+
+        it('keeps the documents matching the repeatable filter: one key any of, several keys all of, links to the others dropped', async () => {
+            expect.assertions(8);
+
+            ({ request } = await TestServers.indexed());
+            await TestSeed.truncateIndex();
+            await seed('development', 'content/a.md', [TestSeed.linkDTO('content/b.md'), TestSeed.linkDTO('content/c.md'), TestSeed.linkDTO('content/gone.md'), TestSeed.linkDTO(URL, { url: URL, state: 'external' })], { metadata: { type: 'spec', status: 'draft' } });
+            await seed('development', 'content/b.md', [], { metadata: { type: 'decision', status: 'draft' } });
+            await seed('development', 'content/c.md', [TestSeed.linkDTO('content/nowhere.md')], { metadata: { type: 'gotcha', status: 'final' } });
+
+            const ids = (response: SuperTest.Response): string[] => response.body.nodes.map((entry: { id: string }) => entry.id);
+            const one = await graph({ filter: 'metadata.type:spec' });
+            const any = await graph({ filter: ['metadata.type:spec', 'metadata.type:decision'], include: 'external' });
+            const all = await graph({ filter: ['metadata.type:spec', 'metadata.type:decision', 'metadata.status:final'] });
+            const computed = await graph({ filter: 'computed.area:content' });
+            const near = await graph({ filter: 'metadata.type:gotcha', around: 'kb:development/content/b.md', depth: '1' });
+
+            expect(ids(one)).toEqual(['kb:development/content/a.md', 'kb:development/content/gone.md']);
+            expect(one.body.links).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:development/content/gone.md', count: 1 }]);
+            expect(ids(any)).toEqual(['kb:development/content/a.md', 'kb:development/content/b.md', 'kb:development/content/gone.md', URL]);
+            expect(all.body.nodes).toEqual([]);
+            expect(computed.body.nodes).toHaveLength(5);
+            expect(ids(near)).toEqual(['kb:development/content/b.md']);
+            expect(near.body.links).toEqual([]);
+            expect(ids(await graph({ filter: 'metadata.type:spec', around: 'kb:development/content/a.md', depth: '1' }))).toEqual(['kb:development/content/a.md', 'kb:development/content/gone.md']);
+        });
+
+        it('answers 400 for a malformed filter or a source that is neither metadata nor computed', async () => {
+            expect.assertions(3);
+
+            ({ request } = await TestServers.indexed());
+
+            expect((await graph({ filter: 'type:spec' })).status).toBe(400);
+            expect((await graph({ filter: 'frontmatter.type:spec' })).status).toBe(400);
+            expect((await graph({ filter: ['metadata.type:spec', 'metadata.type'] })).status).toBe(400);
         });
 
         it('answers 403 without the reader level in any knowledge base, 404 for a knowledge base it may not read, 400 for an unknown include', async () => {

@@ -7,6 +7,7 @@ import {
     DOCUMENT_CHANGE_VALUE_UPSERT,
     type DocumentChange
 } from '../../otel/telemetry.js';
+import type { GraphFilterGroup } from '../../models/GraphFilterGroup.js';
 import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import type { ChunkDTO } from './dto/ChunkDTO.js';
 import { DocumentBacklinkDTO } from './dto/DocumentBacklinkDTO.js';
@@ -291,9 +292,9 @@ export class DocumentRepository {
 
     /**
      * The documents of the given KBs for the link graph, in `(kb, externalId)` order, without
-     * their chunks and content.
+     * their chunks and content. With `filter` only the documents that match it, see {@link graphFilterSql}.
      */
-    public async graphNodes(kbs: readonly string[]): Promise<DocumentGraphNodeDTO[]> {
+    public async graphNodes(kbs: readonly string[], filter: readonly GraphFilterGroup[] = []): Promise<DocumentGraphNodeDTO[]> {
         if (CommonUtils.isEmpty(kbs)) {
             return [];
         }
@@ -301,9 +302,9 @@ export class DocumentRepository {
         const { rows } = await this.postgres.query(
             `SELECT d.kb, d.external_id, d.title, d.metadata, d.computed
              FROM documents d
-             WHERE d.kb = ANY($1::text[])
+             WHERE d.kb = ANY($1::text[]) AND ${DocumentRepository.graphFilterSql('$2')}
              ORDER BY d.kb, d.external_id`,
-            [kbs]
+            [kbs, JSON.stringify(filter)]
         );
 
         return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);
@@ -312,13 +313,15 @@ export class DocumentRepository {
     /**
      * The documents within `depth` links of one document, itself included, for the link graph: links
      * are followed both ways and across the given KBs, never through a document outside them. A
-     * cycle is cut by the depth. Empty when the document is not indexed in `kb`.
+     * cycle is cut by the depth. Empty when the document is not indexed in `kb`. With `filter` the
+     * walk is unchanged, but only the documents that match it stay, `start` always.
      */
     public async graphNeighbourhood(
         kbs: readonly string[],
         start: { readonly kb: string; readonly externalId: string },
         depth: number,
-        linkIds: readonly KnowledgeBaseLinkId[]
+        linkIds: readonly KnowledgeBaseLinkId[],
+        filter: readonly GraphFilterGroup[] = []
     ): Promise<DocumentGraphNodeDTO[]> {
         const { rows } = await this.postgres.query(
             `WITH RECURSIVE edges AS (
@@ -340,8 +343,9 @@ export class DocumentRepository {
              SELECT d.kb, d.external_id, d.title, d.metadata, d.computed
              FROM documents d
              WHERE d.id IN (SELECT id FROM walk)
+               AND ((d.kb = $2 AND d.external_id = $5) OR ${DocumentRepository.graphFilterSql('$7')})
              ORDER BY d.kb, d.external_id`,
-            [kbs, start.kb, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), start.externalId, depth]
+            [kbs, start.kb, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), start.externalId, depth, JSON.stringify(filter)]
         );
 
         return Serializer.deserializeArray(rows, DocumentGraphNodeDTO);
@@ -443,6 +447,21 @@ export class DocumentRepository {
                 links.map((link) => link.state)
             ]
         );
+    }
+
+    /**
+     * A condition on document `d`: it holds when every filter group (a JSON array of
+     * `{ source, key, values }`, bound at `param`) is met, that is when the text of `source -> key`
+     * is one of `values`. A document without the key meets none. No groups, no restriction.
+     */
+    private static graphFilterSql(param: string): string {
+        return `NOT EXISTS (
+                    SELECT 1 FROM jsonb_to_recordset(${param}::jsonb) AS g(source text, key text, "values" jsonb)
+                    WHERE NOT COALESCE(
+                        (CASE g.source WHEN 'metadata' THEN d.metadata ELSE d.computed END ->> g.key) IN (SELECT jsonb_array_elements_text(g."values")),
+                        false
+                    )
+                )`;
     }
 
     /** The column is one of two literals, never input: an identifier cannot be a bind parameter. */

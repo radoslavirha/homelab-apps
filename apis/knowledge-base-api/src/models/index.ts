@@ -14,6 +14,7 @@ export * from './DocumentsPutRequest.js';
 export * from './DocumentsPutResponse.js';
 export * from './Facet.js';
 export * from './FacetValue.js';
+export * from './GraphFilterGroup.js';
 export * from './GraphHub.js';
 export * from './GraphLink.js';
 export * from './GraphNode.js';

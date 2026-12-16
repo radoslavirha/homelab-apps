@@ -2,7 +2,7 @@ import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
 import { BadRequest, Conflict, Forbidden, NotFound, NotImplemented, ServiceUnavailable } from '@tsed/exceptions';
 import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
-import { Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
+import { CollectionOf, Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
 import { DocumentsFacetsGetHandler } from '../handlers/DocumentsFacetsGetHandler.js';
@@ -154,9 +154,15 @@ export class DocumentsController {
         @Min(1)
         @Max(3)
         @QueryParams('depth')
-        depth?: number
+        depth?: number,
+
+        @Description('Repeatable `<source>.<key>:<value>`: only the documents whose `metadata` or `computed` field `key` is `value`, compared as text. The same key repeated means "any of", different keys "all of". With `around` that node stays whatever it holds. A link to a document the filter removes is dropped. 400 for an entry that is not of that form or has another source.')
+        @Example('metadata.type:spec')
+        @CollectionOf(String)
+        @QueryParams('filter')
+        filter?: string[]
     ): Promise<DocumentsGraphGetResponse> {
-        return this.graphHandler.execute(kb, include, around, depth);
+        return this.graphHandler.execute(kb, include, around, depth, filter);
     }
 
     @Get('/facets')

@@ -498,6 +498,19 @@ describe('DocumentRepository', () => {
             expect(await documents.graphNodes([])).toEqual([]);
         });
 
+        it('keeps the documents matching the filter: any of the values of a key, all of the keys, the column named', async () => {
+            expect.assertions(5);
+
+            const ids = async (filter: Parameters<typeof documents.graphNodes>[2]): Promise<string[]> =>
+                (await documents.graphNodes(['development', 'home'], false, filter)).map((node) => node.externalId);
+
+            expect(await ids([{ source: 'metadata', key: 'type', values: ['spec'] }])).toEqual(['content/a.md']);
+            expect(await ids([{ source: 'metadata', key: 'type', values: ['spec', 'none'] }, { source: 'computed', key: 'area', values: ['content'] }])).toEqual(['content/a.md']);
+            expect(await ids([{ source: 'metadata', key: 'type', values: ['spec'] }, { source: 'computed', key: 'area', values: ['other'] }])).toEqual([]);
+            expect(await ids([{ source: 'computed', key: 'type', values: ['spec'] }])).toEqual([]);
+            expect(await ids([{ source: 'computed', key: 'area', values: ['content'] }])).toEqual(['content/a.md', 'content/b.md', 'content/c.md']);
+        });
+
         it('reads the links of the given knowledge bases, counted per target, each saying whether its target is indexed', async () => {
             expect.assertions(3);
 
@@ -559,6 +572,20 @@ describe('DocumentRepository', () => {
 
                 expect(await reach(3, ['development'])).not.toContain('home:content/h.md');
                 expect(await reach(3, ['home'], { kb: 'development', externalId: 'content/p.md' })).toEqual([]);
+            });
+
+            it('filters the neighbours after the walk and always keeps the document it starts from', async () => {
+                expect.assertions(2);
+
+                await documents.upsert(TestSeed.documentDTO('content/q.md', { metadata: { type: 'spec' } }), 'english', [], [TestSeed.linkDTO('content/r.md')], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+
+                const from = { kb: 'development', externalId: 'content/p.md' };
+                const filter = [{ source: 'metadata' as const, key: 'type', values: ['spec'] }];
+                const ids = async (start: typeof from): Promise<string[]> =>
+                    (await documents.graphNeighbourhood(['development', 'home'], start, 2, IDS, false, filter)).map((node) => `${node.kb}:${node.externalId}`);
+
+                expect(await ids(from)).toEqual(['development:content/p.md', 'development:content/q.md']);
+                expect(await ids({ kb: 'development', externalId: 'content/s.md' })).toEqual(['development:content/q.md', 'development:content/s.md']);
             });
 
             it('is empty for a document that is not indexed, and keeps a lone document alone', async () => {
