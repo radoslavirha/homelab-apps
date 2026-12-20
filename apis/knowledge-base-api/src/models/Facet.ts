@@ -9,6 +9,7 @@ export class Facet {
     @Enum('metadata', 'computed')
     public source: string;
 
+    @Description('The key name.')
     @Required()
     @Example('type')
     public key: string;

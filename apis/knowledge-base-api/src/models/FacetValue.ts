@@ -7,6 +7,7 @@ export class FacetValue {
     @Required()
     public value: string;
 
+    @Description('Number of documents holding the value.')
     @Required()
     public documents: number;
 }
