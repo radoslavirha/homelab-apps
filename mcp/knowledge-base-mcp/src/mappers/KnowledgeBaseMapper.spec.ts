@@ -116,7 +116,7 @@ describe('KnowledgeBaseMapper', () => {
         expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' })]);
     });
 
-    describe('toGraph', () => {
+    describe('toLinkAudit', () => {
         const graph = Serializer.deserialize({
             nodes: [
                 { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', in: 2, out: 0 },
@@ -134,20 +134,20 @@ describe('KnowledgeBaseMapper', () => {
         }, DocumentsGraphResponseDTO);
 
         it('lists hubs by document id, a node that is no document left out, a missing title as null', () => {
-            const output = mapper.toGraph(graph, 'hubs');
+            const output = mapper.toLinkAudit(graph, 'hubs');
 
             expect(output).toBeInstanceOf(LinkAuditOutput);
             expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A' })], dead: [] }));
         });
 
         it('lists orphans by mode: none with a link in for incoming, none with a link out for outgoing', () => {
-            expect(mapper.toGraph(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null })]);
-            expect(mapper.toGraph(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
-            expect(mapper.toGraph(graph, 'orphans').documents).toEqual([]);
+            expect(mapper.toLinkAudit(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null })]);
+            expect(mapper.toLinkAudit(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
+            expect(mapper.toLinkAudit(graph, 'orphans').documents).toEqual([]);
         });
 
         it('lists dead links from a document to a missing node only, never one from or to a hidden node', () => {
-            expect(mapper.toGraph(graph, 'dead')).toEqual(expect.objectContaining({
+            expect(mapper.toLinkAudit(graph, 'dead')).toEqual(expect.objectContaining({
                 documents: [],
                 dead: [expect.objectContaining({ source: 'b.md', target: 'kb:dev/gone.md', reason: 'outside-mirror' })]
             }));

@@ -103,7 +103,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
      * One list out of the graph, never its nodes and links. Only `doc` nodes are listed, by their document id.
      * `orphans` follows `mode`: `both` is the API's own orphan list, `incoming` and `outgoing` read the degrees.
      */
-    public toGraph(response: DocumentsGraphResponseDTO, kind: LinkAuditKind, mode: LinkAuditMode = 'both'): LinkAuditOutput {
+    public toLinkAudit(response: DocumentsGraphResponseDTO, kind: LinkAuditKind, mode: LinkAuditMode = 'both'): LinkAuditOutput {
         const nodes = new Map(response.nodes.map((node) => [node.id, node]));
         const documents = this.graphDocuments(response, nodes, kind, mode);
 
@@ -113,7 +113,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
                 id: node.docId as string,
                 title: this.orNull(node.title)
             })),
-            dead: kind === 'dead' ? this.graphDead(response, nodes) : []
+            dead: kind === 'dead' ? this.linkAuditDead(response, nodes) : []
         });
     }
 
@@ -169,7 +169,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
             .filter((node): node is GraphNodeDTO => CommonUtils.notNil(node) && node.kind === 'doc' && CommonUtils.notNil(node.docId));
     }
 
-    private graphDead(response: DocumentsGraphResponseDTO, nodes: Map<string, GraphNodeDTO>): GraphDeadLink[] {
+    private linkAuditDead(response: DocumentsGraphResponseDTO, nodes: Map<string, GraphNodeDTO>): GraphDeadLink[] {
         return response.links.flatMap((link) => {
             const source = nodes.get(link.source);
             const target = nodes.get(link.target);

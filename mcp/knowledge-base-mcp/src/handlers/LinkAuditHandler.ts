@@ -24,7 +24,7 @@ export class LinkAuditHandler {
         try {
             const response = await this.api.graph(CommonUtils.buildModelStrict(DocumentsGraphQueryDTO, { kb: this.endpoint.knowledgeBase() }));
 
-            return this.mapper.toGraph(response, input.kind, input.mode);
+            return this.mapper.toLinkAudit(response, input.kind, input.mode);
         } catch (error) {
             if (this.errors.status(error) === NotFound.STATUS) {
                 throw new NotFound('This knowledge base has no link graph to read: it is not indexed yet.');
