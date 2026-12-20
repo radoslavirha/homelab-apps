@@ -84,7 +84,7 @@ export const GraphPage = () => {
                     setFacets(mapper.toFacets(facetsResponse));
                     const next = mapper.toModel(knowledgeBases, graph);
                     setModel(next);
-                    if (around === undefined) setWhole(next);
+                    if (around === undefined && filterParams.length === 0) setWhole(next);
                     setError(undefined);
                 }
             })
