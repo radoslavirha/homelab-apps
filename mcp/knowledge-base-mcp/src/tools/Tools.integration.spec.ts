@@ -80,7 +80,7 @@ describe('Tools (integration, through MCP)', () => {
     it('shows a reader the six reading tools only', async () => {
         expect.assertions(1);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'graph', 'links', 'list', 'read', 'search']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'link_audit', 'links', 'list', 'read', 'search']);
     });
 
     it('shows an editor, who holds both roles, all eight tools', async () => {
@@ -88,7 +88,7 @@ describe('Tools (integration, through MCP)', () => {
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'graph', 'links', 'list', 'read', 'search', 'write']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
     });
 
     it('shows a caller holding only the editor role the writing tools only: exact strings, no hierarchy', async () => {
@@ -105,7 +105,7 @@ describe('Tools (integration, through MCP)', () => {
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
         const { tools: listed } = await call('tools/list') as { tools: { name: string; inputSchema: { properties?: object }; outputSchema?: object }[] };
 
-        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'graph', 'links', 'list', 'read', 'search', 'write']);
+        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
         expect(listed.every((tool) => !Object.keys(tool.inputSchema.properties ?? {}).includes('kb'))).toBe(true);
         expect(listed.every((tool) => tool.inputSchema && tool.outputSchema)).toBe(true);
     });
@@ -119,7 +119,7 @@ describe('Tools (integration, through MCP)', () => {
         // MCP clients that ask before running a tool which changes something read these.
         expect(Object.fromEntries(listed.map(({ name, annotations }) => [name, [annotations.readOnlyHint, annotations.destructiveHint, annotations.openWorldHint]]))).toEqual({
             conventions: [true, undefined, false],
-            graph: [true, undefined, false],
+            link_audit: [true, undefined, false],
             links: [true, undefined, false],
             list: [true, undefined, false],
             read: [true, undefined, false],
@@ -530,48 +530,48 @@ describe('Tools (integration, through MCP)', () => {
         ['orphans', 'outgoing', { documents: [{ id: 'a.md', title: 'A' }, { id: 'c.md', title: 'C' }], dead: [] }],
         ['hubs', undefined, { documents: [{ id: 'a.md', title: 'A' }], dead: [] }],
         ['dead', undefined, { documents: [], dead: [{ source: 'b.md', target: 'kb:development/gone.md', reason: 'missing' }] }]
-    ])('graph: %s (%s) lists only, in the endpoint\'s knowledge base, never nodes or links', async (kind, mode, expected) => {
+    ])('link_audit: %s (%s) lists only, in the endpoint\'s knowledge base, never nodes or links', async (kind, mode, expected) => {
         expect.assertions(3);
 
         const graph = vi.spyOn(api, 'graph').mockResolvedValue(Serializer.deserialize(GRAPH, DocumentsGraphResponseDTO));
 
-        const result = await callTool('graph', { kind, mode, kb: 'home' });
+        const result = await callTool('link_audit', { kind, mode, kb: 'home' });
 
         expect(graph).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development' }));
         expect(result.isError).toBeUndefined();
         expect(result.structuredContent).toEqual({ kind, ...expected });
     });
 
-    it('graph: a knowledge base the API cannot find says so', async () => {
+    it('link_audit: a knowledge base the API cannot find says so', async () => {
         expect.assertions(2);
 
         vi.spyOn(api, 'graph').mockRejectedValue(upstream(404, { name: 'NOT_FOUND', message: 'Not found.' }));
 
-        const result = await callTool('graph', { kind: 'hubs' });
+        const result = await callTool('link_audit', { kind: 'hubs' });
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('not indexed yet');
     });
 
-    it('graph: any other upstream failure reaches the caller as it is', async () => {
+    it('link_audit: any other upstream failure reaches the caller as it is', async () => {
         expect.assertions(2);
 
         vi.spyOn(api, 'graph').mockRejectedValue(new GatewayTimeout('External API KNOWLEDGE_BASE_API did not respond in time.'));
 
-        const result = await callTool('graph', { kind: 'dead' });
+        const result = await callTool('link_audit', { kind: 'dead' });
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('did not respond in time');
     });
 
-    it('graph: a caller holding only the editor role is refused before the API is called', async () => {
+    it('link_audit: a caller holding only the editor role is refused before the API is called', async () => {
         expect.assertions(2);
 
         const graph = vi.spyOn(api, 'graph');
 
         await signInWith([TEST_ROLES.EDITOR]);
 
-        await expect(send('tools/call', { name: 'graph', arguments: { kind: 'hubs' } })).resolves.toEqual(expect.objectContaining({ error: { code: -32602, message: 'Tool graph not found' } }));
+        await expect(send('tools/call', { name: 'link_audit', arguments: { kind: 'hubs' } })).resolves.toEqual(expect.objectContaining({ error: { code: -32602, message: 'Tool link_audit not found' } }));
         expect(graph).not.toHaveBeenCalled();
     });
 

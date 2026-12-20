@@ -22,8 +22,8 @@ import { DeleteOutput } from '../models/DeleteOutput.js';
 import { ForwardLink } from '../models/ForwardLink.js';
 import { GraphDeadLink } from '../models/GraphDeadLink.js';
 import { GraphDocument } from '../models/GraphDocument.js';
-import type { GraphKind, GraphMode } from '../models/GraphInput.js';
-import { GraphOutput } from '../models/GraphOutput.js';
+import type { LinkAuditKind, LinkAuditMode } from '../models/LinkAuditInput.js';
+import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListedDocument } from '../models/ListedDocument.js';
 import { ListOutput } from '../models/ListOutput.js';
@@ -103,11 +103,11 @@ export class KnowledgeBaseMapper extends MappingUtils {
      * One list out of the graph, never its nodes and links. Only `doc` nodes are listed, by their document id.
      * `orphans` follows `mode`: `both` is the API's own orphan list, `incoming` and `outgoing` read the degrees.
      */
-    public toGraph(response: DocumentsGraphResponseDTO, kind: GraphKind, mode: GraphMode = 'both'): GraphOutput {
+    public toGraph(response: DocumentsGraphResponseDTO, kind: LinkAuditKind, mode: LinkAuditMode = 'both'): LinkAuditOutput {
         const nodes = new Map(response.nodes.map((node) => [node.id, node]));
         const documents = this.graphDocuments(response, nodes, kind, mode);
 
-        return CommonUtils.buildModelStrict(GraphOutput, {
+        return CommonUtils.buildModelStrict(LinkAuditOutput, {
             kind,
             documents: documents.map((node) => CommonUtils.buildModelStrict(GraphDocument, {
                 id: node.docId as string,
@@ -153,7 +153,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
         return CommonUtils.isNil(value) ? null : value;
     }
 
-    private graphDocuments(response: DocumentsGraphResponseDTO, nodes: Map<string, GraphNodeDTO>, kind: GraphKind, mode: GraphMode): GraphNodeDTO[] {
+    private graphDocuments(response: DocumentsGraphResponseDTO, nodes: Map<string, GraphNodeDTO>, kind: LinkAuditKind, mode: LinkAuditMode): GraphNodeDTO[] {
         let ids: string[] = [];
 
         if (kind === 'hubs') {

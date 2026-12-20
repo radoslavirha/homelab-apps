@@ -93,8 +93,8 @@ describe('local-api-key MCP endpoint (integration)', () => {
     it('lists the tools by the user\'s own roles', async () => {
         expect.assertions(2);
 
-        expect(listedNames(await call(TEST_KEYS.jdoe, 'tools/list'))).toEqual(['conventions', 'delete', 'graph', 'links', 'list', 'read', 'search', 'write']);
-        expect(listedNames(await call(TEST_KEYS.viewer, 'tools/list'))).toEqual(['conventions', 'graph', 'links', 'list', 'read', 'search']);
+        expect(listedNames(await call(TEST_KEYS.jdoe, 'tools/list'))).toEqual(['conventions', 'delete', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
+        expect(listedNames(await call(TEST_KEYS.viewer, 'tools/list'))).toEqual(['conventions', 'link_audit', 'links', 'list', 'read', 'search']);
     });
 
     it('answers a user holding none of the endpoint\'s roles with a 403', async () => {

@@ -4,14 +4,14 @@ import { NotFound } from '@tsed/exceptions';
 import { DocumentsGraphQueryDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphQueryDTO.js';
 import { KnowledgeBaseApiEndpoint } from '../endpoints/knowledge-base-api/KnowledgeBaseApiEndpoint.js';
 import { KnowledgeBaseMapper } from '../mappers/KnowledgeBaseMapper.js';
-import type { GraphInput } from '../models/GraphInput.js';
-import type { GraphOutput } from '../models/GraphOutput.js';
+import type { LinkAuditInput } from '../models/LinkAuditInput.js';
+import type { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { McpEndpointService } from '../services/McpEndpointService.js';
 import { UpstreamErrorService } from '../services/UpstreamErrorService.js';
 
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
-export class GraphHandler {
+export class LinkAuditHandler {
     public constructor(
         private readonly api: KnowledgeBaseApiEndpoint,
         private readonly mapper: KnowledgeBaseMapper,
@@ -20,7 +20,7 @@ export class GraphHandler {
     ) {}
 
     /** One list out of the link graph of the endpoint's own knowledge base; a caller never names another. */
-    public async execute(input: GraphInput): Promise<GraphOutput> {
+    public async execute(input: LinkAuditInput): Promise<LinkAuditOutput> {
         try {
             const response = await this.api.graph(CommonUtils.buildModelStrict(DocumentsGraphQueryDTO, { kb: this.endpoint.knowledgeBase() }));
 

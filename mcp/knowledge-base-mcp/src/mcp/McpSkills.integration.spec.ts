@@ -137,7 +137,7 @@ describe('skills over MCP (integration)', () => {
 
             const response = await callModern('tools/list');
 
-            expect((response.body.result.tools as { name: string }[]).map(({ name }) => name).sort()).toEqual(['conventions', 'graph', 'links', 'list', 'read', 'search']);
+            expect((response.body.result.tools as { name: string }[]).map(({ name }) => name).sort()).toEqual(['conventions', 'link_audit', 'links', 'list', 'read', 'search']);
         });
 
         it('refuses a caller without a role with 403, and reads no skill', async () => {

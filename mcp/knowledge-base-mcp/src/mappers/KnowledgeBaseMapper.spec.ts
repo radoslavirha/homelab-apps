@@ -18,7 +18,7 @@ import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
 import { ForwardLink } from '../models/ForwardLink.js';
-import { GraphOutput } from '../models/GraphOutput.js';
+import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListOutput } from '../models/ListOutput.js';
 import { ReadOutput } from '../models/ReadOutput.js';
@@ -136,7 +136,7 @@ describe('KnowledgeBaseMapper', () => {
         it('lists hubs by document id, a node that is no document left out, a missing title as null', () => {
             const output = mapper.toGraph(graph, 'hubs');
 
-            expect(output).toBeInstanceOf(GraphOutput);
+            expect(output).toBeInstanceOf(LinkAuditOutput);
             expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A' })], dead: [] }));
         });
 
