@@ -8,8 +8,6 @@ export interface GraphNodeDTO {
     kb?: string;
     docId?: string;
     title?: string | null;
-    type?: string | null;
-    area?: string | null;
     in?: number;
     out?: number;
     external?: number;

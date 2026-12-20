@@ -1,5 +1,6 @@
 import { classifyError, classifyResponse } from '@radoslavirha/ui-runtime';
 import type { DocumentsGetResponseDTO } from './dto/DocumentsGetResponseDTO.js';
+import type { DocumentsFacetsGetResponseDTO } from './dto/DocumentsFacetsGetResponseDTO.js';
 import type { DocumentsGraphGetResponseDTO } from './dto/DocumentsGraphGetResponseDTO.js';
 import type { KnowledgeBasesGetResponseDTO } from './dto/KnowledgeBasesGetResponseDTO.js';
 import type { GraphQuery } from './GraphQuery.js';
@@ -28,6 +29,15 @@ export class KnowledgeBaseApiClient {
         return body;
     }
 
+    /** The keys of the documents' `metadata` and `computed` fields in the knowledge bases (default: every one the caller may read), with their values. */
+    public async getFacets(kb: readonly string[] = []): Promise<DocumentsFacetsGetResponseDTO> {
+        const body = await this.get<DocumentsFacetsGetResponseDTO>(kb.length === 0 ? '/documents/facets' : `/documents/facets?${new URLSearchParams({ kb: kb.join(',') })}`);
+        if (!Array.isArray(body?.facets)) {
+            throw new Error('Malformed response: missing facets array');
+        }
+        return body;
+    }
+
     /** One whole document; `kb` is the knowledge base's config id. */
     public async getDocument(kb: string, id: string): Promise<DocumentsGetResponseDTO> {
         const body = await this.get<DocumentsGetResponseDTO>(`/documents?${new URLSearchParams({ id, kb })}`);
@@ -37,7 +47,7 @@ export class KnowledgeBaseApiClient {
         return body;
     }
 
-    private graphPath({ kb, include, around, depth }: GraphQuery): string {
+    private graphPath({ kb, include, around, depth, filter }: GraphQuery): string {
         const params = new URLSearchParams();
         if (kb?.length) {
             params.set('kb', kb.join(','));
@@ -50,6 +60,9 @@ export class KnowledgeBaseApiClient {
         }
         if (depth !== undefined) {
             params.set('depth', String(depth));
+        }
+        for (const entry of filter ?? []) {
+            params.append('filter', entry);
         }
         const search = params.toString();
         return search ? `/documents/graph?${search}` : '/documents/graph';

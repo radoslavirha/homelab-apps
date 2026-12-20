@@ -10,8 +10,6 @@ export class GraphNodeDTO {
     @Property() public kb: string;
     @Optional() @Property(String) public docId?: string;
     @Optional() @Nullable(String) public title?: string | null;
-    @Optional() @Nullable(String) public type?: string | null;
-    @Optional() @Nullable(String) public area?: string | null;
     @Optional() @Property(Number) public in?: number;
     @Optional() @Property(Number) public out?: number;
     @Optional() @Property(Number) public external?: number;

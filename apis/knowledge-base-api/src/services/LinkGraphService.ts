@@ -13,8 +13,6 @@ export interface LinkGraphNode {
     readonly kb?: string;
     readonly docId?: string;
     readonly title?: string | null;
-    readonly type?: string | null;
-    readonly area?: string | null;
     readonly in?: number;
     readonly out?: number;
     readonly external?: number;
@@ -49,7 +47,7 @@ export interface LinkGraphInput {
     readonly scope: readonly string[];
     /** Config ids of the served knowledge bases the caller may not read. */
     readonly hidden: readonly string[];
-    readonly include: { readonly metadata: boolean; readonly external: boolean };
+    readonly include: { readonly metadata: boolean; readonly computed: boolean; readonly external: boolean };
 }
 
 const HUBS = 10;
@@ -217,12 +215,11 @@ export class LinkGraphService {
             kb,
             docId: row.externalId,
             title: row.title,
-            type: LinkGraphService.stringField(row.metadata['type']),
-            area: LinkGraphService.stringField(row.computed['area']),
             in: 0,
             out: 0,
             external: 0,
-            ...(include.metadata ? { metadata: row.metadata, computed: row.computed } : {})
+            ...(include.metadata ? { metadata: row.metadata } : {}),
+            ...(include.computed ? { computed: row.computed } : {})
         };
     }
 

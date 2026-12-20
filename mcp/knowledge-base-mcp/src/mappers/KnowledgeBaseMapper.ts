@@ -111,8 +111,7 @@ export class KnowledgeBaseMapper extends MappingUtils {
             kind,
             documents: documents.map((node) => CommonUtils.buildModelStrict(GraphDocument, {
                 id: node.docId as string,
-                title: this.orNull(node.title),
-                type: this.orNull(node.type)
+                title: this.orNull(node.title)
             })),
             dead: kind === 'dead' ? this.graphDead(response, nodes) : []
         });

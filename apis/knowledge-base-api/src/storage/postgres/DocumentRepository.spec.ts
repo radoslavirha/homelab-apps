@@ -8,6 +8,7 @@ import { DocumentDTO } from './dto/DocumentDTO.js';
 import { DocumentGraphLinkDTO } from './dto/DocumentGraphLinkDTO.js';
 import { DocumentGraphNodeDTO } from './dto/DocumentGraphNodeDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
+import { FacetValueDTO } from './dto/FacetValueDTO.js';
 import { DocumentRepository } from './DocumentRepository.js';
 import { PostgresService } from './PostgresService.js';
 
@@ -436,6 +437,38 @@ describe('DocumentRepository', () => {
         });
     });
 
+    describe('facets', () => {
+        it('counts the scalar values under every key of both columns, skipping objects, arrays and null', async () => {
+            expect.assertions(2);
+
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { metadata: { type: 'spec', draft: true, rank: 3, tags: ['x'], meta: { a: 1 }, none: null }, computed: { area: 'raw' } }), []);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/b.md', { metadata: { type: 'spec' }, computed: { area: 'raw' } }), []);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/c.md', { metadata: { type: 'gotcha' }, computed: { area: 'raw' } }), []);
+
+            const rows = await documents.facets(['development']);
+
+            expect(rows[0]).toBeInstanceOf(FacetValueDTO);
+            expect(rows.map((row) => `${row.source}.${row.key}=${row.value}:${row.count}`)).toEqual([
+                'metadata.draft=true:1',
+                'metadata.rank=3:1',
+                'metadata.type=spec:2',
+                'metadata.type=gotcha:1',
+                'computed.area=raw:3'
+            ]);
+        });
+
+        it('counts only the given knowledge bases', async () => {
+            expect.assertions(2);
+
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { metadata: { type: 'spec' } }), []);
+            await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { kb: 'home', metadata: { type: 'home' } }), []);
+
+            expect((await documents.facets(['home'])).filter((row) => row.key === 'type').map((row) => row.value)).toEqual(['home']);
+            expect(await documents.facets([])).toEqual([]);
+        });
+    });
+
     describe('graph', () => {
         const IDS = [{ kb: 'development', linkId: 'dev-link' }, { kb: 'home', linkId: 'home-link' }];
         const url = 'https://example.test/x';
@@ -463,6 +496,19 @@ describe('DocumentRepository', () => {
             expect(nodes[0]).toBeInstanceOf(DocumentGraphNodeDTO);
             expect(nodes[0]).toEqual(expect.objectContaining({ title: 'A', metadata: { type: 'spec' }, computed: { area: 'content' } }));
             expect(await documents.graphNodes([])).toEqual([]);
+        });
+
+        it('keeps the documents matching the filter: any of the values of a key, all of the keys, the column named', async () => {
+            expect.assertions(5);
+
+            const ids = async (filter: Parameters<typeof documents.graphNodes>[1]): Promise<string[]> =>
+                (await documents.graphNodes(['development', 'home'], filter)).map((node) => node.externalId);
+
+            expect(await ids([{ source: 'metadata', key: 'type', values: ['spec'] }])).toEqual(['content/a.md']);
+            expect(await ids([{ source: 'metadata', key: 'type', values: ['spec', 'none'] }, { source: 'computed', key: 'area', values: ['content'] }])).toEqual(['content/a.md']);
+            expect(await ids([{ source: 'metadata', key: 'type', values: ['spec'] }, { source: 'computed', key: 'area', values: ['other'] }])).toEqual([]);
+            expect(await ids([{ source: 'computed', key: 'type', values: ['spec'] }])).toEqual([]);
+            expect(await ids([{ source: 'computed', key: 'area', values: ['content'] }])).toEqual(['content/a.md', 'content/b.md', 'content/c.md']);
         });
 
         it('reads the links of the given knowledge bases, counted per target, each saying whether its target is indexed', async () => {
@@ -526,6 +572,20 @@ describe('DocumentRepository', () => {
 
                 expect(await reach(3, ['development'])).not.toContain('home:content/h.md');
                 expect(await reach(3, ['home'], { kb: 'development', externalId: 'content/p.md' })).toEqual([]);
+            });
+
+            it('filters the neighbours after the walk and always keeps the document it starts from', async () => {
+                expect.assertions(2);
+
+                await documents.upsert(TestSeed.documentDTO('content/q.md', { metadata: { type: 'spec' } }), 'english', [], [TestSeed.linkDTO('content/r.md')], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+
+                const from = { kb: 'development', externalId: 'content/p.md' };
+                const filter = [{ source: 'metadata' as const, key: 'type', values: ['spec'] }];
+                const ids = async (start: typeof from): Promise<string[]> =>
+                    (await documents.graphNeighbourhood(['development', 'home'], start, 2, IDS, filter)).map((node) => `${node.kb}:${node.externalId}`);
+
+                expect(await ids(from)).toEqual(['development:content/p.md', 'development:content/q.md']);
+                expect(await ids({ kb: 'development', externalId: 'content/s.md' })).toEqual(['development:content/q.md', 'development:content/s.md']);
             });
 
             it('is empty for a document that is not indexed, and keeps a lone document alone', async () => {

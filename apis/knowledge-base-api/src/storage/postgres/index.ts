@@ -17,6 +17,7 @@ export * from './dto/DocumentGraphLinkDTO.js';
 export * from './dto/DocumentGraphNodeDTO.js';
 export * from './dto/DocumentLinkDTO.js';
 export * from './dto/DocumentListItemDTO.js';
+export * from './dto/FacetValueDTO.js';
 export * from './dto/KnowledgeBaseDTO.js';
 export * from './dto/KnowledgeBaseStatsDTO.js';
 export * from './dto/ModelCountDTO.js';

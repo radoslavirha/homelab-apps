@@ -1,8 +1,11 @@
 import type { ForceLink } from './ForceLink.js';
 import type { ForceNode } from './ForceNode.js';
+import { NodeFields } from '../services/NodeFields.js';
 import { GraphTheme } from './GraphTheme.js';
 import { LabelPlacer } from './LabelPlacer.js';
 import type { PaintState } from './PaintState.js';
+
+const nodeFields = new NodeFields();
 
 /**
  * Draws nodes, links and labels on the force graph's canvas. Plain dots: radius 5, 7 when selected
@@ -34,7 +37,7 @@ export class GraphPainter {
         return node.id === state.selectedId ? GraphPainter.SELECTED_RADIUS : GraphPainter.RADIUS;
     }
 
-    /** Radius of the ring, or of the dot where there is none: also the area a click hits. */
+    /** Radius of the ring, or of the dot where there is none: also the region a click hits. */
     public outerRadius(node: ForceNode, state: PaintState, scale: number): number {
         const radius = this.radius(node, state);
         const ring = 2 / Math.max(scale, 0.01);
@@ -146,8 +149,7 @@ export class GraphPainter {
         if (node.node.kind === 'missing') lines.push('Missing: the link target does not exist');
         if (node.node.kind === 'hidden') lines.push('A knowledge base you may not read');
         if (node.node.kind === 'external') lines.push(`External link: ${this.escape(node.id)}`);
-        if (node.node.type !== undefined) lines.push(`type: ${this.escape(node.node.type)}`);
-        if (node.node.area !== undefined) lines.push(`area: ${this.escape(node.node.area)}`);
+        for (const field of nodeFields.entries(node.node)) lines.push(`${this.escape(field.name)}: ${this.escape(field.value)}`);
         return lines.join('<br>');
     }
 

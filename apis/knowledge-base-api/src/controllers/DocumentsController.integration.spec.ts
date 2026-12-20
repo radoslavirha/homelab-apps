@@ -326,12 +326,12 @@ describe('DocumentsController (integration)', () => {
 
         let request: SuperTest.Agent;
 
-        const graph = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
+        const graph = async (query: Record<string, string | string[]>, token?: string): Promise<SuperTest.Response> =>
             request.get('/documents/graph').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
         const seed = (kb: string, id: string, outgoing: DocumentLinkDTO[] = [], overrides: Parameters<typeof TestSeed.documentDTO>[1] = {}): Promise<unknown> =>
             PlatformTest.get<DocumentRepository>(DocumentRepository)
                 .upsert(TestSeed.documentDTO(id, { kb, ...overrides }), 'english', [], outgoing, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
-        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), type: null, area: 'content', ...fields });
+        const doc = (id: string, fields: object): object => ({ id: `kb:${id}`, kind: 'doc', kb: id.split('/')[0], docId: id.slice(id.indexOf('/') + 1), title: id.slice(id.indexOf('/') + 1), ...fields });
 
         /** A second knowledge base, link id `business`, which the caller reads when `readable`. */
         const addOther = async (readable: boolean): Promise<void> => {
@@ -388,7 +388,7 @@ describe('DocumentsController (integration)', () => {
             expect(response.body).toEqual({
                 nodes: [
                     doc('development/content/a.md', { in: 0, out: 5, external: 1 }),
-                    { ...doc('development/content/b.md', { in: 2, out: 0, external: 0 }), title: 'B', type: 'spec' },
+                    { ...doc('development/content/b.md', { in: 2, out: 0, external: 0 }), title: 'B' },
                     doc('development/content/lonely.md', { in: 0, out: 0, external: 0 }),
                     doc('business/content/c.md', { in: 1, out: 1, external: 0 }),
                     { id: 'kb:development/content/gone.md', kind: 'missing', kb: 'development', docId: 'content/gone.md', reason: 'missing' },
@@ -457,7 +457,7 @@ describe('DocumentsController (integration)', () => {
             await TestSeed.truncateIndex();
             await seed('development', 'content/a.md', [], { metadata: { type: 'spec', description: 'About a' }, content: '---\ntype: spec\n---\n# A\nbody' });
 
-            const response = await graph({ include: 'metadata' });
+            const response = await graph({ include: 'metadata,computed' });
             const lean = await graph({});
 
             expect(response.body.nodes[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec', description: 'About a' }, computed: { area: 'content' } }));
@@ -544,6 +544,42 @@ describe('DocumentsController (integration)', () => {
             expect((await graph({ around: 'kb:development/content/a.md', depth: '2' })).status).toBe(200);
         });
 
+        it('keeps the documents matching the repeatable filter: one key any of, several keys all of, links to the others dropped', async () => {
+            expect.assertions(8);
+
+            ({ request } = await TestServers.indexed());
+            await TestSeed.truncateIndex();
+            await seed('development', 'content/a.md', [TestSeed.linkDTO('content/b.md'), TestSeed.linkDTO('content/c.md'), TestSeed.linkDTO('content/gone.md'), TestSeed.linkDTO(URL, { url: URL, state: 'external' })], { metadata: { type: 'spec', status: 'draft' } });
+            await seed('development', 'content/b.md', [], { metadata: { type: 'decision', status: 'draft' } });
+            await seed('development', 'content/c.md', [TestSeed.linkDTO('content/nowhere.md')], { metadata: { type: 'gotcha', status: 'final' } });
+
+            const ids = (response: SuperTest.Response): string[] => response.body.nodes.map((entry: { id: string }) => entry.id);
+            const one = await graph({ filter: 'metadata.type:spec' });
+            const any = await graph({ filter: ['metadata.type:spec', 'metadata.type:decision'], include: 'external' });
+            const all = await graph({ filter: ['metadata.type:spec', 'metadata.type:decision', 'metadata.status:final'] });
+            const computed = await graph({ filter: 'computed.area:content' });
+            const near = await graph({ filter: 'metadata.type:gotcha', around: 'kb:development/content/b.md', depth: '1' });
+
+            expect(ids(one)).toEqual(['kb:development/content/a.md', 'kb:development/content/gone.md']);
+            expect(one.body.links).toEqual([{ source: 'kb:development/content/a.md', target: 'kb:development/content/gone.md', count: 1 }]);
+            expect(ids(any)).toEqual(['kb:development/content/a.md', 'kb:development/content/b.md', 'kb:development/content/gone.md', URL]);
+            expect(all.body.nodes).toEqual([]);
+            expect(computed.body.nodes).toHaveLength(5);
+            expect(ids(near)).toEqual(['kb:development/content/b.md']);
+            expect(near.body.links).toEqual([]);
+            expect(ids(await graph({ filter: 'metadata.type:spec', around: 'kb:development/content/a.md', depth: '1' }))).toEqual(['kb:development/content/a.md', 'kb:development/content/gone.md']);
+        });
+
+        it('answers 400 for a malformed filter or a source that is neither metadata nor computed', async () => {
+            expect.assertions(3);
+
+            ({ request } = await TestServers.indexed());
+
+            expect((await graph({ filter: 'type:spec' })).status).toBe(400);
+            expect((await graph({ filter: 'frontmatter.type:spec' })).status).toBe(400);
+            expect((await graph({ filter: ['metadata.type:spec', 'metadata.type'] })).status).toBe(400);
+        });
+
         it('answers 403 without the reader level in any knowledge base, 404 for a knowledge base it may not read, 400 for an unknown include', async () => {
             expect.assertions(5);
 
@@ -554,6 +590,93 @@ describe('DocumentsController (integration)', () => {
             expect((await graph({ kb: 'nobody' })).status).toBe(404);
             expect((await graph({ include: 'metadata,content' })).status).toBe(400);
             expect((await request.get('/documents/graph')).status).toBe(401);
+        });
+    });
+
+    describe('GET /documents/facets', () => {
+        let request: SuperTest.Agent;
+
+        const facets = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
+            request.get('/documents/facets').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
+        const seed = (kb: string, id: string, metadata: Record<string, unknown>): Promise<unknown> =>
+            PlatformTest.get<DocumentRepository>(DocumentRepository)
+                .upsert(TestSeed.documentDTO(id, { kb, metadata }), 'english', [], [], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+
+        beforeEach(async () => {
+            ({ request } = await TestServers.indexed());
+            await TestSeed.truncateIndex();
+            await seed('development', 'content/a.md', { type: 'spec', status: 'draft' });
+            await seed('development', 'content/b.md', { type: 'spec', status: 'done' });
+            await seed('development', 'content/c.md', { type: 'note', repos: ['x'] });
+        });
+        afterEach(async () => {
+            await PlatformTest.get<PostgresService>(PostgresService).query(`DELETE FROM knowledge_bases WHERE id = 'other'`);
+            await PlatformTest.reset();
+            vi.restoreAllMocks();
+        });
+
+        it('lists each key with its values and counts, metadata before computed, arrays left out', async () => {
+            expect.assertions(2);
+
+            const response = await facets({});
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                facets: [
+                    { source: 'metadata', key: 'status', distinct: 2, values: [{ value: 'done', documents: 1 }, { value: 'draft', documents: 1 }] },
+                    { source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', documents: 2 }, { value: 'note', documents: 1 }] },
+                    { source: 'computed', key: 'area', distinct: 1, values: [{ value: 'content', documents: 3 }] }
+                ]
+            });
+        });
+
+        it('lists a key with more distinct values than facets.maxDistinctValues by its count, values null', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, facets: { maxDistinctValues: 1 } });
+
+            const response = await facets({ kb: 'development' });
+
+            expect(response.status).toBe(200);
+            expect(response.body.facets).toEqual([
+                { source: 'metadata', key: 'status', distinct: 2, values: null },
+                { source: 'metadata', key: 'type', distinct: 2, values: null },
+                { source: 'computed', key: 'area', distinct: 1, values: [{ value: 'content', documents: 3 }] }
+            ]);
+        });
+
+        it('counts only the documents of knowledge bases the caller reads', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({
+                ...config,
+                knowledgeBases: [development, { ...development, id: 'other', roles: { READER: ['x'], EDITOR: ['x'], ADMIN: ['x'] } }]
+            });
+            await PlatformTest.get<PostgresService>(PostgresService).query(
+                `INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('other', 'GIT', 'english') ON CONFLICT DO NOTHING`
+            );
+            await seed('other', 'content/d.md', { type: 'secret' });
+
+            const response = await facets({});
+
+            expect(response.status).toBe(200);
+            expect(JSON.stringify(response.body)).not.toContain('secret');
+        });
+
+        it('answers 404 for an unknown or unreadable knowledge base, 403 without the reader level, 401 without a token', async () => {
+            expect.assertions(4);
+
+            expect((await facets({ kb: 'nobody' })).status).toBe(404);
+            expect((await facets({ kb: 'development' }, await TestTokens.noRole())).status).toBe(404);
+            expect((await facets({}, await TestTokens.noRole())).status).toBe(403);
+            expect((await request.get('/documents/facets')).status).toBe(401);
         });
     });
 

@@ -119,7 +119,7 @@ describe('KnowledgeBaseMapper', () => {
     describe('toGraph', () => {
         const graph = Serializer.deserialize({
             nodes: [
-                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: 'spec', in: 2, out: 0 },
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', in: 2, out: 0 },
                 { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', in: 0, out: 2 },
                 { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'outside-mirror' },
                 { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
@@ -133,15 +133,15 @@ describe('KnowledgeBaseMapper', () => {
             hubs: [{ id: 'kb:dev/a.md', in: 2 }, { id: 'kb:secret', in: 1 }]
         }, DocumentsGraphResponseDTO);
 
-        it('lists hubs by document id, a node that is no document left out, a missing title and type as null', () => {
+        it('lists hubs by document id, a node that is no document left out, a missing title as null', () => {
             const output = mapper.toGraph(graph, 'hubs');
 
             expect(output).toBeInstanceOf(GraphOutput);
-            expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A', type: 'spec' })], dead: [] }));
+            expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A' })], dead: [] }));
         });
 
         it('lists orphans by mode: none with a link in for incoming, none with a link out for outgoing', () => {
-            expect(mapper.toGraph(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null, type: null })]);
+            expect(mapper.toGraph(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null })]);
             expect(mapper.toGraph(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
             expect(mapper.toGraph(graph, 'orphans').documents).toEqual([]);
         });

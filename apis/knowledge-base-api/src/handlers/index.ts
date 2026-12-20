@@ -1,5 +1,6 @@
 export * from './ConventionsGetHandler.js';
 export * from './DocumentsDeleteHandler.js';
+export * from './DocumentsFacetsGetHandler.js';
 export * from './DocumentsGetHandler.js';
 export * from './DocumentsGraphGetHandler.js';
 export * from './DocumentsLinksGetHandler.js';
