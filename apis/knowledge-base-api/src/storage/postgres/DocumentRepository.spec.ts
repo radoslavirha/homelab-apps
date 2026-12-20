@@ -501,7 +501,7 @@ describe('DocumentRepository', () => {
         it('keeps the documents matching the filter: any of the values of a key, all of the keys, the column named', async () => {
             expect.assertions(5);
 
-            const ids = async (filter: Parameters<typeof documents.graphNodes>[2]): Promise<string[]> =>
+            const ids = async (filter: Parameters<typeof documents.graphNodes>[1]): Promise<string[]> =>
                 (await documents.graphNodes(['development', 'home'], filter)).map((node) => node.externalId);
 
             expect(await ids([{ source: 'metadata', key: 'type', values: ['spec'] }])).toEqual(['content/a.md']);
