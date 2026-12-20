@@ -25,7 +25,7 @@ specs) and `loxone`. To start a new one, see
 graph LR
     Browser["Browser"] -->|"OIDC sign-in"| UIClient["Authentik client\nknowledge-base-ui"]
     Browser -->|"page"| UI["knowledge-base-ui"]
-    UI -->|"GET /knowledge-bases\nGET /documents/graph\n(user's token)"| API["knowledge-base-api"]
+    UI -->|"GET /knowledge-bases\nGET /documents/facets\nGET /documents/graph\n(user's token)"| API["knowledge-base-api"]
     MCPClient["MCP client\n(Claude Code, claude.ai)"] -->|"OAuth sign-in"| MCPClients["Authentik client\nknowledge-base-mcp-clients"]
     MCPClient -->|"MCP tools\n(user's token)"| MCP["knowledge-base-mcp"]
     MCP -->|"client_credentials token\n+ On-Behalf-Of on writes"| API
