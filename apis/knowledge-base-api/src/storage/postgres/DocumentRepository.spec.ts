@@ -502,7 +502,7 @@ describe('DocumentRepository', () => {
             expect.assertions(5);
 
             const ids = async (filter: Parameters<typeof documents.graphNodes>[2]): Promise<string[]> =>
-                (await documents.graphNodes(['development', 'home'], false, filter)).map((node) => node.externalId);
+                (await documents.graphNodes(['development', 'home'], filter)).map((node) => node.externalId);
 
             expect(await ids([{ source: 'metadata', key: 'type', values: ['spec'] }])).toEqual(['content/a.md']);
             expect(await ids([{ source: 'metadata', key: 'type', values: ['spec', 'none'] }, { source: 'computed', key: 'area', values: ['content'] }])).toEqual(['content/a.md']);
@@ -582,7 +582,7 @@ describe('DocumentRepository', () => {
                 const from = { kb: 'development', externalId: 'content/p.md' };
                 const filter = [{ source: 'metadata' as const, key: 'type', values: ['spec'] }];
                 const ids = async (start: typeof from): Promise<string[]> =>
-                    (await documents.graphNeighbourhood(['development', 'home'], start, 2, IDS, false, filter)).map((node) => `${node.kb}:${node.externalId}`);
+                    (await documents.graphNeighbourhood(['development', 'home'], start, 2, IDS, filter)).map((node) => `${node.kb}:${node.externalId}`);
 
                 expect(await ids(from)).toEqual(['development:content/p.md', 'development:content/q.md']);
                 expect(await ids({ kb: 'development', externalId: 'content/s.md' })).toEqual(['development:content/q.md', 'development:content/s.md']);
