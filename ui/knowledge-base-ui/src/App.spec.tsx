@@ -372,4 +372,41 @@ describe('<App />', () => {
 
         expect(await screen.findByRole('heading', { name: 'New document' })).toBeInTheDocument();
     });
+
+    it('follows a preview link to a document the facet filter removed from the graph', async () => {
+        expect.assertions(1);
+        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+        useAuth.mockReturnValue(session);
+        const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
+        const otherId = 'kb:development/content/b.md';
+        const whole = {
+            nodes: [...docGraph.nodes, { id: otherId, kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B' }],
+            links: [{ source: docId, target: otherId, count: 1 }],
+            orphans: [],
+            hubs: []
+        };
+        const documents: Record<string, string> = { 'content/a.md': '# A\n\n[to B](b.md)', 'content/b.md': '# Filtered out document' };
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => {
+            const text = String(url);
+            if (text.includes('/documents?')) {
+                const externalId = new URL(text).searchParams.get('id') ?? '';
+                return Promise.resolve(okJson({ kb: 'dev', externalId, title: externalId, content: documents[externalId] }));
+            }
+            // The filter leaves A alone: B is gone from the graph the page draws.
+            return serve(url, docKnowledgeBases, facets, text.includes('filter=') ? { ...docGraph } : whole);
+        });
+        Object.assign(globalThis, { fetch: fetchMock });
+        renderer.tap = undefined;
+        render(<App config={config()} />);
+        await screen.findByText(/^Nodes: 2 of 2/);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'spec');
+        await screen.findByText(/^Nodes: 1 of 1/);
+        act(() => renderer.tap!(docId));
+        await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'to B' }));
+
+        expect(await screen.findByRole('heading', { name: 'Filtered out document' })).toBeInTheDocument();
+    });
 });
