@@ -144,6 +144,12 @@ describe('DocumentMapper', () => {
             expect(response.forward[0]).toEqual(expect.objectContaining({ exists: false, reason: 'outside-mirror' }));
         });
 
+        it('gives a link with a reason no title, though the row carries one', () => {
+            const response = mapper.linksToResponse('development', [forward({ state: 'outside-mirror', targetExists: false, title: 'B' })], [], linkIds, readable, none);
+
+            expect(response.forward[0]).toEqual(expect.objectContaining({ reason: 'outside-mirror', title: null }));
+        });
+
         it('gives an external link `exists: null`, its URL and no id or KB', () => {
             const response = mapper.linksToResponse('development', [forward({ state: 'external', target: 'https://example.test/a', url: 'https://example.test/a', targetExists: false })], [], linkIds, readable, none);
 

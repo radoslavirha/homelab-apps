@@ -153,7 +153,7 @@ export class DocumentMapper extends MappingUtils {
             origin: link.origin,
             exists: external ? null : CommonUtils.isNull(reason),
             reason,
-            ...this.linkedDocument(link, !external && shows(kb), include)
+            ...this.linkedDocument(link, !external && CommonUtils.isNull(reason) && shows(kb), include)
         });
     }
 
