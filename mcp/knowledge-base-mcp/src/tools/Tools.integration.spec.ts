@@ -486,6 +486,17 @@ describe('Tools (integration, through MCP)', () => {
         expect(result.structuredContent).toEqual(response);
     });
 
+    it('links: without metadata the upstream call carries no include', async () => {
+        expect.assertions(2);
+
+        const links = vi.spyOn(api, 'links').mockResolvedValue(Serializer.deserialize({ forward: [], backlinks: [] }, DocumentLinksResponseDTO));
+
+        const result = await callTool('links', { id: DOCUMENT.externalId });
+
+        expect(result.isError).toBeUndefined();
+        expect(links).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, include: undefined }));
+    });
+
     it('links: an id nobody holds says to search first', async () => {
         expect.assertions(2);
 
