@@ -1,5 +1,17 @@
 # knowledge-base
 
+## 2.0.0
+
+### Major Changes
+
+- [#544](https://github.com/radoslavirha/homelab-apps/pull/544) [`c406f66`](https://github.com/radoslavirha/homelab-apps/commit/c406f66de8bd1deaa359ddd5d8ac208319ed1e4d) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The tool `graph` is renamed `link_audit`: it lists orphans, hubs and dead links, never the neighbours of a document (that is `links`). The old name is removed, with no alias.
+
+### Minor Changes
+
+- [#549](https://github.com/radoslavirha/homelab-apps/pull/549) [`8a1b051`](https://github.com/radoslavirha/homelab-apps/commit/8a1b051d7694b58285a543dc13ca03374c2303de) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Links carry the `title` of the document behind them, and with `include=metadata,computed` (MCP `links` input `metadata: true`) its metadata and computed values.
+
+- [#543](https://github.com/radoslavirha/homelab-apps/pull/543) [`ddb3e41`](https://github.com/radoslavirha/homelab-apps/commit/ddb3e413e590d83c1a716da507092b7e6cdbad49) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The `graph` tool no longer lists a `type` per document: knowledge-base-api's graph nodes dropped `type` and `area`, so `documents[]` carries `id` and `title`.
+
 ## 1.6.0
 
 ### Minor Changes
