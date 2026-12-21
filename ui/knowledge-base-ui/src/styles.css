@@ -425,3 +425,41 @@ a.btn:hover {
 .document-preview__body img {
     max-width: 100%;
 }
+
+/* A mermaid fence drawn as a diagram. Fitted to the column unless zoomed, which scrolls. */
+.mermaid-diagram {
+    margin-block: 0 0.8em;
+}
+
+.mermaid-diagram__canvas {
+    overflow-x: auto;
+    text-align: center;
+}
+
+.mermaid-diagram__zoom {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+
+.mermaid-diagram--zoomed .mermaid-diagram__canvas svg {
+    width: var(--diagram-width);
+    /* Mermaid sets its own max-width inline. */
+    max-width: none !important;
+}
+
+.mermaid-diagram__canvas [data-preview-href] {
+    cursor: pointer;
+}
+
+.mermaid-diagram__note {
+    color: var(--muted);
+}
+
+.document-preview__body .mermaid-diagram__error {
+    color: var(--error-text);
+}
+
+.document-preview__body .mermaid-diagram__error pre {
+    white-space: pre-wrap;
+}

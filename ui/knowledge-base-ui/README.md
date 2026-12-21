@@ -1,8 +1,8 @@
 ---
 type: component
 component: knowledge-base-ui
-description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, can show the external URLs they link to, finds documents by title or path, lists dead links, and opens a document in OpenKnowledge."
-tags: [ui, knowledge-base, openknowledge, github, auth, authentik]
+description: "Web UI that draws the graph of links between the documents of the knowledge bases knowledge-base-api serves, can show the external URLs they link to, finds documents by title or path, lists dead links, previews a document with its mermaid diagrams, and opens it in OpenKnowledge."
+tags: [ui, knowledge-base, mermaid, openknowledge, github, auth, authentik]
 ---
 
 # knowledge-base-ui
@@ -13,7 +13,11 @@ Web UI that draws the graph of links between the documents of the knowledge base
 serves, previews a document and opens it in OpenKnowledge. It only reads, and a user sees what the API lets them read.
 
 The graph holds every readable knowledge base, or the neighbourhood of one node. It filters by
-knowledge base, area and type. A knowledge base the user may not read is one grey node, which can be
+knowledge base and by the documents' fields: the UI asks `GET /documents/facets` for the keys of
+`metadata` (frontmatter) and `computed`, and offers a dropdown for each key that lists its values
+(a key with too many values has none). A pick is sent to the API as a `filter` parameter, which returns
+only the matching documents, so a link to a filtered-out document is gone. The side panel and the
+hover tooltip of a node list its scalar `metadata.*` and `computed.*` fields. A knowledge base the user may not read is one grey node, which can be
 hidden; a link to a document that does not exist is marked missing.
 
 **Show external links** (off at first) adds one hollow node for each URL the drawn documents link to.
@@ -29,7 +33,7 @@ dimmed; picking one (or Enter, for the first) selects it and zooms the graph to 
 
 **Dead links** lists every link that leads to a missing target as source → target, with the API's
 reason (`missing`, `unknown-kb`, `outside-mirror`), filterable by the source's knowledge base. The
-list covers the whole graph, whatever the filters show. A click on a row selects the source and opens
+list covers the loaded graph: with a facet picked, only the links of the documents the API returns. A click on a row selects the source and opens
 its side panel, clearing the filters and the neighbourhood view if they hide it, so the link can be
 fixed by hand in the document.
 
@@ -41,6 +45,13 @@ and forward through the documents opened this way, an
 knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
 and the document id is the file's path in the repository. A document of any other source, a missing
 document and a hidden knowledge base get no link, and no local folder can be set for them.
+
+In the preview, a `mermaid` fence is drawn as a diagram, laid out with dagre, in the system's light or
+dark theme. Mermaid is loaded when a document first has one, and runs at its `strict` security level. A
+diagram wider than the column is fitted to it and gets zoom buttons, up to twice its natural size. One
+that cannot be drawn shows mermaid's message and its source. A link in a diagram (`click … href`)
+follows the same rules as a link in the text, except a `kb:` link, which mermaid removes. Diagrams need
+a browser mermaid 12 supports (Safari 17.4 or newer).
 
 | Link | URL | When |
 |------|-----|------|
@@ -69,7 +80,7 @@ grey node. Logging out ends on Authentik's own page.
 
 | API | Config key | Operations |
 |-----|------------|------------|
-| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/graph` (`include=metadata,external`, `around`, `depth`), `GET /documents` (`id`, `kb`) |
+| `knowledge-base-api` | `apiBaseURL` (runtime config) | `GET /knowledge-bases`, `GET /documents/facets`, `GET /documents/graph` (`include=metadata,computed,external`, `around`, `depth`, `filter`), `GET /documents` (`id`, `kb`) |
 
 ## Runtime Config
 

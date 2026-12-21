@@ -1,5 +1,6 @@
 export * from './ConventionsGetHandler.js';
 export * from './DocumentsDeleteHandler.js';
+export * from './DocumentsFacetsGetHandler.js';
 export * from './DocumentsGetHandler.js';
 export * from './DocumentsGraphGetHandler.js';
 export * from './DocumentsLinksGetHandler.js';
@@ -8,4 +9,6 @@ export * from './DocumentsPutHandler.js';
 export * from './KnowledgeBasesGetHandler.js';
 export * from './ReindexPostHandler.js';
 export * from './SearchGetHandler.js';
+export * from './SkillsFileGetHandler.js';
+export * from './SkillsGetHandler.js';
 export * from './StatusGetHandler.js';

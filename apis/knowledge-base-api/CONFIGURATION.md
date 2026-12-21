@@ -21,6 +21,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`knowledgeBases`](#knowledgebases) | yes | Every knowledge base this service indexes and serves. |
 | [`indexer`](#indexer) |  | The background indexing loop. |
 | [`search`](#search) |  | Hybrid search tuning. |
+| [`facets`](#facets) |  | The facets of the documents a knowledge base holds. |
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
@@ -1823,6 +1824,7 @@ Required.
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
 | `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
 | `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none. |
+| `knowledgeBases[].skillsPath` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | The folder in the source that holds this KB's skills, ending in `/`, e.g. `skills/`: each skill is a folder with a `SKILL.md`. `GET /skills` serves them as they are at the indexed revision, and nothing under it is indexed or written through the API. A fallback: `skillsPath` in `kb.yaml` wins. Unset in both: the KB serves none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
 | `knowledgeBases[].links` | object |  | `{}` | Which documents' links are recorded. |
 | `knowledgeBases[].layout` | `"OKF_V0_3"` |  |  | The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB's schemas. Needs a source whose documents have paths. A fallback: `layout: OKF` in `kb.yaml` wins, its version read from `okf_version` in the content root's `index.md`. Unset in both: no convention. |
@@ -2035,6 +2037,16 @@ Optional. Default `{}`.
 
 </blockquote>
 </details>
+
+## facets
+
+The facets of the documents a knowledge base holds.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `facets.maxDistinctValues` | integer (≥ 1, ≤ 500) |  | `50` | A metadata or computed key with more distinct values than this is listed by `GET /documents/facets` without its values: only how many it has. |
 
 ## health
 

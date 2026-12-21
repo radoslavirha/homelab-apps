@@ -6,7 +6,7 @@ tags: [auth, observability, health, iot, knowledge-base, authentik, mqtt, mongod
 
 # Homelab Apps — Knowledge Base
 
-> Maintained by `/updating-docs` skill. Last updated: 2026-12-12.
+> Maintained by `/updating-docs` skill. Last updated: 2026-12-14.
 
 pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 
@@ -15,8 +15,8 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 | Name | Type | Purpose |
 |------|------|---------|
 | `interactive-map-feeder-api` | API | Fetches ČHMÚ precipitation radar, composites image layers, serves city LED RGB values for LaskaKit IoT map |
-| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`). Serves a knowledge base only when its source declares an id in `kb.yaml`. The settings that describe the content (content and mirror roots, content type, layout, conventions file, excludes, extensions, documents whose links are skipped) come from the repository (`kb.yaml`, `.ok/config.yml`), with the API config as fallback |
-| `knowledge-base-ui` | UI | Link graph of the knowledge bases `knowledge-base-api` serves: filters, neighbourhood view, and opening a document in OpenKnowledge or on GitHub. Only reads. Production on server1. Overview of the three knowledge-base apps: [knowledge-base.md](./knowledge-base.md) |
+| `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, hands out the skills a knowledge base keeps in its optional `skillsPath` folder, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`). Serves a knowledge base only when its source declares an id in `kb.yaml`. The settings that describe the content (content and mirror roots, content type, layout, conventions file, excludes, extensions, documents whose links are skipped) come from the repository (`kb.yaml`, `.ok/config.yml`), with the API config as fallback |
+| `knowledge-base-ui` | UI | Link graph of the knowledge bases `knowledge-base-api` serves: filters by knowledge base and by the documents' metadata and computed fields, neighbourhood view, and opening a document in OpenKnowledge or on GitHub. Only reads. Production on server1. Overview of the three knowledge-base apps: [knowledge-base.md](./knowledge-base.md) |
 | `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per knowledge base (`/development`, `/loxone`), sign-in through Authentik; `search`, `list` (complete, by metadata filter and path prefix), `read` and `conventions` (the knowledge base's own house rules and its link id from `kb.yaml`) for readers, `write` and `delete` (any document under the knowledge base's content root) for editors, each write one commit made for the signed-in user |
 | `miot-bridge-api` | API | Gateway between home automation controllers and Xiaomi MIoT devices. Manages device registry, translates commands, polls properties, dispatches change notifications |
 | `qr-manager-api` | API | QR code redirect manager: allocates slugs, stores slug→URL, resolves via 302 redirect, renders QR images |
@@ -194,7 +194,7 @@ graph LR
     KBA -->|HTTP /api/embed| Ollama["Ollama\nserver2"]
     KBA -->|HTTPS as GitHub App or token| GitHub["GitHub API\nexternal"]
 
-    KBUI["knowledge-base-ui"] -->|"REST /knowledge-bases /documents/graph"| KBA
+    KBUI["knowledge-base-ui"] -->|"REST /knowledge-bases /documents/facets /documents/graph"| KBA
     KBUI -->|"openknowledge:// links"| OK["OpenKnowledge\ndesktop app"]
 
     QRU["qr-manager-ui"] -->|REST| QRA["qr-manager-api"]
@@ -207,7 +207,7 @@ graph LR
 | App | System | Protocol | Direction | Purpose |
 |-----|--------|----------|-----------|---------|
 | `interactive-map-feeder-api` | ČHMÚ | HTTPS GET | outbound | Precipitation radar images |
-| `knowledge-base-ui` | `knowledge-base-api` | HTTP (the user's token, or none) | outbound | Knowledge base list and link graph |
+| `knowledge-base-ui` | `knowledge-base-api` | HTTP (the user's token, or none) | outbound | Knowledge base list, facets and link graph |
 | `knowledge-base-ui` | OpenKnowledge | `openknowledge://` URL | outbound | Opens a document from the graph |
 | `knowledge-base-ui` | GitHub | HTTPS link | outbound | Opens a document's file |
 | `knowledge-base-mcp` (MCP) | `knowledge-base-api` | HTTPS (client credentials) | outbound | Search, list, read, conventions, and the writes: any document under the content root, and deletes |

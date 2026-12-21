@@ -19,6 +19,7 @@ import { TestFakes } from '../../test/TestFakes.js';
 import type { SourceChanges } from '../SourceChanges.js';
 import { SourceRoot } from '../SourceRoot.enum.js';
 import { GitDocumentParser } from './GitDocumentParser.js';
+import { GitFolderReader } from './GitFolderReader.js';
 import { GitHubRepositoryService } from './GitHubRepositoryService.js';
 import { GITHUB_COMPARE_FILE_LIMIT, GitSourceAdapter } from './GitSourceAdapter.js';
 import { GitSourceWriter } from './GitSourceWriter.js';
@@ -117,6 +118,10 @@ describe('GitSourceAdapter', () => {
 
     it('is writable, through the contents API', () => {
         expect(adapter().writer).toBeInstanceOf(GitSourceWriter);
+    });
+
+    it('reads folders as they are', () => {
+        expect(adapter().folders).toBeInstanceOf(GitFolderReader);
     });
 
     it('reads any one file on the branch, indexed or not, or at the commit it is given', async () => {

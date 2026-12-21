@@ -64,6 +64,16 @@ describe('DocumentValidationService', () => {
             expect(() => validation.document(kb, moved, 'content/a.md', '# T\n')).toThrow('must start with docs/');
         });
 
+        it('refuses to write or delete under the skills folder, which only the repository changes', () => {
+            const withSkills = TestFakes.settings(kb, { skillsPath: 'content/.agents/skills/' });
+            const id = 'content/.agents/skills/a/SKILL.md';
+
+            expect(() => validation.document(kb, withSkills, id, '# T\n')).toThrow(BadRequest);
+            expect(() => validation.document(kb, withSkills, id, '# T\n')).toThrow('skills');
+            expect(() => validation.deletable(kb, withSkills, id)).toThrow('skills');
+            expect(validation.document(kb, settings, id, '# T\n')).toBe('T');
+        });
+
         it.each([
             ['repeats a key', '---\ntype: a\ntype: b\n---\n# T\n', 'Map keys must be unique'],
             ['repeats a nested key', '---\nx: { a: 1, a: 2 }\n---\n# T\n', 'Map keys must be unique'],

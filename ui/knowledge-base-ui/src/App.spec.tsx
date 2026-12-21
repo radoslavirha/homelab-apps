@@ -57,8 +57,17 @@ const graph = {
     hubs: []
 };
 
-const answer = (url: string | URL | Request): Promise<Response> =>
-    Promise.resolve(okJson(String(url).endsWith('/knowledge-bases') ? { knowledgeBases: [] } : graph));
+const noFacets = { facets: [] };
+
+/** The three reads of the page: knowledge bases, facets and the graph. */
+const serve = (url: string | URL | Request, knowledgeBases: unknown, facets: unknown, graphBody: unknown): Promise<Response> => {
+    const text = String(url);
+    if (text.endsWith('/knowledge-bases')) return Promise.resolve(okJson(knowledgeBases));
+    if (text.endsWith('/documents/facets')) return Promise.resolve(okJson(facets));
+    return Promise.resolve(okJson(graphBody));
+};
+
+const answer = (url: string | URL | Request): Promise<Response> => serve(url, { knowledgeBases: [] }, noFacets, graph);
 
 const mockFetch = () => {
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(answer);
@@ -87,11 +96,10 @@ const docGraph = {
     hubs: []
 };
 
-const answerDoc = (url: string | URL | Request): Promise<Response> =>
-    Promise.resolve(okJson(String(url).endsWith('/knowledge-bases') ? docKnowledgeBases : docGraph));
+const answerDoc = (url: string | URL | Request): Promise<Response> => serve(url, docKnowledgeBases, noFacets, docGraph);
 
 const neighbourhoodUrl =
-    `https://api.server.home/kb/documents/graph?include=metadata%2Cexternal&around=${encodeURIComponent(docId)}&depth=2`;
+    `https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal&around=${encodeURIComponent(docId)}&depth=2`;
 
 /** Renders a graph of one document and taps it; a navigation would go to the returned spy. */
 const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
@@ -131,7 +139,8 @@ describe('<App />', () => {
         expect(await screen.findByText(summary)).toBeInTheDocument();
         expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
             'https://api.server.home/kb/knowledge-bases',
-            'https://api.server.home/kb/documents/graph?include=metadata%2Cexternal'
+            'https://api.server.home/kb/documents/facets',
+            'https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal'
         ]);
         expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has('Authorization')).toBe(false);
         expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
@@ -229,14 +238,13 @@ describe('<App />', () => {
         expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
     });
 
-    it('lists dead links and selects the source of a clicked one, clearing the filter that hides it', async () => {
-        expect.assertions(4);
+    it('lists dead links and selects the source of a clicked one', async () => {
+        expect.assertions(3);
         useAuth.mockReturnValue(session);
         const goneId = 'kb:development/content/gone.md';
         const deadGraph = {
             nodes: [
-                { id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A', type: 'spec' },
-                { id: 'kb:development/content/b.md', kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B', type: 'plan' },
+                { id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A', metadata: { type: 'spec' } },
                 { id: goneId, kind: 'missing', kb: 'development', docId: 'content/gone.md', reason: 'missing' }
             ],
             links: [{ source: docId, target: goneId, count: 1 }],
@@ -244,20 +252,88 @@ describe('<App />', () => {
             hubs: []
         };
         Object.assign(globalThis, {
-            fetch: vi.fn<typeof fetch>().mockImplementation(url =>
-                Promise.resolve(okJson(String(url).endsWith('/knowledge-bases') ? docKnowledgeBases : deadGraph)))
+            fetch: vi.fn<typeof fetch>().mockImplementation(url => serve(url, docKnowledgeBases, noFacets, deadGraph))
         });
         render(<App config={config()} />);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Dead links (1)' }));
-        await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Type/ }), 'plan');
-        expect(screen.getByText(/^Nodes: 1 of 3/)).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /content\/gone\.md/ }));
 
-        expect(screen.getByText(/^Nodes: 3 of 3/)).toBeInTheDocument();
+        expect(screen.getByText(/^Nodes: 2 of 2/)).toBeInTheDocument();
         expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
         await userEvent.click(within(screen.getByRole('complementary', { name: 'Selected node' })).getByRole('button', { name: 'Close' }));
         expect(screen.queryByRole('complementary', { name: 'Selected node' })).not.toBeInTheDocument();
+    });
+
+    it('lists only the dead links of the documents the facet filter returns', async () => {
+        expect.assertions(1);
+        useAuth.mockReturnValue(session);
+        const bId = 'kb:development/content/b.md';
+        const goneA = 'kb:development/content/gone-a.md';
+        const goneB = 'kb:development/content/gone-b.md';
+        const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
+        const whole = {
+            nodes: [
+                { id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A' },
+                { id: bId, kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B' },
+                { id: goneA, kind: 'missing', kb: 'development', docId: 'content/gone-a.md', reason: 'missing' },
+                { id: goneB, kind: 'missing', kb: 'development', docId: 'content/gone-b.md', reason: 'missing' }
+            ],
+            links: [{ source: docId, target: goneA, count: 1 }, { source: bId, target: goneB, count: 1 }],
+            orphans: [],
+            hubs: []
+        };
+        const filtered = { nodes: [whole.nodes[0], whole.nodes[2]], links: [whole.links[0]], orphans: [], hubs: [] };
+        Object.assign(globalThis, {
+            fetch: vi.fn<typeof fetch>().mockImplementation(url =>
+                serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? filtered : whole))
+        });
+        render(<App config={config()} />);
+        await screen.findByText(/^Nodes: 4 of 4/);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'spec');
+        await screen.findByText(/^Nodes: 2 of 2/);
+
+        expect(screen.getByRole('button', { name: /^Dead links/ })).toHaveTextContent('Dead links (1)');
+    });
+
+    it('sends the picked facet to the API and draws what it returns', async () => {
+        expect.assertions(3);
+        useAuth.mockReturnValue(session);
+        const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
+        const twoDocs = {
+            ...docGraph,
+            nodes: [...docGraph.nodes, { id: 'kb:development/content/b.md', kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B' }]
+        };
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url =>
+            serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? docGraph : twoDocs));
+        Object.assign(globalThis, { fetch: fetchMock });
+        render(<App config={config()} />);
+        await screen.findByText(/^Nodes: 2 of 2/);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'plan');
+
+        expect(await screen.findByText(/^Nodes: 1 of 1/)).toBeInTheDocument();
+        expect(fetchMock.mock.calls.map(call => String(call[0])))
+            .toContain('https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal&filter=metadata.type%3Aplan');
+        expect(screen.getByRole('combobox', { name: 'type' })).toHaveValue('plan');
+    });
+
+    it('sends a multi-line facet value as one filter parameter', async () => {
+        expect.assertions(1);
+        useAuth.mockReturnValue(session);
+        const value = 'First line\nsecond line';
+        const facets = { facets: [{ source: 'metadata', key: 'description', distinct: 1, values: [{ value, count: 1 }] }] };
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => serve(url, docKnowledgeBases, facets, docGraph));
+        Object.assign(globalThis, { fetch: fetchMock });
+        render(<App config={config()} />);
+        await screen.findByText(summary);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'description' }), value);
+
+        await vi.waitFor(() => expect(fetchMock.mock.calls.map(call => String(call[0]))).toContain(
+            `https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal&${new URLSearchParams({ filter: `metadata.description:${value}` })}`
+        ));
     });
 
     it('draws external links only once they are turned on', async () => {
@@ -271,7 +347,7 @@ describe('<App />', () => {
         };
         Object.assign(globalThis, {
             fetch: vi.fn<typeof fetch>().mockImplementation(request =>
-                Promise.resolve(okJson(String(request).endsWith('/knowledge-bases') ? docKnowledgeBases : linking)))
+                serve(request, docKnowledgeBases, noFacets, linking))
         });
         render(<App config={config()} />);
 
@@ -301,6 +377,24 @@ describe('<App />', () => {
         expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
     });
 
+    it('does not reload in a loop when the graph fails and the knowledge bases answer after it', async () => {
+        expect.assertions(1);
+        useAuth.mockReturnValue(session);
+        // /documents/graph fails at once; /knowledge-bases answers 200 a moment later.
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => String(url).endsWith('/knowledge-bases')
+            ? new Promise(resolve => setTimeout(() => resolve(okJson({ knowledgeBases: [] })), 20))
+            : Promise.resolve(String(url).endsWith('/documents/facets') ? okJson(noFacets) : new Response('boom', { status: 500 })));
+        Object.assign(globalThis, { fetch: fetchMock });
+
+        render(<App config={config()} />);
+        await screen.findByRole('alert');
+        // No recovery probe has run yet (its first attempt is 2 s away), so nothing may load again.
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const graphCalls = fetchMock.mock.calls.filter(call => String(call[0]).includes('/documents/graph'));
+        expect(graphCalls).toHaveLength(1);
+    });
+
     it('previews a document only the neighbourhood holds, indexed after the whole graph loaded', async () => {
         expect.assertions(1);
         HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
@@ -326,5 +420,42 @@ describe('<App />', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
         expect(await screen.findByRole('heading', { name: 'New document' })).toBeInTheDocument();
+    });
+
+    it('follows a preview link to a document the facet filter removed from the graph', async () => {
+        expect.assertions(1);
+        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+        useAuth.mockReturnValue(session);
+        const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
+        const otherId = 'kb:development/content/b.md';
+        const whole = {
+            nodes: [...docGraph.nodes, { id: otherId, kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B' }],
+            links: [{ source: docId, target: otherId, count: 1 }],
+            orphans: [],
+            hubs: []
+        };
+        const documents: Record<string, string> = { 'content/a.md': '# A\n\n[to B](b.md)', 'content/b.md': '# Filtered out document' };
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => {
+            const text = String(url);
+            if (text.includes('/documents?')) {
+                const externalId = new URL(text).searchParams.get('id') ?? '';
+                return Promise.resolve(okJson({ kb: 'dev', externalId, title: externalId, content: documents[externalId] }));
+            }
+            // The filter leaves A alone: B is gone from the graph the page draws.
+            return serve(url, docKnowledgeBases, facets, text.includes('filter=') ? { ...docGraph } : whole);
+        });
+        Object.assign(globalThis, { fetch: fetchMock });
+        renderer.tap = undefined;
+        render(<App config={config()} />);
+        await screen.findByText(/^Nodes: 2 of 2/);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'spec');
+        await screen.findByText(/^Nodes: 1 of 1/);
+        act(() => renderer.tap!(docId));
+        await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'to B' }));
+
+        expect(await screen.findByRole('heading', { name: 'Filtered out document' })).toBeInTheDocument();
     });
 });

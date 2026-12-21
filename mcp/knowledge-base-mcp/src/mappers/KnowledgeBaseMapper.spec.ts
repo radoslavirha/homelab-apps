@@ -18,7 +18,7 @@ import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
 import { ForwardLink } from '../models/ForwardLink.js';
-import { GraphOutput } from '../models/GraphOutput.js';
+import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListOutput } from '../models/ListOutput.js';
 import { ReadOutput } from '../models/ReadOutput.js';
@@ -116,10 +116,10 @@ describe('KnowledgeBaseMapper', () => {
         expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' })]);
     });
 
-    describe('toGraph', () => {
+    describe('toLinkAudit', () => {
         const graph = Serializer.deserialize({
             nodes: [
-                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: 'spec', in: 2, out: 0 },
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', in: 2, out: 0 },
                 { id: 'kb:dev/b.md', kind: 'doc', kb: 'dev', docId: 'b.md', in: 0, out: 2 },
                 { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'outside-mirror' },
                 { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
@@ -133,21 +133,21 @@ describe('KnowledgeBaseMapper', () => {
             hubs: [{ id: 'kb:dev/a.md', in: 2 }, { id: 'kb:secret', in: 1 }]
         }, DocumentsGraphResponseDTO);
 
-        it('lists hubs by document id, a node that is no document left out, a missing title and type as null', () => {
-            const output = mapper.toGraph(graph, 'hubs');
+        it('lists hubs by document id, a node that is no document left out, a missing title as null', () => {
+            const output = mapper.toLinkAudit(graph, 'hubs');
 
-            expect(output).toBeInstanceOf(GraphOutput);
-            expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A', type: 'spec' })], dead: [] }));
+            expect(output).toBeInstanceOf(LinkAuditOutput);
+            expect(output).toEqual(expect.objectContaining({ kind: 'hubs', documents: [expect.objectContaining({ id: 'a.md', title: 'A' })], dead: [] }));
         });
 
         it('lists orphans by mode: none with a link in for incoming, none with a link out for outgoing', () => {
-            expect(mapper.toGraph(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null, type: null })]);
-            expect(mapper.toGraph(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
-            expect(mapper.toGraph(graph, 'orphans').documents).toEqual([]);
+            expect(mapper.toLinkAudit(graph, 'orphans', 'incoming').documents).toEqual([expect.objectContaining({ id: 'b.md', title: null })]);
+            expect(mapper.toLinkAudit(graph, 'orphans', 'outgoing').documents).toEqual([expect.objectContaining({ id: 'a.md' })]);
+            expect(mapper.toLinkAudit(graph, 'orphans').documents).toEqual([]);
         });
 
         it('lists dead links from a document to a missing node only, never one from or to a hidden node', () => {
-            expect(mapper.toGraph(graph, 'dead')).toEqual(expect.objectContaining({
+            expect(mapper.toLinkAudit(graph, 'dead')).toEqual(expect.objectContaining({
                 documents: [],
                 dead: [expect.objectContaining({ source: 'b.md', target: 'kb:dev/gone.md', reason: 'outside-mirror' })]
             }));

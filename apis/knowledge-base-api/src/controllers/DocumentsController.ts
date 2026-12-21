@@ -2,9 +2,10 @@ import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
 import { BadRequest, Conflict, Forbidden, NotFound, NotImplemented, ServiceUnavailable } from '@tsed/exceptions';
 import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
-import { Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
+import { CollectionOf, Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
+import { DocumentsFacetsGetHandler } from '../handlers/DocumentsFacetsGetHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
 import { DocumentsGraphGetHandler } from '../handlers/DocumentsGraphGetHandler.js';
 import { DocumentsLinksGetHandler } from '../handlers/DocumentsLinksGetHandler.js';
@@ -13,6 +14,7 @@ import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
 import { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
+import { DocumentsFacetsGetResponse } from '../models/DocumentsFacetsGetResponse.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
 import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
@@ -36,7 +38,8 @@ export class DocumentsController {
         private readonly putHandler: DocumentsPutHandler,
         private readonly deleteHandler: DocumentsDeleteHandler,
         private readonly linksHandler: DocumentsLinksGetHandler,
-        private readonly graphHandler: DocumentsGraphGetHandler
+        private readonly graphHandler: DocumentsGraphGetHandler,
+        private readonly facetsHandler: DocumentsFacetsGetHandler
     ) {}
 
     @Get('/')
@@ -136,8 +139,8 @@ export class DocumentsController {
         @QueryParams('kb')
         kb?: string,
 
-        @Description('Comma-separated extras. `metadata` (frontmatter and computed fields) and `snippet` (the description, else the start of the body) are on every document node; `external` adds one node per URL the documents link to, and the links to it, which change no document\'s degrees, `orphans` or `hubs`.')
-        @Example('metadata,snippet,external')
+        @Description('Comma-separated extras. `metadata` (frontmatter) and `computed` (what the source derived from where the document lives) are on every document node; `external` adds one node per URL the documents link to, and the links to it, which change no document\'s degrees, `orphans` or `hubs`.')
+        @Example('metadata,computed,external')
         @QueryParams('include')
         include?: string,
 
@@ -151,9 +154,31 @@ export class DocumentsController {
         @Min(1)
         @Max(3)
         @QueryParams('depth')
-        depth?: number
+        depth?: number,
+
+        @Description('Repeatable `<source>.<key>:<value>`: only the documents whose `metadata` or `computed` field `key` is `value`, compared as text. The same key repeated means "any of", different keys "all of". With `around` that node stays whatever it holds. A link to a document the filter removes is dropped. 400 for an entry that is not of that form or has another source.')
+        @Example('metadata.type:spec')
+        @CollectionOf(String)
+        @QueryParams('filter')
+        filter?: string[]
     ): Promise<DocumentsGraphGetResponse> {
-        return this.graphHandler.execute(kb, include, around, depth);
+        return this.graphHandler.execute(kb, include, around, depth, filter);
+    }
+
+    @Get('/facets')
+    @Description('The keys of the documents\' `metadata` and `computed` fields, each with how many distinct values it has and, when that is within `facets.maxDistinctValues`, the values with their document counts. Holds the knowledge bases the caller reads, the scope of the graph.')
+    @Returns(200, DocumentsFacetsGetResponse)
+    @Returns(Forbidden.STATUS, Forbidden)
+    @Returns(BadRequest.STATUS, BadRequest)
+    @Returns(NotFound.STATUS, NotFound)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
+    public facets(
+        @Description('Comma-separated knowledge base ids. Default: every knowledge base the caller may read.')
+        @Example('development')
+        @QueryParams('kb')
+        kb?: string
+    ): Promise<DocumentsFacetsGetResponse> {
+        return this.facetsHandler.execute(kb);
     }
 
     @Put('/')

@@ -33,16 +33,6 @@ export class GraphNode {
     @Nullable(String)
     public title?: string | null;
 
-    @Description('The frontmatter `type`, null when it has none. Only on a `doc` node.')
-    @Optional()
-    @Nullable(String)
-    public type?: string | null;
-
-    @Description('The computed `area`, null when it has none. Only on a `doc` node.')
-    @Optional()
-    @Nullable(String)
-    public area?: string | null;
-
     @Description('Distinct nodes linking to it. Only on a `doc` or `external` node.')
     @Optional()
     @Property(Number)
@@ -68,13 +58,8 @@ export class GraphNode {
     @Property(Object)
     public metadata?: Record<string, unknown>;
 
-    @Description('With `include=metadata`: what the source derived from where the document lives.')
+    @Description('With `include=computed`: what the source derived from where the document lives.')
     @Optional()
     @Property(Object)
     public computed?: Record<string, unknown>;
-
-    @Description('With `include=snippet`: the frontmatter `description`, else the first ~200 characters of the body after the title.')
-    @Optional()
-    @Property(String)
-    public snippet?: string;
 }

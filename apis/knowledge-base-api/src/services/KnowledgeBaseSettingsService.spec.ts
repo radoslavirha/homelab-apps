@@ -59,6 +59,7 @@ describe('KnowledgeBaseSettingsService', () => {
             sources.adapter.seed('c1', 'kb.yaml', [
                 'id: development',
                 'conventionsPath: docs/RULES.md',
+                'skillsPath: docs/.agents/skills/',
                 'exclude: [docs/drafts/]',
                 'extensions: [.mdx]',
                 'links:',
@@ -75,7 +76,8 @@ describe('KnowledgeBaseSettingsService', () => {
                 mirrorRoot: 'copies/',
                 exclude: ['docs/drafts/'],
                 extensions: ['.mdx'],
-                linksExclude: ['**/CHANGELOG.md']
+                linksExclude: ['**/CHANGELOG.md'],
+                skillsPath: 'docs/.agents/skills/'
             });
         });
 

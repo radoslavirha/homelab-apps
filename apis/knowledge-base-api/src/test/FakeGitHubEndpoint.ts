@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto';
 import { Serializer } from '@radoslavirha/tsed-common';
 import { CommonUtils } from '@radoslavirha/utils';
 import { RequestError } from 'octokit';
+import { GitHubBlobDTO } from '../endpoints/github/dto/GitHubBlobDTO.js';
 import { GitHubBranchDTO } from '../endpoints/github/dto/GitHubBranchDTO.js';
 import type { GitHubContentDeleteRequestDTO } from '../endpoints/github/dto/GitHubContentDeleteRequestDTO.js';
 import { GitHubContentCommitDTO } from '../endpoints/github/dto/GitHubContentCommitDTO.js';
 import { GitHubContentDTO } from '../endpoints/github/dto/GitHubContentDTO.js';
 import type { GitHubContentPutRequestDTO } from '../endpoints/github/dto/GitHubContentPutRequestDTO.js';
 import { GitHubRepositoryDTO } from '../endpoints/github/dto/GitHubRepositoryDTO.js';
+import { GitHubTreeDTO } from '../endpoints/github/dto/GitHubTreeDTO.js';
 
 /** One commit the fake made: what the write routes asked GitHub for. */
 export interface FakeCommit {
@@ -71,6 +73,29 @@ export class FakeGitHubEndpoint {
 
     public listRepositories(): Promise<GitHubRepositoryDTO[]> {
         return Promise.resolve([this.repository]);
+    }
+
+    /** Every file, as blob entries. Ignores the commit asked for, as contents reads do. */
+    public getTree(_repo: GitHubRepositoryDTO, sha: string): Promise<GitHubTreeDTO> {
+        return Promise.resolve(Serializer.deserialize({
+            sha,
+            truncated: false,
+            tree: [...this.files].map(([path, content]) => ({ path, type: 'blob', sha: FakeGitHubEndpoint.blobSha(content) }))
+        }, GitHubTreeDTO));
+    }
+
+    public getBlob(_repo: GitHubRepositoryDTO, sha: string): Promise<GitHubBlobDTO> {
+        const content = [...this.files.values()].find((file) => FakeGitHubEndpoint.blobSha(file) === sha);
+
+        if (CommonUtils.isUndefined(content)) {
+            return Promise.reject(FakeGitHubEndpoint.refusal(404, 'Not Found'));
+        }
+
+        return Promise.resolve(Serializer.deserialize({
+            sha,
+            content: Buffer.from(content, 'utf-8').toString('base64'),
+            encoding: 'base64'
+        }, GitHubBlobDTO));
     }
 
     public getContent(_repo: GitHubRepositoryDTO, path: string): Promise<GitHubContentDTO> {

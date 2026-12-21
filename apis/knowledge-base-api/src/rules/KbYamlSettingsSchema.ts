@@ -12,6 +12,7 @@ export const KbYamlSettingsSchema = z.object({
     contentType: z.enum(ContentType).optional(),
     layout: z.enum(KnowledgeBaseLayoutKind).optional(),
     conventionsPath: ConventionsPathSchema.optional(),
+    skillsPath: GitRootSchema.optional(),
     /** For a repository without OpenKnowledge; with it, `.ok/config.yml` `content.dir` says the same. */
     contentRoot: GitRootSchema.optional(),
     /** `mirror.sources` is the sync workflow's. */

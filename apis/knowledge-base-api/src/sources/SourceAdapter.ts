@@ -1,5 +1,6 @@
 import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
 import type { SourceChanges } from './SourceChanges.js';
+import type { SourceFolderReader } from './SourceFolderReader.js';
 import type { SourceListing } from './SourceListing.js';
 import type { SourceLocation } from './SourceLocation.js';
 import type { SourceRepository } from './SourceRepository.js';
@@ -18,6 +19,9 @@ import type { SourceFile, SourceWriter } from './SourceWriter.js';
  * `conventionsPath`, which need not be indexed. Without it, `GET /conventions` answers `501` for a
  * knowledge base that names one. It also reads `kb.yaml`, so a source without it serves nothing.
  *
+ * Reading a folder is optional as well: {@link folders} serves a knowledge base's `skillsPath`.
+ * Without it, `GET /skills` answers `501` for a knowledge base that names one.
+ *
  * A source that lays its documents out under {@link roots} says where an id lies with
  * {@link locate}; the layers above decide what a root means and never read the source's own config.
  * Both answer by the settings they are given: the repository may move a root from one revision to
@@ -25,6 +29,9 @@ import type { SourceFile, SourceWriter } from './SourceWriter.js';
  */
 export interface SourceAdapter {
     readonly writer?: SourceWriter;
+
+    /** Any folder at a revision, indexed or not. Optional. */
+    readonly folders?: SourceFolderReader;
 
     /**
      * The roots this source indexes under `settings`, by id prefix. Optional: a source without roots

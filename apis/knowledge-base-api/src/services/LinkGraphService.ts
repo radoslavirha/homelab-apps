@@ -5,7 +5,6 @@ import type { GraphNodeKind } from '../models/GraphNode.js';
 import type { DocumentGraphLinkDTO } from '../storage/postgres/dto/DocumentGraphLinkDTO.js';
 import type { DocumentGraphNodeDTO } from '../storage/postgres/dto/DocumentGraphNodeDTO.js';
 import type { KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
-import { FrontmatterService } from './FrontmatterService.js';
 
 /** What a graph node carries besides its id; a `doc` node all of it, the others what applies to them. */
 export interface LinkGraphNode {
@@ -14,15 +13,12 @@ export interface LinkGraphNode {
     readonly kb?: string;
     readonly docId?: string;
     readonly title?: string | null;
-    readonly type?: string | null;
-    readonly area?: string | null;
     readonly in?: number;
     readonly out?: number;
     readonly external?: number;
     readonly reason?: DeadLinkReason;
     readonly metadata?: Record<string, unknown>;
     readonly computed?: Record<string, unknown>;
-    readonly snippet?: string;
 }
 
 export interface LinkGraphEdge {
@@ -51,12 +47,10 @@ export interface LinkGraphInput {
     readonly scope: readonly string[];
     /** Config ids of the served knowledge bases the caller may not read. */
     readonly hidden: readonly string[];
-    readonly include: { readonly metadata: boolean; readonly snippet: boolean; readonly external: boolean };
+    readonly include: { readonly metadata: boolean; readonly computed: boolean; readonly external: boolean };
 }
 
 const HUBS = 10;
-const SNIPPET_LENGTH = 200;
-const HEADING = /^#{1,6}\s/;
 
 type Doc = { -readonly [K in keyof LinkGraphNode]: LinkGraphNode[K] };
 
@@ -65,13 +59,11 @@ type Doc = { -readonly [K in keyof LinkGraphNode]: LinkGraphNode[K] };
  * link target that is not there, one per knowledge base the caller may not read and, with
  * `include.external`, one per URL the documents link to. A link to a document of a readable
  * knowledge base outside the scope is left out. A link to the document itself is none. A link to
- * a URL counts in no document's degrees. Everything is asked once, no document is parsed except for a snippet.
+ * a URL counts in no document's degrees. Everything is asked once, no document is parsed.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
 export class LinkGraphService {
-    public constructor(private readonly frontmatter: FrontmatterService) {}
-
     public build(input: LinkGraphInput): LinkGraph {
         const linkIdOf = new Map(input.linkIds.map((entry) => [entry.kb, entry.linkId]));
         const kbOf = new Map<string, string>();
@@ -223,32 +215,12 @@ export class LinkGraphService {
             kb,
             docId: row.externalId,
             title: row.title,
-            type: LinkGraphService.stringField(row.metadata['type']),
-            area: LinkGraphService.stringField(row.computed['area']),
             in: 0,
             out: 0,
             external: 0,
-            ...(include.metadata ? { metadata: row.metadata, computed: row.computed } : {}),
-            ...(include.snippet ? { snippet: this.snippet(row) } : {})
+            ...(include.metadata ? { metadata: row.metadata } : {}),
+            ...(include.computed ? { computed: row.computed } : {})
         };
-    }
-
-    /** The frontmatter `description`, else the start of the body after its title heading. */
-    private snippet(row: DocumentGraphNodeDTO): string {
-        const description = LinkGraphService.stringField(row.metadata['description']);
-
-        if (CommonUtils.notNull(description)) {
-            return this.shorten(description);
-        }
-
-        const lines = this.frontmatter.parse(row.content ?? '').body.split(/\r?\n/);
-        const first = lines.findIndex((line) => StringUtils.isNotEmpty(line.trim()));
-
-        return this.shorten(lines.slice(first >= 0 && HEADING.test(lines[first]) ? first + 1 : Math.max(first, 0)).join(' '));
-    }
-
-    private shorten(text: string): string {
-        return text.replace(/\s+/g, ' ').trim().slice(0, SNIPPET_LENGTH);
     }
 
     private static stringField(value: unknown): string | null {

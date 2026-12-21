@@ -1,5 +1,11 @@
 # knowledge-base-api
 
+## 1.11.0
+
+### Minor Changes
+
+- [#535](https://github.com/radoslavirha/homelab-apps/pull/535) [`4379f04`](https://github.com/radoslavirha/homelab-apps/commit/4379f04488274825c273d257bea4f1d40efc796f) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A knowledge base can keep skills in one folder, named by `skillsPath` in `kb.yaml` (or `knowledgeBases[]`): `GET /skills` lists them and `GET /skills/file` returns one of their files. Nothing under that folder is indexed or written through the API.
+
 ## 1.10.0
 
 ### Minor Changes

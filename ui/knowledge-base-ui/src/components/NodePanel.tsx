@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
 import { ExternalUrl } from '../services/ExternalUrl.js';
+import { NodeFields } from '../services/NodeFields.js';
 import { OpenKnowledgeLinks } from '../services/OpenKnowledgeLinks.js';
 import { CloseButton } from './CloseButton.js';
 
@@ -19,6 +20,7 @@ interface Props {
 
 const links = new OpenKnowledgeLinks();
 const externalUrl = new ExternalUrl();
+const nodeFields = new NodeFields();
 
 /** The selected node: what it is, where it opens, and the local folder of its knowledge base. */
 export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowAround, onPreview, onClose }: Props) => {
@@ -57,8 +59,7 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
                     </>
                 )}
                 {node.kind === 'doc' && node.docId !== undefined && (<><dt>Id</dt><dd><code>{node.docId}</code></dd></>)}
-                {node.type !== undefined && (<><dt>Type</dt><dd>{node.type}</dd></>)}
-                {node.area !== undefined && (<><dt>Area</dt><dd>{node.area}</dd></>)}
+                {nodeFields.entries(node).map(field => (<Fragment key={field.name}><dt>{field.name}</dt><dd>{field.value}</dd></Fragment>))}
                 {node.in !== undefined && (<><dt>Linked from</dt><dd>{node.in}</dd></>)}
                 {node.out !== undefined && (<><dt>Links to</dt><dd>{node.out}</dd></>)}
             </dl>

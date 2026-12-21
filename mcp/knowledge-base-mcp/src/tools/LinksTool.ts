@@ -16,7 +16,8 @@ export class LinksTool {
         'The links of one document of the knowledge base, by the `id` of a `search` hit or a `list` entry, both ways: ' +
         '`forward`, the links written in it, each with whether its target is indexed, and `backlinks`, the documents ' +
         'that link to it, from any knowledge base. A link names its knowledge base by link id (`kb`, see `conventions`); ' +
-        '`read` reaches only the documents of this one.'
+        '`read` reaches only the documents of this one. ' +
+        'For orphans, hubs and dead links of the whole knowledge base use `link_audit`.'
     )
     @RequireRole(KnowledgeBaseRole.Reader)
     @Returns(200, LinksOutput)

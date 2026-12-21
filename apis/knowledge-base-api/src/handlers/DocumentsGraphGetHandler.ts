@@ -6,11 +6,13 @@ import type { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetRespo
 import { ConfigService } from '../services/ConfigService.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { KnowledgeBaseIdService } from '../services/KnowledgeBaseIdService.js';
+import { GraphFilterParser } from '../services/GraphFilterParser.js';
 import { LinkGraphService, type LinkGraphInput } from '../services/LinkGraphService.js';
+import type { GraphFilterGroup } from '../models/GraphFilterGroup.js';
 import type { DocumentGraphNodeDTO } from '../storage/postgres/dto/DocumentGraphNodeDTO.js';
 import { DocumentRepository, type KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 
-const INCLUDES = ['metadata', 'snippet', 'external'];
+const INCLUDES = ['metadata', 'computed', 'external'];
 const DEFAULT_DEPTH = 2;
 
 @Injectable()
@@ -21,6 +23,7 @@ export class DocumentsGraphGetHandler {
         private readonly configService: ConfigService,
         private readonly ids: KnowledgeBaseIdService,
         private readonly documents: DocumentRepository,
+        private readonly filters: GraphFilterParser,
         private readonly graph: LinkGraphService,
         private readonly mapper: DocumentMapper
     ) {}
@@ -30,18 +33,21 @@ export class DocumentsGraphGetHandler {
      * A served knowledge base the caller may not read is one opaque node, wherever a link meets it.
      * With `around` (a node id) only the documents within `depth` links of it, both ways, across
      * the readable knowledge bases; 404 when that document is not readable or not indexed. The walk
-     * never goes through a URL, and `around` cannot be one.
+     * never goes through a URL, and `around` cannot be one. With `filter` (`<source>.<key>:<value>`) only
+     * the documents that match stay, `around` itself always; a link to one that does not is dropped,
+     * and so are the stubs of the documents that went. 400 for a malformed filter.
      */
-    public async execute(kb: string | undefined, include: string | undefined, around?: string, depth?: number): Promise<DocumentsGraphGetResponse> {
+    public async execute(kb: string | undefined, include: string | undefined, around?: string, depth?: number, filter?: string | readonly string[]): Promise<DocumentsGraphGetResponse> {
         const flags = this.includes(include);
+        const groups = this.filters.parse(filter);
         const scope = (await this.access.serving(kb)).map((candidate) => candidate.id);
         const linkIds = await this.ids.linkIds(this.configService.config.knowledgeBases);
         const readable = new Set(this.access.readable().map((candidate) => candidate.id));
         const hidden = linkIds.map((entry) => entry.kb).filter((id) => !readable.has(id));
         const [nodes, links, hiddenLinks] = await Promise.all([
             CommonUtils.isUndefined(around)
-                ? this.documents.graphNodes(scope, flags.snippet)
-                : this.neighbourhood(around, DefaultsUtil.number(depth, DEFAULT_DEPTH), scope, linkIds, flags.snippet),
+                ? this.documents.graphNodes(scope, groups)
+                : this.neighbourhood(around, DefaultsUtil.number(depth, DEFAULT_DEPTH), scope, linkIds, groups),
             this.documents.graphLinks(scope, linkIds),
             this.documents.graphLinks(hidden, linkIds)
         ]);
@@ -54,13 +60,13 @@ export class DocumentsGraphGetHandler {
         depth: number,
         scope: readonly string[],
         linkIds: readonly KnowledgeBaseLinkId[],
-        withContent: boolean
+        groups: readonly GraphFilterGroup[]
     ): Promise<DocumentGraphNodeDTO[]> {
         const candidates = linkIds.filter((entry) => scope.includes(entry.kb) && around.startsWith(`kb:${entry.linkId}/`));
 
         for (const candidate of candidates) {
             const externalId = around.slice(`kb:${candidate.linkId}/`.length);
-            const nodes = await this.documents.graphNeighbourhood(scope, { kb: candidate.kb, externalId }, depth, linkIds, withContent);
+            const nodes = await this.documents.graphNeighbourhood(scope, { kb: candidate.kb, externalId }, depth, linkIds, groups);
 
             if (!CommonUtils.isEmpty(nodes)) {
                 return nodes;
@@ -78,6 +84,6 @@ export class DocumentsGraphGetHandler {
             throw new BadRequest(`Unknown include: ${unknown.join(', ')}. Use ${INCLUDES.join(' or ')}.`);
         }
 
-        return { metadata: requested.includes('metadata'), snippet: requested.includes('snippet'), external: requested.includes('external') };
+        return { metadata: requested.includes('metadata'), computed: requested.includes('computed'), external: requested.includes('external') };
     }
 }

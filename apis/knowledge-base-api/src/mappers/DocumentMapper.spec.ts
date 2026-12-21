@@ -87,7 +87,7 @@ describe('DocumentMapper', () => {
     it('maps a link graph to the GET /documents/graph response, a node keeping only what it has', () => {
         const response = mapper.graphToResponse({
             nodes: [
-                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: null, area: 'x', in: 0, out: 1, external: 0 },
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', in: 0, out: 1, external: 0 },
                 { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'missing' },
                 { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
             ],
@@ -102,7 +102,7 @@ describe('DocumentMapper', () => {
         expect(response.hubs[0]).toBeInstanceOf(GraphHub);
         expect(JSON.parse(JSON.stringify(response))).toEqual({
             nodes: [
-                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', type: null, area: 'x', in: 0, out: 1, external: 0 },
+                { id: 'kb:dev/a.md', kind: 'doc', kb: 'dev', docId: 'a.md', title: 'A', in: 0, out: 1, external: 0 },
                 { id: 'kb:dev/gone.md', kind: 'missing', kb: 'dev', docId: 'gone.md', reason: 'missing' },
                 { id: 'kb:secret', kind: 'hidden', kb: 'secret' }
             ],

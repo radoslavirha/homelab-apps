@@ -2,6 +2,8 @@ import type { DocumentsGraphGetResponseDTO } from '../api/dto/DocumentsGraphGetR
 import type { GraphNodeDTO } from '../api/dto/GraphNodeDTO.js';
 import type { KnowledgeBasesGetResponseDTO } from '../api/dto/KnowledgeBasesGetResponseDTO.js';
 import type { KnowledgeBaseSummaryDTO } from '../api/dto/KnowledgeBaseSummaryDTO.js';
+import type { DocumentsFacetsGetResponseDTO } from '../api/dto/DocumentsFacetsGetResponseDTO.js';
+import type { Facet } from '../model/Facet.js';
 import type { GraphModel } from '../model/GraphModel.js';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
@@ -14,6 +16,15 @@ export class GraphModelMapper {
             nodes: graph.nodes.map(dto => this.toNode(dto)),
             edges: graph.links.map(({ source, target, count }) => ({ source, target, count }))
         };
+    }
+
+    public toFacets(response: DocumentsFacetsGetResponseDTO): Facet[] {
+        return response.facets.map(dto => ({
+            source: dto.source,
+            key: dto.key,
+            distinct: dto.distinct,
+            values: dto.values?.map(({ value }) => value)
+        }));
     }
 
     private toKnowledgeBase(dto: KnowledgeBaseSummaryDTO): KnowledgeBase {
@@ -36,8 +47,6 @@ export class GraphModelMapper {
             kb: dto.kb,
             docId: dto.docId,
             title: dto.title ?? undefined,
-            type: dto.type ?? undefined,
-            area: dto.area ?? undefined,
             in: dto.in,
             out: dto.out,
             external: dto.external,

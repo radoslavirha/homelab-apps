@@ -56,14 +56,29 @@ describe('KnowledgeBaseApiClient', () => {
 
         await new KnowledgeBaseApiClient('http://api.test').getGraph({
             kb: ['development', 'loxone'],
-            include: ['metadata'],
+            include: ['metadata', 'computed'],
             around: 'kb:development/content/a.md',
-            depth: 2
+            depth: 2,
+            filter: ['metadata.type:spec', 'metadata.type:note']
         });
 
         expect(fetchMock.mock.calls[0][0]).toBe(
-            'http://api.test/documents/graph?kb=development%2Cloxone&include=metadata&around=kb%3Adevelopment%2Fcontent%2Fa.md&depth=2'
+            'http://api.test/documents/graph?kb=development%2Cloxone&include=metadata%2Ccomputed&around=kb%3Adevelopment%2Fcontent%2Fa.md&depth=2&filter=metadata.type%3Aspec&filter=metadata.type%3Anote'
         );
+    });
+
+    it('asks for the facets of the knowledge bases', async () => {
+        expect.assertions(3);
+        const fetchMock = mockFetch(() => okJson({ facets: [] }));
+        const client = new KnowledgeBaseApiClient('http://api.test');
+
+        await client.getFacets();
+        await client.getFacets(['development', 'loxone']);
+
+        expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/documents/facets');
+        expect(fetchMock.mock.calls[1][0]).toBe('http://api.test/documents/facets?kb=development%2Cloxone');
+        mockFetch(() => okJson({}));
+        await expect(client.getFacets()).rejects.toThrow('missing facets array');
     });
 
     it('throws with the status and body of a refused request, and reports it', async () => {

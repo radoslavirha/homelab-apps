@@ -28,20 +28,21 @@ export const GraphFilters = ({ options, value, onChange, around, depth, onDepthC
                 {options.kbs.map(kb => <option key={kb} value={kb}>{kb}</option>)}
             </select>
         </label>
-        <label>
-            Area
-            <select value={value.area ?? ''} onChange={e => onChange({ ...value, area: graphFilter.fieldValue(e.target.value) })}>
-                <option value="">All</option>
-                {options.areas.map(area => <option key={area} value={area}>{area}</option>)}
-            </select>
-        </label>
-        <label>
-            Type
-            <select value={value.type ?? ''} onChange={e => onChange({ ...value, type: graphFilter.fieldValue(e.target.value) })}>
-                <option value="">All</option>
-                {options.types.map(type => <option key={type} value={type}>{type}</option>)}
-            </select>
-        </label>
+        {options.facets.map(facet => (
+            <label key={`${facet.source}.${facet.key}`}>
+                {options.facets.some(other => other.key === facet.key && other.source !== facet.source) ? `${facet.key} (${facet.source})` : facet.key}
+                <select
+                    value={value.facets.find(pick => pick.source === facet.source && pick.key === facet.key)?.values[0] ?? ''}
+                    onChange={e => onChange({
+                        ...value,
+                        facets: graphFilter.select(value.facets, facet.source, facet.key, e.target.value === '' ? [] : [e.target.value])
+                    })}
+                >
+                    <option value="">All</option>
+                    {facet.values?.map(entry => <option key={entry} value={entry}>{entry}</option>)}
+                </select>
+            </label>
+        ))}
         <label>
             <input
                 type="checkbox"
