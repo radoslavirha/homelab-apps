@@ -1,18 +1,19 @@
-import { CommonUtils, DefaultsUtil, StringUtils } from '@radoslavirha/utils';
+import { CommonUtils, DefaultsUtil } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
-import { BadRequest, NotFound } from '@tsed/exceptions';
+import { NotFound } from '@tsed/exceptions';
 import { DocumentMapper } from '../mappers/DocumentMapper.js';
 import type { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { KnowledgeBaseIdService } from '../services/KnowledgeBaseIdService.js';
 import { GraphFilterParser } from '../services/GraphFilterParser.js';
-import { LinkGraphService, type LinkGraphInput } from '../services/LinkGraphService.js';
+import { IncludeParser } from '../services/IncludeParser.js';
+import { LinkGraphService } from '../services/LinkGraphService.js';
 import type { GraphFilterGroup } from '../models/GraphFilterGroup.js';
 import type { DocumentGraphNodeDTO } from '../storage/postgres/dto/DocumentGraphNodeDTO.js';
 import { DocumentRepository, type KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
 
-const INCLUDES = ['metadata', 'computed', 'external'];
+const INCLUDES = ['metadata', 'computed', 'external'] as const;
 const DEFAULT_DEPTH = 2;
 
 @Injectable()
@@ -24,6 +25,7 @@ export class DocumentsGraphGetHandler {
         private readonly ids: KnowledgeBaseIdService,
         private readonly documents: DocumentRepository,
         private readonly filters: GraphFilterParser,
+        private readonly includes: IncludeParser,
         private readonly graph: LinkGraphService,
         private readonly mapper: DocumentMapper
     ) {}
@@ -38,7 +40,7 @@ export class DocumentsGraphGetHandler {
      * and so are the stubs of the documents that went. 400 for a malformed filter.
      */
     public async execute(kb: string | undefined, include: string | undefined, around?: string, depth?: number, filter?: string | readonly string[]): Promise<DocumentsGraphGetResponse> {
-        const flags = this.includes(include);
+        const flags = this.includes.parse(include, INCLUDES);
         const groups = this.filters.parse(filter);
         const scope = (await this.access.serving(kb)).map((candidate) => candidate.id);
         const linkIds = await this.ids.linkIds(this.configService.config.knowledgeBases);
@@ -74,16 +76,5 @@ export class DocumentsGraphGetHandler {
         }
 
         throw new NotFound(`No readable document ${around}`);
-    }
-
-    private includes(include: string | undefined): LinkGraphInput['include'] {
-        const requested = DefaultsUtil.string(include, '').split(',').map((part) => part.trim()).filter((part) => StringUtils.isNotEmpty(part));
-        const unknown = requested.filter((part) => !INCLUDES.includes(part));
-
-        if (!CommonUtils.isEmpty(unknown)) {
-            throw new BadRequest(`Unknown include: ${unknown.join(', ')}. Use ${INCLUDES.join(' or ')}.`);
-        }
-
-        return { metadata: requested.includes('metadata'), computed: requested.includes('computed'), external: requested.includes('external') };
     }
 }

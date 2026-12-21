@@ -33,6 +33,12 @@ export interface KnowledgeBaseLinkId {
     readonly linkId: string;
 }
 
+/** Which document columns a links query adds besides `title`. */
+export interface LinkInclude {
+    readonly metadata: boolean;
+    readonly computed: boolean;
+}
+
 const DOCUMENT_COLUMNS = 'd.kb, d.external_id, d.title, d.date::text AS date, d.url, d.content, d.version, d.metadata, d.computed';
 
 @Service()
@@ -234,18 +240,28 @@ export class DocumentRepository {
     /**
      * A document's outgoing links in the order written. A target exists when it is indexed now:
      * in the document's own knowledge base, or in one that `linkIds` gives the link's `kb:` id.
+     * The target's knowledge base is resolved first, so the `(kb, external_id)` index serves the
+     * lookup. `title` is the target's; `metadata` and `computed` only with `include`.
      */
-    public async forwardLinks(kb: string, externalId: string, linkIds: readonly KnowledgeBaseLinkId[]): Promise<DocumentForwardLinkDTO[]> {
+    public async forwardLinks(
+        kb: string,
+        externalId: string,
+        linkIds: readonly KnowledgeBaseLinkId[],
+        include: LinkInclude = { metadata: false, computed: false }
+    ): Promise<DocumentForwardLinkDTO[]> {
         const { rows } = await this.postgres.query(
             `SELECT l.target_kb, l.target, l.url, l.anchor, l.origin, l.state,
-                    EXISTS (
-                        SELECT 1 FROM documents t
-                        WHERE t.external_id = l.target
-                          AND CASE WHEN l.target_kb IS NULL THEN t.kb = d.kb
-                                   ELSE t.kb IN (SELECT m.kb FROM unnest($3::text[], $4::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb)
-                              END
-                    ) AS target_exists
-             FROM document_links l JOIN documents d ON d.id = l.source_document_id
+                    x.id IS NOT NULL AS target_exists, x.title${include.metadata ? ', x.metadata' : ''}${include.computed ? ', x.computed' : ''}
+             FROM document_links l
+             JOIN documents d ON d.id = l.source_document_id
+             LEFT JOIN LATERAL (
+                 SELECT t.id, t.title, t.metadata, t.computed FROM documents t
+                 WHERE t.kb = COALESCE(
+                           (SELECT m.kb FROM unnest($3::text[], $4::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb LIMIT 1),
+                           CASE WHEN l.target_kb IS NULL THEN d.kb END)
+                   AND t.external_id = l.target
+                 LIMIT 1
+             ) x ON true
              WHERE d.kb = $1 AND d.external_id = $2
              ORDER BY l.id`,
             [kb, externalId, linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId)]
@@ -256,11 +272,18 @@ export class DocumentRepository {
 
     /**
      * The links pointing at a document: paths written in its own knowledge base, and `kb:` links
-     * naming its `linkId`, from any knowledge base in `sources`.
+     * naming its `linkId`, from any knowledge base in `sources`. `title` is the linking document's;
+     * `metadata` and `computed` only with `include`.
      */
-    public async backlinks(kb: string, externalId: string, linkId: string, sources: readonly string[]): Promise<DocumentBacklinkDTO[]> {
+    public async backlinks(
+        kb: string,
+        externalId: string,
+        linkId: string,
+        sources: readonly string[],
+        include: LinkInclude = { metadata: false, computed: false }
+    ): Promise<DocumentBacklinkDTO[]> {
         const { rows } = await this.postgres.query(
-            `SELECT d.kb, d.external_id, l.anchor, l.origin
+            `SELECT d.kb, d.external_id, l.anchor, l.origin, d.title${include.metadata ? ', d.metadata' : ''}${include.computed ? ', d.computed' : ''}
              FROM document_links l JOIN documents d ON d.id = l.source_document_id
              WHERE l.target = $2
                AND d.kb = ANY($4::text[])

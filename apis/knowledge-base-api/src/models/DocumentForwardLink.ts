@@ -1,4 +1,4 @@
-import { AdditionalProperties, Description, Enum, Example, Nullable, Required } from '@tsed/schema';
+import { AdditionalProperties, Description, Enum, Example, Nullable, Optional, Required } from '@tsed/schema';
 
 /** Why a link's target is not there. */
 export type DeadLinkReason = 'missing' | 'unknown-kb' | 'outside-mirror';
@@ -43,4 +43,19 @@ export class DocumentForwardLink {
     @Nullable(String)
     @Enum('missing', 'unknown-kb', 'outside-mirror', null)
     public reason: DeadLinkReason | null;
+
+    @Description('Title of the target; null when no indexed document is behind the link, or its knowledge base is not readable by the caller.')
+    @Required()
+    @Nullable(String)
+    public title: string | null;
+
+    @Description('With `include=metadata`: the frontmatter of the target; null as `title` is.')
+    @Optional()
+    @Nullable(Object)
+    public metadata?: Record<string, unknown> | null;
+
+    @Description('With `include=computed`: what the source derived from where the target lives; null as `title` is.')
+    @Optional()
+    @Nullable(Object)
+    public computed?: Record<string, unknown> | null;
 }

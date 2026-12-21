@@ -114,45 +114,64 @@ describe('DocumentMapper', () => {
 
     describe('linksToResponse', () => {
         const linkIds = [{ kb: 'development', linkId: 'dev-link' }, { kb: 'other', linkId: 'other-link' }];
+        const readable = new Set(['development', 'other']);
+        const none = { metadata: false, computed: false };
         const forward = (overrides: Partial<DocumentForwardLinkDTO>): DocumentForwardLinkDTO => CommonUtils.buildModelStrict(DocumentForwardLinkDTO, {
-            targetKb: null, target: 'raw/b.md', url: null, anchor: null, origin: 'body', state: 'internal', targetExists: true, ...overrides
+            targetKb: null, target: 'raw/b.md', url: null, anchor: null, origin: 'body', state: 'internal', targetExists: true, title: 'B', ...overrides
         });
 
         it('marks an existing same-KB target as existing under the KB\'s own link id', () => {
-            const response = mapper.linksToResponse('development', [forward({})], [], linkIds);
+            const response = mapper.linksToResponse('development', [forward({})], [], linkIds, readable, none);
 
-            expect(response.forward).toEqual([{ kb: 'dev-link', id: 'raw/b.md', url: null, anchor: null, origin: 'body', exists: true, reason: null }]);
+            expect(response.forward).toEqual([{ kb: 'dev-link', id: 'raw/b.md', url: null, anchor: null, origin: 'body', exists: true, reason: null, title: 'B' }]);
         });
 
         it('gives `missing` for a target that is not indexed', () => {
-            const response = mapper.linksToResponse('development', [forward({ targetExists: false })], [], linkIds);
+            const response = mapper.linksToResponse('development', [forward({ targetExists: false })], [], linkIds, readable, none);
 
             expect(response.forward[0]).toEqual(expect.objectContaining({ exists: false, reason: 'missing' }));
         });
 
         it('gives `unknown-kb` for a `kb:` link whose KB is not served', () => {
-            const response = mapper.linksToResponse('development', [forward({ targetKb: 'nowhere', state: 'kb', targetExists: false })], [], linkIds);
+            const response = mapper.linksToResponse('development', [forward({ targetKb: 'nowhere', state: 'kb', targetExists: false })], [], linkIds, readable, none);
 
             expect(response.forward[0]).toEqual(expect.objectContaining({ kb: 'nowhere', exists: false, reason: 'unknown-kb' }));
         });
 
         it('gives `outside-mirror` for a link climbing out of its mirror folder', () => {
-            const response = mapper.linksToResponse('development', [forward({ state: 'outside-mirror', targetExists: false })], [], linkIds);
+            const response = mapper.linksToResponse('development', [forward({ state: 'outside-mirror', targetExists: false })], [], linkIds, readable, none);
 
             expect(response.forward[0]).toEqual(expect.objectContaining({ exists: false, reason: 'outside-mirror' }));
         });
 
         it('gives an external link `exists: null`, its URL and no id or KB', () => {
-            const response = mapper.linksToResponse('development', [forward({ state: 'external', target: 'https://example.test/a', url: 'https://example.test/a', targetExists: false })], [], linkIds);
+            const response = mapper.linksToResponse('development', [forward({ state: 'external', target: 'https://example.test/a', url: 'https://example.test/a', targetExists: false })], [], linkIds, readable, none);
 
-            expect(response.forward[0]).toEqual({ kb: null, id: null, url: 'https://example.test/a', anchor: null, origin: 'body', exists: null, reason: null });
+            expect(response.forward[0]).toEqual({ kb: null, id: null, url: 'https://example.test/a', anchor: null, origin: 'body', exists: null, reason: null, title: null });
         });
 
         it('maps a backlink\'s config KB id to its link id', () => {
-            const backlink = CommonUtils.buildModelStrict(DocumentBacklinkDTO, { kb: 'other', externalId: 'raw/x.md', anchor: 'a', origin: 'body' });
-            const response = mapper.linksToResponse('development', [], [backlink], linkIds);
+            const backlink = CommonUtils.buildModelStrict(DocumentBacklinkDTO, { kb: 'other', externalId: 'raw/x.md', anchor: 'a', origin: 'body', title: 'X' });
+            const response = mapper.linksToResponse('development', [], [backlink], linkIds, readable, none);
 
-            expect(response.backlinks).toEqual([{ kb: 'other-link', id: 'raw/x.md', anchor: 'a', origin: 'body' }]);
+            expect(response.backlinks).toEqual([{ kb: 'other-link', id: 'raw/x.md', anchor: 'a', origin: 'body', title: 'X' }]);
+        });
+
+        it('carries metadata and computed only when asked for', () => {
+            const link = forward({ metadata: { type: 'spec' }, computed: { area: 'raw' } });
+
+            expect(mapper.linksToResponse('development', [link], [], linkIds, readable, none).forward[0].metadata).toBeUndefined();
+            expect(mapper.linksToResponse('development', [link], [], linkIds, readable, { metadata: true, computed: true }).forward[0])
+                .toEqual(expect.objectContaining({ metadata: { type: 'spec' }, computed: { area: 'raw' } }));
+        });
+
+        it('gives null title, metadata and computed for a document in a knowledge base the caller may not read', () => {
+            const link = forward({ targetKb: 'other-link', state: 'kb', metadata: { type: 'spec' }, computed: {} });
+            const backlink = CommonUtils.buildModelStrict(DocumentBacklinkDTO, { kb: 'other', externalId: 'raw/x.md', anchor: null, origin: 'body', title: 'X', metadata: { a: 1 }, computed: {} });
+            const response = mapper.linksToResponse('development', [link], [backlink], linkIds, new Set(['development']), { metadata: true, computed: true });
+
+            expect(response.forward[0]).toEqual(expect.objectContaining({ title: null, metadata: null, computed: null }));
+            expect(response.backlinks[0]).toEqual(expect.objectContaining({ title: null, metadata: null, computed: null }));
         });
     });
 });

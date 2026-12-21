@@ -276,8 +276,9 @@ describe('DocumentsController (integration)', () => {
             expect(response.body).toEqual({
                 forward: [],
                 backlinks: [
-                    { kb: 'development', id: SOURCE, anchor: null, origin: 'body' },
-                    { kb: 'business', id: 'content/a.md', anchor: 'fact', origin: 'body' }
+                    { kb: 'development', id: SOURCE, anchor: null, origin: 'body', title: SOURCE },
+                    // A knowledge base the caller cannot read: ids only.
+                    { kb: 'business', id: 'content/a.md', anchor: 'fact', origin: 'body', title: null }
                 ]
             });
         });
@@ -299,18 +300,37 @@ describe('DocumentsController (integration)', () => {
             ]);
 
             const response = await links({ kb: 'development', id: SOURCE });
-            const entry = (kb: string | null, id: string | null, exists: boolean | null, reason: string | null = null): object =>
-                ({ kb, id, url: null, anchor: null, origin: 'body', exists, reason });
+            const entry = (kb: string | null, id: string | null, exists: boolean | null, reason: string | null = null, title: string | null = null): object =>
+                ({ kb, id, url: null, anchor: null, origin: 'body', exists, reason, title });
 
             expect(response.status).toBe(200);
             expect(response.body.forward).toEqual([
-                entry('development', TARGET, true),
+                entry('development', TARGET, true, null, TARGET),
                 entry('business', 'content/a.md', true),
                 entry('development', 'content/gone.md', false, 'missing'),
                 entry('nobody', 'content/a.md', false, 'unknown-kb'),
                 entry('development', 'mirror/other-repo/a.md', false, 'outside-mirror'),
                 { ...entry(null, null, null), url }
             ]);
+        });
+
+        it('adds the metadata and computed of the documents behind the links with `include`, null for none or an unreadable one', async () => {
+            expect.assertions(3);
+
+            await seed('other', 'content/a.md');
+            await seed('development', TARGET);
+            await seed('development', SOURCE, [
+                TestSeed.linkDTO(TARGET),
+                TestSeed.linkDTO('content/a.md', { targetKb: 'business', state: 'kb' }),
+                TestSeed.linkDTO('content/gone.md')
+            ]);
+
+            const response = await links({ kb: 'development', id: SOURCE, include: 'metadata,computed' });
+            const extras = response.body.forward.map((link: { metadata?: unknown; computed?: unknown }) => [link.metadata, link.computed]);
+
+            expect(response.status).toBe(200);
+            expect(extras).toEqual([[{}, { area: 'content' }], [null, null], [null, null]]);
+            expect((await links({ kb: 'development', id: SOURCE, include: 'external' })).status).toBe(400);
         });
 
         it('answers 404 for a missing document and 403 without the reader level', async () => {

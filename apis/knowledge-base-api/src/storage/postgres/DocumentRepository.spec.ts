@@ -219,6 +219,40 @@ describe('DocumentRepository', () => {
             expect((await links()).map((link) => link.target)).toEqual(['content/old.md']);
         });
 
+        it('reads the title of each forward link\'s target, and metadata and computed only on request', async () => {
+            expect.assertions(3);
+
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+            await documents.upsert(TestSeed.documentDTO('content/b.md', { title: 'B', metadata: { type: 'spec' } }), 'english', chunks, [], VERSION, MarkdownChunkerService.VERSION);
+            await documents.upsert(TestSeed.documentDTO('raw/c.md', { kb: 'home', title: 'C' }), 'english', chunks, [], VERSION, MarkdownChunkerService.VERSION);
+            await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [
+                TestSeed.linkDTO('content/b.md'),
+                TestSeed.linkDTO('raw/c.md', { targetKb: 'home-link', state: 'kb' }),
+                TestSeed.linkDTO('content/gone.md'),
+                TestSeed.linkDTO('https://example.test/x', { url: 'https://example.test/x', state: 'external' })
+            ], VERSION, MarkdownChunkerService.VERSION);
+
+            const linkIds = [{ kb: 'development', linkId: 'dev-link' }, { kb: 'home', linkId: 'home-link' }];
+            const plain = await documents.forwardLinks('development', 'content/a.md', linkIds);
+            const extras = await documents.forwardLinks('development', 'content/a.md', linkIds, { metadata: true, computed: true });
+
+            expect(plain.map((link) => [link.title, link.targetExists])).toEqual([['B', true], ['C', true], [null, false], [null, false]]);
+            expect(plain.every((link) => link.metadata === undefined && link.computed === undefined)).toBe(true);
+            expect(extras[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec' }, computed: { area: 'content' } }));
+        });
+
+        it('reads the title of each backlink\'s source, and metadata and computed only on request', async () => {
+            expect.assertions(2);
+
+            await documents.upsert(TestSeed.documentDTO('content/b.md', { title: 'B', metadata: { type: 'spec' } }), 'english', chunks, [TestSeed.linkDTO('content/a.md')], VERSION, MarkdownChunkerService.VERSION);
+
+            const plain = await documents.backlinks('development', 'content/a.md', 'dev-link', ['development']);
+            const extras = await documents.backlinks('development', 'content/a.md', 'dev-link', ['development'], { metadata: true, computed: false });
+
+            expect(plain).toEqual([expect.objectContaining({ title: 'B', externalId: 'content/b.md' })]);
+            expect(extras[0]).toEqual(expect.objectContaining({ metadata: { type: 'spec' } }));
+        });
+
         it('deletes a document\'s links with it, keeping the links of others that point at it', async () => {
             expect.assertions(2);
 
