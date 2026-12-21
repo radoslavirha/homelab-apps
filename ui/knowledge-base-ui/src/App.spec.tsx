@@ -265,6 +265,38 @@ describe('<App />', () => {
         expect(screen.queryByRole('complementary', { name: 'Selected node' })).not.toBeInTheDocument();
     });
 
+    it('lists only the dead links of the documents the facet filter returns', async () => {
+        expect.assertions(1);
+        useAuth.mockReturnValue(session);
+        const bId = 'kb:development/content/b.md';
+        const goneA = 'kb:development/content/gone-a.md';
+        const goneB = 'kb:development/content/gone-b.md';
+        const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
+        const whole = {
+            nodes: [
+                { id: docId, kind: 'doc', kb: 'development', docId: 'content/a.md', title: 'A' },
+                { id: bId, kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B' },
+                { id: goneA, kind: 'missing', kb: 'development', docId: 'content/gone-a.md', reason: 'missing' },
+                { id: goneB, kind: 'missing', kb: 'development', docId: 'content/gone-b.md', reason: 'missing' }
+            ],
+            links: [{ source: docId, target: goneA, count: 1 }, { source: bId, target: goneB, count: 1 }],
+            orphans: [],
+            hubs: []
+        };
+        const filtered = { nodes: [whole.nodes[0], whole.nodes[2]], links: [whole.links[0]], orphans: [], hubs: [] };
+        Object.assign(globalThis, {
+            fetch: vi.fn<typeof fetch>().mockImplementation(url =>
+                serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? filtered : whole))
+        });
+        render(<App config={config()} />);
+        await screen.findByText(/^Nodes: 4 of 4/);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'spec');
+        await screen.findByText(/^Nodes: 2 of 2/);
+
+        expect(screen.getByRole('button', { name: /^Dead links/ })).toHaveTextContent('Dead links (1)');
+    });
+
     it('sends the picked facet to the API and draws what it returns', async () => {
         expect.assertions(3);
         useAuth.mockReturnValue(session);
