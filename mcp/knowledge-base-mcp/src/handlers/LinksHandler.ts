@@ -22,7 +22,7 @@ export class LinksHandler {
     /** The links of one document of the endpoint's knowledge base. A missing id says where ids come from, as for `read`. */
     public async execute(input: LinksInput): Promise<LinksOutput> {
         try {
-            return this.mapper.toLinks(await this.api.links(CommonUtils.buildModelStrict(DocumentLinksQueryDTO, { id: input.id, kb: this.endpoint.knowledgeBase() })));
+            return this.mapper.toLinks(await this.api.links(CommonUtils.buildModelStrict(DocumentLinksQueryDTO, { id: input.id, kb: this.endpoint.knowledgeBase(), include: input.metadata === true ? 'metadata,computed' : undefined })));
         } catch (error) {
             if (this.errors.status(error) === NotFound.STATUS) {
                 throw new NotFound(`No document "${input.id}" in this knowledge base. Take the id from a search hit.`);

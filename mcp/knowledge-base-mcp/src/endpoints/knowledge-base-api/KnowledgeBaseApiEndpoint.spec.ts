@@ -153,14 +153,14 @@ describe('KnowledgeBaseApiEndpoint', () => {
     it('reads a document\'s links by id and knowledge base', async () => {
         expect.assertions(3);
 
-        const forward = { kb: null, id: null, url: 'https://example.com/', anchor: null, origin: 'body', exists: null, reason: null };
-        const backlink = { kb: 'development', id: 'raw/other.md', anchor: 'fact', origin: 'body' };
+        const forward = { kb: null, id: null, url: 'https://example.com/', anchor: null, origin: 'body', exists: null, reason: null, title: null };
+        const backlink = { kb: 'development', id: 'raw/other.md', anchor: 'fact', origin: 'body', title: 'Other', metadata: { status: 'draft' }, computed: { area: 'raw' } };
 
         get.mockResolvedValue({ forward: [forward], backlinks: [backlink] });
 
-        const links = await endpoint.links(CommonUtils.buildModelStrict(DocumentLinksQueryDTO, { id: RESULT.externalId, kb: 'development' }));
+        const links = await endpoint.links(CommonUtils.buildModelStrict(DocumentLinksQueryDTO, { id: RESULT.externalId, kb: 'development', include: 'metadata,computed' }));
 
-        expect(get).toHaveBeenCalledWith('/documents/links', { params: { id: RESULT.externalId, kb: 'development' } });
+        expect(get).toHaveBeenCalledWith('/documents/links', { params: { id: RESULT.externalId, kb: 'development', include: 'metadata,computed' } });
         expect(links).toBeInstanceOf(DocumentLinksResponseDTO);
         expect(links).toEqual(expect.objectContaining({ forward: [expect.objectContaining(forward)], backlinks: [expect.objectContaining(backlink)] }));
     });

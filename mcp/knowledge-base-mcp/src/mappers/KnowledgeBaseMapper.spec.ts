@@ -94,26 +94,26 @@ describe('KnowledgeBaseMapper', () => {
         expect(output).not.toHaveProperty('content');
     });
 
-    it('turns a document\'s links into the tool\'s output, forward links with their existence and dead reason, backlinks without', () => {
+    it('turns a document\'s links into the tool\'s output, forward links with their existence and dead reason, backlinks without, both with the title and the metadata of the document behind them', () => {
         const output = mapper.toLinks(Serializer.deserialize({
             forward: [
-                { kb: 'dev-kb', id: 'notes/a.md', url: null, anchor: 'fact', origin: 'body', exists: true, reason: null },
-                { kb: null, id: null, url: 'https://example.test', anchor: null, origin: 'body', exists: null, reason: null },
-                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', exists: false, reason: 'missing' }
+                { kb: 'dev-kb', id: 'notes/a.md', url: null, anchor: 'fact', origin: 'body', exists: true, reason: null, title: 'Note A', metadata: { status: 'draft' }, computed: { area: 'notes' } },
+                { kb: null, id: null, url: 'https://example.test', anchor: null, origin: 'body', exists: null, reason: null, title: null },
+                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', exists: false, reason: 'missing', title: null }
             ],
-            backlinks: [{ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' }]
+            backlinks: [{ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'Note B', metadata: { status: 'final' }, computed: { area: 'notes' } }]
         }, DocumentLinksResponseDTO));
 
         expect(output).toBeInstanceOf(LinksOutput);
         expect(output.forward).toHaveLength(3);
         expect(output.forward[0]).toBeInstanceOf(ForwardLink);
         expect(output.forward).toEqual([
-            expect.objectContaining({ kb: 'dev-kb', id: 'notes/a.md', anchor: 'fact', origin: 'body', exists: true }),
-            expect.objectContaining({ kb: null, id: null, url: 'https://example.test', exists: null }),
-            expect.objectContaining({ id: 'notes/gone.md', origin: 'frontmatter:superseded_by', exists: false, reason: 'missing' })
+            expect.objectContaining({ kb: 'dev-kb', id: 'notes/a.md', anchor: 'fact', origin: 'body', exists: true, title: 'Note A', metadata: { status: 'draft' }, computed: { area: 'notes' } }),
+            expect.objectContaining({ kb: null, id: null, url: 'https://example.test', exists: null, title: null }),
+            expect.objectContaining({ id: 'notes/gone.md', origin: 'frontmatter:superseded_by', exists: false, reason: 'missing', title: null })
         ]);
         expect(output.backlinks[0]).toBeInstanceOf(Backlink);
-        expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body' })]);
+        expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'Note B', metadata: { status: 'final' }, computed: { area: 'notes' } })]);
     });
 
     describe('toLinkAudit', () => {
