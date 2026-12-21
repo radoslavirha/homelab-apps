@@ -1,4 +1,4 @@
-import { Description, Nullable, Property, Required } from '@tsed/schema';
+import { Description, Nullable, Optional, Property, Required, Schema } from '@tsed/schema';
 
 @Description('One link written in the document.')
 export class ForwardLink {
@@ -30,4 +30,18 @@ export class ForwardLink {
     @Description('Why the target is not there (`missing`, `unknown-kb`, `outside-mirror`); null when it is, and for an external link.')
     @Nullable(String)
     public reason: string | null;
+
+    @Description('Title of the target document; null when no indexed document is behind the link (`missing`, `outside-mirror`, `unknown-kb`, external) or its knowledge base is not readable by the caller.')
+    @Nullable(String)
+    public title: string | null;
+
+    @Description('Frontmatter of the document behind the link, as written; only with `metadata: true`. Null when `title` is.')
+    @Optional()
+    @Schema({ type: ['object', 'null'] })
+    public metadata?: Record<string, unknown> | null;
+
+    @Description('What the knowledge base derived from where that document lives; only with `metadata: true`. Null when `title` is.')
+    @Optional()
+    @Schema({ type: ['object', 'null'] })
+    public computed?: Record<string, unknown> | null;
 }

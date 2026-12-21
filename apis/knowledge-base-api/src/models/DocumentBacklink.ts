@@ -1,4 +1,4 @@
-import { AdditionalProperties, Description, Example, Nullable, Required } from '@tsed/schema';
+import { AdditionalProperties, Description, Example, Nullable, Optional, Required } from '@tsed/schema';
 
 @Description('One link pointing at a document.')
 @AdditionalProperties(false)
@@ -22,4 +22,19 @@ export class DocumentBacklink {
     @Required()
     @Example('body')
     public origin: string;
+
+    @Description('Title of the linking document; null when no indexed document is behind the link, or its knowledge base is not readable by the caller.')
+    @Required()
+    @Nullable(String)
+    public title: string | null;
+
+    @Description('With `include=metadata`: the frontmatter of the linking document; null as `title` is.')
+    @Optional()
+    @Nullable(Object)
+    public metadata?: Record<string, unknown> | null;
+
+    @Description('With `include=computed`: what the source derived from where the linking document lives; null as `title` is.')
+    @Optional()
+    @Nullable(Object)
+    public computed?: Record<string, unknown> | null;
 }

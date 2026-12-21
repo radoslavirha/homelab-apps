@@ -102,7 +102,7 @@ export class DocumentsController {
     }
 
     @Get('/links')
-    @Description('A document\'s links both ways: those written in it, each with whether its target is indexed, and those pointing at it from any knowledge base. 404 for an id the knowledge base does not hold.')
+    @Description('A document\'s links both ways: those written in it, each with whether its target is indexed, and those pointing at it from any knowledge base. Each link carries the `title` of the document behind it. 404 for an id the knowledge base does not hold.')
     @Returns(200, DocumentsLinksGetResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
@@ -121,9 +121,14 @@ export class DocumentsController {
         @Pattern(KNOWLEDGE_BASE_ID_PATTERN)
         @Example('development')
         @QueryParams('kb')
-        kb: string
+        kb: string,
+
+        @Description('Comma-separated extras. `metadata` (frontmatter) and `computed` (what the source derived from where the document lives) of the document behind each link, null when none is indexed or the caller may not read its knowledge base. Every link carries its `title` without this.')
+        @Example('metadata,computed')
+        @QueryParams('include')
+        include?: string
     ): Promise<DocumentsLinksGetResponse> {
-        return this.linksHandler.execute(id, kb);
+        return this.linksHandler.execute(id, kb, include);
     }
 
     @Get('/graph')

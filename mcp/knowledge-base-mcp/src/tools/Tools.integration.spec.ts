@@ -472,18 +472,29 @@ describe('Tools (integration, through MCP)', () => {
 
         const response = {
             forward: [
-                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: 'fact', origin: 'body', exists: false, reason: 'missing' },
-                { kb: null, id: null, url: 'https://example.com/', anchor: null, origin: 'frontmatter:superseded_by', exists: null, reason: null }
+                { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: 'fact', origin: 'body', exists: false, reason: 'missing', title: null },
+                { kb: null, id: null, url: 'https://example.com/', anchor: null, origin: 'frontmatter:superseded_by', exists: null, reason: null, title: null }
             ],
-            backlinks: [{ kb: 'loxone', id: 'notes/other.md', anchor: null, origin: 'body' }]
+            backlinks: [{ kb: 'loxone', id: 'notes/other.md', anchor: null, origin: 'body', title: 'Other', metadata: { status: 'draft' }, computed: { area: 'notes' } }]
         };
         const links = vi.spyOn(api, 'links').mockResolvedValue(Serializer.deserialize(response, DocumentLinksResponseDTO));
 
-        const result = await callTool('links', { id: DOCUMENT.externalId, kb: 'home' });
+        const result = await callTool('links', { id: DOCUMENT.externalId, kb: 'home', metadata: true });
 
         expect(result.isError).toBeUndefined();
-        expect(links).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, kb: 'development' }));
+        expect(links).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, kb: 'development', include: 'metadata,computed' }));
         expect(result.structuredContent).toEqual(response);
+    });
+
+    it('links: without metadata the upstream call carries no include', async () => {
+        expect.assertions(2);
+
+        const links = vi.spyOn(api, 'links').mockResolvedValue(Serializer.deserialize({ forward: [], backlinks: [] }, DocumentLinksResponseDTO));
+
+        const result = await callTool('links', { id: DOCUMENT.externalId });
+
+        expect(result.isError).toBeUndefined();
+        expect(links).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, include: undefined }));
     });
 
     it('links: an id nobody holds says to search first', async () => {

@@ -18,7 +18,7 @@ import type { DocumentForwardLinkDTO } from '../storage/postgres/dto/DocumentFor
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import type { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
-import type { KnowledgeBaseLinkId } from '../storage/postgres/DocumentRepository.js';
+import type { KnowledgeBaseLinkId, LinkInclude } from '../storage/postgres/DocumentRepository.js';
 
 /**
  * A document between its three shapes: as a source reports it, as it is stored, and as
@@ -83,18 +83,23 @@ export class DocumentMapper extends MappingUtils {
         kb: string,
         forward: readonly DocumentForwardLinkDTO[],
         backlinks: readonly DocumentBacklinkDTO[],
-        linkIds: readonly KnowledgeBaseLinkId[]
+        linkIds: readonly KnowledgeBaseLinkId[],
+        readable: ReadonlySet<string>,
+        include: LinkInclude
     ): DocumentsLinksGetResponse {
         const byKb = new Map(linkIds.map((entry) => [entry.kb, entry.linkId]));
+        const byLinkId = new Map(linkIds.map((entry) => [entry.linkId, entry.kb]));
         const known = new Set(byKb.values());
+        const shows = (linkKb: string | null): boolean => CommonUtils.notNull(linkKb) && readable.has(byLinkId.get(linkKb) ?? '');
 
         return CommonUtils.buildModelStrict(DocumentsLinksGetResponse, {
-            forward: forward.map((link) => this.storageToForwardLink(link, byKb.get(kb)!, known)),
+            forward: forward.map((link) => this.storageToForwardLink(link, byKb.get(kb)!, known, shows, include)),
             backlinks: backlinks.map((link) => CommonUtils.buildModelStrict(DocumentBacklink, {
                 kb: byKb.get(link.kb)!,
                 id: link.externalId,
                 anchor: link.anchor,
-                origin: link.origin
+                origin: link.origin,
+                ...this.linkedDocument(link, readable.has(link.kb), include)
             }))
         });
     }
@@ -108,7 +113,26 @@ export class DocumentMapper extends MappingUtils {
         });
     }
 
-    private storageToForwardLink(link: DocumentForwardLinkDTO, ownLinkId: string, known: ReadonlySet<string>): DocumentForwardLink {
+    /** Title, and the extras asked for: all null for a document the caller may not read, and for a link with none behind it. */
+    private linkedDocument(
+        link: Pick<DocumentForwardLinkDTO, 'title' | 'metadata' | 'computed'>,
+        visible: boolean,
+        include: LinkInclude
+    ): Pick<DocumentForwardLink, 'title' | 'metadata' | 'computed'> {
+        return {
+            title: visible ? link.title ?? null : null,
+            metadata: include.metadata ? (visible ? link.metadata ?? null : null) : undefined,
+            computed: include.computed ? (visible ? link.computed ?? null : null) : undefined
+        };
+    }
+
+    private storageToForwardLink(
+        link: DocumentForwardLinkDTO,
+        ownLinkId: string,
+        known: ReadonlySet<string>,
+        shows: (linkKb: string | null) => boolean,
+        include: LinkInclude
+    ): DocumentForwardLink {
         const external = link.state === 'external';
         const kb = external ? null : link.targetKb ?? ownLinkId;
         let reason: DeadLinkReason | null = null;
@@ -128,7 +152,8 @@ export class DocumentMapper extends MappingUtils {
             anchor: link.anchor,
             origin: link.origin,
             exists: external ? null : CommonUtils.isNull(reason),
-            reason
+            reason,
+            ...this.linkedDocument(link, !external && CommonUtils.isNull(reason) && shows(kb), include)
         });
     }
 

@@ -88,13 +88,19 @@ export class KnowledgeBaseMapper extends MappingUtils {
                 anchor: link.anchor,
                 origin: link.origin,
                 exists: link.exists,
-                reason: link.reason
+                reason: link.reason,
+                title: link.title,
+                metadata: link.metadata,
+                computed: link.computed
             })),
             backlinks: response.backlinks.map((link) => CommonUtils.buildModelStrict(Backlink, {
                 kb: link.kb,
                 id: link.id,
                 anchor: link.anchor,
-                origin: link.origin
+                origin: link.origin,
+                title: link.title,
+                metadata: link.metadata,
+                computed: link.computed
             }))
         });
     }
