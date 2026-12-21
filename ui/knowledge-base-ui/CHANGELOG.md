@@ -1,5 +1,21 @@
 # knowledge-base-ui
 
+## 0.6.0
+
+### Minor Changes
+
+- [#543](https://github.com/radoslavirha/homelab-apps/pull/543) [`ddb3e41`](https://github.com/radoslavirha/homelab-apps/commit/ddb3e413e590d83c1a716da507092b7e6cdbad49) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The graph filters by any `metadata` or `computed` key of the documents: a dropdown per key that lists its values, built from `GET /documents/facets` and sent to the graph as `filter`. The side panel and the hover tooltip list a node's fields, and the fixed type and area filters are gone.
+
+### Patch Changes
+
+- [#538](https://github.com/radoslavirha/homelab-apps/pull/538) [`fa74155`](https://github.com/radoslavirha/homelab-apps/commit/fa7415514478dbb778bbac7547a72b67668306b0) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A failing graph request no longer reloads the page in a tight loop when the knowledge bases request succeeds.
+
+- [#547](https://github.com/radoslavirha/homelab-apps/pull/547) [`1e70cc0`](https://github.com/radoslavirha/homelab-apps/commit/1e70cc0c494c664c18cbccdac9603f63c444c2bd) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Picking a facet value that spans several lines sends one filter instead of splitting it in two, so the graph no longer fails with a 400.
+
+- [#548](https://github.com/radoslavirha/homelab-apps/pull/548) [`aa14cb9`](https://github.com/radoslavirha/homelab-apps/commit/aa14cb968e7975dd66320bf22c496541884217e3) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Dead links lists only the links of the documents the picked facet returns, not the whole graph.
+
+- [#542](https://github.com/radoslavirha/homelab-apps/pull/542) [`4696519`](https://github.com/radoslavirha/homelab-apps/commit/4696519109133226fc349e54d3590b385b34101b) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The link graph drops `include=snippet`: nothing asked for it, and it read the frontmatter `description` key. An unknown `include` is `400`.
+
 ## 0.5.0
 
 ### Minor Changes
