@@ -1,6 +1,6 @@
 export * from './ConventionsTool.js';
 export * from './DeleteTool.js';
-export * from './GraphTool.js';
+export * from './LinkAuditTool.js';
 export * from './LinksTool.js';
 export * from './ListTool.js';
 export * from './ReadTool.js';
