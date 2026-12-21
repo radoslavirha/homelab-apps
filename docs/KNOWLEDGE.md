@@ -87,8 +87,7 @@ Three properties worth knowing before changing any of it:
 `qr-manager-ui` logs in through Authentik (`auth.irha.cz`) as a public client. The whole app is gated:
 an anonymous visitor gets a sign-in page and none of the routes.
 
-`knowledge-base-ui` gates the same way with an OIDC `auth` block. With `{ "type": "unauthenticated" }`, which its
-committed development config uses, it renders without a login and sends no token. In production it signs in
+`knowledge-base-ui` gates the same way with an OIDC `auth` block. In production it signs in
 through the Authentik client `knowledge-base-ui`, gated by the group `knowledge-base-ui-user`.
 
 Session handling closed on 2026-09-07 (`ed0bb43`): the access token is renewed a minute before it
