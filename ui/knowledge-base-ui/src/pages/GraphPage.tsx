@@ -107,9 +107,9 @@ export const GraphPage = () => {
         [matches, query]
     );
     const deadLinks = useMemo(() => {
-        const graph = whole ?? model;
-        return graph === undefined ? [] : deadLinkList.collect(graph);
-    }, [whole, model]);
+        // The loaded graph, as the README says: with a facet picked, the whole-graph snapshot is not it.
+        return model === undefined ? [] : deadLinkList.collect(model);
+    }, [model]);
     const selected = model?.nodes.find(node => node.id === selectedId);
     // The whole-graph snapshot can predate a document the neighbourhood holds: fall back to the shown graph.
     const previewGraph = whole?.nodes.some(node => node.id === previewId) === true ? whole : model;
