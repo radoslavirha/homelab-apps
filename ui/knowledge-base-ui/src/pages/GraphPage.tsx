@@ -62,8 +62,8 @@ export const GraphPage = () => {
     }, [recoveryCount]);
 
     // The facet picks are the API's filter: a change loads the graph again.
-    const filterKey = graphFilter.filterParams(filter.facets).join('\n');
-    const filterParams = useMemo(() => filterKey === '' ? [] : filterKey.split('\n'), [filterKey]);
+    const filterKey = JSON.stringify(graphFilter.filterParams(filter.facets));
+    const filterParams = useMemo(() => JSON.parse(filterKey) as string[], [filterKey]);
 
     useEffect(() => {
         let cancelled = false;

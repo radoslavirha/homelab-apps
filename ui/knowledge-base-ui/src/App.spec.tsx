@@ -287,6 +287,23 @@ describe('<App />', () => {
         expect(screen.getByRole('combobox', { name: 'type' })).toHaveValue('plan');
     });
 
+    it('sends a multi-line facet value as one filter parameter', async () => {
+        expect.assertions(1);
+        useAuth.mockReturnValue(session);
+        const value = 'First line\nsecond line';
+        const facets = { facets: [{ source: 'metadata', key: 'description', distinct: 1, values: [{ value, count: 1 }] }] };
+        const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => serve(url, docKnowledgeBases, facets, docGraph));
+        Object.assign(globalThis, { fetch: fetchMock });
+        render(<App config={config()} />);
+        await screen.findByText(summary);
+
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'description' }), value);
+
+        await vi.waitFor(() => expect(fetchMock.mock.calls.map(call => String(call[0]))).toContain(
+            `https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal&${new URLSearchParams({ filter: `metadata.description:${value}` })}`
+        ));
+    });
+
     it('draws external links only once they are turned on', async () => {
         expect.assertions(2);
         useAuth.mockReturnValue(session);
