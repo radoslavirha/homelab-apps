@@ -99,7 +99,8 @@ jobs:
           prompt: ${{ steps.setup.outputs.prompt }}
           settings: '{"env":{"BASH_DEFAULT_TIMEOUT_MS":"600000"}}'
           claude_args: |
-            --model claude-opus-5-5
+            --model claude-opus-5-6
+            --effort medium
             ${{ steps.setup.outputs.claude-args }}
       # This repo is public, and the action's own report would publish every tool
       # result. The summary gets the agent's last message only; the log says which
