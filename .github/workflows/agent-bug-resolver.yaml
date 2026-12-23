@@ -67,9 +67,12 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           app-slug: ${{ steps.app-token.outputs.app-slug }}
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+          knowledge-bases: ${{ secrets.KB_AGENT_CONFIG }}
+          knowledge-base-password: ${{ secrets.KB_AGENT_APP_PASSWORD }}
           prompt: bug-resolver.md
       - name: Run Claude
         if: steps.budget.outputs.mode != 'skip'
+        id: claude
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -78,7 +81,7 @@ jobs:
           github_token: ${{ steps.app-token.outputs.token }}
           bot_id: ${{ steps.setup.outputs.bot-id }}
           bot_name: ${{ steps.setup.outputs.bot-name }}
-          display_report: true
+          display_report: false
           prompt: |
             ${{ steps.setup.outputs.prompt }}
 
@@ -88,4 +91,20 @@ jobs:
           settings: '{"env":{"BASH_DEFAULT_TIMEOUT_MS":"600000"}}'
           claude_args: |
             --model claude-sonnet-5-5
-            --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Skill,Task,TodoWrite"
+            ${{ steps.setup.outputs.claude-args }}
+      # This repo is public, and the action's own report would publish every tool
+      # result. The summary gets the agent's last message only; the log says which
+      # MCP servers the run had and how often it called them.
+      - name: Write summary
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          REPORT: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          jq -r 'map(select(.type == "result")) | last
+            | .result // "No final message (\(.subtype // "run cut off"))."' "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '[.[] | select(.type == "assistant") | .message.content[]?
+              | select(.type == "tool_use") | .name] as $calls
+            | map(select(.type == "system" and .subtype == "init")) | first | .mcp_servers[]?
+            | .name as $name
+            | "MCP server \($name): \(.status) at start, \([$calls[]
+              | select(startswith("mcp__\($name)__"))] | length) calls"' "$REPORT"

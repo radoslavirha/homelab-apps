@@ -1,6 +1,6 @@
 {
   "name": "interactive-map-feeder-api",
-  "version": "0.16.20",
+  "version": "0.16.21",
   "private": true,
   "description": "Data Feeder for LaskaKit interactive map of Czech republic",
   "type": "module",
@@ -54,7 +54,7 @@
     "compression": "catalog:express",
     "cookie-parser": "catalog:express",
     "express": "catalog:express",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "zod": "catalog:"
   },
   "devDependencies": {

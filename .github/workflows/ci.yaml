@@ -22,17 +22,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: 📂 Detect changed apps
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: filter-apps
         with:
           filters: .github/paths-filter-apps.yaml
       - name: 📂 Detect changed packages
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: filter-packages
         with:
           filters: .github/paths-filter-packages.yaml
       - name: 📂 Detect changed root dependencies
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: filter-deps
         with:
           filters: .github/paths-filter-deps.yaml
@@ -133,7 +133,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Run Dockerfile lint
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: ./Dockerfile
 
