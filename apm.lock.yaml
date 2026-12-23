@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-13T09:08:52.619615+00:00'
+generated_at: '2026-12-23T13:04:49.348773+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -668,7 +668,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:97495d396d2151e236eb90059ef69ba7b94cab390a0a67660d0657ce2adc10ca
+  content_hash: sha256:d8893b53a6f69334cd6135dd10363789af82c27c00da61d91f7f05d4c39e1d99
 - kind: project-relative
   target: claude
   value: .claude/skills/verifying-auth-in-browser/scripts/authentik_token.py
@@ -686,7 +686,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:12da1e23b9ac546e533e5904d0cb29a9f19b551cc789afb3fd0cf9aa73e67466
+  content_hash: sha256:719d5fff52012c9a81a34dde62d4794377871db5391b8e2b47f7005374fcf8b9
 - kind: project-relative
   target: legacy
   value: .agents/skills/add-workspace-member
@@ -828,6 +828,6 @@ local_deployed_file_hashes:
   .claude/skills/onboarding-to-homelab/SKILL.md: sha256:f2a8173686e0f7d53a08f4b57a20c28bc9dbcb385f396cab057852822bc654f8
   .claude/skills/onboarding-to-homelab/scripts/validate-app.sh: sha256:c8dbb46b8c7b2aa768ac7b9a9726cb0a18321f7835124aa772acc532ad9273fc
   .claude/skills/updating-docs/SKILL.md: sha256:9da81936d89424f534cf86fb187967d67e6b661e8b79f603d9ba77100abe638b
-  .claude/skills/verifying-auth-in-browser/SKILL.md: sha256:97495d396d2151e236eb90059ef69ba7b94cab390a0a67660d0657ce2adc10ca
+  .claude/skills/verifying-auth-in-browser/SKILL.md: sha256:d8893b53a6f69334cd6135dd10363789af82c27c00da61d91f7f05d4c39e1d99
   .claude/skills/verifying-auth-in-browser/scripts/authentik_token.py: sha256:82a4e59788692ef4acbc8fa252707560c888d38cebfdfba95b98c8aa2d3dc057
-  .claude/skills/verifying-auth-in-browser/scripts/ui_login.cjs: sha256:12da1e23b9ac546e533e5904d0cb29a9f19b551cc789afb3fd0cf9aa73e67466
+  .claude/skills/verifying-auth-in-browser/scripts/ui_login.cjs: sha256:719d5fff52012c9a81a34dde62d4794377871db5391b8e2b47f7005374fcf8b9
