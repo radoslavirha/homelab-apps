@@ -34,8 +34,8 @@ Two kinds of issue are in scope:
   feature, usually without a test, severity or location. Only collaborators can
   apply labels, so the label itself is the owner's approval.
   It may be the work order of a design the owner approved. If you have the knowledge
-  bases, search them for a spec with the issue's title (without a phase at its end) and
-  read it for the reasons. The issue says what to build.
+  bases, `list` their specs and read the one whose title is the issue's title (without a
+  phase at its end) for the reasons. None matches: go on without. The issue says what to build.
 
 Candidates: open issues labeled `agent-found` or `agent-todo` that are NOT
 labeled `agent-in-progress`, `agent-needs-human`, `agent-cannot-reproduce` or
