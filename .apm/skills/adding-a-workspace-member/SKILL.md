@@ -33,7 +33,7 @@ Member: <type>/<name>   Template: <template path>
 - [ ] 4. Agent docs: AGENTS.md + CLAUDE.md (apps only)
 - [ ] 5. Install, then lint (zero warnings)/build/test until green
 - [ ] 6. check-member.sh passes
-- [ ] 7. Row in the root README; README and diagram via updating-docs (apps); onboarding-to-homelab (apps); changeset when it should ship
+- [ ] 7. Row in the root README; README and diagram via updating-docs (apps); the user runs /onboarding-to-homelab (apps); changeset when it should ship
 ```
 
 ### 1. Pick the template member
@@ -107,5 +107,5 @@ required files, port uniqueness, `CLAUDE.md`, and leftovers of the template's na
 ### 7. Finish
 
 - **README.md**: a row in the root `README.md` for every member. For an app also its own README, `CONFIGURATION.md` and the diagram in `docs/KNOWLEDGE.md`: the `updating-docs` skill says what each holds.
-- **Deploy** (apps): the `onboarding-to-homelab` skill writes the homelab files and the real `deploy.json` paths.
+- **Deploy** (apps): the `onboarding-to-homelab` skill writes the homelab files and the real `deploy.json` paths. Only the user starts it: ask them to type `/onboarding-to-homelab`.
 - **Changeset**: the first release happens with the first changeset. Add one (`minor`) when the member should ship; write `.changeset/<slug>.md` by hand in a non-interactive session.
