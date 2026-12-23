@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-23T21:02:12.118803+00:00'
+generated_at: '2026-12-23T21:07:30.685919+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -230,7 +230,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:316a047f851140474ce7dc4b87dc1156cd3724e85c6e3aa38449423439197884
+  content_hash: sha256:b7343aeda9b2010cb299353bb4245a63d202304a6a1cef5f07d156ac0963e117
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/reference/api.md
@@ -778,7 +778,7 @@ local_deployed_file_hashes:
   .claude/rules/tsed-api.md: sha256:cf9c95335a3f7814dbf182906a21f296d36a0826eb48e2750481503605587f96
   .claude/rules/tsed-testing.md: sha256:0b4e797338c39934f9128ae4cf7595a5250d20435c104179d5305917b8fe6521
   .claude/rules/typescript.md: sha256:50a4f6c4a2f18824cbf15cb66ce03028ebb6da56f502de57efaaa39df39ba2f9
-  .claude/skills/adding-a-workspace-member/SKILL.md: sha256:316a047f851140474ce7dc4b87dc1156cd3724e85c6e3aa38449423439197884
+  .claude/skills/adding-a-workspace-member/SKILL.md: sha256:b7343aeda9b2010cb299353bb4245a63d202304a6a1cef5f07d156ac0963e117
   .claude/skills/adding-a-workspace-member/reference/api.md: sha256:dc5617fdb774cb15d2804bd9cd26ef54eb3380811318b3ff556fb0244fc108fe
   .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:0c5b6a22abee15e7a0beac5f883d00a00a0f027a6fafb006de7219c9d4ef22cd
   .claude/skills/adding-a-workspace-member/reference/package.md: sha256:b00d7c3900bd06a37651b168eb4b3c8141be608680d59f4cb7ac18aaa389c3bf

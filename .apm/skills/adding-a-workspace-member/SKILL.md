@@ -80,7 +80,7 @@ Apps also add Dockerfile stages: follow [reference/dockerfile.md](reference/dock
 
 ### 4. Agent docs (apps only)
 
-- `<member>/AGENTS.md` — what the app does and only what differs from the root conventions (see `apis/interactive-map-feeder-api/AGENTS.md`). No file-by-file tree: it goes stale.
+- `<member>/AGENTS.md` — only what surprises in this app, and why (see `apis/interactive-map-feeder-api/AGENTS.md`). What it does is in its README. Repeat neither that, nor the root file, nor a rule.
 - `<member>/CLAUDE.md` — exactly one line, `@AGENTS.md`, so Claude Code loads it.
 
 ### 5. Install and verify

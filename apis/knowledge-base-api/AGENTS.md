@@ -1,40 +1,79 @@
 # Instructions
 
-- API end-user documentation lives in [README.md](./README.md). Keep it up to date when adding or changing endpoints, config keys, or sources — the `updating-docs` skill owns its format. Swagger UI is mounted at `/`.
+What the API does, and how search, indexing, writing, rules and skills behave: [README.md](./README.md). What a knowledge
+base puts in its repository: [Building a knowledge base](docs/building-a-knowledge-base.md). Below is what has to stay
+true when the code changes.
 
-## What it does
+It is the only holder of the database login: an MCP adapter or a chat filter goes through the API.
 
-Keeps a searchable index of one or more knowledge bases in Postgres (full-text + pgvector) and serves hybrid search over an internal REST API. Two jobs in one process: a background **indexing loop** that pulls changes from each knowledge base's source, chunks, embeds (Ollama) and stores them; and the **REST API** (`/search`, `/documents`, `/conventions`, `/skills`, `/knowledge-bases`, `/status`, `/reindex`, and the writes: `PUT`/`DELETE /documents`). It is the only holder of the database login — callers (an MCP adapter, a chat filter) go through its API, never the database.
+## Never in code
 
-## Source layout beyond the root conventions
+- **No repository name, neither here nor in deployment values:** both are public. `git.repository` comes from a secret, and
+  a refusal leaves the name out as well, because the error of a run is recorded with the run.
+- **No IdP role name.** Each knowledge base maps `READER`, `EDITOR` and `ADMIN` to roles in `knowledgeBases[].roles`,
+  without defaults. No controller has `@RequireRoles`: `KnowledgeBaseAccessService` checks the level a route needs. Levels
+  have no order. A knowledge base in which the caller holds no level answers the same `404` as a missing one.
+- **No folder name and no rule of one knowledge base.** Those come from its repository.
 
-- `sources/` — the pluggable seam. `SourceAdapter` reports what changed since a cursor (`upserts`, `deletes`, `cursor`, `complete`); everything after it is source-neutral. A writable source also has a `writer` (`SourceWriter`: read, write, delete one document, each one commit, refusing a stale version with `SourceWriteRefusedError`); without one, the write routes answer `501`. `SourceAdapterFactory` maps `knowledgeBases[].source` to an adapter. `sources/git/` is the one implementation: the GitHub API as a GitHub App or with a token (`github.type`), through Octokit; `GitSourceWriter` writes through the contents API. A source may also read one named file (`file`, git: `GitFileReader`, shared with the writer), which `GET /conventions` uses; `KnowledgeBaseIdService` reads `kb.yaml` through it, so a source without `file` serves nothing. It may also read a whole folder at one revision (`folders`, git: `GitFolderReader`), which `SkillService` uses for `GET /skills`; without it those routes answer `501`. An adapter also supplies the settings its source declares at a revision (`settings`, git: `GitSettingsReader`, from `kb.yaml` and `.ok/config.yml`).
-- `rules/` — a knowledge base's rules as its repository holds them (`.ok/config.yml` and the JSON Schema files it names, the OpenKnowledge format): the Zod shape of the part read, and the types `KnowledgeBaseRulesService` returns. The service reads them through the source's `file(path, revision)` at the indexed commit and keeps them per commit, each schema compiled (`JsonSchemaValidator`: ajv in strict mode, so a keyword it would skip is a compile error) and each `appliesTo` compiled (`AppliesTo`, picomatch); a broken part is an error entry, never a failed run. Not Zod's `z.fromJSONSchema`: it drops typos, untyped keywords and `required` names without a property schema without a word, and throws on `if`/`then`. `JsonSchemaValidator` imports nothing from the app, so it can move to `@radoslavirha/tsed-common`. `FrontmatterRulesService` applies them: a write is refused on a finding (rules at the branch tip, `SourceAdapter.head`), an index run only logs and counts them.
-- `migrations/` — numbered schema migrations, run through `@radoslavirha/tsed-migrations`' Postgres engine (`services/PostgresMigrationsService.ts`) by the boot step `providers/MigrationsProvider.ts`: `migrations.mode` `APPLY` (default) applies them and reconciles, `VERIFY` only checks. Never rename a recorded one. TypeScript so swc compiles them into `dist/`; a `.sql` file would not reach the image.
-- `cli.ts` — command entry point (`migrate up`), run by a Job. `commands/` holds the command providers. `cli.ts` hands parsing, exit codes and teardown to `MigrationCommandRunner` from `@radoslavirha/tsed-migrations`, and imports only `commands/` and `providers/CommandLoggerProvider.js` (a logger from `config.logger` alone: a command has no caller), never `providers/LoggerProvider.ts` or `providers/AuthProvider.ts` (that logger names the caller through `@radoslavirha/tsed-auth`'s `PrincipalService`), `Server.ts`, `index.ts`, controllers, `providers/index.ts`, `providers/MigrationsProvider.ts` (`injector().load()` would run its `$onInit`, which in `VERIFY` refuses to start while a migration is pending) or `storage/postgres/PostgresService.ts` (the command needs no pool). `cli.spec.ts` enforces it. The command and the boot step share `services/PostgresMigrationsService.ts`.
-- `storage/postgres/` — the pool (`PostgresService`, which does not migrate), the migration side (`PostgresConnectionOptions`, shared with the pool; `MigrationSession`, a client of its own with `lock_timeout` and no `statement_timeout`; the reconcilers for what configuration declares: `ModelIndexReconciler`, one HNSW index per model, and `KnowledgeBaseReconciler`, one row per KB), and the repositories. Rows are deserialized into the DTO classes under `dto/` (`@Name` maps the snake_case columns).
-- `endpoints/github/` — Octokit, but the contract is the repo's: every Octokit response is deserialized into a DTO under `dto/`; the git adapter filters and decodes.
-- `services/MarkdownChunkerService.ts`, `FrontmatterService.ts`, `RankFusionService.ts`, and for writes `DocumentValidationService.ts`, `SecretScanService.ts` — pure logic. `DocumentWriteService.ts` is the one way to the source's writer. The chunker cuts sections from `MarkdownParserService`'s mdast (top-level headings only) and splits by source lines; a change to its output raises `MarkdownChunkerService.VERSION`, which re-chunks every stored document (`documents.chunks_version`), as `LinkExtractorService.VERSION` does for links. `markdown/` holds the per-document helper it uses (`GithubSlugger`): stateful, so a plain class rather than a provider.
-- `scripts/evaluate-search.mjs` — top-5 and MRR of a running instance for given weight blends; the question set lives with the knowledge base, not here.
-- `test/` — the pgvector testcontainer (`globalSetup.ts`), a database per test file (`setupDatabase.ts`) — so even unit specs on `PlatformTest.create` get a migrated schema — the test doubles (`FakeOllamaEndpoint`, `FakeSourceAdapter`, `FakeSourceAdapterFactory`, `FakeGitHubEndpoint` — a branch in memory that checks blob SHAs as GitHub does — one per file), helper classes (`TestFakes`, `TestSeed`, `TestServers`, `TestTokens`, `UnauthenticatedAuth`, `LocalApiKeyAuth`) and a corpus. Excluded from the build.
+## Sources
 
-## Rules
+- **`SourceAdapter` is the seam:** everything after it knows nothing of git. Its `writer`, `file`, `folders` and `settings` are
+  optional. A route that needs `writer` or `folders` answers `501` without it, and a source without `file` is not served,
+  because its `kb.yaml` cannot be read.
+- **Settings are resolved for each revision.** Read `contentType`, `layout`, the roots, `exclude`, `links.exclude` and the
+  like from `KnowledgeBaseSettingsService`, never from `knowledgeBases[]`. A new one needs its config fallback and its key in
+  `KbYamlSettingsSchema`.
+- **A knowledge base has two ids:** `knowledgeBases[].id` is the local handle, the link id is `id` in `kb.yaml`. A route
+  resolves knowledge bases with `KnowledgeBaseAccessService.serving`, not `resolve`, so that one without a valid link id is
+  `503`. `/status` stays open to it.
+- `GET /conventions` reads the source live, not the index. Unset is `200` with nulls, so that `404` keeps meaning "no such
+  readable knowledge base".
+- Skills are files, not documents: never indexed and never written through the API.
 
-- **A repository name never appears in this repo or in the deployment values, because the deployment reads it from a secret.** Both are public. A knowledge base says which repository it reads in `git.repository` (`owner/name`, chosen from what its App's installations cover), and that value comes from the secret. Unset, the App must cover exactly one repository, or the git source refuses. A second repository is either the same App with `git.repository` on each knowledge base, or an App of its own in `git.github`. A token (`type: token`) has no installations to choose from, so a knowledge base on one always sets `git.repository` (the schema refuses it otherwise). Refusals leave the name out as well, since a run's error is recorded with the run. Before `knowledge-base-updater` goes on a second repository, the `notify-knowledge-base` workflows must cope with it: they need it on exactly one.
-- **Indexing and search embed through `EmbeddingService` only**, so a chunk and a question are always shaped by the same model template. A template change changes every vector: add a new model entry instead of editing one.
-- **Search degrades, it does not fail**, when the question cannot be embedded: `mode: FULLTEXT`. Readiness depends on Postgres only (`postgres` is the one critical health check).
-- **Default weights are vector only, because that is what was measured.** Change `search.weights` only after measuring the blend with `scripts/evaluate-search.mjs` against the real question set.
-- **Scheduled runs are incremental only.** A first build and a backlog above `indexer.maxScheduledEmbeddings` need `POST /reindex`: a full embed takes the Ollama node for ~25 minutes and evicts its chat model.
-- **Order in an indexing run is load-bearing**: documents, then deletions, then the cursor, then embeddings. A crash repeats the run from the old cursor; the embedder being down leaves chunks pending, never fails the run.
-- **One indexer across pods**: the run holds a Postgres advisory lock; a pod that finds it taken skips (`job.run.skips{job.skip.reason=overrun}`), and `POST /reindex` on that pod answers `409` rather than a `202` for a run that never happens.
-- **A run is abortable, and must stay so.** `$onDestroy` and a lost lock connection abort it; the indexer checks the signal between documents and batches and hands it to every GitHub and Ollama call. A new step in a run takes the signal too, or a deploy mid-run ends in the hard shutdown deadline. An aborted run records `INTERRUPTED`, not `FAILURE`.
-- **Authorization is per knowledge base, by level, and no IdP role name is written in code.** One trust domain (`AuthMethod.Idp`) on every controller class and no `@RequireRoles`: each KB maps `READER` / `EDITOR` / `ADMIN` to IdP roles (`knowledgeBases[].roles`, built with `@radoslavirha/auth`'s `RoleMapping.schema`, checked with `new RoleMapping(kb.roles)`), and `KnowledgeBaseAccessService.resolve(kb, level)` checks the level the route needs — reads `READER`, writes `EDITOR`, `POST /reindex` `ADMIN`. Levels are independent (no hierarchy in code). A KB the caller holds no level in answers the same `404` as a missing one; one it sees but lacks the level for is `403`. Every level is mapped explicitly; there are no defaults. The MCP adapter is just a caller whose role every KB lists.
-- Mappers are one-directional (storage or source → response). Writes never touch the index: they commit to the source and start an incremental run (`IndexingLoopService.trigger`), so the index has one writer, the run.
-- **`version` is the source's own revision — for git the blob SHA — and the source checks it.** Never send the live SHA instead of the caller's (the last writer would win), and answer a refusal from the source (`DocumentWriteService`): `409` with the current document as the `CURRENT` entry of `errors` (Ts.ED's default exception body, no custom filter), `404`, or one retry when the blob is still the caller's. Writes run one at a time in a pod.
-- **The write rules in the API are generic; the rest come from the KB's repository**: any `.md` path under the content root (every KB has one once resolved; `git.contentRoot` in the config is only a fallback), never the mirror root; frontmatter must parse as a YAML mapping without duplicate keys; secrets are refused. Then the KB's own frontmatter schemas (`.ok/config.yml`) validate it. No folder name and no KB-specific rule is written in code.
-- **Skills are files, not documents.** Whatever lies under `skillsPath` is read live from the source at the indexed revision (`SkillService`), never indexed (`IndexerService`) and never written through the API (`DocumentValidationService`). A path `GET /skills/file` does not list is `404`.
-- **Content settings are resolved per revision.** `contentType`, `layout`, `conventionsPath`, `skillsPath`, the roots, `exclude`, `extensions` and `links.exclude` come from `KnowledgeBaseSettingsService` (repository, then API config), never straight from `knowledgeBases[]`. They are checked there, not at boot. A new one needs its config fallback and its `kb.yaml` key (`KbYamlSettingsSchema`).
-- **Two ids.** `knowledgeBases[].id` is the local handle; the link id is `id` in `kb.yaml` at the source root (`KB_YAML_PATH`, `KbYamlSchema`). Not config, not stored: `KnowledgeBaseIdService` reads it at the indexed cursor (the head before the first run) and caches it per revision. A route that uses knowledge bases resolves them with `KnowledgeBaseAccessService.serving`, not `resolve`, so one without a valid id is `503` (`/conventions` calls `require`; `/status` stays open to it).
-- **`GET /conventions` reads the source live, never the index**: the file (`conventionsPath`, from `kb.yaml` or `knowledgeBases[]`) is usually outside the content root. Unset answers `200` with null `path`, `markdown` and `version`, so `404` keeps meaning "no such readable KB"; a named file the source lacks is a `500`, not "none". The file describes a KB's rules; it never changes what the write routes accept.
-- **`On-Behalf-Of` is checked in `DocumentValidationService`, not by its `@Pattern`**: Ts.ED does not validate header parameters. It reaches the commit message, so it must never hold a newline.
-- **The request log names the caller and carries no body.** `LoggerProvider` forces `logger.requests.request` and `.response` off — a response is knowledge-base content — and its `metaProvider` adds `principalSubject`, `principalKind` and `principalIssuer` from `PrincipalService` to every line written during a request. Never add a token, a claim beyond those, or a body back; what a line holds is listed in the README's Telemetry section. A new log line written in a request inherits the caller for free; code that should not (a run started by a request) leaves the async context, as `IndexingLoopService.trigger` does.
+## Rules of a knowledge base
+
+- **Schemas are checked by ajv in strict mode, not by Zod's `z.fromJSONSchema`:** that one drops typos, keywords without a
+  type and `required` names without a property schema silently, and throws on `if`/`then`.
+- `JsonSchemaValidator` imports nothing from the app, so that it can move to `@radoslavirha/tsed-common`.
+- A broken rule is an entry in `/status`, never a failed run. A write is refused on a finding, an index run only reports it.
+
+## Indexing and search
+
+- **The order in a run matters:** documents, deletions, cursor, embeddings. After a crash the run repeats from the old
+  cursor, and an embedder that is down leaves chunks pending.
+- **A new step in a run takes the abort signal,** and hands it to each outgoing call. Without it a deploy during a run ends in
+  the hard shutdown deadline.
+- **Scheduled runs are incremental only.** A first build and a large backlog need `POST /reindex`, because a full embed
+  takes the Ollama node for about 25 minutes and evicts its chat model.
+- One run at a time across pods, by a Postgres advisory lock. `POST /reindex` on a pod that finds it taken answers `409`,
+  not a `202` for a run that never happens.
+- **Chunks and questions are embedded through `EmbeddingService` only,** so that both get the template of the model. A
+  changed template changes every vector: add a new model entry instead of editing one.
+- A change to the output of `MarkdownChunkerService` or `LinkExtractorService` raises its `VERSION`. That is what makes the
+  next run process the stored documents again.
+- **Search degrades, it does not fail,** when the question cannot be embedded. Only Postgres decides readiness.
+- Change the default `search.weights` only after measuring with `scripts/evaluate-search.mjs`. The questions for it live with
+  the knowledge base, not here.
+
+## Writing
+
+- **A write never touches the index.** It commits to the source and starts an incremental run, so that the index has one
+  writer. `DocumentWriteService` is the only way to a source's writer.
+- **`version` is the source's own revision, and the source checks it.** Never send the live one instead of the caller's:
+  the last writer would win.
+- `On-Behalf-Of` is checked in code, because Ts.ED does not validate header parameters by `@Pattern`. It reaches the commit
+  message, so it must never hold a newline.
+
+## Logs
+
+- **No body and no token in the request log.** A response is content of a knowledge base. `LoggerProvider` forces both body
+  options off and names the caller. Never add a claim beyond the three that the README lists.
+- A run that a request starts leaves the async context, so that it does not log as that caller
+  (`IndexingLoopService.trigger`).
+
+## Migrations and tests
+
+- Migrations are TypeScript, because a `.sql` file would not reach the image.
+- `src/cli.ts` imports only what the command needs ([why](../../packages/tsed-migrations/README.md)). `cli.spec.ts` enforces it.
+- **Unit specs need Docker too:** `setupDatabase.ts` gives every test file a migrated database of its own.
+- Every external system has a fake in `src/test/`. `FakeGitHubEndpoint` checks blob SHAs as GitHub does.
