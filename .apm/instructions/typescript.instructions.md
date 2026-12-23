@@ -23,8 +23,8 @@ modules of arrow functions, no free helpers beside a class. The only exceptions,
   `setup` and `teardown`;
 - short helpers inside one spec file, never exported. Shared test helpers are classes (`TestTokens`).
 
-Older code breaks this: `packages/otel`, `packages/resilience`, `packages/http-provider`, `otel/` in `miot-bridge-api`,
-helpers in the UIs. It is migrated when touched, and is no model for new code.
+Older code breaks this, for example in `packages/otel`, `packages/resilience`, `packages/http-provider`, `otel/` in
+`miot-bridge-api` and helpers in the UIs. It is migrated when touched, and is no model for new code.
 
 ## One class per file
 

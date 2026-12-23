@@ -5,7 +5,11 @@ description: Start qr-manager-api and qr-manager-ui together on this computer, c
 
 # Run the QR manager locally
 
-All commands run in the repository root. Docker has to run. Ports: API 4002, UI 5173, MongoDB 27117.
+All commands run in the repository root. Ports: API 4002, UI 5173, MongoDB 27117.
+
+## Prerequisites
+
+Docker, running, and `jq` on `PATH`.
 
 ## 1. Prepare
 
