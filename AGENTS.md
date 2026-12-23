@@ -78,6 +78,7 @@ patch releases itself; `renovate.json` says how. Other dependencies are bumped b
 | An app's `README.md`, `CONFIGURATION.md`, the diagram in `docs/KNOWLEDGE.md` | `updating-docs` |
 | A timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
 | Auth in a UI, `packages/ui-auth`, an Authentik blueprint | `verifying-auth-in-browser` |
+| Seeing a change in the QR manager's API or UI work locally | `run-qr-manager` |
 
 **Before writing code against a `@radoslavirha/*` toolkit package, load its skill** (`using-*`, `adopting-toolkit-hub`):
 it documents the current API and the traps left by renames.
