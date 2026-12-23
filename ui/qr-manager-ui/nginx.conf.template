@@ -66,6 +66,7 @@ server {
         # No `always`: the header must not reach that 404. During a rollout the old pod
         # answers a new hash with 404, and an immutable 404 stays cached for a year.
         add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-E2E-Trial "assets";
         try_files $uri =404;
     }
 
