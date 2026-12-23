@@ -25,7 +25,10 @@ describe('ModelPropertyOverridesController (integration)', () => {
         // A second agent carrying a valid token as a default header. Two agents
         // rather than one, because `agent.set` is sticky — an authenticated
         // agent cannot also serve the anonymous cases.
-        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
+        // Carries the admin role, because the write routes here require it.
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), {
+            claims: { roles: ['miot-bridge.admin'] }
+        });
     });
     afterEach(() => TestContainersMongo.reset());
 
@@ -57,6 +60,33 @@ describe('ModelPropertyOverridesController (integration)', () => {
                 const response = await call(api);
 
                 expect(response.status).not.toBe(401);
+            });
+        });
+
+        describe('authorization, on top of authentication', () => {
+            const withRoles = (...roles: string[]) =>
+                TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), { claims: { roles } });
+
+            const writes: ReadonlyArray<readonly [string, string]> = [
+                ['post', '/model-property-overrides'],
+                ['delete', '/model-property-overrides/671b00000000000000000001']
+            ];
+            const reads: ReadonlyArray<readonly [string, number]> = [
+                ['/model-property-overrides', 200]
+            ];
+
+            it.each(writes)('%s %s refuses a verified caller without the admin role', async (method, path) => {
+                const reader = await withRoles('miot-bridge.reader');
+                const nobody = await withRoles();
+
+                await reader[method as 'post'](path).expect(403);
+                await nobody[method as 'post'](path).expect(403);
+            });
+
+            it.each(reads)('get %s needs no role', async (path, status) => {
+                const nobody = await withRoles();
+
+                await nobody.get(path).expect(status);
             });
         });
 
@@ -93,6 +123,23 @@ describe('ModelPropertyOverridesController (integration)', () => {
 
                 expect(JSON.stringify(response.body)).not.toContain('some-other-api');
             });
+        });
+    });
+
+    describe('Overrides', () => {
+        it('creates, lists and deletes an override', async () => {
+            expect.assertions(2);
+            const created = await api.post('/model-property-overrides')
+                .send({ model: 'xiaomi.vacuum.c102gl', key: 'turbo-fan', siid: 2, piid: 4, access: ['READ'], values: [] })
+                .expect(201);
+
+            const listed = await api.get('/model-property-overrides').expect(200);
+            expect(listed.body.overrides).toEqual([expect.objectContaining({ id: created.body.id, key: 'turbo-fan' })]);
+
+            await api.delete(`/model-property-overrides/${created.body.id}`).expect(204);
+
+            const remaining = await api.get('/model-property-overrides').expect(200);
+            expect(remaining.body.overrides).toEqual([]);
         });
     });
 

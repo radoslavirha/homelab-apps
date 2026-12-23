@@ -16,14 +16,15 @@ Responsibilities:
 
 ## Authentication
 
-**Every REST route requires a bearer token.** There is no per-route ranking: the four controllers —
-commands, devices, device notifications and model-property overrides — all carry
-`@Authenticate(AuthMethod.Idp)`. Telling "read the registry" apart from "actuate a device" is
-authorization, and waits for scopes rather than being approximated with separate trust domains.
+**Every REST route requires a bearer token, and every write route also requires the role
+`miot-bridge.admin`.** The four controllers — commands, devices, device notifications and
+model-property overrides — all carry `@Authenticate(AuthMethod.Idp)`. `/command` requires the role on
+the whole controller; the others put `@RequireRoles(AuthRole.Admin)` on each `POST` and `DELETE`, so
+their `GET` routes stay open to any valid token. A new write route needs the decorator too.
 
-Guarded routes answer `401` without a valid token, and `503` when the token could not be verified — a
-JWKS fetch that failed is our problem, not the caller's, and unlike `401` it is retriable. Neither
-response says why; the operator-facing detail stays in the logs.
+Guarded routes answer `401` without a valid token, `403` when the token lacks the role, and `503` when
+the token could not be verified — a JWKS fetch that failed is our problem, not the caller's, and unlike
+`401` it is retriable. No response body says why; the operator-facing detail stays in the logs.
 
 **The decorator reaches HTTP only, and commands also arrive over MQTT**
 (`[prefix/]miot-bridge/device/{deviceId}/command`), which never passes through a controller. That
