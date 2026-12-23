@@ -59,8 +59,9 @@ const { status, report } = useApiStatus();
 report(classifyResponse(response));   // or classifyError() if fetch rejected
 ```
 
-A `4xx` maps to `ok`: the backend answered, the request was wrong. Only `5xx`
-degrades, and only a failed fetch is `unreachable`.
+A `401` or `403` maps to `unauthenticated`: the backend is fine, the caller is not
+accepted. Any other `4xx` maps to `ok`: the backend answered, the request was wrong.
+Only `5xx` degrades, and only a failed fetch is `unreachable`.
 
 `recoveryProbe` is opt-in and runs **only while status is not ok**, with
 exponential backoff, stopping on the first success and pausing while the tab is

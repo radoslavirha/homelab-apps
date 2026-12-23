@@ -4,6 +4,8 @@ What the UI is for and how sign-in works: [README.md](./README.md).
 
 ## Run locally
 
+Once per machine, pnpm needs the registry token: [Getting started](../../docs/README.md#getting-started).
+
 ```bash
 # In the repository root. .env holds NODE_AUTH_TOKEN for GitHub Packages.
 set -a && . ./.env && set +a
