@@ -205,7 +205,8 @@ bumped automatically. Write the file by hand — `pnpm changeset` is interactive
 
 # 7. Commit, push, open PR
 Commit message: `fix(<member>): <what was wrong>`, or `feat(<member>): <what it
-adds>` for a feature. Push the branch.
+adds>` for a feature. Commit only files that belong to the fix, never `apm.lock.yaml`: running
+`apm install` can rewrite it, and that change is not yours. Push the branch.
 Open the PR against main with `gh pr create --label agent-pr` — the label is how
 the owner's reviews reach the agent. Add `--label needs-e2e` when "Needs E2E" applies.
 Fill the repo's PR template

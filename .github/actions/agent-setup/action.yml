@@ -79,7 +79,11 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
-      run: apm install || echo "::warning::apm install failed — agents read toolkit-hub skills from GitHub"
+      # Another apm version than the one that wrote apm.lock.yaml rewrites it. Put it back, or the
+      # agent commits the change and its pull request conflicts with main.
+      run: |
+        apm install || echo "::warning::apm install failed — agents read toolkit-hub skills from GitHub"
+        git restore apm.lock.yaml
     - name: Resolve bot identity
       id: bot
       shell: bash
