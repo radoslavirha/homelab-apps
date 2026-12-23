@@ -13,7 +13,7 @@ import type { PrincipalKind } from '@radoslavirha/auth';
 export interface LoggerProviderLogMetadata {
     [key: string]: unknown;
     /**
-     * The verified caller's `sub`, e.g. `ak-development-kb-mcp-client_credentials` for a service account.
+     * The verified caller's `sub`, e.g. `ak-<client>-client_credentials` for a service account.
      * Under an `unauthenticated` auth entry, its `defaultSubject` or the unverified `subjectHeader` label;
      * under a `local-api-key` one, the name of the user whose key was sent.
      */

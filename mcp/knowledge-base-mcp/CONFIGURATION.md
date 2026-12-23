@@ -863,7 +863,7 @@ Required.
 | --- | --- | --- | --- | --- |
 | `mcpServers` | array of object (at least 1 item) | yes |  | The MCP endpoints this app mounts, one per entry, each serving one knowledge base. At least one entry; `name` and `path` unique. |
 | `mcpServers[].path` | string (starts_with, pattern `^\/.*`) | yes |  | Mount path of the endpoint in the app, e.g. `/my-kb`. The public URL adds the route prefix (`/kb`), which the ingress strips before the request arrives. |
-| `mcpServers[].kb` | string (non-empty) | yes |  | The knowledge base this endpoint serves: its id in knowledge-base-api, e.g. `development`. The endpoint is its knowledge base; a caller never chooses one. |
+| `mcpServers[].kb` | string (non-empty) | yes |  | The knowledge base this endpoint serves: its id in knowledge-base-api, e.g. `my-kb`. The endpoint is its knowledge base; a caller never chooses one. |
 | `mcpServers[].name` | string (non-empty) | yes |  | Machine name clients see in `serverInfo.name`. Also identifies the endpoint in logs, refusals and auth, so it is unique across `mcpServers`. |
 | `mcpServers[].title` | string (non-empty) | yes |  | Human-readable name clients show. |
 | `mcpServers[].description` | string (non-empty) |  |  | What the server is for. Defaults to the package description. |

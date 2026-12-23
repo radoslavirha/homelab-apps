@@ -191,7 +191,7 @@ graph LR
     Clients["MCP clients\nClaude Code, phone"] -->|"MCP, one path per knowledge base"| KBM["knowledge-base-mcp"]
     KBM -->|REST /search /documents /conventions| KBA["knowledge-base-api"]
     KBA <-->|TCP| Postgres[("Postgres\npgvector")]
-    KBA -->|HTTP /api/embed| Ollama["Ollama\nserver2"]
+    KBA -->|HTTP /api/embed| Ollama["Ollama"]
     KBA -->|HTTPS as GitHub App or token| GitHub["GitHub API\nexternal"]
 
     KBUI["knowledge-base-ui"] -->|"REST /knowledge-bases /documents/facets /documents/graph"| KBA
