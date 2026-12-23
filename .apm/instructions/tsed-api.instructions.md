@@ -33,6 +33,7 @@ A request goes controller → handler → service → repository or endpoint. Ma
 
 - Every property has its `@tsed/schema` decorators: `@Property(String)`, `@Required`, `@Description`, `@Example`. Every
   model class has `@AdditionalProperties(false)`.
+- A property that is always there has `@Required()`, also when it can be `null`: `@Required()` with `@Nullable(String)`.
 - A DTO needs no `@Description`; use JSDoc.
 - Request and response models are named `{Resource}{HTTP method}{Request|Response}`: `DevicePostResponse`.
 - **Build a model with `CommonUtils` from `@radoslavirha/utils`,** never with a bare object literal: `buildModelStrict` when
