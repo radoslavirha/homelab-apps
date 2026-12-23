@@ -6,6 +6,6 @@ What the UI shows and which URLs it opens: [README.md](./README.md). It only rea
   `src/api/dto/`.
 - **Only `ForceGraphView` imports `react-force-graph-2d`.** The page draws through the interface `GraphRenderer`, so that
   the library can be replaced.
-- Logic without React is in `src/services/` and `src/graph/`, where it is tested alone.
+- Logic without React goes into `src/services/`.
 - The auth of the local `knowledge-base-api` has to match `public/config.json`.
 - `deploy.json` names production only: the knowledge bases exist there alone.

@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-23T21:07:30.685919+00:00'
+generated_at: '2026-12-23T21:15:57.220928+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -311,7 +311,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:b7b84b212bb6ff5e8b934393e79ed474775154f05a8030ed72fcdd9de933b92a
+  content_hash: sha256:7739c6dade195c0428d6901d3cf41652a9d4101da4d0bdd8e6244321138f7431
 - kind: project-relative
   target: claude
   value: .claude/skills/instrumenting-entry-points/reference/job-metrics.md
@@ -784,7 +784,7 @@ local_deployed_file_hashes:
   .claude/skills/adding-a-workspace-member/reference/package.md: sha256:b00d7c3900bd06a37651b168eb4b3c8141be608680d59f4cb7ac18aaa389c3bf
   .claude/skills/adding-a-workspace-member/reference/ui.md: sha256:663c9eb47e17ea58500a0bd0a8fad9c31cc66f83a9da6122b111fd234fad1a04
   .claude/skills/adding-a-workspace-member/scripts/check-member.sh: sha256:855fc7acbb96de3db425587cd165f628d47a90c056c89399eaa45102feb4d872
-  .claude/skills/instrumenting-entry-points/SKILL.md: sha256:b7b84b212bb6ff5e8b934393e79ed474775154f05a8030ed72fcdd9de933b92a
+  .claude/skills/instrumenting-entry-points/SKILL.md: sha256:7739c6dade195c0428d6901d3cf41652a9d4101da4d0bdd8e6244321138f7431
   .claude/skills/instrumenting-entry-points/reference/job-metrics.md: sha256:fe92d42f8e6357466ee70d78008f2898b51bddc4cebae659cd39386f8d464286
   .claude/skills/instrumenting-entry-points/reference/miot-calls.md: sha256:8101f425cd08e468538f3e73d214f75de80c13f4e76c264394834d528cb4aae6
   .claude/skills/instrumenting-entry-points/reference/testing.md: sha256:0202ce1bce4d853adc632c47d0f3803d5a8eae8ab8cbeeee297d3395d647ddb0

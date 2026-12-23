@@ -61,6 +61,7 @@ It is the only holder of the database login: an MCP adapter or a chat filter goe
   writer. `DocumentWriteService` is the only way to a source's writer.
 - **`version` is the source's own revision, and the source checks it.** Never send the live one instead of the caller's:
   the last writer would win.
+- Mappers go one way, source to storage to response, unlike in the other APIs: nothing maps a response or a request back.
 - `On-Behalf-Of` is checked in code, because Ts.ED does not validate header parameters by `@Pattern`. It reaches the commit
   message, so it must never hold a newline.
 

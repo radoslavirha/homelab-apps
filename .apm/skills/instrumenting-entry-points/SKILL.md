@@ -34,7 +34,8 @@ Every unit of work in these apps starts at an **entry point**. Two separate obli
 | **Other outbound calls over an uninstrumented protocol** (raw `dgram`, `fetch`) | `withClientSpan` | No |
 
 A job is work **this process schedules for itself**. Inbound request traffic is not, however it arrives: its rate is set
-by the client, and filing it under `job.*` would wreck every "is my cron running" panel.
+by the client, and filing it under `job.*` would wreck every "is my cron running" panel. If it ever needs a metric, that
+is a `messaging.*` duration.
 
 ## The helpers
 
@@ -116,6 +117,8 @@ attributes: {
 
 - **Why a string:** a Grafana table over a TraceQL `select()` crashes on a numeric attribute that only some of the matched
   spans carry (`Cannot read properties of undefined (reading '0')`). Strings that are just as sparse render fine.
+- **In TraceQL** an identifier is filtered quoted (`span.miot.device.id = "1141132187"`), a quantity unquoted: a quantity in
+  quotes matches nothing and gives no error.
 - **`siid`, `piid` and `aiid` are identifiers** although they look like small ordinals: they are the coordinates a call is
   addressed to, and `siid + 1` names an unrelated service.
 - **Quantities stay numeric:** they are aggregated, and semconv requires integers for several of them.
