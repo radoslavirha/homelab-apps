@@ -117,6 +117,11 @@ apm update                                     # move unpinned deps forward
 Dependencies are intentionally unpinned, so `apm install` warns about drift — `apm.lock.yaml`
 pins the resolved commit, and guidance should not lag the code it describes.
 
+## Generic apps
+
+Apps here are generic. Their docs and config descriptions never name a deployment's instances,
+clients or hosts: use placeholders. Deployment facts live in the `homelab` repo.
+
 ## Monorepo Structure
 
 ```text

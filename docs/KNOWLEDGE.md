@@ -16,8 +16,8 @@ pnpm monorepo of small independent Node.js APIs and UIs (Ts.ED, TypeScript ESM).
 |------|------|---------|
 | `interactive-map-feeder-api` | API | Fetches ČHMÚ precipitation radar, composites image layers, serves city LED RGB values for LaskaKit IoT map |
 | `knowledge-base-api` | API | Indexes knowledge bases from pluggable sources (git via a GitHub App or a token first) into Postgres + pgvector, serves hybrid (full-text + vector) search over an internal REST API, hands out the skills a knowledge base keeps in its optional `skillsPath` folder, and commits documents under each knowledge base's content root back to a writable source, refusing frontmatter that breaks the knowledge base's own schemas (`.ok/config.yml`). Serves a knowledge base only when its source declares an id in `kb.yaml`. The settings that describe the content (content and mirror roots, content type, layout, conventions file, excludes, extensions, documents whose links are skipped) come from the repository (`kb.yaml`, `.ok/config.yml`), with the API config as fallback |
-| `knowledge-base-ui` | UI | Link graph of the knowledge bases `knowledge-base-api` serves: filters by knowledge base and by the documents' metadata and computed fields, neighbourhood view, and opening a document in OpenKnowledge or on GitHub. Only reads. Production on server1. Overview of the three knowledge-base apps: [knowledge-base.md](./knowledge-base.md) |
-| `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per knowledge base (`/development`, `/loxone`) and a reader-only twin of each for unattended agents (`/development-agents`, `/loxone-agents`), sign-in through Authentik; `search`, `list` (complete, by metadata filter and path prefix), `read` and `conventions` (the knowledge base's own house rules and its link id from `kb.yaml`) for readers, `write` and `delete` (any document under the knowledge base's content root) for editors, each write one commit made for the signed-in user |
+| `knowledge-base-ui` | UI | Link graph of the knowledge bases `knowledge-base-api` serves: filters by knowledge base and by the documents' metadata and computed fields, neighbourhood view, and opening a document in OpenKnowledge or on GitHub. Only reads. Deployed to production only. Overview of the three knowledge-base apps: [knowledge-base.md](./knowledge-base.md) |
+| `knowledge-base-mcp` | MCP | MCP server in front of `knowledge-base-api`: one endpoint per knowledge base (`/<kb>`), sign-in through Authentik; `search`, `list` (complete, by metadata filter and path prefix), `read` and `conventions` (the knowledge base's own house rules and its link id from `kb.yaml`) for readers, `write` and `delete` (any document under the knowledge base's content root) for editors, each write one commit made for the signed-in user |
 | `miot-bridge-api` | API | Gateway between home automation controllers and Xiaomi MIoT devices. Manages device registry, translates commands, polls properties, dispatches change notifications |
 | `qr-manager-api` | API | QR code redirect manager: allocates slugs, stores slug→URL, resolves via 302 redirect, renders QR images |
 | `qr-manager-ui` | UI | Admin UI for `qr-manager-api`: create/edit/deactivate QR records, download images |
@@ -87,8 +87,8 @@ Three properties worth knowing before changing any of it:
 `qr-manager-ui` logs in through Authentik (`auth.irha.cz`) as a public client. The whole app is gated:
 an anonymous visitor gets a sign-in page and none of the routes.
 
-`knowledge-base-ui` gates the same way with an OIDC `auth` block. In production it signs in
-through the Authentik client `knowledge-base-ui`, gated by the group `knowledge-base-ui-user`.
+`knowledge-base-ui` gates the same way with an OIDC `auth` block. Its Authentik client
+is configuration and can be limited to a group.
 
 Session handling closed on 2026-09-07 (`ed0bb43`): the access token is renewed a minute before it
 expires, an expired one is never attached to a request, and a `401` reports as `unauthenticated`
@@ -188,7 +188,7 @@ graph LR
     MBA <-->|TCP| MongoDB1[("MongoDB")]
     MBA -->|MQTT · HTTP notifications| HA
 
-    Clients["MCP clients\nClaude Code, phone"] -->|MCP /development, /loxone| KBM["knowledge-base-mcp"]
+    Clients["MCP clients\nClaude Code, phone"] -->|"MCP, one path per knowledge base"| KBM["knowledge-base-mcp"]
     KBM -->|REST /search /documents /conventions| KBA["knowledge-base-api"]
     KBA <-->|TCP| Postgres[("Postgres\npgvector")]
     KBA -->|HTTP /api/embed| Ollama["Ollama\nserver2"]

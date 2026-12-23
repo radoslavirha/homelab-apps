@@ -37,8 +37,7 @@ export class McpTokenVerifier implements OAuthTokenVerifier {
         private readonly method: string,
         private readonly auth: McpServerOAuthConfig
     ) {
-        // One trusted issuer per endpoint: the shared client registration for people, or a machine
-        // client's own. Nothing here reads the principal's kind, so both are declared `human`.
+        // One trusted issuer, the shared client registration. People sign in through it.
         this.#authenticator = new Authenticator({
             [method]: {
                 type: VerifierType.BearerJwt,

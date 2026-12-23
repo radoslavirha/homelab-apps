@@ -12,7 +12,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
-| [`publicURL`](#publicurl) | yes | Public base URL of the app: scheme, host and the route prefix, no endpoint path — `https://mcp.irha.cz/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`. |
+| [`publicURL`](#publicurl) | yes | Public base URL of the app: scheme, host and the route prefix, no endpoint path — e.g. `https://mcp.example.com/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`. |
 | [`externalApis`](#externalapis) | yes | APIs this server calls — base URL, auth, resilience and logging per API. |
 | [`mcpServers`](#mcpservers) | yes | The MCP endpoints this app mounts, one per entry, each serving one knowledge base. At least one entry; `name` and `path` unique. |
 | [`health`](#health) |  | Health endpoint configuration. |
@@ -83,13 +83,13 @@ Optional.
 
 ## publicURL
 
-Public base URL of the app: scheme, host and the route prefix, no endpoint path — `https://mcp.irha.cz/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`.
+Public base URL of the app: scheme, host and the route prefix, no endpoint path — e.g. `https://mcp.example.com/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`.
 
 Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `publicURL` | string (uri) | yes |  | Public base URL of the app: scheme, host and the route prefix, no endpoint path — `https://mcp.irha.cz/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`. |
+| `publicURL` | string (uri) | yes |  | Public base URL of the app: scheme, host and the route prefix, no endpoint path — e.g. `https://mcp.example.com/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`. |
 
 ## externalApis
 
@@ -862,7 +862,7 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `mcpServers` | array of object (at least 1 item) | yes |  | The MCP endpoints this app mounts, one per entry, each serving one knowledge base. At least one entry; `name` and `path` unique. |
-| `mcpServers[].path` | string (starts_with, pattern `^\/.*`) | yes |  | Mount path of the endpoint in the app, e.g. `/development`. The public URL adds the route prefix (`/kb`), which Traefik strips before the request arrives. |
+| `mcpServers[].path` | string (starts_with, pattern `^\/.*`) | yes |  | Mount path of the endpoint in the app, e.g. `/my-kb`. The public URL adds the route prefix (`/kb`), which the ingress strips before the request arrives. |
 | `mcpServers[].kb` | string (non-empty) | yes |  | The knowledge base this endpoint serves: its id in knowledge-base-api, e.g. `development`. The endpoint is its knowledge base; a caller never chooses one. |
 | `mcpServers[].name` | string (non-empty) | yes |  | Machine name clients see in `serverInfo.name`. Also identifies the endpoint in logs, refusals and auth, so it is unique across `mcpServers`. |
 | `mcpServers[].title` | string (non-empty) | yes |  | Human-readable name clients show. |
@@ -884,10 +884,10 @@ Pick the variant with `type`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `mcpServers[].auth.type` | `"oauth"` |  | `"oauth"` | `oauth`, the default. |
-| `mcpServers[].auth.issuer` | string (uri) | yes |  | The authorization server clients log in at: the Authentik issuer of the one client this endpoint accepts. For people the shared client registration's, e.g. `https://auth.irha.cz/application/o/knowledge-base-mcp-clients/`; for unattended agents their machine client's own. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included. |
-| `mcpServers[].auth.audience` | string (non-empty) | yes |  | The `aud` a token must carry: the endpoint's Authentik application for this environment, e.g. `knowledge-base-mcp-development-server1-production`. |
+| `mcpServers[].auth.issuer` | string (uri) | yes |  | The authorization server clients log in at: the shared client registration's Authentik issuer, e.g. `https://auth.example.com/application/o/<client>/`. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included. |
+| `mcpServers[].auth.audience` | string (non-empty) | yes |  | The `aud` a token must carry: the endpoint's Authentik application for this environment, e.g. `knowledge-base-<kb>-<cluster>-<namespace>`. |
 | `mcpServers[].auth.key` | one of (see below) | yes |  | Where the signing keys come from: the issuer's JWKS (`source: jwks`), or an inline key in tests. |
-| `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
+| `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-<kb>.reader, EDITOR: [knowledge-base-<kb>.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
 | `mcpServers[].auth.scopes` | array of string (non-empty) |  | `["openid","profile","email","roles"]` | Scopes advertised in the metadata and in the 401 challenge, which is what a client asks Authentik for. |
 
 <details>
@@ -930,12 +930,12 @@ Pick the variant with `source`.
 </details>
 
 <details>
-<summary><code>mcpServers[].auth.roles</code> — The endpoint's IdP roles for each level, one string or a list, e.g. <code>{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }</code>. A token holding none of them is refused with 403; each tool then requires its own level.</summary>
+<summary><code>mcpServers[].auth.roles</code> — The endpoint's IdP roles for each level, one string or a list, e.g. <code>{ READER: knowledge-base-&lt;kb&gt;.reader, EDITOR: [knowledge-base-&lt;kb&gt;.editor, knowledge-base-api.editor] }</code>. A token holding none of them is refused with 403; each tool then requires its own level.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
+| `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-<kb>.reader, EDITOR: [knowledge-base-<kb>.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
 | `mcpServers[].auth.roles.READER` | array of string (non-empty) (at least 1 item) | yes |  | IdP role, or list of roles, that grants the `READER` level: the `search`, `read` and `conventions` tools. |
 | `mcpServers[].auth.roles.EDITOR` | array of string (non-empty) (at least 1 item) | yes |  | IdP role, or list of roles, that grants the `EDITOR` level: the `write` and `delete` tools. |
 
