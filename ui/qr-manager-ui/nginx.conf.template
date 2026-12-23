@@ -49,6 +49,7 @@ server {
     location = ${NGINX_BASE_PATH}/config.json {
         root /usr/share/nginx/html;
         add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+        add_header X-E2E-Trial "config" always;
         try_files /config.json =404;
     }
 

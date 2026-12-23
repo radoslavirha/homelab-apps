@@ -25,7 +25,7 @@ const AuthControls = () => {
     // construction — there is no anonymous or loading branch to handle.
     return (
         <>
-            <span className="app-nav-link">{username}</span>
+            <span className="app-nav-link" title="Signed in">{username}</span>
             {/*
               One button, and it really logs you out: the provider's invalidation
               flow ends the IdP session, so this signs you out of every app behind
