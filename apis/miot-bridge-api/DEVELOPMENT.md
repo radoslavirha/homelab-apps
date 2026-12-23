@@ -49,5 +49,5 @@ Docker has to run: the controller specs start their own MongoDB.
   and Loxone would process only the last. The queue is lost at shutdown; the next pod publishes every
   subscribed property on its first read.
 - **A command that times out is often a stale stamp, not a dead device.** Packets, stamp and handshake
-  live in [`packages/miot-device`](../../packages/miot-device), which has no telemetry; the app traces
+  live in [`packages/miot-device`](../../packages/miot-device/README.md), which has no telemetry; the app traces
   the calls in `src/otel/miotTracing.ts`.

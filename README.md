@@ -34,7 +34,7 @@ Where a package and its `tsed-` twin both exist, the first knows no framework an
 | [auth](packages/auth/README.md) | Verifies inbound tokens and decides |
 | [health](packages/health/README.md) | Health checks and their report |
 | [http-provider](packages/http-provider/README.md) | HTTP clients from configuration, with auth and resilience |
-| [miot-device](packages/miot-device) | Client for Xiaomi devices over MIoT |
+| [miot-device](packages/miot-device/README.md) | Client for Xiaomi devices over MIoT |
 | [nginx-runtime](packages/nginx-runtime/README.md) | nginx files the UI images share |
 | [otel](packages/otel/README.md) | OpenTelemetry start-up, span wrappers, job metrics |
 | [resilience](packages/resilience/README.md) | Timeout, retry, circuit breaker |
@@ -44,5 +44,5 @@ Where a package and its `tsed-` twin both exist, the first knows no framework an
 | [tsed-migrations](packages/tsed-migrations/README.md) | Database migrations for MongoDB and PostgreSQL |
 | [tsed-resilience](packages/tsed-resilience/README.md) | Cancels work when the HTTP request ends |
 | [ui-auth](packages/ui-auth/README.md) | Login for the UIs |
-| [ui-kit](packages/ui-kit) | Components and styles for the UIs |
+| [ui-kit](packages/ui-kit/README.md) | Components and styles for the UIs |
 | [ui-runtime](packages/ui-runtime/README.md) | Loads `config.json`, tracks whether the API answers |

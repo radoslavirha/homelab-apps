@@ -16,8 +16,8 @@ export type ValidateConfigFileResult =
  *
  * The returned `message` never contains config *values*: it is either a file
  * path, a JSON parser message, or Zod's own output, which reports types and
- * paths only. That matters because homelab-dashboard-ui's config carries
- * `unifi.apiKey`, and this message goes to pod logs and on to Loki.
+ * paths only. That matters because a file may hold a key put there by mistake,
+ * and this message goes to pod logs and on to Loki.
  */
 export const validateConfigFile = async <T>(
     schema: ZodType<T>,

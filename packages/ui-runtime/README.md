@@ -41,16 +41,17 @@ catching, so `httpUrl()` constrains the protocol to `http`/`https`.
 
 ### Error messages must not leak values
 
-`homelab-dashboard-ui`'s config carries `unifi.apiKey`, and validator output goes
-to pod logs and on to Loki. Zod's `prettifyError` reports paths and expected
+A config file may hold a value that was put there by mistake, such as an API key, and
+validator output goes to pod logs and on to Loki. Zod's `prettifyError` reports paths and expected
 types, never received values — `validateConfigFile.spec.ts` pins this with a
 sentinel fixture. Keep it that way if you add custom messages.
 
 ## API status
 
 Failure state is derived from **real requests**, not from polling a health
-endpoint — see decision 3 in the spec for why. The app's API client classifies
-each outcome and reports it:
+endpoint: a poll repeats what the app's own requests already tell, as one more
+permanent request per open tab. The app's API client classifies each outcome and
+reports it:
 
 ```ts
 const { status, report } = useApiStatus();

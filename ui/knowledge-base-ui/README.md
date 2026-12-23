@@ -83,21 +83,8 @@ grey node. Logging out ends on Authentik's own page.
 
 ## Runtime Config
 
-Loaded from `/config.json` before React bundle runs. In production: k8s ConfigMap.
-
-| Key | Description |
-|-----|-------------|
-| `apiBaseURL` | Required. Base URL of `knowledge-base-api` |
-| `basePath` | Public sub-path the app is mounted at. Defaults to `/` |
-| `auth` | Required. An OIDC block |
-| `auth.type` | `oidc` (default) |
-| `auth.issuer` | OIDC. Per-application issuer, **including its trailing slash** |
-| `auth.clientId` | OIDC. Authentik application slug |
-| `auth.scope` | OIDC. Must include `profile` and `roles` |
-| `auth.redirectUri` | OIDC. Absolute callback URL (`<app>/callback`) |
-| `auth.postLogoutRedirectUri` | OIDC. Absolute URL returned to after logout |
-
-Nothing in this file is secret.
+Every key of `config.json`: [CONFIGURATION.md](./CONFIGURATION.md). The file is served to the browser and
+nothing in it is secret. A deployment mounts it from a ConfigMap; `pnpm dev` serves `public/config.json`.
 
 ## Local Development
 

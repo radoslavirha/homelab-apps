@@ -33,23 +33,13 @@ same Authentik, in every environment. There is no logout from this app alone.
 
 ## Runtime Config
 
-Loaded from `/config.json` before React bundle runs. In production: k8s ConfigMap.
+Every key of `config.json`: [CONFIGURATION.md](./CONFIGURATION.md). The file is served to the browser and
+nothing in it is secret; a public client has no secret. A deployment mounts it from a ConfigMap;
+`pnpm dev` serves `public/config.json`.
 
-| Key | Required | Description |
-|-----|----------|-------------|
-| `apiBaseURL` | ✓ | Base URL of `qr-manager-api` |
-| `basePath` | — | Public sub-path the app is mounted at. Defaults to `/` |
-| `auth.issuer` | ✓ | Per-application issuer, **including its trailing slash** |
-| `auth.clientId` | ✓ | Authentik application slug |
-| `auth.scope` | ✓ | Must include `profile` and `roles` — dropping `roles` silently removes the claim, dropping `profile` turns `aud` into a bare string |
-| `auth.redirectUri` | ✓ | Absolute callback URL. Matching at the IdP is strict |
-| `auth.postLogoutRedirectUri` | ✓ | Absolute URL returned to after logout |
-
-Nothing here is secret; a public client has none. **The `auth` block is required** — the validating
-initContainer refuses to start the pod without it, so a UI can never quietly ship with login disabled.
-
-In `homelab` these values are **templated per deployment** from `.vars.cluster`, `.app.namespace` and `.app.host`,
-so they cannot drift from the route the app is served on. Literals there would point another cluster at server1's application.
+Template the URLs and the client id per deployment, from the same values as the route the app is served
+on. As literals they would send another deployment's users to the wrong application at the identity
+provider.
 
 ## Local development
 
