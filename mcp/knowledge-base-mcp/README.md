@@ -1,7 +1,7 @@
 ---
 type: component
 component: knowledge-base-mcp
-description: "MCP server that lets any MCP client search, read and write the knowledge bases served by knowledge-base-api, and load their skills, one endpoint per knowledge base."
+description: "MCP server that lets any MCP client search, read and write the knowledge bases served by knowledge-base-api, and load their skills, one endpoint per knowledge base and sign-in."
 tags: [knowledge-base, mcp, skills, auth, authentik]
 ---
 

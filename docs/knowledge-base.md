@@ -12,7 +12,7 @@ repositories searchable, readable and writable:
 | App | What it does | For whom |
 |-----|--------------|----------|
 | [`knowledge-base-api`](../apis/knowledge-base-api/README.md) | Indexes every knowledge base from its git repository into Postgres (full-text and vectors), answers search, read, link and graph queries over REST, hands out a knowledge base's skills, and commits writes back to the repository, one commit per write | The other two apps, and a person with a token |
-| [`knowledge-base-mcp`](../mcp/knowledge-base-mcp/README.md) | MCP server: one endpoint per knowledge base, with tools to search, list, read, follow links and write. It answers every tool call from the API | AI agents in MCP clients: Claude Code, Claude on the web, desktop or phone, VS Code |
+| [`knowledge-base-mcp`](../mcp/knowledge-base-mcp/README.md) | MCP server: one endpoint per knowledge base and sign-in, with tools to search, list, read, follow links and write. It answers every tool call from the API | AI agents in MCP clients: Claude Code, Claude on the web, desktop or phone, VS Code; unattended agents in CI |
 | [`knowledge-base-ui`](../ui/knowledge-base-ui/README.md) | Web page that draws the graph of links between the documents, previews a document, and opens it in OpenKnowledge or on GitHub. Only reads | People, in a browser |
 
 Today two knowledge bases are served: `development` (cross-repository decisions, contracts and

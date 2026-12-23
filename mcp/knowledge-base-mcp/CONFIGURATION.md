@@ -884,7 +884,7 @@ Pick the variant with `type`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `mcpServers[].auth.type` | `"oauth"` |  | `"oauth"` | `oauth`, the default. |
-| `mcpServers[].auth.issuer` | string (uri) | yes |  | The authorization server clients log in at: the shared client registration's Authentik issuer, e.g. `https://auth.irha.cz/application/o/knowledge-base-mcp-clients/`. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included. |
+| `mcpServers[].auth.issuer` | string (uri) | yes |  | The authorization server clients log in at: the Authentik issuer of the one client this endpoint accepts. For people the shared client registration's, e.g. `https://auth.irha.cz/application/o/knowledge-base-mcp-clients/`; for unattended agents their machine client's own. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included. |
 | `mcpServers[].auth.audience` | string (non-empty) | yes |  | The `aud` a token must carry: the endpoint's Authentik application for this environment, e.g. `knowledge-base-mcp-development-server1-production`. |
 | `mcpServers[].auth.key` | one of (see below) | yes |  | Where the signing keys come from: the issuer's JWKS (`source: jwks`), or an inline key in tests. |
 | `mcpServers[].auth.roles` | object | yes |  | The endpoint's IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level. |
