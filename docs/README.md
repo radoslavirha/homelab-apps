@@ -41,7 +41,7 @@ plus `{app}-config-validator` for the UIs.
 All apps are stages in the one root `Dockerfile`, so these hold for every image:
 
 - API stages build `FROM runtime-base` (Node runtime only), never `FROM base` (which has pnpm).
-- `runtime-base` is `gcr.io/distroless/nodejs24-debian12:nonroot` — no shell, no package manager, 10 OS packages instead of 79.
+- `runtime-base` is `gcr.io/distroless/nodejs24-debian13:nonroot` — no shell, no package manager, 14 OS packages instead of 79.
 - `runtime-base` owns `USER 65532`, `WORKDIR /home/app` and `NODE_ENV=production` — app stages do not repeat them, and copy with `--chown=65532:65532`. The three charts in the `homelab` repo must pin the same UID.
 - `CMD` keeps the OpenTelemetry preload (`--import /home/app/dist/otel/instrument.js`). Without it traces and log `trace_id`s vanish silently. On distroless the ENTRYPOINT is already the node binary, so `CMD` holds node's argv and the leading `node` word is **not** repeated.
 - Debugging has no shell: `kubectl exec <pod> -- /nodejs/bin/node -e '…'` (absolute path — `node` is not on `PATH`). `fs.readdirSync` / `fs.readFileSync` / `fetch` stand in for `ls` / `cat` / `curl`.
