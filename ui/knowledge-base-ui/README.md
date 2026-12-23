@@ -7,7 +7,7 @@ tags: [ui, knowledge-base, mermaid, openknowledge, github, auth, authentik]
 
 # knowledge-base-ui
 
-New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+How the knowledge-base apps, their callers and their stores connect: [diagram](../../docs/KNOWLEDGE.md#who-talks-to-whom).
 
 Web UI that draws the graph of links between the documents of the knowledge bases `knowledge-base-api`
 serves, previews a document and opens it in OpenKnowledge. It only reads, and a user sees what the API lets them read.

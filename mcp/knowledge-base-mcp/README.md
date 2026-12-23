@@ -7,7 +7,7 @@ tags: [knowledge-base, mcp, skills, auth, authentik]
 
 # knowledge-base-mcp
 
-New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+How the knowledge-base apps, their callers and their stores connect: [diagram](../../docs/KNOWLEDGE.md#who-talks-to-whom).
 
 MCP server for the knowledge bases in `knowledge-base-api`: search, read and write them from any MCP client (Claude Code, Claude on the web or phone, ChatGPT, Cursor, a CI agent). One app, one MCP endpoint per knowledge base. Below, `<kb>` stands for a knowledge base's id.
 
@@ -45,6 +45,9 @@ Each endpoint is an OAuth resource server. A request without a valid token gets 
 The token is checked by `@radoslavirha/auth` (issuer, audience, signature, expiry), as in the APIs, then for one of the endpoint's roles. It never leaves this server: tools call knowledge-base-api with the server's own token (*Upstream token*).
 
 Each tool then requires its own level: `search`, `list`, `read`, `links`, `link_audit` and `conventions` need `READER`; `write` and `delete` need `EDITOR`. Each endpoint maps the levels to IdP roles in `mcpServers[].auth.roles`, one role or a list per level (today the knowledge base's own `knowledge-base-<kb>.reader` / `.editor`, the roles knowledge-base-api checks for the same knowledge base; Authentik gives editors the reader role too). Each endpoint checks its own roles and audience: a token for one is refused on any other. The audience is the knowledge base's Authentik application, `knowledge-base-<kb>-<cluster>-<namespace>`, because the MCP authorization spec binds a token to one resource and every endpoint is one. knowledge-base-api is one resource for every knowledge base, so its tokens (this server's own, too) carry its own audience, `knowledge-base-api-…`; both apps check the same `knowledge-base-<kb>.<level>` roles. A caller is shown only the tools of the levels it holds: a reader's `tools/list` has the six reading tools, an editor's all eight. A caller that calls a tool it was not shown gets the JSON-RPC error `Tool <name> not found` (`-32602`), the same as for a tool that does not exist, and the API is not called.
+
+An agent that runs unattended can use the same client registration, if the authorization server issues it
+a token without a login page.
 
 Claude Code uses a pre-registered client with a fixed callback port:
 

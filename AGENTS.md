@@ -97,7 +97,7 @@ for. Their descriptions in the skill list say when each applies.
 | --- | --- |
 | Adding an API, UI or shared package; editing the root `Dockerfile` | `adding-a-workspace-member` |
 | Deploying a new app to the homelab cluster | `onboarding-to-homelab` |
-| Regenerating an app `README.md` or `docs/KNOWLEDGE.md` | `updating-docs` |
+| Updating an app `README.md`, regenerating `CONFIGURATION.md`, changing the diagram in `docs/KNOWLEDGE.md` | `updating-docs` |
 | Adding a timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
 | Any change to auth in a UI, `packages/ui-auth` or an Authentik blueprint | `verifying-auth-in-browser` |
 

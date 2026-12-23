@@ -349,6 +349,8 @@ await runJob({ …, suppressTrace: !this.shouldTrace(due, Date.now()) }, async (
   Copy that shape: a time gate plus an "always trace the interesting one" escape.
 - **Open no span when there is no work** — but still `recordJobSkip`, or an idle job is
   indistinguishable from a dead one.
+- The price: whatever a suppressed run causes is untraced too, such as the notification
+  `miot-bridge-api` publishes for a change it found in that tick.
 - Make the rate configurable and document `0` as "trace everything".
 
 ## Verifying it
