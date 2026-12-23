@@ -22,9 +22,11 @@ jobs:
     name: Act on owner feedback
     # The repo is public: only the owner's comments may start a run that holds
     # secrets. The agent's own comments come from its bot, so they never match.
+    # The E2E check comments as the owner; its marker keeps a result from starting a run.
     if: >-
       (github.event_name == 'issue_comment'
         && github.event.comment.user.login == 'radoslavirha'
+        && !contains(github.event.comment.body, '<!-- e2e-check')
         && (contains(github.event.issue.labels.*.name, 'agent-found')
           || contains(github.event.issue.labels.*.name, 'agent-todo')
           || contains(github.event.issue.labels.*.name, 'agent-pr')))

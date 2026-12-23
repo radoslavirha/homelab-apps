@@ -180,7 +180,16 @@ cannot reach. Typical cases:
 When in doubt, label it — a spurious `needs-e2e` costs the owner a glance, a missing one costs
 a broken deploy. Don't label a fix that unit tests fully prove (pure logic, mapping, validation).
 Never write "verified" or "works" about the E2E part: say what is **unverified** and the
-exact check that would prove it.
+exact checks that would prove it.
+
+An agent runs the checks from the PR (`.github/claude/e2e-check.md`), so write one line per check
+and start it with the place where it can run:
+- `local` — the app on `localhost`, also with a login
+- `image` — a Docker image built from the branch
+- `deployed` — a deployed app, its proxy, broker or device: possible only after the merge
+- `other` — anything else, such as an external account; say what it needs
+Ask for the strongest check that is possible before the merge. Where a `deployed` check has a
+weaker form that is `local` or `image`, list both.
 
 # 6. Changeset
 Add a changeset for each member you changed — `patch` for a fix, `minor` for a
@@ -208,7 +217,8 @@ Fill the repo's PR template
 
   #### E2E (only when labeled `needs-e2e`)
   - Unverified: what the unit tests can't prove, and why
-  - Check: the exact steps or commands that would prove it (skill, environment, user)
+  - Check (`<place>`): the exact steps or commands that would prove it (skill, user) and what to
+    expect. One line per check, places as in "Needs E2E"
 
   #### Change List
   - The fix (file:line)

@@ -276,18 +276,10 @@ Then `POST /application/o/token/` form-encoded with `grant_type=authorization_co
 
 ## PRs labeled `needs-e2e`
 
-The nightly bug resolver cannot sign in or open a browser, so it labels every PR whose fix it
-could not prove — auth changes first among them — `needs-e2e` and writes an **E2E** section in
-the PR description: what is unverified and the check to run. That label is the queue for an
-agent running this skill:
-
-```bash
-gh pr list -R radoslavirha/homelab-apps --label needs-e2e
-```
-
-Check out the PR branch, run the checks it names, and comment the result with the command that
-produced it. Remove `needs-e2e` only when every listed check passed; if one failed, leave the
-label and say which.
+The label marks a PR whose fix the unit tests cannot prove, auth changes first among them. Its **E2E**
+section lists the checks. `.github/claude/e2e-check.md` says how to work through these PRs, where
+each check can run, how to report and when the label goes. Follow it in a cloud session, and on the
+operator's machine for what the cloud could not run.
 
 ## Recording what you find
 
