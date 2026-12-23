@@ -4,7 +4,7 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { DEFAULT_SEARCH_CONFIG, McpSearchConfigSchema } from '../models/config/McpSearchConfig.js';
-import { TEST_OPEN_ROLES, TEST_OPEN_SERVER, TEST_ROLES } from '../test/fixtures.js';
+import { TEST_LOXONE_ROLES, TEST_OPEN_ROLES, TEST_OPEN_SERVER, TEST_ROLES } from '../test/fixtures.js';
 import { ConfigService } from './ConfigService.js';
 import { McpEndpointService } from './McpEndpointService.js';
 
@@ -29,6 +29,20 @@ describe('McpEndpointService', () => {
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
+
+    it('lists the knowledge bases whose reader role the caller holds, whichever endpoint it called', async () => {
+        expect.assertions(3);
+
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases(), [TEST_ROLES.READER])).resolves.toEqual(['development']);
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases(), [TEST_ROLES.READER, TEST_LOXONE_ROLES.READER])).resolves.toEqual(['development', 'loxone']);
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases(), [TEST_LOXONE_ROLES.EDITOR])).resolves.toEqual([]);
+    });
+
+    it('lists no knowledge base for a request no one has authenticated', async () => {
+        expect.assertions(1);
+
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases())).resolves.toEqual([]);
+    });
 
     it('gives the knowledge base of the endpoint the request came in on', async () => {
         expect.assertions(1);
