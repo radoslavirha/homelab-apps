@@ -33,7 +33,7 @@ job; you will get the sampling coupling wrong.
 | Inbound HTTP | `HttpInstrumentation` + `ExpressInstrumentation` | No — `http.server.request.duration` already |
 | Inbound / outbound MQTT | `withMqttConsumeSpan` / `withMqttPublishSpan` | No — see "not a job" below |
 | Mongo queries | `MongooseInstrumentation` | No — but it needs a parent |
-| Inbound UDP datagram | `withEntryPointSpan`, CONSUMER kind | **No** — request traffic, not a job |
+| Any other inbound message (queue, socket) | `withEntryPointSpan`, CONSUMER kind | **No** — request traffic, not a job |
 | **Timers, pollers, crons, startup tasks** | `runJob` | **Yes** |
 | **miot device calls** | `withMiotCallSpan` | **Yes** — `miot.*`, see below |
 | **Other outbound calls over an uninstrumented protocol** (raw `dgram`, `fetch`) | `withClientSpan` | No |
@@ -41,10 +41,10 @@ job; you will get the sampling coupling wrong.
 ### What is not a job
 
 A job is work **this process schedules for itself**. Inbound request traffic is not, however it
-arrives. The UDP command listener is deliberately excluded: it is Loxone asking this service to do
-something, its rate is set by a client rather than a schedule, and filing it under `job.*` would
-wreck every "is my cron running" panel that reads a run rate off these instruments. If it ever
-needs a metric, the honest shape is a consumer / `messaging.*` duration.
+arrives: a command over MQTT is a client asking this service to do something, its rate is set by that
+client rather than a schedule, and filing it under `job.*` would wreck every "is my cron running" panel
+that reads a run rate off these instruments. If such traffic ever needs a metric, the honest shape is a
+consumer / `messaging.*` duration.
 
 ## The helpers
 
@@ -70,8 +70,8 @@ await runJob(
 // a run that did not happen — no duration to record, so it cannot live in the histogram
 recordJobSkip({ name: JOB_POLL_DEVICE_PROPERTIES, reason: 'nothing_due' });
 
-// an entry point that is NOT a job (inbound datagram, queue message) → span only
-await withEntryPointSpan({ name: SPAN_UDP_COMMAND, tracer: UDP_TRACER_NAME, kind: SpanKind.CONSUMER }, (span) => …);
+// an entry point that is NOT a job (queue message, socket) → span only
+await withEntryPointSpan({ name: SPAN_QUEUE_MESSAGE, tracer: QUEUE_TRACER_NAME, kind: SpanKind.CONSUMER }, (span) => …);
 
 // outbound call to a socket / API → nested, never a root
 await withClientSpan({ name: SPAN_SOMETHING, tracer: SOME_TRACER_NAME }, () => …);
@@ -349,6 +349,8 @@ await runJob({ …, suppressTrace: !this.shouldTrace(due, Date.now()) }, async (
   Copy that shape: a time gate plus an "always trace the interesting one" escape.
 - **Open no span when there is no work** — but still `recordJobSkip`, or an idle job is
   indistinguishable from a dead one.
+- The price: whatever a suppressed run causes is untraced too, such as the notification
+  `miot-bridge-api` publishes for a change it found in that tick.
 - Make the rate configurable and document `0` as "trace everything".
 
 ## Verifying it

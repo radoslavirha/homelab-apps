@@ -30,7 +30,7 @@ import { runJob, recordJobSkip, withEntryPointSpan, withClientSpan } from '@rado
 await runJob({ name: JOB_POLL, tracer: POLLER_TRACER, spanName: SPAN_TICK }, async ({ recordItem }) => { … });
 
 // inbound traffic (UDP datagram, queue message) → root span only; it is not a job
-await withEntryPointSpan({ name: SPAN_UDP_COMMAND, tracer: UDP_TRACER, kind: SpanKind.CONSUMER }, (span) => …);
+await withEntryPointSpan({ name: SPAN_QUEUE_MESSAGE, tracer: QUEUE_TRACER, kind: SpanKind.CONSUMER }, (span) => …);
 
 // outbound call over an uninstrumented protocol (miot UDP, raw dgram, fetch)
 await withClientSpan({ name: SPAN_MIOT_GET, tracer: MIOT_TRACER }, () => …);
@@ -97,6 +97,20 @@ cannot be switched on with nowhere to send it. Omitting a section disables that 
 
 `resourceAttributes` may not set `service.name` or `service.version`: the app sets those from
 `serviceName` and its package.json, and the schema rejects them.
+
+## Where each signal goes
+
+| Signal | Way out |
+|---|---|
+| Traces, metrics | OTLP over HTTP to the exporter URL of the signal |
+| Logs | JSON on stdout, collected from there. The Winston instrumentation writes `trace_id` and `span_id` of the active span into each line, so a line without them means a missing span, not a logging fault |
+| Host and node metrics | Not collected here on purpose: whatever runs the containers already measures them |
+
+`logs.enabled: true` also sends log records over OTLP, for debugging. Every line then arrives twice
+where stdout is collected as well.
+
+Scheduled work is judged by its `job.*` metrics, which every run records; its traces may be sampled.
+How to choose metrics and how to sample a loop: the `instrumenting-entry-points` skill.
 
 ## API
 

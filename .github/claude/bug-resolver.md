@@ -110,11 +110,12 @@ Don't edit AGENTS.md unless the owner explicitly asks for it.
 - Configuration changes must stay backward compatible (AGENTS.md → "Configuration
   backward compatibility"): additive only, no removed or renamed keys.
 - Area `apis` or `mcp`: if the fix changes what the app exposes or connects to (controllers, tools,
-  config, services), update its README per `.apm/skills/updating-docs`. If it adds a
+  config, services), update its docs per `.apm/skills/updating-docs`. If it adds a
   poller, timer, listener or other entry point, follow `.apm/skills/instrumenting-entry-points`.
 - Area `packages`: keep the exported API unchanged; consumers inside this repo must
   keep working without edits (step 5 checks every dependent).
-- Area `ui`: keep runtime config keys in `public/config.json` backward compatible.
+- Area `ui`: keep runtime config keys in `public/config.json` backward compatible. A schema change
+  regenerates `CONFIGURATION.md` per `.apm/skills/updating-docs`.
 
 If the root cause is in a toolkit-hub package rather than this repo: don't work
 around it here. Follow .github/claude/upstream.md, drop your branch, and stop

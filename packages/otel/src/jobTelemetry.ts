@@ -45,9 +45,9 @@ import { getMeter } from './telemetry.js';
  * ### What is a job — and what is not
  *
  * A job is work **this process schedules for itself**: a timer, a startup task, a queue drain on a
- * cadence. Inbound request traffic is not a job, however it arrives. The UDP command listener
- * deliberately has no `job.*` metric: it is Loxone asking this service to do something, its rate
- * is set by a client rather than by a schedule, and filing it under `job.*` would wreck every
+ * cadence. Inbound request traffic is not a job, however it arrives. A command over MQTT
+ * deliberately has no `job.*` metric: it is a client asking this service to do something, its rate
+ * is set by that client rather than by a schedule, and filing it under `job.*` would wreck every
  * "is my cron running" panel that reads a rate off these instruments. If it ever needs a metric,
  * the honest shape is a consumer/`messaging.*` duration, not this.
  */

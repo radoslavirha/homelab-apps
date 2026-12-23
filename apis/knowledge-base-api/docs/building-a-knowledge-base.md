@@ -1,6 +1,5 @@
 ---
 type: guide
-component: knowledge-base-api
 description: How to lay out a git repository so knowledge-base-api can index it as one knowledge base.
 tags: [knowledge-base, git]
 ---

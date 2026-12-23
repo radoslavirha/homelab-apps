@@ -21,7 +21,7 @@
 
 ## Routing
 
-- `GET /r/:slug` → 302 to `target_url`. `@Pattern(SLUG_PATTERN)` rejects a malformed slug with 400 before the handler runs; an unknown or inactive slug returns 404. The `/r` segment keeps the catch-all off the root (see root AGENTS.md § Health checks); Traefik's `addPrefix` in `homelab` restores the short printed URL.
+- `GET /r/:slug` → 302 to `targetURL`. `@Pattern(SLUG_PATTERN)` rejects a malformed slug with 400 before the handler runs; an unknown or inactive slug returns 404. The `/r` segment keeps the catch-all off the root (see root AGENTS.md § Health checks); Traefik's `addPrefix` in `homelab` restores the short printed URL.
 - `GET /qr-codes`, `POST /qr-codes`, `GET/PUT/DELETE /qr-codes/:id`, `GET /qr-codes/:id/image` — admin REST surface, fully documented in Swagger.
 - Stable QR URLs come from the public domain and the 4-char slug, with no `/r` in the printed path. The path is constant for the lifetime of the printed QR; only DNS / proxy routing changes if the cluster moves.
 

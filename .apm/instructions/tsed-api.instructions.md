@@ -5,8 +5,8 @@ applyTo: "{apis,mcp}/**/src/**/*.ts"
 
 # Ts.ED API Source Conventions
 
-A path-scoped rule loads when a matching file is **read**. Writing a new file does not load it, so in
-a new member read this file (and `tsed-testing.instructions.md`) before writing the first one.
+A path-scoped rule loads with the first matching file that is read or written, so in a new member it
+arrives after the first file: read this one and `tsed-testing.instructions.md` before writing it.
 
 ## Classes, not functions
 
