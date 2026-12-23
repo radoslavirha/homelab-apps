@@ -68,13 +68,16 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           ref: ${{ steps.target.outputs.ref }}
           fetch-depth: 0
+      # From main, not from the checkout: a PR branch may be older than the setup.
       - name: Agent setup
         id: setup
-        uses: ./.github/actions/agent-setup
+        uses: radoslavirha/homelab-apps/.github/actions/agent-setup@main
         with:
           token: ${{ steps.app-token.outputs.token }}
           app-slug: ${{ steps.app-token.outputs.app-slug }}
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+          knowledge-bases: ${{ secrets.KB_AGENT_CONFIG }}
+          knowledge-base-password: ${{ secrets.KB_AGENT_APP_PASSWORD }}
           prompt: feedback.md
       - name: Run Claude
         id: claude
@@ -98,8 +101,7 @@ jobs:
           settings: '{"env":{"BASH_DEFAULT_TIMEOUT_MS":"600000"}}'
           claude_args: |
             --model claude-sonnet-5-5
-            --allowedTools "Bash,Read,Edit,Write,Glob,Grep,Skill,Task,TodoWrite,mcp__context7__resolve-library-id,mcp__context7__query-docs"
-            --mcp-config '{"mcpServers":{"context7":{"type":"http","url":"https://mcp.context7.com/mcp"}}}'
+            ${{ steps.setup.outputs.claude-args }}
       # This repo is public, and the action's own report would publish every tool
       # result. The summary gets the agent's last message only; the log says which
       # MCP servers the run had and how often it called them.
