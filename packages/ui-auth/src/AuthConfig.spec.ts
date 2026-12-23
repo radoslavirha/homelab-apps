@@ -14,9 +14,32 @@ describe('AuthConfigSchema', () => {
         expect(AuthConfigSchema.parse(valid)).toEqual(valid);
     });
 
+    it('accepts an explicit oidc type', () => {
+        expect(AuthConfigSchema.parse({ type: 'oidc', ...valid })).toEqual({ type: 'oidc', ...valid });
+    });
+
+    it('accepts the explicit unauthenticated variant', () => {
+        expect(AuthConfigSchema.parse({ type: 'unauthenticated' })).toEqual({ type: 'unauthenticated' });
+    });
+
+    it('rejects a missing or empty auth block, so login is never switched off by omission', () => {
+        expect(() => AuthConfigSchema.parse(undefined)).toThrow();
+        expect(() => AuthConfigSchema.parse({})).toThrow();
+    });
+
+    it('rejects an unknown type', () => {
+        expect(() => AuthConfigSchema.parse({ ...valid, type: 'none' })).toThrow();
+    });
+
+    it('names the field at fault in a broken OIDC block', () => {
+        const result = AuthConfigSchema.safeParse({ ...valid, clientId: '' });
+
+        expect(result.error?.issues[0]?.path).toEqual(['clientId']);
+    });
+
     it('keeps the trailing slash on the issuer', () => {
         // The issuer IS the trailing-slash form; stripping it breaks the iss comparison.
-        expect(AuthConfigSchema.parse(valid).issuer.endsWith('/')).toBe(true);
+        expect(AuthConfigSchema.parse(valid)).toHaveProperty('issuer', valid.issuer);
     });
 
     it('rejects a scope missing the roles scope', () => {

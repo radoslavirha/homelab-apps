@@ -18,8 +18,9 @@
  */
 export enum AuthRole {
     /**
-     * Endpoints that are not part of ordinary use — no UI reaches them, and
-     * they act on a device directly rather than reading a record.
+     * Every route that changes something: it commands a device, or writes a
+     * device, a notification subscription or a model property override. Reading
+     * them needs no role.
      */
     Admin = 'miot-bridge.admin'
 }

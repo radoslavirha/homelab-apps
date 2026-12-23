@@ -3,7 +3,8 @@ import { Forbidden, InternalServerError } from '@tsed/exceptions';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
-import { TEST_OPEN_SERVER, TEST_ROLES } from '../test/fixtures.js';
+import { DEFAULT_SEARCH_CONFIG, McpSearchConfigSchema } from '../models/config/McpSearchConfig.js';
+import { TEST_LOXONE_ROLES, TEST_OPEN_ROLES, TEST_OPEN_SERVER, TEST_ROLES } from '../test/fixtures.js';
 import { ConfigService } from './ConfigService.js';
 import { McpEndpointService } from './McpEndpointService.js';
 
@@ -28,6 +29,20 @@ describe('McpEndpointService', () => {
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
+
+    it('lists the knowledge bases whose reader role the caller holds, whichever endpoint it called', async () => {
+        expect.assertions(3);
+
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases(), [TEST_ROLES.READER])).resolves.toEqual(['development']);
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases(), [TEST_ROLES.READER, TEST_LOXONE_ROLES.READER])).resolves.toEqual(['development', 'loxone']);
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases(), [TEST_LOXONE_ROLES.EDITOR])).resolves.toEqual([]);
+    });
+
+    it('lists no knowledge base for a request no one has authenticated', async () => {
+        expect.assertions(1);
+
+        await expect(onRequestTo('/development', () => endpoint.readableKnowledgeBases())).resolves.toEqual([]);
+    });
 
     it('gives the knowledge base of the endpoint the request came in on', async () => {
         expect.assertions(1);
@@ -55,6 +70,33 @@ describe('McpEndpointService', () => {
         await expect(onRequestTo('/', () => endpoint.knowledgeBase())).rejects.toThrow(new InternalServerError('No MCP endpoint is mounted at /.'));
     });
 
+    describe('searchConfig', () => {
+        it('gives the defaults to an endpoint without a `search` block', async () => {
+            expect.assertions(1);
+
+            await expect(onRequestTo('/development', () => endpoint.searchConfig())).resolves.toEqual(DEFAULT_SEARCH_CONFIG);
+        });
+
+        it('fills what a partial `search` block leaves out with the defaults, as the config is loaded', async () => {
+            expect.assertions(1);
+
+            // config/test.json: the `/loxone` endpoint sets only `model`.
+            await expect(onRequestTo('/loxone', () => endpoint.searchConfig())).resolves.toEqual({ ...DEFAULT_SEARCH_CONFIG, model: 'test-model' });
+        });
+
+        it('gives each endpoint its own settings, by the path the request came in on', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const search = McpSearchConfigSchema.parse({ maxLimit: 50, model: 'qwen3-embedding:0.6b', weights: { fullText: 0.3 } });
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, mcpServers: [...configService.config.mcpServers, { ...configService.config.mcpServers[0], name: 'qwen-server', path: '/qwen', search }] });
+
+            await expect(onRequestTo('/qwen', () => endpoint.searchConfig())).resolves.toEqual(search);
+            await expect(onRequestTo('/development', () => endpoint.searchConfig())).resolves.toEqual(DEFAULT_SEARCH_CONFIG);
+        });
+    });
+
     describe('requireRole', () => {
         it('lets through a caller holding the endpoint\'s role for the level', async () => {
             expect.assertions(2);
@@ -76,8 +118,8 @@ describe('McpEndpointService', () => {
             const configService = PlatformTest.get<ConfigService>(ConfigService);
             const readOnly = { ...TEST_OPEN_SERVER, auth: { ...TEST_OPEN_SERVER.auth, roles: { READER: TEST_OPEN_SERVER.auth.roles.READER } } };
 
-            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, mcpServers: { OPEN_KB: readOnly } });
-            const roles = [TEST_OPEN_SERVER.auth.roles.READER!, TEST_OPEN_SERVER.auth.roles.EDITOR!];
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, mcpServers: [readOnly] });
+            const roles = [TEST_OPEN_ROLES.READER, TEST_OPEN_ROLES.EDITOR];
 
             await expect(onRequestTo('/open', () => endpoint.requireRole(KnowledgeBaseRole.Reader), roles)).resolves.toBeUndefined();
             await expect(onRequestTo('/open', () => endpoint.requireRole(KnowledgeBaseRole.Editor), roles)).rejects.toThrow(new Forbidden('Insufficient permissions.'));
@@ -87,6 +129,23 @@ describe('McpEndpointService', () => {
             expect.assertions(1);
 
             await expect(onRequestTo('/development', () => endpoint.requireRole(KnowledgeBaseRole.Reader))).rejects.toThrow(new Forbidden('Insufficient permissions.'));
+        });
+    });
+
+    describe('holdsRole', () => {
+        it('answers by the same rule as requireRole: the endpoint\'s exact role for the level', async () => {
+            expect.assertions(4);
+
+            await expect(onRequestTo('/development', () => endpoint.holdsRole(KnowledgeBaseRole.Reader), [TEST_ROLES.READER])).resolves.toBe(true);
+            await expect(onRequestTo('/development', () => endpoint.holdsRole(KnowledgeBaseRole.Editor), [TEST_ROLES.READER])).resolves.toBe(false);
+            await expect(onRequestTo('/development', () => endpoint.holdsRole(KnowledgeBaseRole.Reader), [TEST_ROLES.EDITOR])).resolves.toBe(false);
+            await expect(onRequestTo('/development', () => endpoint.holdsRole(KnowledgeBaseRole.Editor), [TEST_ROLES.READER, TEST_ROLES.EDITOR])).resolves.toBe(true);
+        });
+
+        it('is false for a request nobody was verified on', async () => {
+            expect.assertions(1);
+
+            await expect(onRequestTo('/development', () => endpoint.holdsRole(KnowledgeBaseRole.Reader))).resolves.toBe(false);
         });
     });
 

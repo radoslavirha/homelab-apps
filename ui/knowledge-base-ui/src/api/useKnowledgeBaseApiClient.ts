@@ -1,0 +1,28 @@
+import { useMemo, useRef } from 'react';
+import { useAuth } from '@radoslavirha/ui-auth';
+import { KnowledgeBaseApiClient } from './KnowledgeBaseApiClient.js';
+import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
+import { useReportApiOutcome } from '../runtime/ApiStatusContext.js';
+
+/**
+ * The client every page uses, wired to the config, the status banner and the access token.
+ *
+ * The token getter and the outcome reporter are read through a ref: a token renewal gives
+ * `getAccessToken` a new identity, and a rebuilt client would re-run every page's load effect.
+ */
+export const useKnowledgeBaseApiClient = (): KnowledgeBaseApiClient => {
+    const config = useRuntimeConfig();
+    const report = useReportApiOutcome();
+    const { getAccessToken } = useAuth();
+
+    const latest = useRef({ report, getAccessToken });
+    latest.current = { report, getAccessToken };
+
+    return useMemo(
+        () => new KnowledgeBaseApiClient(config.apiBaseURL, {
+            onOutcome: outcome => latest.current.report(outcome),
+            getAccessToken: () => latest.current.getAccessToken()
+        }),
+        [config.apiBaseURL]
+    );
+};

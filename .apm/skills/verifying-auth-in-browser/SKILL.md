@@ -1,6 +1,6 @@
 ---
 name: verifying-auth-in-browser
-description: Verify an OIDC login flow by actually running it in a browser against the real IdP, instead of reasoning about it. Use when changing anything in packages/ui-auth, a UI's auth wiring, an Authentik blueprint, or when a login, logout, silent-renew or redirect behaviour is claimed to work. Also use before writing "verified" about any auth change, and whenever an end-to-end test, UI or API, has to sign in as the test user `claude`.
+description: Verify an OIDC login flow by actually running it in a browser against the real IdP, instead of reasoning about it. Use when changing anything in packages/ui-auth, a UI's auth wiring, an Authentik blueprint, or when a login, logout, silent-renew or redirect behaviour is claimed to work. Also use before writing "verified" about any auth change, and whenever an end-to-end test, UI or API, has to sign in as an Authentik test user.
 ---
 
 # Verify auth in a browser
@@ -25,9 +25,10 @@ cannot run it, say which specific thing is unverified and why — never let it r
 
 ## Who signs in
 
-The Authentik test user **`claude`**, for every check below. Its password and TOTP secret come from
-OpenBao through the operator's `claude-e2e` helper (`~/.local/bin/claude-e2e`), which hands them to
-**one** child process as `E2E_USERNAME`, `E2E_PASSWORD` and `E2E_TOTP_SECRET`:
+An Authentik test user, for every check below: **`claude`** on the operator's machine,
+**`claude-cloud`** in a Claude Code cloud session. The `claude-e2e` helper (`~/.local/bin/claude-e2e`)
+picks the user and hands its password and TOTP secret to **one** child process as `E2E_USERNAME`,
+`E2E_PASSWORD` and `E2E_TOTP_SECRET`:
 
 ```bash
 claude-e2e run -- <cmd>
@@ -37,20 +38,35 @@ The design lives in the homelab repo, `docs/identity.md` § The E2E test user.
 
 - **Never ask the operator for credentials**, and never type them into the built-in browser pane. The
   login happens inside `<cmd>`: `scripts/ui_login.cjs` or `scripts/authentik_token.py`, below.
-- **Never print them.** No `env` or `printenv` under `claude-e2e run`.
+- **Never print them.** No `env` or `printenv` under `claude-e2e run`. In a cloud session never
+  list the environment at all: every command there can read the credentials.
 - **Log in once per run, then reuse** the saved browser session or the token. Authentik accepts each
   30-second TOTP time step once, so a second login inside the same window fails. Both scripts wait for
   a fresh window, which means a login takes up to 30 s.
 - **On a failure, stop.** Never loop a login: every failed attempt counts toward the reputation
-  lockout, five of them lock `claude` out for 24 hours. A failed OpenBao login means it is sealed or
-  unreachable; tell the operator.
+  lockout, five of them lock that user out for 24 hours. A failed credential read means the credentials are
+  not seeded or are locked; tell the operator.
 - **Sandbox by default.** `claude` holds production groups for the few tests that need them. Touch
   production only when the task names it, and only read unless the task says to change something.
-- Its Authentik groups decide the `roles` in every token. A test that needs a role `claude` lacks is a
-  request to the operator, not something to work around.
+- **In a cloud session, only an app started there on `localhost`.** `claude-cloud` holds role groups of
+  the `<app>-local` applications and nothing deployed. The deployed hosts resolve on the home network
+  only.
+- The user's Authentik groups decide the `roles` in every token. A test that needs a role the user lacks
+  is a request to the operator, not something to work around.
+
+**Negative tests use `claude-norole`**, a permanent user with no application role. To prove that a
+logged-in user with no role is refused, run the login under `claude-e2e --user noroles run -- <cmd>`:
+
+- Through the app's own client, expect Authentik's *Permission denied* and no token.
+  `scripts/authentik_token.py` passes MFA, then exits 1 with `authorize answered 200, expected a
+  redirect`. That is the refusal, measured 2026-11-08.
+- Through a shared client whose gate group holds `claude-norole`, expect a token with no roles for the
+  API, and `403` from it.
+
+Sandbox by default, once per run. It has its own lockout counter. Never add it to a role group.
 
 Throwaway users are no longer cheap: MFA is mandatory, so a new user's first login is forced into
-enrolment. Use `claude`.
+enrolment. Use the user the helper picks, or `claude-norole` for negative tests.
 
 ## How to run it
 
@@ -88,6 +104,11 @@ This repo has no Playwright dependency. Install it once outside the repo:
 npm install --prefix "$TMPDIR/pw" playwright
 "$TMPDIR/pw/node_modules/.bin/playwright" install chromium
 ```
+
+**In a cloud session** skip the second command: Playwright's download host is not on the default
+allowlist, and Chrome is already there. `CHROME_PATH` names it and `ui_login.cjs` uses it. Your own
+scripts have to pass it: `chromium.launch({ executablePath: process.env.CHROME_PATH })`. `TMPDIR` may
+be unset there: set it to a `mktemp -d` folder first.
 
 **Sign in once with the script, then start every page from the saved session.** Paths under
 `scripts/` are relative to this skill's directory:
@@ -255,18 +276,10 @@ Then `POST /application/o/token/` form-encoded with `grant_type=authorization_co
 
 ## PRs labeled `needs-e2e`
 
-The nightly bug resolver cannot sign in or open a browser, so it labels every PR whose fix it
-could not prove — auth changes first among them — `needs-e2e` and writes an **E2E** section in
-the PR description: what is unverified and the check to run. That label is the queue for a local
-agent running this skill:
-
-```bash
-gh pr list -R radoslavirha/homelab-apps --label needs-e2e
-```
-
-Check out the PR branch, run the checks it names, and comment the result with the command that
-produced it. Remove `needs-e2e` only when every listed check passed; if one failed, leave the
-label and say which.
+The label marks a PR whose fix the unit tests cannot prove, auth changes first among them. Its **E2E**
+section lists the checks. `.github/claude/e2e-check.md` says how to work through these PRs, where
+each check can run, how to report and when the label goes. Follow it in a cloud session, and on the
+operator's machine for what the cloud could not run.
 
 ## Recording what you find
 

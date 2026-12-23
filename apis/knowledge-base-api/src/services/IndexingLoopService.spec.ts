@@ -50,7 +50,6 @@ describe('IndexingLoopService', () => {
         log = (loop as unknown as { log: BaseLogger }).log;
 
         vi.spyOn(indexer, 'index').mockResolvedValue(RESULT);
-        vi.spyOn(knowledgeBases, 'getCursor').mockResolvedValue('c1');
         vi.spyOn(knowledgeBases, 'recordRunStart').mockResolvedValue();
         vi.spyOn(knowledgeBases, 'recordRunEnd').mockResolvedValue(new Date());
         vi.spyOn(knowledgeBases, 'list').mockResolvedValue([
@@ -121,7 +120,7 @@ describe('IndexingLoopService', () => {
 
         const warn = vi.spyOn(log, 'warn');
 
-        vi.mocked(knowledgeBases.getCursor).mockResolvedValue(null);
+        vi.mocked(knowledgeBases.list).mockResolvedValue([]);
         await loop.run({ ...RUN, manual: false });
 
         expect(indexer.index).not.toHaveBeenCalled();
@@ -166,6 +165,29 @@ describe('IndexingLoopService', () => {
     });
 
     describe('trigger', () => {
+
+        it('does not postpone the scheduled run of every knowledge base when one is triggered repeatedly (writes)', async () => {
+            expect.assertions(1);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const config = configService.config;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({
+                ...config,
+                knowledgeBases: [...config.knowledgeBases, { ...config.knowledgeBases[0], id: 'loxone' }],
+                indexer: { ...config.indexer, enabled: true, initialDelayMs: 100, intervalMs: 100 }
+            });
+            await loop.$onReady();
+
+            for (let i = 0; i < 10; i++) {
+                await loop.trigger({ knowledgeBases: ['development'], full: false, manual: false });
+                await new Promise((resolve) => setTimeout(resolve, 40));
+            }
+
+            const indexed = vi.mocked(indexer.index).mock.calls.map(([kb]) => kb.id);
+
+            expect(indexed).toContain('loxone');
+        });
         it('answers STARTED once this pod holds the index lock', async () => {
             expect.assertions(2);
 

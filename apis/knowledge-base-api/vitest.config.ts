@@ -2,7 +2,6 @@ import { defaultConfig } from '@radoslavirha/config-vitest';
 import { defineConfig, mergeConfig } from 'vitest/config';
 
 export default defineConfig(mergeConfig(defaultConfig, {
-    oxc: false,
     test: {
         // Console output (logger lines included) is printed only for a failing test.
         silent: 'passed-only',
@@ -12,7 +11,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
         hookTimeout: 120_000,
         testTimeout: 30_000,
         coverage: {
-            exclude: ['src/models/**', 'src/otel/**', 'src/test/**', 'src/migrations/**', 'src/index.ts'],
+            exclude: ['src/models/**', 'src/otel/**', 'src/test/**', 'src/migrations/**', 'src/index.ts', 'src/cli.ts'],
             thresholds: {
                 lines: 98,
                 functions: 95,

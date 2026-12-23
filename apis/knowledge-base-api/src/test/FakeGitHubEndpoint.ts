@@ -2,11 +2,14 @@ import { createHash } from 'node:crypto';
 import { Serializer } from '@radoslavirha/tsed-common';
 import { CommonUtils } from '@radoslavirha/utils';
 import { RequestError } from 'octokit';
+import { GitHubBlobDTO } from '../endpoints/github/dto/GitHubBlobDTO.js';
+import { GitHubBranchDTO } from '../endpoints/github/dto/GitHubBranchDTO.js';
 import type { GitHubContentDeleteRequestDTO } from '../endpoints/github/dto/GitHubContentDeleteRequestDTO.js';
 import { GitHubContentCommitDTO } from '../endpoints/github/dto/GitHubContentCommitDTO.js';
 import { GitHubContentDTO } from '../endpoints/github/dto/GitHubContentDTO.js';
 import type { GitHubContentPutRequestDTO } from '../endpoints/github/dto/GitHubContentPutRequestDTO.js';
 import { GitHubRepositoryDTO } from '../endpoints/github/dto/GitHubRepositoryDTO.js';
+import { GitHubTreeDTO } from '../endpoints/github/dto/GitHubTreeDTO.js';
 
 /** One commit the fake made: what the write routes asked GitHub for. */
 export interface FakeCommit {
@@ -17,9 +20,6 @@ export interface FakeCommit {
     /** The file after the commit; `null` for a delete. */
     readonly content: string | null;
 }
-
-const refusal = (status: number, message: string): RequestError =>
-    new RequestError(message, status, { request: { method: 'PUT', url: 'https://api.github.test/contents', headers: {} } });
 
 /**
  * Stands in for `GitHubEndpoint` in the write integration tests (`imports: [{ token, use }]`): one
@@ -38,7 +38,8 @@ export class FakeGitHubEndpoint {
         html_url: 'https://github.test/someone/kb'
     }, GitHubRepositoryDTO);
 
-    public readonly files = new Map<string, string>();
+    /** Starts with the `kb.yaml` a knowledge base needs to be served. */
+    public readonly files = new Map<string, string>([['kb.yaml', 'id: development\n']]);
     public readonly commits: FakeCommit[] = [];
     /** Contents writes still to refuse as a branch race, whatever their `sha`. */
     public interfere = 0;
@@ -52,22 +53,56 @@ export class FakeGitHubEndpoint {
         return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
     }
 
+    /** Files seeded so far: each is a push from elsewhere, so it moves the branch tip too. */
+    private seeds = 0;
+
     /** The version a test holds for a file it seeded. */
     public seed(path: string, content: string): string {
         this.files.set(path, content);
+        this.seeds++;
 
         return FakeGitHubEndpoint.blobSha(content);
+    }
+
+    /** The branch tip: a SHA that moves with every commit and every seeded file. Contents reads ignore `ref` here: the fake holds the tip only. */
+    public getBranch(_repo: GitHubRepositoryDTO, branch: string): Promise<GitHubBranchDTO> {
+        const sha = createHash('sha1').update(`tip ${this.commits.length} ${this.seeds}`).digest('hex');
+
+        return Promise.resolve(Serializer.deserialize({ name: branch, commit: { sha } }, GitHubBranchDTO));
     }
 
     public listRepositories(): Promise<GitHubRepositoryDTO[]> {
         return Promise.resolve([this.repository]);
     }
 
+    /** Every file, as blob entries. Ignores the commit asked for, as contents reads do. */
+    public getTree(_repo: GitHubRepositoryDTO, sha: string): Promise<GitHubTreeDTO> {
+        return Promise.resolve(Serializer.deserialize({
+            sha,
+            truncated: false,
+            tree: [...this.files].map(([path, content]) => ({ path, type: 'blob', sha: FakeGitHubEndpoint.blobSha(content) }))
+        }, GitHubTreeDTO));
+    }
+
+    public getBlob(_repo: GitHubRepositoryDTO, sha: string): Promise<GitHubBlobDTO> {
+        const content = [...this.files.values()].find((file) => FakeGitHubEndpoint.blobSha(file) === sha);
+
+        if (CommonUtils.isUndefined(content)) {
+            return Promise.reject(FakeGitHubEndpoint.refusal(404, 'Not Found'));
+        }
+
+        return Promise.resolve(Serializer.deserialize({
+            sha,
+            content: Buffer.from(content, 'utf-8').toString('base64'),
+            encoding: 'base64'
+        }, GitHubBlobDTO));
+    }
+
     public getContent(_repo: GitHubRepositoryDTO, path: string): Promise<GitHubContentDTO> {
         const content = this.files.get(path);
 
         if (CommonUtils.isUndefined(content)) {
-            return Promise.reject(refusal(404, 'Not Found'));
+            return Promise.reject(FakeGitHubEndpoint.refusal(404, 'Not Found'));
         }
 
         return Promise.resolve(Serializer.deserialize({
@@ -84,16 +119,16 @@ export class FakeGitHubEndpoint {
             const existing = this.files.get(path);
 
             if (CommonUtils.isUndefined(request.sha) && CommonUtils.notUndefined(existing)) {
-                throw refusal(422, 'Invalid request. "sha" wasn\'t supplied.');
+                throw FakeGitHubEndpoint.refusal(422, 'Invalid request. "sha" wasn\'t supplied.');
             }
 
             if (CommonUtils.notUndefined(request.sha)) {
                 if (CommonUtils.isUndefined(existing)) {
-                    throw refusal(404, 'Not Found');
+                    throw FakeGitHubEndpoint.refusal(404, 'Not Found');
                 }
 
                 if (FakeGitHubEndpoint.blobSha(existing) !== request.sha) {
-                    throw refusal(409, `${path} does not match ${request.sha}`);
+                    throw FakeGitHubEndpoint.refusal(409, `${path} does not match ${request.sha}`);
                 }
             }
 
@@ -110,11 +145,11 @@ export class FakeGitHubEndpoint {
             const existing = this.files.get(path);
 
             if (CommonUtils.isUndefined(existing)) {
-                throw refusal(404, 'Not Found');
+                throw FakeGitHubEndpoint.refusal(404, 'Not Found');
             }
 
             if (FakeGitHubEndpoint.blobSha(existing) !== request.sha) {
-                throw refusal(409, `${path} does not match ${request.sha}`);
+                throw FakeGitHubEndpoint.refusal(409, `${path} does not match ${request.sha}`);
             }
 
             this.files.delete(path);
@@ -133,7 +168,7 @@ export class FakeGitHubEndpoint {
 
             if (this.interfere > 0) {
                 this.interfere--;
-                throw refusal(409, 'is at a different commit');
+                throw FakeGitHubEndpoint.refusal(409, 'is at a different commit');
             }
 
             const change = apply();
@@ -148,5 +183,9 @@ export class FakeGitHubEndpoint {
         } finally {
             this.inFlight--;
         }
+    }
+
+    private static refusal(status: number, message: string): RequestError {
+        return new RequestError(message, status, { request: { method: 'PUT', url: 'https://api.github.test/contents', headers: {} } });
     }
 }

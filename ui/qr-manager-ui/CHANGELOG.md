@@ -1,5 +1,37 @@
 # qr-manager-ui
 
+## 0.13.13
+
+### Patch Changes
+
+- [#557](https://github.com/radoslavirha/homelab-apps/pull/557) [`37515c0`](https://github.com/radoslavirha/homelab-apps/commit/37515c0542daba84c3bea92463966ead77b1b76c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update dependencies: the latest toolkit-hub packages, Ts.ED 8.53.2, mongoose 9.13.6 (security), OpenTelemetry JS 3.2 / 0.303, axios 1.22.0, jose 6.3.1, mqtt 5.18.1, `@modelcontextprotocol/server` 2.6.0, react-router-dom 7.18.8, vite 8.4.5 and other patch and minor releases. The refreshed lockfile also brings the fixed versions of hono, ws, cross-spawn and glob.
+
+## 0.13.12
+
+### Patch Changes
+
+- [#512](https://github.com/radoslavirha/homelab-apps/pull/512) [`10d88c5`](https://github.com/radoslavirha/homelab-apps/commit/10d88c582726b5b89ae45da3a9b0fabbab2697c7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Rebuilt with the new `ui-auth`: the `auth` block of its config may also be `{ "type": "unauthenticated" }`.
+- Updated dependencies [[`10d88c5`](https://github.com/radoslavirha/homelab-apps/commit/10d88c582726b5b89ae45da3a9b0fabbab2697c7)]:
+  - @radoslavirha/ui-auth@0.3.0
+
+## 0.13.11
+
+### Patch Changes
+
+- [`391df4b`](https://github.com/radoslavirha/homelab-apps/commit/391df4bb048c940e4b28d1d649d3e656f6b18696) Thanks [@radoslavirha](https://github.com/radoslavirha)! - READMEs carry YAML frontmatter: `type`, `description`, `tags` and `component`.
+
+## 0.13.10
+
+### Patch Changes
+
+- [#446](https://github.com/radoslavirha/homelab-apps/pull/446) [`3b5d95e`](https://github.com/radoslavirha/homelab-apps/commit/3b5d95e48cb28f2073110a76052932fd42febe84) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update dependencies (vite, react-router-dom, vitest and other patch/minor releases).
+
+## 0.13.9
+
+### Patch Changes
+
+- [#432](https://github.com/radoslavirha/homelab-apps/pull/432) [`412f229`](https://github.com/radoslavirha/homelab-apps/commit/412f22991406d306f1b4a6a0ba6050b927c2e5d0) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Reload the list and detail pages when the API recovers after their load failed, instead of leaving the old error on screen.
+
 ## 0.13.8
 
 ### Patch Changes

@@ -8,8 +8,6 @@ import '../../providers/HttpProviderProvider.js';
 import { ConfigService } from '../../services/ConfigService.js';
 import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
 import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
-import { NoteCreateRequestDTO } from './dto/NoteCreateRequestDTO.js';
-import { NoteTypeDTO } from './dto/NoteTypeDTO.enum.js';
 import { SearchQueryDTO } from './dto/SearchQueryDTO.js';
 import { KnowledgeBaseApiEndpoint } from './KnowledgeBaseApiEndpoint.js';
 
@@ -224,15 +222,11 @@ describe('KnowledgeBaseApiEndpoint (integration): writes', () => {
     afterEach(PlatformTest.reset);
 
     it.each([
-        ['create_note', 'POST /notes', (): Promise<unknown> => endpoint.createNote(
-            CommonUtils.buildModelStrict(NoteCreateRequestDTO, { kb: 'development', title: 'A note', type: NoteTypeDTO.Gotcha, context: 'c', decisionOrFact: 'f' }),
-            'radoslav'
-        )],
-        ['write_document', 'PUT /documents', (): Promise<unknown> => endpoint.writeDocument(
+        ['write', 'PUT /documents', (): Promise<unknown> => endpoint.writeDocument(
             CommonUtils.buildModelStrict(DocumentWriteRequestDTO, { kb: 'development', id: 'raw/a.md', content: '# A', version: 'c0' }),
             'radoslav'
         )],
-        ['delete_document', 'DELETE /documents', (): Promise<unknown> => endpoint.deleteDocument(
+        ['delete', 'DELETE /documents', (): Promise<unknown> => endpoint.deleteDocument(
             CommonUtils.buildModelStrict(DocumentDeleteRequestDTO, { kb: 'development', id: 'raw/a.md', version: 'c0', reason: 'r' }),
             'radoslav'
         )]

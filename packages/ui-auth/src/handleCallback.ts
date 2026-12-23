@@ -1,4 +1,5 @@
 import type { AuthClient } from './createAuthClient.js';
+import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
 export type CallbackResult = 'signed-in' | 'no-session' | 'failed';
 
@@ -47,7 +48,7 @@ export const handleCallback = async (client: AuthClient): Promise<CallbackOutcom
     // as is someone typing the URL. There is nothing to exchange, so it is the
     // same answer as a probe that found nobody signed in: render the sign-in page.
     const params = new URLSearchParams(window.location.search);
-    if (!params.has('code') && !params.has('error')) {
+    if (client instanceof UnauthenticatedAuthClient || (!params.has('code') && !params.has('error'))) {
         return { result: 'no-session' };
     }
 

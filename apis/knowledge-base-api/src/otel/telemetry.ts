@@ -1,7 +1,3 @@
-import { metrics, type Counter, type MeterProvider, type ObservableGauge } from '@opentelemetry/api';
-import { getMeter } from '@radoslavirha/otel';
-import { CommonUtils } from '@radoslavirha/utils';
-
 /**
  * Every name this app puts on a span or a metric, in one place.
  *
@@ -41,6 +37,7 @@ export const ATTR_SEARCH_MODE = 'knowledge_base.search.mode';
 export const ATTR_DOCUMENTS_UPSERTED = 'knowledge_base.documents.upserted';
 export const ATTR_DOCUMENTS_DELETED = 'knowledge_base.documents.deleted';
 export const ATTR_CHUNKS_EMBEDDED = 'knowledge_base.chunks.embedded';
+export const ATTR_RULES_FINDINGS = 'knowledge_base.rules.findings';
 
 export const EMBEDDING_OUTCOME_VALUE_SUCCESS = 'success';
 export const EMBEDDING_OUTCOME_VALUE_FAILURE = 'failure';
@@ -70,70 +67,22 @@ export const METRIC_CHUNKS_EMBEDDED = 'knowledge_base.chunks.embedded';
  */
 export const METRIC_INDEX_LAST_SUCCESS = 'knowledge_base.index.last_success';
 
+/**
+ * Ways indexed documents break their KB's frontmatter schemas, counted as the indexer meets them
+ * (one per finding, each time a document is indexed), by KB. The documents are indexed anyway; the
+ * log line `INDEXER_RULES_FINDINGS` names each one. A rate above zero after a run means someone
+ * pushed past the rules or the rules changed.
+ */
+export const METRIC_RULES_FINDINGS = 'knowledge_base.rules.findings';
+
 /** Searches answered, by mode — `fulltext` rising means the embedder is unreachable (or no model is configured). */
 export const METRIC_SEARCHES = 'knowledge_base.searches';
 
-interface KnowledgeBaseInstruments {
-    readonly documentsIndexed: Counter;
-    readonly chunksEmbedded: Counter;
-    readonly searches: Counter;
-    readonly lastSuccess: ObservableGauge;
-}
+/** Instrumentation scope for database migrations. */
+export const MIGRATIONS_TRACER_NAME = 'migrations';
 
-/** Last successful run per KB, observed by the gauge on every collection. */
-const lastSuccessByKnowledgeBase = new Map<string, number>();
+/** Root span of the `migrate up` command. */
+export const SPAN_MIGRATE_UP = 'migrate up';
 
-/**
- * Instruments, built once per meter provider — the metrics API has no proxy provider, so an
- * instrument created at module load would bind to the no-op provider forever (same reasoning as
- * `jobTelemetry` in `@radoslavirha/otel`).
- */
-const instrumentsByProvider = new WeakMap<MeterProvider, KnowledgeBaseInstruments>();
-
-export function knowledgeBaseInstruments(): KnowledgeBaseInstruments {
-    const provider = metrics.getMeterProvider();
-    const cached = instrumentsByProvider.get(provider);
-
-    if (CommonUtils.notUndefined(cached)) {
-        return cached;
-    }
-
-    const meter = getMeter(KNOWLEDGE_BASE_METER_NAME);
-    const lastSuccess = meter.createObservableGauge(METRIC_INDEX_LAST_SUCCESS, {
-        description: 'Unix time of the last successful indexing run of a knowledge base.',
-        unit: 's'
-    });
-
-    lastSuccess.addCallback((result) => {
-        for (const [kb, seconds] of lastSuccessByKnowledgeBase) {
-            result.observe(seconds, { [ATTR_KNOWLEDGE_BASE_ID]: kb });
-        }
-    });
-
-    const created: KnowledgeBaseInstruments = {
-        documentsIndexed: meter.createCounter(METRIC_DOCUMENTS_INDEXED, {
-            description: 'Documents written, left unchanged or deleted by the indexer.',
-            unit: '{document}'
-        }),
-        chunksEmbedded: meter.createCounter(METRIC_CHUNKS_EMBEDDED, {
-            description: 'Chunks sent to the embedding model.',
-            unit: '{chunk}'
-        }),
-        searches: meter.createCounter(METRIC_SEARCHES, {
-            description: 'Searches answered, by whether the vector leg ran.',
-            unit: '{search}'
-        }),
-        lastSuccess
-    };
-
-    instrumentsByProvider.set(provider, created);
-
-    return created;
-}
-
-/** Records a successful run for the gauge. `at` defaults to now. */
-export function recordIndexSuccess(kb: string, at: Date = new Date()): void {
-    // Building the instruments here registers the gauge callback even if nothing else has yet.
-    knowledgeBaseInstruments();
-    lastSuccessByKnowledgeBase.set(kb, Math.floor(at.getTime() / 1000));
-}
+/** `job.name` of the `migrate up` command. `snake_case`: it is a metric attribute value. */
+export const JOB_MIGRATE_UP = 'migrate_up';

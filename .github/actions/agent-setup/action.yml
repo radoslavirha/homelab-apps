@@ -2,7 +2,8 @@
 name: Agent setup
 description: >-
   Prepare a checkout for a Claude agent workflow: toolchain, registry auth,
-  dependencies, build, skills, the labels agents use, and the prompt to run.
+  dependencies, build, skills, the labels agents use, the MCP servers, and the
+  prompt to run.
   Mirrors .github/actions/prepare, minus the checkout.
 inputs:
   token:
@@ -14,12 +15,24 @@ inputs:
   NODE_AUTH_TOKEN:
     description: Token with read:packages, for @radoslavirha/* on GitHub Packages
     required: true
+  knowledge-bases:
+    description: >-
+      Where the knowledge bases are and how to sign in, as JSON on one line:
+      {"tokenUrl": "", "clientId": "", "username": "", "servers": {"<name>-kb": "<MCP URL>"}}.
+      Without it the agent runs without them
+    required: true
+  knowledge-base-password:
+    description: App password for the knowledge bases. Without it the agent runs without them
+    required: true
   prompt:
     description: Prompt file under .github/claude/, read from the default branch
     required: true
 outputs:
+  claude-args:
+    description: Claude arguments for the tools and MCP servers of the run
+    value: ${{ steps.claude-args.outputs.args }}
   prompt:
-    description: Prompt text
+    description: Prompt text, with the rules all agents share
     value: ${{ steps.prompt.outputs.text }}
   bot-id:
     description: User id of the App's bot account
@@ -66,7 +79,11 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
-      run: apm install || echo "::warning::apm install failed — agents read toolkit-hub skills from GitHub"
+      # Another apm version than the one that wrote apm.lock.yaml rewrites it. Put it back, or the
+      # agent commits the change and its pull request conflicts with main.
+      run: |
+        apm install || echo "::warning::apm install failed — agents read toolkit-hub skills from GitHub"
+        git restore apm.lock.yaml
     - name: Resolve bot identity
       id: bot
       shell: bash
@@ -85,6 +102,28 @@ runs:
                  agent-cannot-reproduce agent-pr agent-upstream agent-todo no-regression-test needs-e2e; do
           gh label create "$l" -R "$GITHUB_REPOSITORY" 2>/dev/null || true
         done
+    # Outside the checkout, so that nothing the agent checks out or edits replaces them.
+    - name: Install agent scripts
+      shell: bash
+      env:
+        KNOWLEDGE_BASES: ${{ inputs.knowledge-bases }}
+        KNOWLEDGE_BASE_PASSWORD: ${{ inputs.knowledge-base-password }}
+        AGENT_BOT_NAME: ${{ steps.bot.outputs.name }}
+      run: |
+        dir="$RUNNER_TEMP/agent"
+        mkdir -p -m 700 "$dir"
+        for script in agent-thread knowledge-base-headers; do
+          install -m 700 "$GITHUB_ACTION_PATH/$script.sh" "$dir/$script"
+        done
+        umask 077
+        printf %s "$KNOWLEDGE_BASES" > "$dir/knowledge-bases.json"
+        printf %s "$KNOWLEDGE_BASE_PASSWORD" > "$dir/app-password"
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "AGENT_BOT_NAME=$AGENT_BOT_NAME" >> "$GITHUB_ENV"
+    - name: Set Claude arguments
+      id: claude-args
+      shell: bash
+      run: $GITHUB_ACTION_PATH/claude-args.sh "$RUNNER_TEMP/agent"
     # Read from the default branch, so a PR branch the agent works on can't
     # change its own instructions.
     - name: Load prompt
@@ -98,5 +137,7 @@ runs:
         {
           echo "text<<__AGENT_PROMPT__"
           git show "FETCH_HEAD:.github/claude/$PROMPT"
+          echo
+          cat "$GITHUB_ACTION_PATH/shared-rules.md"
           echo "__AGENT_PROMPT__"
         } >> "$GITHUB_OUTPUT"

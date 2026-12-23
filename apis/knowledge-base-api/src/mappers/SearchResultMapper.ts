@@ -33,7 +33,8 @@ export class SearchResultMapper extends MappingUtils {
             score: NumberUtils.round(score, 6),
             date: hit.date,
             url: hit.url,
-            metadata: hit.metadata
+            metadata: hit.metadata,
+            computed: hit.computed
         });
     }
 }

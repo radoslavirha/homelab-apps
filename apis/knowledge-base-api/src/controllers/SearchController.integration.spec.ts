@@ -1,14 +1,18 @@
-import { mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROLE_ADMIN, ROLE_READER } from '../models/Roles.js';
+import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { ConfigService } from '../services/ConfigService.js';
+import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.js';
+import { API_ROLES } from '../test/roles.js';
 import { SearchMode } from '../models/SearchMode.enum.js';
-import { bootstrapIndexed } from '../test/bootstrapIndexed.js';
+import { TestServers } from '../test/TestServers.js';
 import type { FakeOllamaEndpoint } from '../test/FakeOllamaEndpoint.js';
-import { FOREIGN_AUDIENCE, noRoleToken, readerToken, refusedCredentials } from '../test/tokens.js';
+import { TestTokens } from '../test/TestTokens.js';
+import { DEVELOPMENT_ROLES } from '../test/roles.js';
 
 interface Result {
     externalId: string;
@@ -21,14 +25,15 @@ interface Result {
 describe('SearchController (integration)', () => {
     let request: SuperTest.Agent;
     let ollama: FakeOllamaEndpoint;
+    let sources: FakeSourceAdapterFactory;
 
     /** Resolves to the response — awaiting a supertest request is what sends it. */
     const search = async (query: Record<string, string | number>, token?: string): Promise<SuperTest.Response> =>
-        request.get('/search').query(query).set('Authorization', `Bearer ${token ?? await readerToken()}`);
+        request.get('/search').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
     const ids = (body: { results: Result[] }): string[] => body.results.map((result) => result.externalId);
 
     beforeEach(async () => {
-        ({ request, ollama } = await bootstrapIndexed());
+        ({ request, ollama, sources } = await TestServers.indexed());
     });
     afterEach(PlatformTest.reset);
 
@@ -42,17 +47,23 @@ describe('SearchController (integration)', () => {
         it('refuses a valid token without the reader role with 403, not 401', async () => {
             expect.assertions(1);
 
-            expect((await search({ q: 'pods' }, await noRoleToken())).status).toBe(403);
+            expect((await search({ q: 'pods' }, await TestTokens.noRole())).status).toBe(403);
         });
 
-        it('refuses an admin token that lacks the reader floor', async () => {
+        it('serves a caller holding only the knowledge base\'s own reader role', async () => {
             expect.assertions(1);
 
-            expect((await search({ q: 'pods' }, await mintTestToken({ claims: { roles: [ROLE_ADMIN] } }))).status).toBe(403);
+            expect((await search({ q: 'pods' }, await TestTokens.with(DEVELOPMENT_ROLES.READER))).status).toBe(200);
+        });
+
+        it('refuses an admin token that lacks the READER level: levels are checked on their own', async () => {
+            expect.assertions(1);
+
+            expect((await search({ q: 'pods' }, await TestTokenMinter.mint({ claims: { roles: [API_ROLES.ADMIN] } }))).status).toBe(403);
         });
 
         it('refuses a forged, foreign, expired or non-bearer credential with 401, saying nothing about why', async () => {
-            const credentials = await refusedCredentials();
+            const credentials = await TestTokens.refusedCredentials();
 
             expect.assertions(credentials.length * 2);
 
@@ -60,7 +71,7 @@ describe('SearchController (integration)', () => {
                 const response = await request.get('/search').query({ q: 'pods' }).set('Authorization', authorization);
 
                 expect(response.status, reason).toBe(401);
-                expect(JSON.stringify(response.body), reason).not.toContain(FOREIGN_AUDIENCE);
+                expect(JSON.stringify(response.body), reason).not.toContain(TestTokens.FOREIGN_AUDIENCE);
             }
         });
     });
@@ -77,12 +88,13 @@ describe('SearchController (integration)', () => {
             expect(response.body.models).toEqual(['test-embed:v1']);
             expect(response.body.results[0]).toMatchObject({
                 kb: 'development',
-                externalId: 'raw/2026-01-01-configmap-env-restart.md',
-                anchor: 'raw/2026-01-01-configmap-env-restart.md#fact',
+                externalId: 'content/notes/configmap-env-restart.md',
+                anchor: 'content/notes/configmap-env-restart.md#fact',
                 title: 'ConfigMap envFrom changes don\'t restart pods',
                 heading: 'Fact',
                 date: '2026-01-01',
-                metadata: { area: 'raw', type: 'gotcha', repos: ['homelab'] }
+                metadata: { type: 'gotcha', repos: ['homelab'] },
+                computed: { area: 'notes' }
             });
             expect(response.body.results[0].snippet).toContain('**');
             expect(response.body.results[0].score).toBeGreaterThan(0);
@@ -96,7 +108,7 @@ describe('SearchController (integration)', () => {
 
             expect(response.status).toBe(200);
 
-            expect(ids(response.body)[0]).toBe('raw/2026-01-01-configmap-env-restart.md');
+            expect(ids(response.body)[0]).toBe('content/notes/configmap-env-restart.md');
         });
 
         it('sends the question through the model\'s query template', async () => {
@@ -116,7 +128,7 @@ describe('SearchController (integration)', () => {
 
             expect(response.status).toBe(200);
             expect(response.body.mode).toBe(SearchMode.Hybrid);
-            expect(ids(response.body)[0]).toBe('raw/2026-01-01-configmap-env-restart.md');
+            expect(ids(response.body)[0]).toBe('content/notes/configmap-env-restart.md');
         });
 
         it('answers from full-text alone when the vector leg is weighted out', async () => {
@@ -125,7 +137,7 @@ describe('SearchController (integration)', () => {
             const response = await search({ q: 'traefik probes', vectorWeight: 0, fullTextWeight: 1 });
 
             expect(response.body.mode).toBe(SearchMode.FullText);
-            expect(ids(response.body)[0]).toBe('raw/2026-01-02-traefik-probe-port.md');
+            expect(ids(response.body)[0]).toBe('content/notes/traefik-probe-port.md');
         });
     });
 
@@ -141,22 +153,23 @@ describe('SearchController (integration)', () => {
 
             expect(response.body.mode).toBe(SearchMode.FullText);
             expect(response.body.models).toEqual([]);
-            expect(ids(response.body)[0]).toBe('raw/2026-01-01-configmap-env-restart.md');
+            expect(ids(response.body)[0]).toBe('content/notes/configmap-env-restart.md');
         });
     });
 
     describe('ranking', () => {
-        it('ranks an abandoned spec and a superseded note last, but still returns them', async () => {
-            expect.assertions(3);
+        it('ranks a deprecated spec and a superseded note last, but still returns them and not their replacement', async () => {
+            expect.assertions(4);
 
             const response = await search({ q: 'Where do Longhorn backups go? dumps' });
 
             expect(response.status).toBe(200);
             const found = ids(response.body);
-            const demoted = ['work/2026-01-04-volume-backup-target/spec.md', 'raw/2026-01-05-backups-to-r2.md'];
+            const demoted = ['content/specs/volume-backup-target.md', 'content/notes/backups-to-r2.md'];
 
             expect(found).toEqual(expect.arrayContaining(demoted));
             expect(found.slice(-2).sort()).toEqual([...demoted].sort());
+            expect(found.slice(0, -2)).toContain('content/notes/backups-are-dumps.md');
         });
 
         it('returns at most limit results', async () => {
@@ -174,11 +187,11 @@ describe('SearchController (integration)', () => {
         it('narrows by a scalar metadata field', async () => {
             expect.assertions(3);
 
-            const response = await search({ q: 'backup longhorn', filter: 'area:work' });
+            const response = await search({ q: 'backup longhorn', filter: 'area:specs' });
 
             expect(response.status).toBe(200);
 
-            expect(ids(response.body).every((id) => id.startsWith('work/'))).toBe(true);
+            expect(ids(response.body).every((id) => id.startsWith('content/specs/'))).toBe(true);
             expect(response.body.results.length).toBeGreaterThan(0);
         });
 
@@ -210,6 +223,40 @@ describe('SearchController (integration)', () => {
             expect.assertions(1);
 
             expect((await search({ q: 'pods', kb: 'development' })).status).toBe(200);
+        });
+    });
+
+    describe('a knowledge base without a valid id in kb.yaml', () => {
+        afterEach(() => vi.restoreAllMocks());
+
+        it('answers 503 when it is named', async () => {
+            expect.assertions(2);
+
+            sources.adapter.kbYaml = null;
+
+            const response = await search({ q: 'pods', kb: 'development' });
+
+            expect(response.status).toBe(503);
+            expect(response.body.message).toBe('Knowledge base development is not served: no valid id in kb.yaml at its source root.');
+        });
+
+        it('is left out when none is named', async () => {
+            expect.assertions(2);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+            const adapter = sources.adapter;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, knowledgeBases: [development, { ...development, id: 'other' }] });
+            // `development`, which holds the corpus, has no `kb.yaml`; `other`, which holds nothing, has one.
+            vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+                (args[0] as KnowledgeBaseConfig).id === 'development' ? { changes: adapter.changes } : adapter);
+
+            const response = await search({ q: 'pods' });
+
+            expect(response.status).toBe(200);
+            expect(response.body.results).toEqual([]);
         });
     });
 
@@ -253,7 +300,7 @@ describe('SearchController (integration)', () => {
         it('names the caller and keeps the query, but carries no body and no credential', async () => {
             expect.assertions(8);
 
-            const token = await mintTestToken({ subject: 'ak-development-kb-mcp-client_credentials', claims: { roles: [ROLE_READER] } });
+            const token = await TestTokenMinter.mint({ subject: 'ak-development-kb-mcp-client_credentials', claims: { roles: [API_ROLES.READER] } });
             const response = await search({ q: 'Why does a pod keep the old environment after a ConfigMap edit?' }, token);
             const line = await requestLine('/search');
 
@@ -278,7 +325,7 @@ describe('SearchController (integration)', () => {
         it('names nobody on a refused credential, and does not log it', async () => {
             expect.assertions(3);
 
-            const [, authorization] = (await refusedCredentials())[0];
+            const [, authorization] = (await TestTokens.refusedCredentials())[0];
 
             await request.get('/search').query({ q: 'pods' }).set('Authorization', authorization);
             const line = await requestLine('/search');

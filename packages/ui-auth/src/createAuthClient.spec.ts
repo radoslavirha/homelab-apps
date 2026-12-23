@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createAuthClient } from './createAuthClient.js';
-import type { AuthConfig } from './AuthConfig.js';
+import type { OidcAuthConfig } from './AuthConfig.js';
+import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
-const config: AuthConfig = {
+const config: OidcAuthConfig = {
     issuer: 'https://auth.irha.cz/application/o/qr-manager-server1-sandbox/',
     clientId: 'qr-manager-server1-sandbox',
     scope: 'openid profile email roles',
@@ -11,6 +12,10 @@ const config: AuthConfig = {
 };
 
 describe('createAuthClient', () => {
+    it('builds no OIDC client for the unauthenticated mode', () => {
+        expect(createAuthClient({ type: 'unauthenticated' })).toBeInstanceOf(UnauthenticatedAuthClient);
+    });
+
     it('passes the issuer through as the authority, trailing slash intact', () => {
         const { settings } = createAuthClient(config);
         expect(settings.authority).toBe(config.issuer);

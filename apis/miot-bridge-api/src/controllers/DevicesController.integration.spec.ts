@@ -2,11 +2,12 @@ import { describe, beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
-import { authenticateBearerJwt, mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { BaseLogger, type LoggerMetadata } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { DeviceCache } from '../models/DeviceCache.js';
 import { MiotSpecV2 } from '../models/miot-spec-v2/index.js';
+import { SimplifiedMiotSpec } from '../models/simplified-miot-spec/SimplifiedMiotSpec.js';
 import { Server } from '../Server.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
 import { DeviceDiscoveryService } from '../services/DeviceDiscoveryService.js';
@@ -33,7 +34,10 @@ describe('DevicesController (integration)', () => {
         // A second agent carrying a valid token as a default header. Two agents
         // rather than one, because `agent.set` is sticky — an authenticated
         // agent cannot also serve the anonymous cases.
-        api = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+        // Carries the admin role, because the write routes here require it.
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), {
+            claims: { roles: ['miot-bridge.admin'] }
+        });
     });
     afterEach(() => TestContainersMongo.reset());
 
@@ -54,7 +58,7 @@ describe('DevicesController (integration)', () => {
             });
 
             it('refuses a token signed by somebody else', async () => {
-                const forged = await mintTestToken({ secret: 'a-different-secret-0000000000000' });
+                const forged = await TestTokenMinter.mint({ secret: 'a-different-secret-0000000000000' });
 
                 await call(request).set('Authorization', `Bearer ${forged}`).expect(401);
             });
@@ -70,23 +74,52 @@ describe('DevicesController (integration)', () => {
             });
         });
 
+        describe('authorization, on top of authentication', () => {
+            const withRoles = (...roles: string[]) =>
+                TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), { claims: { roles } });
+
+            const writes: ReadonlyArray<readonly [string, string]> = [
+                ['post', '/devices/discover'],
+                ['post', '/devices'],
+                ['delete', '/devices/671b00000000000000000001']
+            ];
+            const reads: ReadonlyArray<readonly [string, number]> = [
+                ['/devices', 200],
+                ['/devices/671b00000000000000000001', 404]
+            ];
+
+            it.each(writes)('%s %s refuses a verified caller without the admin role', async (method, path) => {
+                const reader = await withRoles('miot-bridge.reader');
+                const nobody = await withRoles();
+
+                await reader[method as 'post'](path).expect(403);
+                await nobody[method as 'post'](path).expect(403);
+            });
+
+            it.each(reads)('get %s needs no role', async (path, status) => {
+                const nobody = await withRoles();
+
+                await nobody.get(path).expect(status);
+            });
+        });
+
         describe('the refusals that separate a token from a token for us', () => {
             const probe = () => request.get('/devices');
 
             it('refuses a valid token minted for another audience', async () => {
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses a valid token from another issuer', async () => {
-                const elsewhere = await mintTestToken({ issuer: 'https://not-our-idp.test/' });
+                const elsewhere = await TestTokenMinter.mint({ issuer: 'https://not-our-idp.test/' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses an expired token', async () => {
-                const stale = await mintTestToken({ expiresIn: '-5m' });
+                const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
 
                 await probe().set('Authorization', `Bearer ${stale}`).expect(401);
             });
@@ -98,7 +131,7 @@ describe('DevicesController (integration)', () => {
             it('leaks nothing about why the credential was refused', async () => {
                 // The operator-facing detail names the audience that did not match.
                 // Handing it back tells an attacker which part to fix next.
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
                 const response = await probe().set('Authorization', `Bearer ${elsewhere}`);
 
                 expect(JSON.stringify(response.body)).not.toContain('some-other-api');
@@ -106,9 +139,48 @@ describe('DevicesController (integration)', () => {
         });
     });
 
+    describe('POST /devices/discover', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('returns the capabilities of the device', async () => {
+            expect.assertions(1);
+            vi.spyOn(PlatformTest.get<DeviceDiscoveryService>(DeviceDiscoveryService), 'discover').mockResolvedValue({
+                deviceId: 442,
+                specUrl: 'u',
+                rawSpec: CommonUtils.buildModelCore(MiotSpecV2, { type: 't', description: 'd', services: [] }),
+                deviceSpec: CommonUtils.buildModelStrict(SimplifiedMiotSpec, { name: 'vacuum', type: 't', properties: new Map(), actions: new Map() })
+            });
+
+            const response = await api.post('/devices/discover')
+                .send({ address: '192.168.1.10', token: 'a'.repeat(32), model: 'xiaomi.vacuum.c102gl' })
+                .expect(200);
+
+            expect(response.body).toMatchObject({ deviceId: 442, specURL: 'u' });
+        });
+    });
+
     describe('POST /devices', () => {
         afterEach(() => {
             vi.restoreAllMocks();
+        });
+
+        it('registers a device', async () => {
+            expect.assertions(2);
+            vi.spyOn(PlatformTest.get<DeviceDiscoveryService>(DeviceDiscoveryService), 'discover').mockResolvedValue({
+                deviceId: 442,
+                specUrl: 'u',
+                rawSpec: CommonUtils.buildModelCore(MiotSpecV2, { type: 't', description: 'd', services: [] }),
+                deviceSpec: CommonUtils.buildModelStrict(SimplifiedMiotSpec, { name: 'vacuum', type: 't', properties: new Map(), actions: new Map() })
+            });
+
+            const response = await api.post('/devices')
+                .send({ address: '192.168.1.10', token: 'a'.repeat(32), model: 'xiaomi.vacuum.c102gl' })
+                .expect(201);
+
+            expect(response.body).toMatchObject({ deviceId: 442, address: '192.168.1.10' });
+            await expect(PlatformTest.get<DeviceStorageService>(DeviceStorageService).getByDeviceId(442)).resolves.toMatchObject({ id: response.body.id });
         });
 
         it.each([

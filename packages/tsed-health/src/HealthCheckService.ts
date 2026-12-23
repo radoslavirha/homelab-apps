@@ -1,5 +1,5 @@
 import { HealthConfigSchema, HealthRegistry, buildReport, type HealthCheck, type HealthConfig, type HealthReport } from '@radoslavirha/health';
-import { Injectable, ProviderScope, Scope, injectMany } from '@tsed/di';
+import { Injectable, Opts, ProviderScope, Scope, injectMany } from '@tsed/di';
 import { HEALTH_CHECKS } from './HEALTH_CHECKS.js';
 
 /**
@@ -19,19 +19,18 @@ import { HEALTH_CHECKS } from './HEALTH_CHECKS.js';
  * }
  * ```
  *
- * **The override is mandatory, not optional.** Ts.ED reads `design:paramtypes` and cannot
- * resolve a plain config object — it has no DI token — so resolving this class without an
- * override fails with "Given token is undefined". That is the same contract `Logger` and
- * `HttpProviderService` carry; every consumer of those overrides them too, and the test
- * suites here and in `toolkit-hub` register `TestHealthProvider` / `TestLoggerProvider`
- * for exactly this reason.
+ * The config parameter is `@Opts`: the build emits `design:paramtypes`, and a plain config
+ * object has no DI token, so without it resolving this class fails with "Given token is
+ * undefined". Resolved without an override, it gets the provider options — none, so the
+ * defaults apply. `@Opts` scopes the class `INSTANCE`; the `@Scope` below runs after it and
+ * keeps it a singleton. An app still overrides the token to pass its own configuration.
  */
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
 export class HealthCheckService {
     private registry?: HealthRegistry;
 
-    public constructor(protected readonly config: HealthConfig = {}) {}
+    public constructor(@Opts protected readonly config: HealthConfig = {}) {}
 
     /**
      * Evaluates every check once, returning both the readiness verdict and the report.

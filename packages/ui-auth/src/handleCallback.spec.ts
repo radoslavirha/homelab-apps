@@ -1,19 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleCallback } from './handleCallback.js';
 import { createAuthClient } from './createAuthClient.js';
-import type { AuthClient } from './createAuthClient.js';
+import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
+import type { UserManager } from 'oidc-client-ts';
 
 const client = (overrides: Record<string, unknown> = {}) =>
     ({
         signinRedirectCallback: vi.fn().mockResolvedValue({}),
         ...overrides
-    } as unknown as AuthClient);
+    } as unknown as UserManager);
 
 const at = (search: string) => window.history.replaceState(null, '', `/callback${search}`);
 
 afterEach(() => window.history.replaceState(null, '', '/'));
 
 describe('handleCallback', () => {
+    it('reports no-session in the unauthenticated mode, whatever the URL carries', async () => {
+        at('?code=abc&state=xyz');
+
+        await expect(handleCallback(new UnauthenticatedAuthClient())).resolves.toEqual({ result: 'no-session' });
+    });
+
     it('completes a login', async () => {
         at('?code=abc&state=xyz');
         const c = client();

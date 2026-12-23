@@ -1,3 +1,10 @@
+---
+type: component
+component: miot-bridge-api
+description: "Gateway between home automation controllers (Loxone and others) and Xiaomi devices over the MIoT protocol, driven over HTTP and MQTT."
+tags: [iot, miot, loxone, mqtt, mongodb, auth, health, migrations]
+---
+
 # miot-bridge-api
 
 Gateway between home automation controllers (Loxone and others) and Xiaomi devices via the [MIoT binary protocol](https://github.com/OpenMiHome/mihome-binary-protocol/blob/master/doc/PROTOCOL.md).
@@ -9,14 +16,15 @@ Responsibilities:
 
 ## Authentication
 
-**Every REST route requires a bearer token.** There is no per-route ranking: the four controllers —
-commands, devices, device notifications and model-property overrides — all carry
-`@Authenticate(AuthMethod.Idp)`. Telling "read the registry" apart from "actuate a device" is
-authorization, and waits for scopes rather than being approximated with separate trust domains.
+**Every REST route requires a bearer token, and every write route also requires the role
+`miot-bridge.admin`.** The four controllers — commands, devices, device notifications and
+model-property overrides — all carry `@Authenticate(AuthMethod.Idp)`. `/command` requires the role on
+the whole controller; the others put `@RequireRoles(AuthRole.Admin)` on each `POST` and `DELETE`, so
+their `GET` routes stay open to any valid token. A new write route needs the decorator too.
 
-Guarded routes answer `401` without a valid token, and `503` when the token could not be verified — a
-JWKS fetch that failed is our problem, not the caller's, and unlike `401` it is retriable. Neither
-response says why; the operator-facing detail stays in the logs.
+Guarded routes answer `401` without a valid token, `403` when the token lacks the role, and `503` when
+the token could not be verified — a JWKS fetch that failed is our problem, not the caller's, and unlike
+`401` it is retriable. No response body says why; the operator-facing detail stays in the logs.
 
 **The decorator reaches HTTP only, and commands also arrive over MQTT**
 (`[prefix/]miot-bridge/device/{deviceId}/command`), which never passes through a controller. That
@@ -63,6 +71,10 @@ still sets `http` boots normally and the key is ignored.
 MongoDB is the only storage: a config without an enabled `mongodb` block fails at boot. The local
 JSON file storage was removed; a config file that still sets `cachePath` boots normally and the key
 is ignored.
+
+## Configuration
+
+Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION.md), generated from the configuration schema.
 
 ## Configuration (externalApis)
 
@@ -128,6 +140,27 @@ signal a mid-life broker outage produces, since reconnects after startup are sil
 
 Hidden from Swagger, excluded from traces and request logs. See
 [`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
+
+## Commands
+
+`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server. It
+needs the same rendered config as the server, `mongodb` enabled.
+
+```bash
+node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
+```
+
+| Command | Description |
+|---------|-------------|
+| `migrate up` | Applies every pending migration in `dist/migrations/mongo/` under a lease lock (`migrations`, `migrations_lock` collections). Creates no indexes: the server still builds them at start (`autoIndex`). While no migration exists the image has no `dist/migrations/mongo/`; that reads as none, with a warning. Connects with `autoIndex: false`. Logs with `event: DB_MIGRATION` |
+
+Exit codes: `0` done, `1` the command failed (including a config that does not parse, MongoDB
+disabled or unreachable), `2` unknown command or option.
+
+At start the server runs the same migrations by `migrations.mode`: `APPLY` (default) applies them;
+`VERIFY` applies nothing and refuses to start while one is pending. A migration is a file in
+`src/migrations/mongo/` that uses the raw driver it receives, never the app's code (a lint rule
+enforces it); see [`@radoslavirha/tsed-migrations`](../../packages/tsed-migrations/README.md).
 
 ## MQTT
 

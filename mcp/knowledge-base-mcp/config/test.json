@@ -3,8 +3,8 @@
         "httpPort": 4004
     },
     "publicURL": "http://localhost:4004",
-    "mcpServers": {
-        "DEVELOPMENT_KB": {
+    "mcpServers": [
+        {
             "path": "/development",
             "kb": "development",
             "name": "development-knowledge-base",
@@ -24,12 +24,15 @@
                 }
             }
         },
-        "LOXONE_KB": {
+        {
             "path": "/loxone",
             "kb": "loxone",
             "name": "loxone-knowledge-base",
             "title": "Loxone knowledge base",
             "description": "Knowledge base for Loxone home automation notes.",
+            "search": {
+                "model": "test-model"
+            },
             "auth": {
                 "issuer": "https://issuer.test/",
                 "audience": "test-loxone-audience",
@@ -44,7 +47,7 @@
                 }
             }
         }
-    },
+    ],
     "externalApis": {
         "KNOWLEDGE_BASE_API": {
             "baseURL": "http://kb-api.test",

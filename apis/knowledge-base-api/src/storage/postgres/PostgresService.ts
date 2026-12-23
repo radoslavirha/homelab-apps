@@ -1,22 +1,20 @@
-import { readFileSync } from 'node:fs';
 import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import pg from 'pg';
-import type { DatabaseConfig } from '../../models/config/DatabaseConfig.js';
-import { SslMode } from '../../models/config/SslMode.enum.js';
 import { ConfigService } from '../../services/ConfigService.js';
 import type { AdvisoryLock } from './AdvisoryLock.js';
-import { SchemaMigrator } from './SchemaMigrator.js';
+import { PostgresConnectionOptions } from './PostgresConnectionOptions.js';
 
 export type LockedResult<T> = { readonly acquired: true; readonly result: T } | { readonly acquired: false };
 
 /**
  * The one connection pool to the `knowledge_base` database.
  *
- * Migrations run in `$onInit`, so the injector — and with it the HTTP listener and readiness —
- * waits for a migrated schema. A database that is down at boot fails the boot; the pod restarts
- * and tries again, which is the behaviour the other database-backed apps here have too.
+ * It does not migrate: the boot step (`providers/MigrationsProvider.ts`) and the `migrate up`
+ * command do, each on a session of its own. A database that is down at boot fails that step;
+ * the pod restarts and tries again, which is the behaviour the other database-backed apps here
+ * have too.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -26,23 +24,21 @@ export class PostgresService {
 
     public constructor(
         private readonly configService: ConfigService,
+        private readonly connection: PostgresConnectionOptions,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('POSTGRES');
     }
 
     /**
-     * Opens the pool and migrates. The pool lives from here to `$onDestroy`, not from the
-     * constructor: Ts.ED may keep a singleton across an injector rebuild (tests do exactly that),
-     * and an instance must come back to life rather than hold an ended pool.
+     * Opens the pool, synchronously: the injector runs every `$onInit` at once, and another
+     * provider's may query before this one would have resumed. The pool lives from here to
+     * `$onDestroy`, not from the constructor: Ts.ED may keep a singleton across an injector
+     * rebuild (tests do exactly that), and an instance must come back to life rather than hold an
+     * ended pool. Opening a pool connects nothing; the first query does.
      */
-    public async $onInit(): Promise<void> {
+    public $onInit(): void {
         this.pool ??= this.createPool();
-
-        await this.withClient((client) => new SchemaMigrator(client, this.log).migrate({
-            models: this.configService.config.embeddings.models,
-            knowledgeBases: this.configService.config.knowledgeBases
-        }));
     }
 
     public async $onDestroy(): Promise<void> {
@@ -152,17 +148,11 @@ export class PostgresService {
     private createPool(): pg.Pool {
         const db = this.configService.config.database;
         const pool = new pg.Pool({
-            host: db.host,
-            port: db.port,
-            database: db.database,
-            user: db.user,
-            password: db.password,
-            ssl: PostgresService.ssl(db),
+            ...this.connection.client(),
             max: db.pool.max,
             idleTimeoutMillis: db.pool.idleTimeoutMs,
             connectionTimeoutMillis: db.pool.connectionTimeoutMs,
-            statement_timeout: db.statementTimeoutMs,
-            application_name: this.configService.api.service
+            statement_timeout: db.statementTimeoutMs
         });
 
         // An idle client losing its connection (a Postgres restart) emits 'error' on the pool.
@@ -173,16 +163,5 @@ export class PostgresService {
         });
 
         return pool;
-    }
-
-    private static ssl(db: DatabaseConfig): pg.PoolConfig['ssl'] {
-        switch (db.sslMode) {
-            case SslMode.Disable:
-                return false;
-            case SslMode.Require:
-                return { rejectUnauthorized: false };
-            case SslMode.VerifyFull:
-                return { rejectUnauthorized: true, ca: readFileSync(db.caFile!, 'utf-8') };
-        }
     }
 }

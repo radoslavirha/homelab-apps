@@ -1,6 +1,6 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { chunkDTO, documentDTO, seedDocument, truncateIndex } from '../../test/seed.js';
+import { TestSeed } from '../../test/TestSeed.js';
 import { PendingChunkDTO } from './dto/PendingChunkDTO.js';
 import { EmbeddingRepository } from './EmbeddingRepository.js';
 import { PostgresService } from './PostgresService.js';
@@ -18,14 +18,14 @@ describe('EmbeddingRepository', () => {
     beforeEach(async () => {
         embeddings = PlatformTest.get<EmbeddingRepository>(EmbeddingRepository);
         postgres = PlatformTest.get<PostgresService>(PostgresService);
-        await truncateIndex();
+        await TestSeed.truncateIndex();
     });
     afterEach(PlatformTest.reset);
 
     it('lists and counts the chunks with no vector for a model, oldest first, with what a template needs', async () => {
         expect.assertions(4);
 
-        const ids = await seedDocument(documentDTO('raw/a.md', { title: 'A doc' }), [chunkDTO(0, 'One', 'first'), chunkDTO(1, 'Two', 'second')]);
+        const ids = await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md', { title: 'A doc' }), [TestSeed.chunkDTO(0, 'One', 'first'), TestSeed.chunkDTO(1, 'Two', 'second')]);
 
         await embeddings.insert(MODEL, [{ chunkId: ids.One, vector: [1, 0, 0, 0] }]);
 
@@ -40,7 +40,7 @@ describe('EmbeddingRepository', () => {
     it('stores vectors, skips a chunk deleted meanwhile, and ignores a second write for the same chunk', async () => {
         expect.assertions(3);
 
-        const ids = await seedDocument(documentDTO('raw/a.md'), [chunkDTO(0, 'One', 'first')]);
+        const ids = await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md'), [TestSeed.chunkDTO(0, 'One', 'first')]);
 
         expect(await embeddings.insert(MODEL, [{ chunkId: ids.One, vector: [1, 0, 0, 0] }, { chunkId: '999999', vector: [0, 1, 0, 0] }])).toBe(1);
         expect(await embeddings.insert(MODEL, [{ chunkId: ids.One, vector: [0, 0, 1, 0] }])).toBe(0);
@@ -50,7 +50,7 @@ describe('EmbeddingRepository', () => {
     it('refuses a vector of the wrong length for the model, through the cast in its index', async () => {
         expect.assertions(1);
 
-        const ids = await seedDocument(documentDTO('raw/a.md'), [chunkDTO(0, 'One', 'first')]);
+        const ids = await TestSeed.seedDocument(TestSeed.documentDTO('raw/a.md'), [TestSeed.chunkDTO(0, 'One', 'first')]);
 
         await expect(embeddings.insert(MODEL, [{ chunkId: ids.One, vector: [1, 0, 0] }])).rejects.toThrow(/dimensions/);
     });
@@ -58,10 +58,10 @@ describe('EmbeddingRepository', () => {
     it('copies a vector to a chunk with the same hash instead of leaving it pending', async () => {
         expect.assertions(3);
 
-        const old = await seedDocument(documentDTO('raw/old.md'), [chunkDTO(0, 'Same', 'text', 'h')]);
+        const old = await TestSeed.seedDocument(TestSeed.documentDTO('raw/old.md'), [TestSeed.chunkDTO(0, 'Same', 'text', 'h')]);
 
         await embeddings.insert(MODEL, [{ chunkId: old.Same, vector: [1, 0, 0, 0] }]);
-        await seedDocument(documentDTO('raw/new.md'), [chunkDTO(0, 'Same', 'text', 'h')]);
+        await TestSeed.seedDocument(TestSeed.documentDTO('raw/new.md'), [TestSeed.chunkDTO(0, 'Same', 'text', 'h')]);
 
         expect(await embeddings.copyByHash('development', MODEL)).toBe(1);
         expect(await embeddings.countPending('development', MODEL)).toBe(0);

@@ -1,7 +1,7 @@
 import { describe, beforeEach, afterEach, expect, it } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
-import { mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { Server } from '../Server.js';
 
 /**
@@ -22,9 +22,9 @@ describe('DataSourcesController (integration)', () => {
     let request: SuperTest.Agent;
 
     /** `config/test.json` — the first issuer of the IDP entry. */
-    const personToken = () => mintTestToken();
+    const personToken = () => TestTokenMinter.mint();
     /** The second issuer of the same entry: the map's own application. */
-    const deviceToken = () => mintTestToken({
+    const deviceToken = () => TestTokenMinter.mint({
         secret: 'test-device-secret-not-a-real-000',
         issuer: 'https://device.issuer.test/',
         audience: 'test-device-audience'
@@ -100,7 +100,7 @@ describe('DataSourcesController (integration)', () => {
 
     describe('the refusals that separate a token from a token for us', () => {
         it('refuses a device token signed by somebody else', async () => {
-            const forged = await mintTestToken({
+            const forged = await TestTokenMinter.mint({
                 secret: 'a-different-secret-0000000000000',
                 issuer: 'https://device.issuer.test/',
                 audience: 'test-device-audience'
@@ -110,7 +110,7 @@ describe('DataSourcesController (integration)', () => {
         });
 
         it('refuses a device token minted for another audience', async () => {
-            const elsewhere = await mintTestToken({
+            const elsewhere = await TestTokenMinter.mint({
                 secret: 'test-device-secret-not-a-real-000',
                 issuer: 'https://device.issuer.test/',
                 audience: 'some-other-api'
@@ -120,7 +120,7 @@ describe('DataSourcesController (integration)', () => {
         });
 
         it('refuses an expired device token', async () => {
-            const stale = await mintTestToken({
+            const stale = await TestTokenMinter.mint({
                 secret: 'test-device-secret-not-a-real-000',
                 issuer: 'https://device.issuer.test/',
                 audience: 'test-device-audience',
@@ -135,7 +135,7 @@ describe('DataSourcesController (integration)', () => {
         });
 
         it('leaks nothing about why the credential was refused', async () => {
-            const elsewhere = await mintTestToken({
+            const elsewhere = await TestTokenMinter.mint({
                 secret: 'test-device-secret-not-a-real-000',
                 issuer: 'https://device.issuer.test/',
                 audience: 'some-other-api'

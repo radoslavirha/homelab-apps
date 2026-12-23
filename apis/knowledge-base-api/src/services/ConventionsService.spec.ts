@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import type { SourceAdapter } from '../sources/SourceAdapter.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
+import { TestFakes } from '../test/TestFakes.js';
 import { ConfigService } from './ConfigService.js';
 import { ConventionsService } from './ConventionsService.js';
 
@@ -26,14 +27,14 @@ describe('ConventionsService', () => {
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
 
-    it('reads the configured path from the source, live', async () => {
+    it('reads the settings\' path from the source, live', async () => {
         expect.assertions(2);
 
         const file = vi.fn<NonNullable<SourceAdapter['file']>>().mockResolvedValue({ content: '# Rules\n', version: 'blob' });
 
         vi.spyOn(sources, 'get').mockReturnValue(source(file));
 
-        expect(await service.read(kb)).toEqual({ path: 'README.md', content: '# Rules\n', version: 'blob' });
+        expect(await service.read(kb, TestFakes.settings(kb))).toEqual({ path: 'README.md', content: '# Rules\n', version: 'blob' });
         expect(file).toHaveBeenCalledWith('README.md');
     });
 
@@ -42,7 +43,7 @@ describe('ConventionsService', () => {
 
         const get = vi.spyOn(sources, 'get');
 
-        expect(await service.read({ ...kb, conventionsPath: undefined })).toBeNull();
+        expect(await service.read(kb, TestFakes.settings(kb, { conventionsPath: undefined }))).toBeNull();
         expect(get).not.toHaveBeenCalled();
     });
 
@@ -51,7 +52,7 @@ describe('ConventionsService', () => {
 
         vi.spyOn(sources, 'get').mockReturnValue(source(() => Promise.resolve(null)));
 
-        await expect(service.read(kb)).rejects.toBeInstanceOf(InternalServerError);
+        await expect(service.read(kb, TestFakes.settings(kb))).rejects.toBeInstanceOf(InternalServerError);
     });
 
     it('answers 501 for a source that cannot read single files', async () => {
@@ -59,6 +60,6 @@ describe('ConventionsService', () => {
 
         vi.spyOn(sources, 'get').mockReturnValue(source());
 
-        await expect(service.read(kb)).rejects.toBeInstanceOf(NotImplemented);
+        await expect(service.read(kb, TestFakes.settings(kb))).rejects.toBeInstanceOf(NotImplemented);
     });
 });

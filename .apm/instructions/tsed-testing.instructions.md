@@ -37,7 +37,7 @@ vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.conf
 
 Importing `@radoslavirha/tsed-auth` registers its `AuthenticationService` provider, which
 `PlatformTest.create` cannot build without the app's `AuthProvider` — keep token helpers
-(`mintTestToken`) in a file only the integration specs import. A unit spec whose provider injects
+(`TestTokenMinter.mint`) in a file only the integration specs import. A unit spec whose provider injects
 `PrincipalService` imports `'../providers/AuthProvider.js'` for its side effect, and sets the caller
 with a spy:
 

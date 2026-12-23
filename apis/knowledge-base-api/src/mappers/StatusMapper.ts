@@ -2,22 +2,35 @@ import { CommonUtils, MappingUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import type { KnowledgeBaseLayout } from '../models/config/KnowledgeBaseLayout.enum.js';
 import type { RunOutcome } from '../models/RunOutcome.enum.js';
 import { AreaCount } from '../models/AreaCount.js';
 import { IndexerStatus } from '../models/IndexerStatus.js';
 import { KnowledgeBaseStatus } from '../models/KnowledgeBaseStatus.js';
 import { LastRunStatus } from '../models/LastRunStatus.js';
 import { ModelStatus } from '../models/ModelStatus.js';
+import { RulesErrorStatus } from '../models/RulesErrorStatus.js';
+import { RulesMappingStatus } from '../models/RulesMappingStatus.js';
+import { RulesStatus } from '../models/RulesStatus.js';
+import type { KnowledgeBaseRules } from '../rules/KnowledgeBaseRules.js';
+import { SourceRoot } from '../sources/SourceRoot.enum.js';
+import type { SourceRootPrefixes } from '../sources/SourceRootPrefixes.js';
 import { StatusGetResponse } from '../models/StatusGetResponse.js';
 import type { KnowledgeBaseDTO } from '../storage/postgres/dto/KnowledgeBaseDTO.js';
 import type { KnowledgeBaseStatsDTO } from '../storage/postgres/dto/KnowledgeBaseStatsDTO.js';
 
 export interface KnowledgeBaseState {
     readonly config: KnowledgeBaseConfig;
+    /** The roots of the KB's source, by id prefix; empty for a source without roots. */
+    readonly roots: SourceRootPrefixes;
+    /** The rule set applied to the content; absent for none. */
+    readonly layout?: KnowledgeBaseLayout;
     /** Undefined until the first boot has written the row. */
     readonly row: KnowledgeBaseDTO | undefined;
     readonly stats: KnowledgeBaseStatsDTO;
     readonly models: readonly EmbeddingModelConfig[];
+    /** At the stored cursor; `null` before the first run. */
+    readonly rules: KnowledgeBaseRules | null;
 }
 
 /** Index state to the `GET /status` response. Read-only. */
@@ -31,13 +44,32 @@ export class StatusMapper extends MappingUtils {
         });
     }
 
-    public toKnowledgeBase({ config, row, stats, models }: KnowledgeBaseState): KnowledgeBaseStatus {
+    public toRules(rules: KnowledgeBaseRules): RulesStatus {
+        return CommonUtils.buildModelStrict(RulesStatus, {
+            commit: rules.revision,
+            config: rules.config,
+            enabled: rules.enabled,
+            mappings: rules.mappings.map((mapping) => CommonUtils.buildModelStrict(RulesMappingStatus, {
+                file: mapping.file,
+                appliesTo: [...mapping.appliesTo],
+                enabled: mapping.enabled,
+                loaded: rules.validators.has(mapping.file)
+            })),
+            errors: rules.errors.map((error) => CommonUtils.buildModelStrict(RulesErrorStatus, { file: error.file, message: error.message }))
+        });
+    }
+
+    public toKnowledgeBase({ config, roots, layout, row, stats, models, rules }: KnowledgeBaseState): KnowledgeBaseStatus {
         const embedded = new Map(stats.embedded.map((entry) => [entry.model, entry.chunks]));
 
         return CommonUtils.buildModelStrict(KnowledgeBaseStatus, {
             id: config.id,
             source: config.source,
+            contentRoot: roots[SourceRoot.Content] ?? null,
+            mirrorRoot: roots[SourceRoot.Mirror] ?? null,
+            layout: layout ?? null,
             cursor: row?.cursor ?? null,
+            rules: CommonUtils.isNull(rules) ? null : this.toRules(rules),
             lastRun: CommonUtils.isNil(row?.lastRunStartedAt) ? null : CommonUtils.buildModelStrict(LastRunStatus, {
                 startedAt: row.lastRunStartedAt,
                 finishedAt: row.lastRunFinishedAt,

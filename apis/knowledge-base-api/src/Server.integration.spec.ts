@@ -7,22 +7,16 @@ import { OllamaEndpoint } from './endpoints/ollama/OllamaEndpoint.js';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
 import { Server } from './Server.js';
 import { PostgresService } from './storage/postgres/PostgresService.js';
-import { ROLE_ADMIN, ROLE_EDITOR, ROLE_READER } from './models/Roles.js';
-import { bootstrapWritable, type WritableServer } from './test/bootstrapWritable.js';
+import { LocalApiKeyAuth } from './test/LocalApiKeyAuth.js';
+import { API_ROLES } from './test/roles.js';
+import { TestServers, type WritableServer } from './test/TestServers.js';
 import { FakeOllamaEndpoint } from './test/FakeOllamaEndpoint.js';
-import { UNAUTHENTICATED_SUBJECT, UNAUTHENTICATED_SUBJECT_HEADER, unauthenticatedAuth } from './test/unauthenticatedAuth.js';
+import { UNAUTHENTICATED_SUBJECT, UNAUTHENTICATED_SUBJECT_HEADER, UnauthenticatedAuth } from './test/UnauthenticatedAuth.js';
 
-const NOTE = {
+const DOCUMENT = {
     kb: 'development',
-    title: 'Developers write without an IdP',
-    type: 'DECISION',
-    context: 'The API runs on a VPN with no identity provider.',
-    decisionOrFact: 'The IDP entry is unauthenticated.',
-    alternativesRejected: ['An IdP of its own: nobody to run it.'],
-    howToApply: 'Keep it on a trusted network.',
-    links: [],
-    repos: ['homelab-apps'],
-    date: '2026-11-06'
+    id: 'content/decisions/write-without-an-idp.md',
+    content: '---\ntype: decision\n---\n\n# Developers write without an IdP\n\nThe IDP entry is unauthenticated.\n'
 };
 
 describe('Server', () => {
@@ -104,7 +98,7 @@ describe('Server', () => {
                 "SELECT indexdef FROM pg_indexes WHERE tablename = 'embeddings' AND indexdef LIKE '%hnsw%'"
             );
 
-            expect(tables.rows.map((row) => row.tablename)).toEqual(['chunks', 'documents', 'embeddings', 'knowledge_bases', 'pgmigrations']);
+            expect(tables.rows.map((row) => row.tablename)).toEqual(['chunks', 'document_links', 'documents', 'embeddings', 'knowledge_bases', 'pgmigrations']);
             expect(indexes.rows).toHaveLength(1);
             expect(indexes.rows[0].indexdef).toContain("WHERE (model = 'test-embed:v1'::text)");
             expect(indexes.rows[0].indexdef).toContain('vector(4)');
@@ -128,7 +122,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
     describe('granting reader, editor and admin', () => {
         beforeEach(async () => {
-            server = await bootstrapWritable([unauthenticatedAuth([ROLE_READER, ROLE_EDITOR, ROLE_ADMIN])]);
+            server = await TestServers.writable([UnauthenticatedAuth.provider([API_ROLES.READER, API_ROLES.EDITOR, API_ROLES.ADMIN])]);
         });
 
         it('answers GET /search and GET /status with no Authorization header', async () => {
@@ -139,7 +133,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
             expect(search.status).toBe(200);
             expect(status.status).toBe(200);
-            // The KB's readers check runs on the configured roles.
+            // The KB's role mapping is checked against the configured roles.
             expect(status.body.knowledgeBases.map((kb: { id: string }) => kb.id)).toEqual(['development']);
         });
 
@@ -152,20 +146,19 @@ describe('Server — under an unauthenticated IDP entry', () => {
         it('writes for the On-Behalf-Of the caller sends, as the MCP does', async () => {
             expect.assertions(2);
 
-            const response = await server.request.post('/notes').set('On-Behalf-Of', 'akadmin').send(NOTE);
+            const response = await server.request.put('/documents').set('On-Behalf-Of', 'akadmin').send(DOCUMENT);
 
-            expect(response.status).toBe(201);
+            expect(response.status).toBe(200);
             expect(server.github.commits[0].message).toContain('On-behalf-of: akadmin');
         });
 
         it('writes for the caller\'s own subject when On-Behalf-Of is absent', async () => {
-            expect.assertions(3);
+            expect.assertions(2);
 
-            const response = await server.request.post('/notes').send(NOTE);
+            const response = await server.request.put('/documents').send(DOCUMENT);
 
-            expect(response.status).toBe(201);
+            expect(response.status).toBe(200);
             expect(server.github.commits[0].message).toContain(`On-behalf-of: ${UNAUTHENTICATED_SUBJECT}`);
-            expect(server.github.files.get(response.body.id)).toContain(`author: ${UNAUTHENTICATED_SUBJECT}`);
         });
 
         it('takes the subject from the unverified label header when one is sent', async () => {
@@ -173,7 +166,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
             const response = await server.request.delete('/documents')
                 .set(UNAUTHENTICATED_SUBJECT_HEADER, 'jane.doe')
-                .send({ kb: 'development', id: 'raw/2026-01-01-old.md', version: server.github.seed('raw/2026-01-01-old.md', '# Old\n'), reason: 'Superseded.' });
+                .send({ kb: 'development', id: 'content/old.md', version: server.github.seed('content/old.md', '# Old\n'), reason: 'Superseded.' });
 
             expect(response.status).toBe(200);
             expect(server.github.commits[0].message).toContain('On-behalf-of: jane.doe');
@@ -182,7 +175,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
         it('still refuses a malformed On-Behalf-Of rather than falling back', async () => {
             expect.assertions(2);
 
-            expect((await server.request.post('/notes').set('On-Behalf-Of', 'a b').send(NOTE)).status).toBe(400);
+            expect((await server.request.put('/documents').set('On-Behalf-Of', 'a b').send(DOCUMENT)).status).toBe(400);
             expect(server.github.commits).toEqual([]);
         });
 
@@ -195,7 +188,7 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
     describe('granting reader and editor, not admin', () => {
         beforeEach(async () => {
-            server = await bootstrapWritable([unauthenticatedAuth([ROLE_READER, ROLE_EDITOR])]);
+            server = await TestServers.writable([UnauthenticatedAuth.provider([API_ROLES.READER, API_ROLES.EDITOR])]);
         });
 
         it('answers 403 on POST /reindex and starts nothing, while reads still work', async () => {
@@ -209,14 +202,86 @@ describe('Server — under an unauthenticated IDP entry', () => {
 
     describe('granting reader only', () => {
         beforeEach(async () => {
-            server = await bootstrapWritable([unauthenticatedAuth([ROLE_READER])]);
+            server = await TestServers.writable([UnauthenticatedAuth.provider([API_ROLES.READER])]);
         });
 
         it('answers 403 on a write and commits nothing', async () => {
             expect.assertions(2);
 
-            expect((await server.request.post('/notes').send(NOTE)).status).toBe(403);
+            expect((await server.request.put('/documents').send(DOCUMENT)).status).toBe(403);
             expect(server.github.commits).toEqual([]);
         });
+    });
+});
+
+describe('Server — under a local-api-key IDP entry', () => {
+    let server: WritableServer;
+
+    beforeEach(async () => {
+        server = await TestServers.writable([LocalApiKeyAuth.provider({
+            'kb-reader': [API_ROLES.READER],
+            'jdoe': [API_ROLES.READER, API_ROLES.EDITOR],
+            'kb-admin': [API_ROLES.ADMIN],
+            'nobody': []
+        })]);
+    });
+    afterEach(PlatformTest.reset);
+
+    it('answers 401 with no key, a key nobody has, or a non-bearer scheme', async () => {
+        expect.assertions(4);
+
+        expect((await server.request.get('/status')).status).toBe(401);
+        expect((await server.request.get('/status').set('Authorization', LocalApiKeyAuth.bearer('stranger'))).status).toBe(401);
+        expect((await server.request.get('/status').set('Authorization', 'Basic dXNlcjpwYXNz')).status).toBe(401);
+        expect((await server.request.put('/documents').set('On-Behalf-Of', 'akadmin').send(DOCUMENT)).status).toBe(401);
+    });
+
+    it('answers 403 to a user holding no role', async () => {
+        expect.assertions(1);
+
+        expect((await server.request.get('/status').set('Authorization', LocalApiKeyAuth.bearer('nobody'))).status).toBe(403);
+    });
+
+    it('lets a reader read, and neither write nor reindex', async () => {
+        expect.assertions(4);
+
+        const authorization = LocalApiKeyAuth.bearer('kb-reader');
+
+        expect((await server.request.get('/status').set('Authorization', authorization)).status).toBe(200);
+        expect((await server.request.put('/documents').set('Authorization', authorization).send(DOCUMENT)).status).toBe(403);
+        expect((await server.request.post('/reindex').set('Authorization', authorization)).status).toBe(403);
+        expect(server.github.commits).toEqual([]);
+    });
+
+    it('lets an admin reindex, and not read', async () => {
+        expect.assertions(2);
+
+        const authorization = LocalApiKeyAuth.bearer('kb-admin');
+
+        expect((await server.request.post('/reindex').set('Authorization', authorization)).status).toBe(202);
+        expect((await server.request.get('/status').set('Authorization', authorization)).status).toBe(403);
+    });
+
+    it('writes for the user the key belongs to when On-Behalf-Of is absent, and not above its level', async () => {
+        expect.assertions(3);
+
+        const authorization = LocalApiKeyAuth.bearer('jdoe');
+        const response = await server.request.put('/documents').set('Authorization', authorization).send(DOCUMENT);
+
+        expect(response.status).toBe(200);
+        expect(server.github.commits[0].message).toContain('On-behalf-of: jdoe');
+        expect((await server.request.post('/reindex').set('Authorization', authorization)).status).toBe(403);
+    });
+
+    it('writes for the On-Behalf-Of the caller sends, as the MCP does', async () => {
+        expect.assertions(2);
+
+        const response = await server.request.put('/documents')
+            .set('Authorization', LocalApiKeyAuth.bearer('jdoe'))
+            .set('On-Behalf-Of', 'akadmin')
+            .send(DOCUMENT);
+
+        expect(response.status).toBe(200);
+        expect(server.github.commits[0].message).toContain('On-behalf-of: akadmin');
     });
 });

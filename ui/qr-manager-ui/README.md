@@ -1,3 +1,10 @@
+---
+type: component
+component: qr-manager-ui
+description: "Admin UI for qr-manager-api to create, list, edit and deactivate QR code records and download QR images."
+tags: [ui, qr-codes, auth, authentik]
+---
+
 # qr-manager-ui
 
 Admin UI for `qr-manager-api`. Create, list, edit, deactivate QR code records and download QR images.

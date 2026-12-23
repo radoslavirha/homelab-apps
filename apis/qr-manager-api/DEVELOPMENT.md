@@ -41,7 +41,7 @@ API refuses to boot:
 ```
 
 **Refuses to boot, not "boots unauthenticated".** `ConfigModel` declares
-`createAuthConfigSchema(Object.values(AuthMethod))` over its own
+`AuthConfigSchemaFactory.create(Object.values(AuthMethod))` over its own
 [AuthMethod.enum.ts](./src/models/config/AuthMethod.enum.ts), so `IDP` is a required key: forget it
 and the config fails to parse with `auth.IDP` in the error. There is no disable flag and no
 observe-only mode — every such switch is a state where a forgotten key leaves the API up, healthy and

@@ -4,7 +4,7 @@ import { StaticAlgorithmMismatchError } from './StaticAlgorithmMismatchError.js'
 import { StaticKeySource } from './StaticKeySource.js';
 import { UnknownStaticIssuerError } from './UnknownStaticIssuerError.js';
 import { TrustedIssuerSchema } from '../schemas/auth.schema.js';
-import { TEST_SECRET } from '../test/mintTestToken.js';
+import { TEST_SECRET } from '../test/TestTokenMinter.js';
 
 const row = (overrides: Record<string, unknown> = {}) =>
     TrustedIssuerSchema.parse({

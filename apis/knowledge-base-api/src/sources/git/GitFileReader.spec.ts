@@ -54,7 +54,7 @@ describe('GitFileReader', () => {
         const get = vi.spyOn(github, 'getContent').mockResolvedValue(content({}));
 
         expect(await reader().read(ID)).toEqual({ content: '# Spec\n', version: 'blob' });
-        expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'main');
+        expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'main', undefined);
     });
 
     it('reads the configured branch when there is one', async () => {
@@ -64,7 +64,18 @@ describe('GitFileReader', () => {
 
         await reader({ ...kb, git: { ...kb.git, branch: 'kb' } }).read(ID);
 
-        expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'kb');
+        expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'kb', undefined);
+    });
+
+    it('reads at a given commit instead of the branch, passing the abort signal on', async () => {
+        expect.assertions(1);
+
+        const get = vi.spyOn(github, 'getContent').mockResolvedValue(content({}));
+        const signal = new AbortController().signal;
+
+        await reader({ ...kb, git: { ...kb.git, branch: 'kb' } }).read(ID, 'a1b2c3', signal);
+
+        expect(get).toHaveBeenCalledWith(REPOSITORY, ID, 'a1b2c3', signal);
     });
 
     it('is null when there is no file', async () => {

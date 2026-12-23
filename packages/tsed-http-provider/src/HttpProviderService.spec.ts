@@ -1,6 +1,7 @@
 import AxiosMockAdapter from 'axios-mock-adapter';
 import type { AxiosInstance } from 'axios';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PlatformTest } from '@tsed/platform-http/testing';
 import { AuthStrategy } from '@radoslavirha/http-provider';
 import { HttpProviderService } from './HttpProviderService.js';
 
@@ -38,6 +39,20 @@ async function captureError(promise: Promise<unknown>): Promise<CapturedError> {
 describe('HttpProviderService', () => {
     it('is constructible with no arguments so Ts.ED can register the token', () => {
         expect(() => new HttpProviderService()).not.toThrow();
+    });
+
+    describe('resolved through DI without an override', () => {
+        beforeEach(PlatformTest.create);
+        afterEach(PlatformTest.reset);
+
+        // The constructor parameter is emitted as `Object` in `design:paramtypes`; without
+        // `@Opts`, resolution fails with "Given token is undefined".
+        it('has no external APIs configured', () => {
+            const service = PlatformTest.get<HttpProviderService<ApiKey>>(HttpProviderService);
+
+            expect(service).toBeInstanceOf(HttpProviderService);
+            expect(() => service.get(ApiKey.Example)).toThrow(/not configured/);
+        });
     });
 
     it('throws for a key that is not configured', () => {

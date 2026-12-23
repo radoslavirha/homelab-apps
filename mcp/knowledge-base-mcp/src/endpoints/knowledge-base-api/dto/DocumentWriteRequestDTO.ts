@@ -1,6 +1,6 @@
 import { AdditionalProperties, Property } from '@tsed/schema';
 
-/** `PUT /documents` body: a whole `work/` spec or plan to create or rewrite. */
+/** `PUT /documents` body: a whole document under the knowledge base's content root, to create or rewrite. */
 @AdditionalProperties(false)
 export class DocumentWriteRequestDTO {
     @Property() public kb: string;

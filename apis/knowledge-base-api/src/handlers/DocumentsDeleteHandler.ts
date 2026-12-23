@@ -4,7 +4,9 @@ import type { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js
 import type { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentValidationService } from '../services/DocumentValidationService.js';
 import { DocumentWriteService } from '../services/DocumentWriteService.js';
+import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
+import { KnowledgeBaseSettingsService } from '../services/KnowledgeBaseSettingsService.js';
 import { OnBehalfOfService } from '../services/OnBehalfOfService.js';
 
 @Injectable()
@@ -13,17 +15,18 @@ export class DocumentsDeleteHandler {
     public constructor(
         private readonly access: KnowledgeBaseAccessService,
         private readonly author: OnBehalfOfService,
+        private readonly settings: KnowledgeBaseSettingsService,
         private readonly validation: DocumentValidationService,
         private readonly writes: DocumentWriteService,
         private readonly mapper: DocumentWriteMapper
     ) {}
 
-    /** Deletes a note or a work/ document at the caller's version, the reason kept in the commit. */
+    /** Deletes a document its KB's rules let go, at the caller's version, the reason kept in the commit. */
     public async execute(request: DocumentsDeleteRequest, header: string | undefined): Promise<DocumentsDeleteResponse> {
         const onBehalfOf = this.author.resolve(header);
-        const [kb] = this.access.resolve(request.kb);
+        const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
 
-        this.validation.deletablePath(request.id);
+        this.validation.deletable(kb, await this.settings.require(kb), request.id);
         this.validation.refuseSecrets(request.reason, 'the reason');
 
         const result = await this.writes.delete(kb, request.id, request.version, {

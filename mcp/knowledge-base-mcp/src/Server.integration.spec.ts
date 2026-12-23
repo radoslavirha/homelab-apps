@@ -4,15 +4,16 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
-import { toMcpSettings } from './mcp/toMcpSettings.js';
+import { McpSettings } from './mcp/McpSettings.js';
 import { Server } from './Server.js';
-import { TEST_PUBLIC_URL, TEST_SERVERS, userToken } from './test/fixtures.js';
+import { TEST_PUBLIC_URL, TEST_SERVERS } from './test/fixtures.js';
+import { TestTokens } from './test/TestTokens.js';
 
 /** What a Streamable HTTP client sends: it must accept both a JSON answer and an event stream. */
 const MCP_HEADERS = { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' };
 
 /** The endpoint as index.ts builds it, from fixed values instead of ConfigService. */
-const MCP = toMcpSettings(
+const MCP = McpSettings.build(
     { publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS },
     { description: 'Test description', version: '9.9.9' },
     []
@@ -25,7 +26,7 @@ describe('Server (integration)', () => {
     beforeEach(PlatformTest.bootstrap(Server, { mcp: MCP }));
     beforeEach(async () => {
         request = SuperTest.agent(PlatformTest.callback());
-        api = SuperTest.agent(PlatformTest.callback()).set('Authorization', `Bearer ${await userToken()}`);
+        api = SuperTest.agent(PlatformTest.callback()).set('Authorization', `Bearer ${await TestTokens.user()}`);
     });
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());

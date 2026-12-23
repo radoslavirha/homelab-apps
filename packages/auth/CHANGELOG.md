@@ -1,5 +1,31 @@
 # @radoslavirha/auth
 
+## 0.6.1
+
+### Patch Changes
+
+- [#557](https://github.com/radoslavirha/homelab-apps/pull/557) [`37515c0`](https://github.com/radoslavirha/homelab-apps/commit/37515c0542daba84c3bea92463966ead77b1b76c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update dependencies: the latest toolkit-hub packages, Ts.ED 8.53.2, mongoose 9.13.6 (security), OpenTelemetry JS 3.2 / 0.303, axios 1.22.0, jose 6.3.1, mqtt 5.18.1, `@modelcontextprotocol/server` 2.6.0, react-router-dom 7.18.8, vite 8.4.5 and other patch and minor releases. The refreshed lockfile also brings the fixed versions of hono, ws, cross-spawn and glob.
+
+## 0.6.0
+
+### Minor Changes
+
+- [#524](https://github.com/radoslavirha/homelab-apps/pull/524) [`2e3439a`](https://github.com/radoslavirha/homelab-apps/commit/2e3439a305e020417a04d2c3fc224bf2b14075fe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add the `local-api-key` verifier type, a workaround for deployments with no IdP: `Authorization: Bearer <key>` matched against configured users, each with a key from a file or a value and its own roles.
+
+## 0.5.0
+
+### Minor Changes
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Breaking: the exported functions are now classes. `createAuthConfigSchema` -> `AuthConfigSchemaFactory.create`, `describeAuthConfig` -> `AuthConfigDescriber.describe`, `credentialSourceOf` -> `new HeaderCredentialSource`, `createKeySource` -> `new CompositeKeySource`, `recordVerification` -> `AuthTelemetry.recordVerification`, `buildVerifiers` / `statusForReason` -> `Authenticator.buildVerifiers` / `Authenticator.statusForReason`, `mintTestToken` / `testSecretBytes` -> `TestTokenMinter.mint` / `TestTokenMinter.secretBytes`, `successOutcome` / `failureOutcome` / `verifiersFor` -> `FakeTokenVerifier.success` / `.failure` / `.verifiersFor`; in `tsed-auth`, `decodeMethods` / `encodeMethods` / `principalOf` -> `AuthGuard.*` and `authenticateBearerJwt` -> `TestAgentAuthenticator.bearerJwt`.
+
+- [#461](https://github.com/radoslavirha/homelab-apps/pull/461) [`7280b6e`](https://github.com/radoslavirha/homelab-apps/commit/7280b6eaa983e16263ebe31a6fd29674379878ca) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add `RoleMapping`, authorization by level — an app's levels mapped to IdP roles (one string or a list) in configuration, so no IdP role name is written in code.
+
+## 0.4.1
+
+### Patch Changes
+
+- [#446](https://github.com/radoslavirha/homelab-apps/pull/446) [`3b5d95e`](https://github.com/radoslavirha/homelab-apps/commit/3b5d95e48cb28f2073110a76052932fd42febe84) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Describe every configuration field with `.describe()`, so generated configuration references (`ConfigDocs.render`) explain them.
+
 ## 0.4.0
 
 ### Minor Changes

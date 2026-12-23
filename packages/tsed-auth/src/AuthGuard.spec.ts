@@ -4,16 +4,13 @@ import {
     AuthConfigurationError,
     FakeTokenVerifier,
     VerificationReason,
-    failureOutcome,
-    successOutcome,
-    verifiersFor,
     VerifierType,
     TEST_METHOD
 } from '@radoslavirha/auth';
 import type { Principal } from '@radoslavirha/auth';
 import { Forbidden, ServiceUnavailable, Unauthorized } from '@tsed/exceptions';
 import type { PlatformContext } from '@tsed/platform-http';
-import { AuthGuard, PRINCIPAL_CONTEXT_KEY, encodeMethods, principalOf } from './AuthGuard.js';
+import { AuthGuard, PRINCIPAL_CONTEXT_KEY } from './AuthGuard.js';
 import { AuthenticationService } from './AuthenticationService.js';
 
 const config = AuthConfigSchema.parse({
@@ -29,7 +26,7 @@ const config = AuthConfigSchema.parse({
 });
 
 /** The store `@Authenticate(TEST_METHOD)` writes onto every endpoint. */
-const GUARDED = { methods: encodeMethods([TEST_METHOD]) };
+const GUARDED = { methods: AuthGuard.encodeMethods([TEST_METHOD]) };
 
 /**
  * A stand-in for the bits of `PlatformContext` the guard touches. Booting a
@@ -63,17 +60,17 @@ const guardWith = (service: AuthenticationService): AuthGuard => {
 describe('AuthGuard', () => {
     it('parks the principal on the context when verification succeeds', async () => {
         const principal: Partial<Principal> = { subject: 'radoslav' };
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(successOutcome(principal))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.success(principal))));
         const ctx = contextOf('Bearer a-token', GUARDED);
 
         await guardWith(service).use(ctx);
 
-        expect(principalOf(ctx)).toMatchObject({ subject: 'radoslav' });
+        expect(AuthGuard.principalOf(ctx)).toMatchObject({ subject: 'radoslav' });
     });
 
     it('hands the extracted token to the verifier, not the whole header', async () => {
-        const verifier = new FakeTokenVerifier(successOutcome());
-        const service = new AuthenticationService(config, verifiersFor(verifier));
+        const verifier = new FakeTokenVerifier(FakeTokenVerifier.success());
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(verifier));
 
         await guardWith(service).use(contextOf('Bearer a-token', GUARDED));
 
@@ -81,7 +78,7 @@ describe('AuthGuard', () => {
     });
 
     it('throws Unauthorized when the credential is refused', async () => {
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(failureOutcome(VerificationReason.Invalid, 'bad signature'))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Invalid, 'bad signature'))));
 
         await expect(guardWith(service).use(contextOf('Bearer nope', GUARDED))).rejects.toBeInstanceOf(Unauthorized);
     });
@@ -89,13 +86,13 @@ describe('AuthGuard', () => {
     it('throws ServiceUnavailable when verification could not be attempted', async () => {
         // Our problem, not the caller's. A 401 here would blame a token that was
         // never at fault, and is not retriable.
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(failureOutcome(VerificationReason.Indeterminate, 'JWKS timeout'))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Indeterminate, 'JWKS timeout'))));
 
         await expect(guardWith(service).use(contextOf('Bearer t', GUARDED))).rejects.toBeInstanceOf(ServiceUnavailable);
     });
 
     it('does not leak the operator-facing detail to the caller', async () => {
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(failureOutcome(VerificationReason.WrongAudience, 'aud was other-api'))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.WrongAudience, 'aud was other-api'))));
 
         const error = await guardWith(service)
             .use(contextOf('Bearer t', GUARDED))
@@ -108,30 +105,30 @@ describe('AuthGuard', () => {
     });
 
     it('skips everything for an endpoint marked anonymous', async () => {
-        const verifier = new FakeTokenVerifier(failureOutcome(VerificationReason.Missing));
-        const service = new AuthenticationService(config, verifiersFor(verifier));
+        const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(verifier));
         const ctx = contextOf(undefined, { anonymous: true });
 
         await expect(guardWith(service).use(ctx)).resolves.toBeUndefined();
         expect(verifier.seen).toEqual([]);
-        expect(principalOf(ctx)).toBeUndefined();
+        expect(AuthGuard.principalOf(ctx)).toBeUndefined();
     });
 
     it('protects an endpoint that carries other options but not anonymous', async () => {
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(failureOutcome(VerificationReason.Missing))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing))));
 
         await expect(guardWith(service).use(contextOf(undefined, { ...GUARDED, role: 'admin' })))
             .rejects.toBeInstanceOf(Unauthorized);
     });
 
     it('parks no principal when the credential is refused', async () => {
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(failureOutcome(VerificationReason.Missing))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing))));
         const ctx = contextOf(undefined, GUARDED);
 
         await expect(guardWith(service).use(ctx)).rejects.toBeInstanceOf(Unauthorized);
         // No placeholder principal is invented — a fabricated subject in an
         // audit column is worse than an empty one.
-        expect(principalOf(ctx)).toBeUndefined();
+        expect(AuthGuard.principalOf(ctx)).toBeUndefined();
     });
 
     it('refuses rather than allowing when nothing is configured to verify with', async () => {
@@ -147,7 +144,7 @@ describe('AuthGuard', () => {
     it('fails loudly on an endpoint that named no method, rather than letting it through', async () => {
         // Only reachable by wiring the middleware by hand instead of using
         // @Authenticate. Allowing it would be a silently public route.
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(successOutcome())));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.success())));
         const ctx = {
             request: { get: () => 'Bearer t' },
             endpoint: undefined,
@@ -161,19 +158,19 @@ describe('AuthGuard', () => {
 
 describe('AuthGuard — several methods on one route', () => {
     it('passes every named method through, in order', async () => {
-        const idp = new FakeTokenVerifier(failureOutcome(VerificationReason.Missing));
-        const key = new FakeTokenVerifier(successOutcome({ subject: 'device' })).readsHeader('x-api-key');
+        const idp = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing));
+        const key = new FakeTokenVerifier(FakeTokenVerifier.success({ subject: 'device' })).readsHeader('x-api-key');
         const service = new AuthenticationService(config, new Map([['IDP', idp], ['API_KEY', key]]));
-        const ctx = contextOf(undefined, { methods: encodeMethods(['IDP', 'API_KEY']) });
+        const ctx = contextOf(undefined, { methods: AuthGuard.encodeMethods(['IDP', 'API_KEY']) });
 
         await expect(guardWith(service).use(ctx)).resolves.toBeUndefined();
-        expect(principalOf(ctx)).toMatchObject({ subject: 'device' });
+        expect(AuthGuard.principalOf(ctx)).toMatchObject({ subject: 'device' });
     });
 
     it('refuses an endpoint whose store carries an unreadable method list', async () => {
         // Rather than treating a corrupt store as "no requirement", which would
         // leave the route open. Loud beats silent here in every case.
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(successOutcome())));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.success())));
         const ctx = contextOf('Bearer t', { methods: 'not json' });
 
         await expect(guardWith(service).use(ctx)).rejects.toBeInstanceOf(AuthConfigurationError);
@@ -183,13 +180,13 @@ describe('AuthGuard — several methods on one route', () => {
 describe('AuthGuard role checks', () => {
     const withRoles = (...requirements: string[][]) => ({ ...GUARDED, roles: requirements });
     const holder = (roles: string[]) =>
-        new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(successOutcome({ subject: 'radoslav', roles }))));
+        new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.success({ subject: 'radoslav', roles }))));
 
     it('admits a caller holding the required role', async () => {
         const ctx = contextOf('Bearer t', withRoles(['qr-manager.admin']));
 
         await expect(guardWith(holder(['qr-manager.admin'])).use(ctx)).resolves.toBeUndefined();
-        expect(principalOf(ctx)).toMatchObject({ subject: 'radoslav' });
+        expect(AuthGuard.principalOf(ctx)).toMatchObject({ subject: 'radoslav' });
     });
 
     it('admits a caller holding any one of several', async () => {
@@ -264,7 +261,7 @@ describe('AuthGuard role checks', () => {
     it('refuses an unauthenticated caller with 401 before ever reaching the role check', async () => {
         // Ordering, asserted rather than assumed: no credential must read as
         // "sign in", not "you lack a role".
-        const service = new AuthenticationService(config, verifiersFor(new FakeTokenVerifier(failureOutcome(VerificationReason.Missing))));
+        const service = new AuthenticationService(config, FakeTokenVerifier.verifiersFor(new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing))));
         const ctx = contextOf(undefined, withRoles(['qr-manager.admin']));
 
         await expect(guardWith(service).use(ctx)).rejects.toBeInstanceOf(Unauthorized);

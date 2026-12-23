@@ -11,11 +11,11 @@ import { getAsyncStore, Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { RunOutcome } from '../models/RunOutcome.enum.js';
 import { RunStart } from '../models/RunStart.enum.js';
+import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import {
     ATTR_KNOWLEDGE_BASE_FULL,
     INDEXER_TRACER_NAME,
     JOB_INDEX_KNOWLEDGE_BASES,
-    recordIndexSuccess,
     SPAN_INDEX_RUN
 } from '../otel/telemetry.js';
 import { LOCK_INDEX } from '../storage/postgres/AdvisoryLock.js';
@@ -61,8 +61,8 @@ interface StartListener {
  *
  * **Scheduled runs are incremental only.** A first build and a large embedding backlog cost the
  * Ollama node ~25 minutes of saturated CPU and its loaded chat model, so they happen only when
- * someone asks (`POST /reindex`): a scheduled run skips a knowledge base that was never indexed,
- * and leaves a backlog above `indexer.maxScheduledEmbeddings` pending.
+ * someone asks (`POST /reindex`): a scheduled run skips a knowledge base that was never indexed
+ * (no cursor and no successful run), and leaves a backlog above `indexer.maxScheduledEmbeddings` pending.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -70,6 +70,10 @@ export class IndexingLoopService {
     private timer: NodeJS.Timeout | undefined;
     private running: Promise<void> | undefined;
     private pending: RunRequest | undefined;
+    /** The scheduled timer is armed and has not fired yet. */
+    private timerArmed = false;
+    /** The scheduled timer fired while another run was in progress; it runs right after. */
+    private scheduledDue = false;
     private abort: AbortController | undefined;
     private stopped = false;
     private readonly log: BaseLogger;
@@ -103,6 +107,8 @@ export class IndexingLoopService {
     public async $onDestroy(): Promise<void> {
         this.stopped = true;
         clearTimeout(this.timer);
+        this.timerArmed = false;
+        this.scheduledDue = false;
         // An AbortError, so a GitHub or Ollama call it cancels is not retried.
         this.abort?.abort(new DOMException('The pod is shutting down.', 'AbortError'));
         await this.running;
@@ -116,13 +122,13 @@ export class IndexingLoopService {
      */
     public trigger(request: RunRequest): Promise<RunStart> {
         if (CommonUtils.notUndefined(this.running)) {
-            this.pending = merge(this.pending, request);
+            this.pending = IndexingLoopService.merge(this.pending, request);
 
             return Promise.resolve(RunStart.Queued);
         }
 
-        clearTimeout(this.timer);
-
+        // The scheduled timer stays armed: a triggered run (a write, one knowledge base) must not
+        // postpone the scheduled run of every knowledge base.
         return new Promise<RunStart>((resolve, reject) => {
             // Off the request's async context. Started inside it, the run — and every run the loop
             // schedules after it — would carry the request along, and with it the caller who asked.
@@ -176,7 +182,7 @@ export class IndexingLoopService {
                         break;
                     }
 
-                    if (!request.manual && CommonUtils.isNull(await this.knowledgeBases.getCursor(kb.id))) {
+                    if (!request.manual && !await this.isBuilt(kb.id)) {
                         this.log.warn('Knowledge base was never indexed; POST /reindex builds it.', {
                             event: 'INDEXER_NOT_BUILT',
                             knowledgeBase: kb.id
@@ -190,13 +196,13 @@ export class IndexingLoopService {
                         const result = await this.indexer.index(kb, { full: request.full, manual: request.manual, signal });
                         const lastSuccess = await this.knowledgeBases.recordRunEnd(kb.id, RunOutcome.Success, null);
 
-                        recordIndexSuccess(kb.id, lastSuccess ?? new Date());
+                        KnowledgeBaseTelemetry.recordIndexSuccess(kb.id, lastSuccess ?? new Date());
                         recordItem(JOB_OUTCOME_VALUE_SUCCESS);
                         this.log.info('Knowledge base indexed.', { event: 'INDEXER_RUN', knowledgeBase: kb.id, ...result });
                     } catch (error) {
                         if (signal.aborted) {
                             // Stopped, not failed: no item either way, and the next run carries on.
-                            const reason = messageOf(signal.reason);
+                            const reason = IndexingLoopService.messageOf(signal.reason);
 
                             this.log.info('Indexing a knowledge base was interrupted.', {
                                 event: 'INDEXER_RUN_INTERRUPTED',
@@ -207,7 +213,7 @@ export class IndexingLoopService {
                             break;
                         }
 
-                        const message = messageOf(error);
+                        const message = IndexingLoopService.messageOf(error);
 
                         recordItem(JOB_OUTCOME_VALUE_FAILURE);
                         this.log.error('Indexing a knowledge base failed.', {
@@ -228,8 +234,18 @@ export class IndexingLoopService {
         }
 
         clearTimeout(this.timer);
+        this.timerArmed = true;
         this.timer = setTimeout(() => {
-            void this.start({ knowledgeBases: this.allKnowledgeBases(), full: false, manual: false });
+            this.timerArmed = false;
+
+            if (CommonUtils.notUndefined(this.running)) {
+                // Runs never overlap; the scheduled one follows the run in progress.
+                this.scheduledDue = true;
+
+                return;
+            }
+
+            void this.start(this.scheduledRequest());
         }, delayMs);
         // A pending timer must not keep a draining process alive.
         this.timer.unref();
@@ -241,7 +257,7 @@ export class IndexingLoopService {
             // per-KB failures are handled inside the run.
             this.log.error('Indexing run failed.', {
                 event: 'INDEXER_RUN_FAILED',
-                error: messageOf(error)
+                error: IndexingLoopService.messageOf(error)
             });
         });
 
@@ -258,9 +274,24 @@ export class IndexingLoopService {
 
         if (CommonUtils.notUndefined(next)) {
             await this.start(next);
-        } else if (this.configService.config.indexer.enabled) {
+        } else if (this.scheduledDue) {
+            this.scheduledDue = false;
+            await this.start(this.scheduledRequest());
+        } else if (this.configService.config.indexer.enabled && !this.timerArmed) {
             this.schedule(this.configService.config.indexer.intervalMs);
         }
+    }
+
+    /**
+     * Built once, by a run that moved the cursor or succeeded. Not "has a cursor": a migration may
+     * clear the cursors to make the next run list everything (`1796688000000_document-links` did),
+     * and a scheduled run with no cursor is a full listing, not a first build — unchanged documents
+     * are not re-embedded, and a backlog above `indexer.maxScheduledEmbeddings` still waits.
+     */
+    private async isBuilt(id: string): Promise<boolean> {
+        const [row] = await this.knowledgeBases.list([id]);
+
+        return CommonUtils.notUndefined(row) && (CommonUtils.notNull(row.cursor) || CommonUtils.notNull(row.lastSuccessAt));
     }
 
     /** Seeds the last-success gauge from the database, so a restart does not read as stale. */
@@ -268,28 +299,36 @@ export class IndexingLoopService {
         try {
             for (const row of await this.knowledgeBases.list(this.allKnowledgeBases())) {
                 if (CommonUtils.notNil(row.lastSuccessAt)) {
-                    recordIndexSuccess(row.id, row.lastSuccessAt);
+                    KnowledgeBaseTelemetry.recordIndexSuccess(row.id, row.lastSuccessAt);
                 }
             }
         } catch (error) {
             this.log.warn('Could not read the last indexing runs.', {
                 event: 'INDEXER_RESTORE_FAILED',
-                error: messageOf(error)
+                error: IndexingLoopService.messageOf(error)
             });
         }
+    }
+
+    private scheduledRequest(): RunRequest {
+        return { knowledgeBases: this.allKnowledgeBases(), full: false, manual: false };
     }
 
     private allKnowledgeBases(): string[] {
         return this.configService.config.knowledgeBases.map((kb) => kb.id);
     }
+
+    private static messageOf(error: unknown): string {
+        return error instanceof Error ? error.message : String(error);
+    }
+
+    private static merge(queued: RunRequest | undefined, request: RunRequest): RunRequest {
+        return CommonUtils.isUndefined(queued)
+            ? request
+            : {
+                knowledgeBases: [...new Set([...queued.knowledgeBases, ...request.knowledgeBases])],
+                full: queued.full || request.full,
+                manual: queued.manual || request.manual
+            };
+    }
 }
-
-const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error);
-
-const merge = (queued: RunRequest | undefined, request: RunRequest): RunRequest => CommonUtils.isUndefined(queued)
-    ? request
-    : {
-        knowledgeBases: [...new Set([...queued.knowledgeBases, ...request.knowledgeBases])],
-        full: queued.full || request.full,
-        manual: queued.manual || request.manual
-    };

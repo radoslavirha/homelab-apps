@@ -66,7 +66,7 @@ describe('RuntimeConfigSchema', () => {
 
         it('accepts a complete config', () => {
             const parsed = RuntimeConfigSchema.parse({ apiBaseURL: 'http://localhost:4002', auth });
-            expect(parsed.auth.clientId).toBe('qr-manager-server1-sandbox');
+            expect(parsed.auth).toHaveProperty('clientId', 'qr-manager-server1-sandbox');
         });
     });
 });

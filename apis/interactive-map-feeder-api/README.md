@@ -1,3 +1,10 @@
+---
+type: component
+component: interactive-map-feeder-api
+description: "Fetches ČHMÚ precipitation radar, composites image layers and returns per-city RGB LED values for the LaskaKit interactive map of the Czech Republic."
+tags: [weather, iot, auth, authentik, health, http-client, resilience]
+---
+
 # interactive-map-feeder-api
 
 Fetches precipitation radar data from ČHMÚ (Czech Hydrometeorological Institute), composites multiple image layers (radar, surface, city markers, borders), and returns per-city RGB LED values for the [LaskaKit Interactive Map of Czech Republic](https://www.laskakit.cz/laskakit-interaktivni-mapa-cr-ws2812b/).
@@ -72,6 +79,10 @@ JWKS URI all derive from its `client_id`.
 |--------|----------|---------|
 | ČHMÚ Portal (`intranet.chmi.cz`) | HTTPS GET | Surface map, cities overlay, borders overlay |
 | ČHMÚ OpenData (`opendata.chmi.cz`) | HTTPS GET | Radar PNG |
+
+## Configuration
+
+Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION.md), generated from the configuration schema.
 
 ## Configuration (externalApis)
 

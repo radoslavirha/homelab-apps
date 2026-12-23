@@ -1,7 +1,9 @@
 name: notify-knowledge-base
 
 # After a push to main that touches docs, ask the private knowledge base to
-# refresh its copy of this repo's docs.
+# refresh its copy of this repo's docs. When an issue the owner gave to an agent
+# (label `agent-todo`) closes as completed, tell it that too: the issue may be
+# the work order of a design kept there.
 #
 # Identity: the knowledge-base-updater GitHub App. Its token is narrowed to the
 # target repository, and the target's name appears neither in this public repo
@@ -20,12 +22,18 @@ on:
       - "mcp/*/README.md"
       - "packages/*/README.md"
       - "ui/*/README.md"
+  issues:
+    types: [closed]
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   notify:
+    if: >-
+      github.event_name != 'issues'
+      || (github.event.issue.state_reason == 'completed'
+        && contains(github.event.issue.labels.*.name, 'agent-todo'))
     runs-on: ubuntu-latest
     steps:
       - name: Check configuration
@@ -52,11 +60,13 @@ jobs:
           # Empty means every repository of the installation (previous behaviour).
           repositories: ${{ secrets.KB_UPDATER_REPOSITORY }}
 
-      - name: Dispatch source-updated
+      - name: Send the event
         if: steps.config.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           KB_REPOSITORY: ${{ secrets.KB_UPDATER_REPOSITORY }}
+          EVENT: ${{ github.event_name }}
+          ISSUE: ${{ github.event.issue.html_url }}
         run: |
           if [ -n "$KB_REPOSITORY" ]; then
             target=$KB_REPOSITORY
@@ -68,6 +78,12 @@ jobs:
               echo "::error::knowledge-base-updater must be installed on exactly one repository; set the KB_UPDATER_REPOSITORY secret if it covers more than one."
               exit 1
             fi
+          fi
+          if [ "$EVENT" = issues ]; then
+            gh api "repos/$target/dispatches" \
+              -f event_type=spec-issue-closed \
+              -f "client_payload[issue]=$ISSUE"
+            exit 0
           fi
           gh api "repos/$target/dispatches" \
             -f event_type=source-updated \

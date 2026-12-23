@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { credentialSourceOf } from '../CredentialSource.js';
+import { HeaderCredentialSource } from '../HeaderCredentialSource.js';
 import { UnauthenticatedVerifierSchema } from '../schemas/auth.schema.js';
 import { VerifierType } from '../VerifierType.js';
 import { UNAUTHENTICATED_ISSUER, UnauthenticatedVerifier } from './UnauthenticatedVerifier.js';
@@ -17,7 +17,7 @@ describe('UnauthenticatedVerifier', () => {
         expect.assertions(1);
 
         const verifier = verifierWith();
-        const outcome = await verifier.verify(verifier.extract(credentialSourceOf({})) ?? '');
+        const outcome = await verifier.verify(verifier.extract(new HeaderCredentialSource({})) ?? '');
 
         expect(outcome).toEqual({
             reason: 'ok',
@@ -29,7 +29,7 @@ describe('UnauthenticatedVerifier', () => {
         expect.assertions(2);
 
         const verifier = verifierWith();
-        const credential = verifier.extract(credentialSourceOf({ Authorization: 'Bearer not-a-jwt' }));
+        const credential = verifier.extract(new HeaderCredentialSource({ Authorization: 'Bearer not-a-jwt' }));
         const outcome = await verifier.verify(credential ?? '');
 
         expect(credential).toBeUndefined();
@@ -40,7 +40,7 @@ describe('UnauthenticatedVerifier', () => {
         expect.assertions(1);
 
         const verifier = verifierWith({ subjectHeader: 'X-User' });
-        const outcome = await verifier.verify(verifier.extract(credentialSourceOf({ 'x-user': 'jane.doe@example.com' })) ?? '');
+        const outcome = await verifier.verify(verifier.extract(new HeaderCredentialSource({ 'x-user': 'jane.doe@example.com' })) ?? '');
 
         expect(outcome).toHaveProperty('principal.subject', 'jane.doe@example.com');
     });
@@ -55,13 +55,13 @@ describe('UnauthenticatedVerifier', () => {
         expect.assertions(1);
 
         const verifier = verifierWith({ subjectHeader: 'X-User' });
-        const outcome = await verifier.verify(verifier.extract(credentialSourceOf({ 'X-User': value })) ?? '');
+        const outcome = await verifier.verify(verifier.extract(new HeaderCredentialSource({ 'X-User': value })) ?? '');
 
         expect(outcome).toHaveProperty('principal.subject', 'developer');
     });
 
     it('reads no header when the entry names none', () => {
-        expect(verifierWith().extract(credentialSourceOf({ 'X-User': 'jane' }))).toBeUndefined();
+        expect(verifierWith().extract(new HeaderCredentialSource({ 'X-User': 'jane' }))).toBeUndefined();
     });
 
     it('stamps the configured subjectKind', async () => {

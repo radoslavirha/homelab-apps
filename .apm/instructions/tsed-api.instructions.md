@@ -8,6 +8,14 @@ applyTo: "{apis,mcp}/**/src/**/*.ts"
 A path-scoped rule loads when a matching file is **read**. Writing a new file does not load it, so in
 a new member read this file (and `tsed-testing.instructions.md`) before writing the first one.
 
+## Classes, not functions
+
+Logic lives in classes — a provider, or a plain class with methods where DI does not reach. No
+exported functions holding logic and no free helpers beside a class. Exceptions (root `AGENTS.md`):
+decorator factories, Zod schema constants and the inline callbacks handed to Zod, bootstrap code,
+exports a framework requires as functions (migration `up`/`down`, Vitest `setup`/`teardown`), and
+short helpers local to one spec file. Shared test helpers are classes too (`TestTokens`).
+
 ## One class per file
 
 One class per file, the file named after the class. This covers DTOs, response models, enums

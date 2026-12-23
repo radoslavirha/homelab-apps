@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { mongo } from 'mongoose';
+import { TestDatabase } from '../test/TestDatabase.js';
+import { MigrationLockLostError } from './MigrationLockLostError.js';
+import { MigrationLockTimeoutError } from './MigrationLockTimeoutError.js';
+import { MongoLeaseLock, type MongoLeaseDocument } from './MongoLeaseLock.js';
+import type { MongoLeaseOptions } from './MongoLeaseOptions.js';
+
+const OPTIONS: MongoLeaseOptions = { leaseMs: 60_000, heartbeatMs: 15_000, pollMs: 20, waitTimeoutMs: 2_000 };
+
+/** Polls `assertHeld` until it throws, and returns what it threw. */
+const waitUntilLost = (lock: MongoLeaseLock): Promise<unknown> => vi.waitFor(() => {
+    try {
+        lock.assertHeld();
+    } catch (error) {
+        return error;
+    }
+    throw new Error('Lease still held');
+}, { timeout: 2_000, interval: 20 });
+
+describe('MongoLeaseLock (real MongoDB)', () => {
+    let database: TestDatabase;
+    let collection: mongo.Collection<MongoLeaseDocument>;
+    const locks: MongoLeaseLock[] = [];
+
+    const lock = (owner: string, options: Partial<MongoLeaseOptions> = {}): MongoLeaseLock => {
+        const created = new MongoLeaseLock(collection, owner, { ...OPTIONS, ...options });
+
+        locks.push(created);
+
+        return created;
+    };
+    const holder = async (): Promise<string | undefined> => (await collection.findOne({ _id: MongoLeaseLock.LOCK_ID }))?.owner;
+
+    beforeEach(async () => {
+        database = await TestDatabase.open();
+        collection = database.db.collection<MongoLeaseDocument>('migrations_lock');
+    });
+    afterEach(async () => {
+        // Stops any heartbeat a test left running.
+        await Promise.all(locks.splice(0).map((created) => created.release()));
+        await database.close();
+    });
+
+    describe('Waiting for a held lease', () => {
+        it('Should give up after waitTimeoutMs and name the holder', async () => {
+            expect.assertions(2);
+            await collection.insertOne({ _id: MongoLeaseLock.LOCK_ID, owner: 'other', expiresAt: new Date(Date.now() + 60_000) });
+
+            await expect(lock('me', { waitTimeoutMs: 200 }).acquire())
+                .rejects.toThrow(expect.objectContaining({ constructor: MigrationLockTimeoutError, holder: 'other' }));
+            expect(await holder()).toBe('other');
+        });
+
+        it('Should take the lease once its holder releases it', async () => {
+            expect.assertions(1);
+            const first = lock('first');
+
+            await first.acquire();
+            const waiting = lock('second').acquire();
+
+            await first.release();
+            await waiting;
+
+            expect(await holder()).toBe('second');
+        });
+    });
+
+    describe('Expired lease', () => {
+        it('Should take over a lease whose holder stopped renewing it', async () => {
+            expect.assertions(2);
+            await collection.insertOne({ _id: MongoLeaseLock.LOCK_ID, owner: 'crashed', expiresAt: new Date(Date.now() - 1_000) });
+            const taker = lock('me');
+
+            await taker.acquire();
+
+            expect(await holder()).toBe('me');
+            expect(() => taker.assertHeld()).not.toThrow();
+        });
+    });
+
+    describe('Losing the lease', () => {
+        it('Should report the lease lost once a heartbeat finds another owner, and leave that owner\'s lease alone', async () => {
+            expect.assertions(2);
+            const held = lock('me', { heartbeatMs: 20 });
+
+            await held.acquire();
+            // What a takeover by another runner leaves behind.
+            await collection.updateOne({ _id: MongoLeaseLock.LOCK_ID }, { $set: { owner: 'other' } });
+
+            expect(await waitUntilLost(held)).toBeInstanceOf(MigrationLockLostError);
+            await held.release();
+            expect(await holder()).toBe('other');
+        });
+
+        it('Should report the lease lost once it expires without a heartbeat', async () => {
+            expect.assertions(1);
+            // The heartbeat would come long after the lease ran out.
+            const held = lock('me', { leaseMs: 100, heartbeatMs: 60_000 });
+
+            await held.acquire();
+
+            expect(await waitUntilLost(held)).toBeInstanceOf(MigrationLockLostError);
+        });
+
+        it('Should keep the lease while heartbeats extend it', async () => {
+            expect.assertions(1);
+            const held = lock('me', { leaseMs: 100, heartbeatMs: 20 });
+
+            await held.acquire();
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
+            expect(() => held.assertHeld()).not.toThrow();
+        });
+    });
+});
