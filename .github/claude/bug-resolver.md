@@ -134,8 +134,8 @@ Stop instead — comment on the issue with your analysis and options, replace
 
 # 5. Verify
 First decide whether the fix **needs E2E** — see "Needs E2E" below. Unit tests are still
-required either way; E2E is verification on top of them, done later by an agent running
-locally. The label only marks the PR for it — it never replaces a stop in step 4.
+required either way; E2E is verification on top of them, done later by an agent that has
+`claude-e2e` and a browser. The label only marks the PR for it — it never replaces a stop in step 4.
 
 Check what CI checks for the member you changed — lint, build and test:
 - Area `apis`, `mcp` or `ui`:
@@ -160,8 +160,8 @@ handle it like the stop case in step 4.
 ## Needs E2E
 This environment has no browser, no IdP credentials and no access to the homelab, so some
 fixes can pass every unit test and still be wrong. Those PRs get the `needs-e2e` label, so the
-owner sees which ones need more than code review: an agent running locally (with `claude-e2e`
-and a browser) verifies them before they merge. The fix needs E2E when its correctness depends on a real system that the tests mock or
+owner sees which ones need more than code review: an agent that has `claude-e2e`
+and a browser verifies them before they merge. The fix needs E2E when its correctness depends on a real system that the tests mock or
 cannot reach. Typical cases:
 - Auth: `packages/ui-auth`, a UI's auth wiring, an Authentik blueprint, an API's
   `AuthMethod`, trusted issuers, audience or JWKS config — anything about OAuth2/OIDC login,
