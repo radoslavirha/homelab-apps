@@ -283,8 +283,8 @@ ui/<ui-name>/
 - Framework: **Vitest**. Unit specs `*.spec.ts` co-located with source; integration specs `*.integration.spec.ts` with `PlatformTest` from `@tsed/platform-http/testing`.
 - Run: `pnpm --filter ./<member-path> test` (or `pnpm test` inside the member).
 - Conventions are path-scoped rules in `.apm/instructions/` (`tsed-testing`, `react-testing`); they load when you open a spec. A bug fix's test must fail without the fix — prove it with `bash scripts/check-regression-test.sh`.
-- **A path-scoped rule loads when a matching file is *read*, not when a new one is written** — so in
-  a new member, read `.apm/instructions/tsed-testing.instructions.md` before the first spec. The
+- **A path-scoped rule loads with the first matching file that is read or written** — so in a new
+  member, read `.apm/instructions/tsed-testing.instructions.md` before writing the first spec. The
   rules that get missed: every service, repository, mapper and endpoint has its own spec (handlers
   are covered by controller integration tests); resolve providers through DI (`PlatformTest.create` +
   `PlatformTest.get`, `vi.spyOn` on collaborators, `vi.spyOn(configService, 'config', 'get')` for
@@ -398,7 +398,8 @@ must then be deploy work only (values, a database, secrets), never a code change
 ## Doc frontmatter
 
 `README.md`, `AGENTS.md`, `docs/*.md` and every app and package `README.md` start with YAML
-frontmatter. Keep it true when you change the doc, and add it to a new one:
+frontmatter; the `AGENTS.md` files of members need none. Keep it true when you change the doc, and add it
+to a new one:
 
 - `type`: one of `repository` (root README), `agent-guide` (AGENTS.md), `component` (an app or
   package README), `reference`, `guide`, `proposal`.
@@ -418,5 +419,4 @@ frontmatter. Keep it true when you change the doc, and add it to a new one:
 
 A release (`.github/workflows/release.yaml`) builds every app that carries a changeset into
 `ghcr.io/radoslavirha/<name>` and bumps its image tag in the `homelab` repo at the path its
-`deploy.json` names. A new app is deployed with the `onboarding-to-homelab` skill. The
-`externalApis` ConfigMap shapes are in [docs/Deployment.md](./docs/Deployment.md).
+`deploy.json` names. A new app is deployed with the `onboarding-to-homelab` skill.

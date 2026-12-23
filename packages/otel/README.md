@@ -30,7 +30,7 @@ import { runJob, recordJobSkip, withEntryPointSpan, withClientSpan } from '@rado
 await runJob({ name: JOB_POLL, tracer: POLLER_TRACER, spanName: SPAN_TICK }, async ({ recordItem }) => { … });
 
 // inbound traffic (UDP datagram, queue message) → root span only; it is not a job
-await withEntryPointSpan({ name: SPAN_UDP_COMMAND, tracer: UDP_TRACER, kind: SpanKind.CONSUMER }, (span) => …);
+await withEntryPointSpan({ name: SPAN_QUEUE_MESSAGE, tracer: QUEUE_TRACER, kind: SpanKind.CONSUMER }, (span) => …);
 
 // outbound call over an uninstrumented protocol (miot UDP, raw dgram, fetch)
 await withClientSpan({ name: SPAN_MIOT_GET, tracer: MIOT_TRACER }, () => …);

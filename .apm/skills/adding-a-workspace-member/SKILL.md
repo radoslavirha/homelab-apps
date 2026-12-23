@@ -62,8 +62,8 @@ Then in the copy:
 
 **Then, before writing any code, read the rules that apply** — for an API
 `.apm/instructions/tsed-api.instructions.md` and `tsed-testing.instructions.md`, for a UI
-`react-testing.instructions.md`. They are path-scoped: they load when a matching file is *read*, never
-when a new one is written, so a member written from scratch misses every one of them otherwise —
+`react-testing.instructions.md`. They are path-scoped: they load with the first matching file that is
+read or written, which in a member written from scratch is after its first file —
 one class per file, DTOs (de)serialized with `Serializer`, `@radoslavirha/utils` guards, providers
 resolved through DI in tests.
 
