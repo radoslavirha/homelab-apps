@@ -16,8 +16,9 @@ import { DevicePostResponse } from '../models/DevicePostResponse.js';
 import { DeviceRequest } from '../models/DeviceRequest.js';
 import { GROUP_SIMPLIFIED_SPEC } from '../ModelGroups.js';
 import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
-import { Authenticate } from '@radoslavirha/tsed-auth';
+import { Authenticate, RequireRoles } from '@radoslavirha/tsed-auth';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
+import { AuthRole } from '../models/config/AuthRole.enum.js';
 import { DeviceNotificationsController } from './DeviceNotificationsController.js';
 
 @Description('Endpoints for miot device discovery, registration and management.')
@@ -35,6 +36,7 @@ export class DevicesController {
     ) {}
 
     @Post('/discover')
+    @RequireRoles(AuthRole.Admin)
     @Description('Sends a handshake to the device and returns its capabilities via MIoT spec. Does not persist anything.')
     @(Returns(200, DeviceDiscoverResponse).Groups(GROUP_SIMPLIFIED_SPEC))
     async discover(
@@ -44,6 +46,7 @@ export class DevicesController {
     }
 
     @Post('/')
+    @RequireRoles(AuthRole.Admin)
     @Description('Registers a device: performs handshake, fetches MIoT spec and persists the device to cache.')
     @(Returns(201, DevicePostResponse).Groups(GROUP_SIMPLIFIED_SPEC))
     @Returns(Conflict.STATUS, Conflict)
@@ -71,6 +74,7 @@ export class DevicesController {
     }
 
     @Delete('/:deviceId')
+    @RequireRoles(AuthRole.Admin)
     @Description('Deletes a registered device from the cache.')
     @Returns(204)
     @Returns(NotFound.STATUS, NotFound)

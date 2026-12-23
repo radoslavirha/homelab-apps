@@ -10,8 +10,9 @@ import { ModelPropertyOverride } from '../models/model-property-override/ModelPr
 import { ModelPropertyOverrideRequest } from '../models/model-property-override/ModelPropertyOverrideRequest.js';
 import { ModelPropertyOverridesResponse } from '../models/model-property-override/ModelPropertyOverridesResponse.js';
 import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
-import { Authenticate } from '@radoslavirha/tsed-auth';
+import { Authenticate, RequireRoles } from '@radoslavirha/tsed-auth';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
+import { AuthRole } from '../models/config/AuthRole.enum.js';
 
 @Description('Endpoints for managing custom (undocumented) property value overrides per device model.')
 @Controller('/model-property-overrides')
@@ -35,6 +36,7 @@ export class ModelPropertyOverridesController {
     }
 
     @Post('/')
+    @RequireRoles(AuthRole.Admin)
     @Description('Creates a new model property override, adding custom values to a property spec.')
     @Returns(201, ModelPropertyOverride)
     public async createOverride(
@@ -44,6 +46,7 @@ export class ModelPropertyOverridesController {
     }
 
     @Delete('/:id')
+    @RequireRoles(AuthRole.Admin)
     @Description('Deletes a model property override by ID.')
     @Returns(204)
     @Returns(NotFound.STATUS, NotFound)

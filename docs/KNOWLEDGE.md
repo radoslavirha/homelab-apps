@@ -51,7 +51,7 @@ private knowledge base (skill `knowledge-base`).
 | API | State |
 |-----|-------|
 | `qr-manager-api` | **Enforcing.** `/qr-codes` answers `401` without a valid token. `GET /r/:slug`, `/health*` and `GET /qr-codes/:id/image` stay open |
-| `miot-bridge-api` | **Enforcing.** All 16 REST routes need a token; `/health*` stays open. Commands also arrive over MQTT, which no decorator reaches — that identity is the broker's. The UDP command listener is gone |
+| `miot-bridge-api` | **Enforcing.** Every REST route needs a token, and every write route the role `miot-bridge.admin`; `/health*` stays open. Commands also arrive over MQTT, which no decorator reaches — that identity is the broker's. The UDP command listener is gone |
 | `knowledge-base-api` | **Enforcing.** One trust domain, `IDP`, on every route but `/health*` and the Swagger UI; no role names in code: each knowledge base maps the levels `READER` / `EDITOR` / `ADMIN` to IdP roles (`knowledgeBases[].roles`); reads need `READER`, writes `EDITOR`, `POST /reindex` `ADMIN`, in every knowledge base touched. No level in a knowledge base is `404`, as for a missing one |
 | `knowledge-base-mcp` (MCP) | **Enforcing.** Every endpoint is an OAuth resource server; a token needs one of the endpoint's roles, and each tool its level (`reader` to search and read, `editor` to write). It calls the API with its own `knowledge-base-mcp` token, never the caller's, naming the caller in `On-Behalf-Of` on a write |
 | `interactive-map-feeder-api` | **Enforcing.** One trust domain, `IDP`, on all four routes. The LaskaKit map logs in against the same IdP from its own Authentik application, so it is a second row in `trustedIssuers` rather than a second domain. The map has no credential yet |

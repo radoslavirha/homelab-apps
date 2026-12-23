@@ -42,7 +42,10 @@ describe('DeviceNotificationsController (integration)', () => {
         // A second agent carrying a valid token as a default header. Two agents
         // rather than one, because `agent.set` is sticky — an authenticated
         // agent cannot also serve the anonymous cases.
-        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
+        // Carries the admin role, because the write routes here require it.
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), {
+            claims: { roles: ['miot-bridge.admin'] }
+        });
     });
     afterEach(() => TestContainersMongo.reset());
 
@@ -75,6 +78,34 @@ describe('DeviceNotificationsController (integration)', () => {
                 const response = await call(api);
 
                 expect(response.status).not.toBe(401);
+            });
+        });
+
+        describe('authorization, on top of authentication', () => {
+            const withRoles = (...roles: string[]) =>
+                TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), { claims: { roles } });
+
+            const writes: ReadonlyArray<readonly [string, string]> = [
+                ['post', '/devices/671b00000000000000000001/notifications'],
+                ['delete', '/devices/671b00000000000000000001/notifications'],
+                ['delete', '/devices/671b00000000000000000001/notifications/n1']
+            ];
+            const reads: ReadonlyArray<readonly [string, number]> = [
+                ['/devices/671b00000000000000000001/notifications', 200]
+            ];
+
+            it.each(writes)('%s %s refuses a verified caller without the admin role', async (method, path) => {
+                const reader = await withRoles('miot-bridge.reader');
+                const nobody = await withRoles();
+
+                await reader[method as 'post'](path).expect(403);
+                await nobody[method as 'post'](path).expect(403);
+            });
+
+            it.each(reads)('get %s needs no role', async (path, status) => {
+                const nobody = await withRoles();
+
+                await nobody.get(path).expect(status);
             });
         });
 
@@ -191,6 +222,17 @@ describe('DeviceNotificationsController (integration)', () => {
             await api.delete('/devices/d1/notifications/a').expect(204);
 
             expect(poller.removeSubscription).toHaveBeenCalledWith('d1', 'vacuum:mode');
+        });
+
+        it('deletes every subscription of the device', async () => {
+            expect.assertions(2);
+            const deleteAll = vi.spyOn(PlatformTest.get<NotificationStorageService>(NotificationStorageService), 'deleteAllByDeviceId').mockResolvedValue(undefined);
+            vi.spyOn(poller, 'removeAllSubscriptions').mockImplementation(() => undefined);
+
+            await api.delete('/devices/d1/notifications').expect(204);
+
+            expect(deleteAll).toHaveBeenCalledWith('d1');
+            expect(poller.removeAllSubscriptions).toHaveBeenCalledWith('d1');
         });
     });
 
