@@ -45,6 +45,7 @@ apply whichever way a person comes in.
 |-----|--------------|-----|
 | knowledge-base-ui | A person, in the browser | OIDC with PKCE through the client `knowledge-base-ui`. Only members of the group `knowledge-base-ui-user` may use the UI. The token is addressed to knowledge-base-api, and the UI shows the documents only of the knowledge bases the person holds a role in; any other one is a single grey node |
 | knowledge-base-mcp | A person, through their MCP client | OAuth 2.1 (the MCP authorization spec) through the shared client registration `knowledge-base-mcp-clients`, gated by the group `knowledge-base-mcp-clients-user`. Each endpoint accepts only tokens for its own knowledge base. `reader` gets the reading tools, `editor` also `write` and `delete` |
+| knowledge-base-mcp | An agent that runs unattended in CI | `client_credentials` through the client `knowledge-base-agents`, on endpoints of its own (`/development-agents`, `/loxone-agents`), because an endpoint trusts one issuer. It holds `reader` only |
 | knowledge-base-api | A service or a person, with a bearer token | Trusts tokens from three Authentik issuers: `knowledge-base-ui` (people in the UI), `knowledge-base-mcp` (the MCP server itself) and `postman` (people calling it by hand). `READER` reads, `EDITOR` writes, `ADMIN` reindexes |
 
 The MCP server never passes the caller's token on. It calls the API with its own
@@ -59,7 +60,7 @@ Production on server1 only; there is no sandbox, because the knowledge bases exi
 |-----|-----|
 | knowledge-base-ui | `https://apps.server1.homelab.irha.cz/knowledge-base/` (LAN only) |
 | knowledge-base-api | `https://api.server1.homelab.irha.cz/kb/knowledge-base` (LAN only) |
-| knowledge-base-mcp | `https://mcp.irha.cz/kb/development`, `https://mcp.irha.cz/kb/loxone` |
+| knowledge-base-mcp | `https://mcp.irha.cz/kb/development`, `https://mcp.irha.cz/kb/loxone`; for unattended agents `…/kb/development-agents`, `…/kb/loxone-agents` |
 
 ## Opening a document
 
