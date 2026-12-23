@@ -1,5 +1,13 @@
 # knowledge-base
 
+## 2.0.2
+
+### Patch Changes
+
+- [#553](https://github.com/radoslavirha/homelab-apps/pull/553) [`a3741dc`](https://github.com/radoslavirha/homelab-apps/commit/a3741dcdc1cab56c7560ab700beae86888686d98) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - `links` no longer shows the title, frontmatter and computed fields of a document in a knowledge base the caller holds no reader role on.
+
+- [#564](https://github.com/radoslavirha/homelab-apps/pull/564) [`6856fa9`](https://github.com/radoslavirha/homelab-apps/commit/6856fa9988899964e0b6372f30ba39dfc5b24412) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on `gcr.io/distroless/nodejs24-debian13:nonroot`. The Debian 12 tag no longer gets updates.
+
 ## 2.0.1
 
 ### Patch Changes

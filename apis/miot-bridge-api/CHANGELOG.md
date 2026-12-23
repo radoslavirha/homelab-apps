@@ -1,5 +1,15 @@
 # miot-bridge
 
+## 0.32.0
+
+### Minor Changes
+
+- [#565](https://github.com/radoslavirha/homelab-apps/pull/565) [`f51b699`](https://github.com/radoslavirha/homelab-apps/commit/f51b699f33e2f48acf5c02ab7807c43ea351c0c4) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Write routes now require the role `miot-bridge.admin`, like `/command`: `POST` and `DELETE` on `/devices`, `/devices/:deviceId/notifications` and `/model-property-overrides`, and `POST /devices/discover`. Callers without the role get `403`. `GET` routes are unchanged.
+
+### Patch Changes
+
+- [#564](https://github.com/radoslavirha/homelab-apps/pull/564) [`6856fa9`](https://github.com/radoslavirha/homelab-apps/commit/6856fa9988899964e0b6372f30ba39dfc5b24412) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on `gcr.io/distroless/nodejs24-debian13:nonroot`. The Debian 12 tag no longer gets updates.
+
 ## 0.31.4
 
 ### Patch Changes
