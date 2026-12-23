@@ -13,8 +13,8 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 
 ## Consumed By
 
-- A person with a `postman` token, on the LAN route `https://api.server1.homelab.irha.cz/kb/knowledge-base`
-- `knowledge-base-ui`, in production, with the signed-in person's token (Authentik client `knowledge-base-ui`): `GET /knowledge-bases`, `GET /documents/facets` and `GET /documents/graph`. Its origin is the only one CORS allows
+- A person with a token from a client for calling APIs by hand
+- `knowledge-base-ui`, in production, with the signed-in person's token (from the UI's own Authentik client): `GET /knowledge-bases`, `GET /documents/facets` and `GET /documents/graph`. Its origin is the only one CORS allows
 - The knowledge-base MCP server, with its own client-credentials token: search, read, and the write routes on behalf of its user
 - Later: a chat-UI retrieval filter, with its own Authentik client
 
@@ -31,7 +31,7 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 
 Every route but `/health*` and the API documentation (the Swagger landing page at `/` and the UI it links to) needs a verified bearer token. What it may do is decided per knowledge base: each maps the levels `READER` (search, read, links, status, knowledge bases, conventions), `EDITOR` (`PUT`/`DELETE /documents`) and `ADMIN` (`POST /reindex`) to IdP roles in `knowledgeBases[].roles`, and a route needs its level in every knowledge base it touches. Levels are independent: a role grants only the levels it is listed under. `kb` defaults to every knowledge base the caller holds the route's level in (`403` when there is none). A knowledge base the caller holds no level in answers `404`, the same as one that does not exist; one it sees but lacks the level for answers `403`.
 
-Who the caller is and what it may do are configured apart. **Who:** one `auth.IDP` block for the whole API: its trusted issuers (production: `knowledge-base-mcp`, the MCP server's own client, and `postman`, people), each with the API's own audience, `knowledge-base-api-<cluster>-<namespace>`, the same for every knowledge base. The API is one resource, and one request may span several knowledge bases (`kb` defaults to all of them), so a token addressed to one knowledge base would not fit. **What:** each knowledge base's own roles, `knowledge-base-<id>.<level>` from its Authentik application, which callers' tokens carry through `accesses`. knowledge-base-mcp is different on purpose: each of its endpoints is a resource of its own, so its tokens are addressed to the knowledge base's application; the roles are the same.
+Who the caller is and what it may do are configured apart. **Who:** one `auth.IDP` block for the whole API: its trusted issuers (one per client: the UI's, the MCP server's own, and one for people calling it by hand), each with the API's own audience, `knowledge-base-api-<cluster>-<namespace>`, the same for every knowledge base. The API is one resource, and one request may span several knowledge bases (`kb` defaults to all of them), so a token addressed to one knowledge base would not fit. **What:** each knowledge base's own roles, `knowledge-base-<id>.<level>` from its Authentik application, which callers' tokens carry through `accesses`. knowledge-base-mcp is different on purpose: each of its endpoints is a resource of its own, so its tokens are addressed to the knowledge base's application; the roles are the same.
 
 | Method | Path | Description |
 |--------|------|-------------|

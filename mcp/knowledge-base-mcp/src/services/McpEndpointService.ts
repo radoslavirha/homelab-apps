@@ -13,7 +13,7 @@ import { ConfigService } from './ConfigService.js';
 /**
  * The MCP endpoint a tool call came in on, and who made it.
  *
- * An endpoint is its knowledge base: `/development` serves `development` and nothing else, as configured
+ * An endpoint is its knowledge base: `/<kb>` serves `<kb>` and nothing else, as configured
  * in `mcpServers[].kb`. A caller never names one. platform-mcp registers tool names globally,
  * so every endpoint shares the same tool instances; a tool asks this service, which matches the
  * path of the request being handled against the mounted endpoints.

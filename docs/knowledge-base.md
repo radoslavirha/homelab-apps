@@ -1,6 +1,6 @@
 ---
 type: guide
-description: "Overview of the knowledge-base system for newcomers: what knowledge-base-api, knowledge-base-mcp and knowledge-base-ui each do, who calls what, how each signs in, and where they run."
+description: "Overview of the knowledge-base system for newcomers: what knowledge-base-api, knowledge-base-mcp and knowledge-base-ui each do, who calls what, how each signs in, and where deployment facts are."
 tags: [knowledge-base, mcp, ui, auth, authentik, openknowledge, github]
 ---
 
@@ -15,18 +15,18 @@ repositories searchable, readable and writable:
 | [`knowledge-base-mcp`](../mcp/knowledge-base-mcp/README.md) | MCP server: one endpoint per knowledge base, with tools to search, list, read, follow links and write. It answers every tool call from the API | AI agents in MCP clients: Claude Code, Claude on the web, desktop or phone, VS Code |
 | [`knowledge-base-ui`](../ui/knowledge-base-ui/README.md) | Web page that draws the graph of links between the documents, previews a document, and opens it in OpenKnowledge or on GitHub. Only reads | People, in a browser |
 
-Today two knowledge bases are served: `development` (cross-repository decisions, contracts and
-specs) and `loxone`. To start a new one, see
+Which knowledge bases are served is configuration; the apps know none by name. Below, `<kb>` stands for
+a knowledge base's id. To start a new one, see
 [Building a knowledge base](../apis/knowledge-base-api/docs/building-a-knowledge-base.md).
 
 ## Who calls what
 
 ```mermaid
 graph LR
-    Browser["Browser"] -->|"OIDC sign-in"| UIClient["Authentik client\nknowledge-base-ui"]
+    Browser["Browser"] -->|"OIDC sign-in"| UIClient["Authentik client\nof the UI"]
     Browser -->|"page"| UI["knowledge-base-ui"]
     UI -->|"GET /knowledge-bases\nGET /documents/facets\nGET /documents/graph\n(user's token)"| API["knowledge-base-api"]
-    MCPClient["MCP client\n(Claude Code, claude.ai)"] -->|"OAuth sign-in"| MCPClients["Authentik client\nknowledge-base-mcp-clients"]
+    MCPClient["MCP client\n(Claude Code, claude.ai)"] -->|"OAuth sign-in"| MCPClients["Authentik client\nshared by MCP clients"]
     MCPClient -->|"MCP tools\n(user's token)"| MCP["knowledge-base-mcp"]
     MCP -->|"client_credentials token\n+ On-Behalf-Of on writes"| API
     API -->|"read, commit"| Git["GitHub: one repository\nper knowledge base"]
@@ -43,23 +43,20 @@ apply whichever way a person comes in.
 
 | App | Who signs in | How |
 |-----|--------------|-----|
-| knowledge-base-ui | A person, in the browser | OIDC with PKCE through the client `knowledge-base-ui`. Only members of the group `knowledge-base-ui-user` may use the UI. The token is addressed to knowledge-base-api, and the UI shows the documents only of the knowledge bases the person holds a role in; any other one is a single grey node |
-| knowledge-base-mcp | A person, through their MCP client | OAuth 2.1 (the MCP authorization spec) through the shared client registration `knowledge-base-mcp-clients`, gated by the group `knowledge-base-mcp-clients-user`. Each endpoint accepts only tokens for its own knowledge base. `reader` gets the reading tools, `editor` also `write` and `delete` |
-| knowledge-base-api | A service or a person, with a bearer token | Trusts tokens from three Authentik issuers: `knowledge-base-ui` (people in the UI), `knowledge-base-mcp` (the MCP server itself) and `postman` (people calling it by hand). `READER` reads, `EDITOR` writes, `ADMIN` reindexes |
+| knowledge-base-ui | A person, in the browser | OIDC with PKCE through the UI's own client, which can be limited to a group. The token is addressed to knowledge-base-api, and the UI shows the documents only of the knowledge bases the person holds a role in; any other one is a single grey node |
+| knowledge-base-mcp | A person, through their MCP client | OAuth 2.1 (the MCP authorization spec) through one client registration that all MCP clients share. An agent that runs unattended can use the same registration, if the authorization server issues it a token without a login page. Each endpoint accepts only tokens for its own knowledge base. `reader` gets the reading tools, `editor` also `write` and `delete` |
+| knowledge-base-api | A service or a person, with a bearer token | Trusts tokens from the issuers it is configured with, one per client: the UI's, the MCP server's own, and one for people calling it by hand. `READER` reads, `EDITOR` writes, `ADMIN` reindexes |
 
 The MCP server never passes the caller's token on. It calls the API with its own
-`client_credentials` token (client `knowledge-base-mcp`, editor in every knowledge base it serves),
+`client_credentials` token (a client of its own, editor in every knowledge base it serves),
 and on a write it names the person in the `On-Behalf-Of` header, so the commit says who it was for.
 
 ## Where it runs
 
-Production on server1 only; there is no sandbox, because the knowledge bases exist nowhere else.
-
-| App | URL |
-|-----|-----|
-| knowledge-base-ui | `https://apps.server1.homelab.irha.cz/knowledge-base/` (LAN only) |
-| knowledge-base-api | `https://api.server1.homelab.irha.cz/kb/knowledge-base` (LAN only) |
-| knowledge-base-mcp | `https://mcp.irha.cz/kb/development`, `https://mcp.irha.cz/kb/loxone` |
+The apps run wherever they are deployed; hosts, knowledge bases, clients and groups are that
+deployment's configuration. For the homelab they are in the
+[homelab repository](https://github.com/radoslavirha/homelab), in `docs/architecture.md` and
+`docs/identity.md`.
 
 ## Opening a document
 

@@ -65,13 +65,12 @@ repository's value wins.
 
 ## Production
 
-Deployed to production on server1 only, at `https://apps.server1.homelab.irha.cz/knowledge-base/`
-(LAN only), calling `https://api.server1.homelab.irha.cz/kb/knowledge-base`.
+Deployed to production only. Its host, base path and API URL are the deployment's configuration.
 
 ## Sign-in
 
-OIDC with PKCE through the Authentik client `knowledge-base-ui`; no refresh token, the session renews
-silently. Only members of the group `knowledge-base-ui-user` may use the UI. The token is addressed to
+OIDC with PKCE through the Authentik client in `auth.clientId`; no refresh token, the session renews
+silently. The client can be limited to a group in Authentik. The token is addressed to
 `knowledge-base-api` and carries the person's knowledge base roles (`knowledge-base-<kb>.reader`, …):
 the graph holds the documents of the knowledge bases they may read, and every other one is a single
 grey node. Logging out ends on Authentik's own page.
