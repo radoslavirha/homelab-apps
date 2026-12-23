@@ -6,19 +6,23 @@ never change code, push, merge, approve or close anything, and you never print a
 A daily Claude Code cloud session runs this file. A session on the owner's machine follows the
 same file for the checks the cloud could not run.
 
-Use `gh` for GitHub; where it is missing, use the GitHub tools the session has.
+Use `gh api` for GitHub. A cloud session refuses GitHub's GraphQL API, which `gh pr` and
+`gh issue` use, so the commands below call the REST API. They work on the owner's machine too.
 
 # 1. Queue
 Read this file and the skills from `main`, never from a pull request's branch.
 
 ```bash
-gh pr list -R radoslavirha/homelab-apps --state open --label needs-e2e --search "sort:created-asc" \
-  --json number,title,author,isCrossRepository,headRefName,headRefOid
+gh api "repos/radoslavirha/homelab-apps/issues?labels=needs-e2e&state=open&sort=created&direction=asc&per_page=100" \
+  --jq '.[] | select(.pull_request) | .number'
+gh api repos/radoslavirha/homelab-apps/pulls/<N> \
+  --jq '{author: .user.login, from: .head.repo.full_name, branch: .head.ref, head: .head.sha, title, body}'
+gh api --paginate "repos/radoslavirha/homelab-apps/issues/<N>/comments?per_page=100" \
+  --jq '.[] | select(.user.login == "<your account>" and (.body | startswith("<!-- e2e-check"))) | .body'
 ```
 
-- Take only pull requests by the agents' bot (`claude-agent-irha`, which `gh` shows as
-  `app/claude-agent-irha`) or the owner (`radoslavirha`), from a branch of this repository
-  (`isCrossRepository` is `false`).
+- Take only pull requests by the agents' bot (`claude-agent-irha[bot]`) or the owner
+  (`radoslavirha`), from a branch of this repository (`from` is `radoslavirha/homelab-apps`).
 - Skip one whose current head commit already has a complete result: a comment by the account you
   act as that starts with `<!-- e2e-check <head commit> -->` and has a row for every check the
   description lists now. The description can change without a new commit; then run only the
@@ -92,6 +96,8 @@ One comment per pull request, in this form:
 | Redirect behind the proxy | after deployment | needs a deployed app |
 ```
 
+- Write it to a file and post it with
+  `gh api repos/radoslavirha/homelab-apps/issues/<N>/comments -F body=@<file>`.
 - The first line is exact, with the full commit hash: the next run finds the result by it, and
   it keeps the comment from starting the feedback agent.
 - Result is one of `passed`, `failed`, `after deployment`, `not possible here`. For the last one,
@@ -106,7 +112,7 @@ Remove `needs-e2e` only when every listed check passed on the current head commi
 head again right before: after a new push the label stays, and the next run checks that commit.
 
 ```bash
-gh pr edit <N> -R radoslavirha/homelab-apps --remove-label needs-e2e
+gh api -X DELETE repos/radoslavirha/homelab-apps/issues/<N>/labels/needs-e2e
 ```
 
 In every other case the label stays. A failed check starts nothing by itself: the owner reads the
