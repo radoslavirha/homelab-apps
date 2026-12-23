@@ -79,7 +79,16 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
-    public toLinks(response: DocumentLinksResponseDTO): LinksOutput {
+    /**
+     * The links of a document. knowledge-base-api answers as this server's own client, which reads every
+     * knowledge base, so it fills in the `title`, `metadata` and `computed` of a linked document the
+     * caller may not read. Those three are kept only for a link in a knowledge base of `readable`
+     * (link ids); a link into any other gets null. A link that names no knowledge base (an external URL) has no document behind it and is passed on.
+     */
+    public toLinks(response: DocumentLinksResponseDTO, readable: ReadonlySet<string>): LinksOutput {
+        const visible = (kb: string | null | undefined): boolean => CommonUtils.isNil(kb) || readable.has(kb);
+
+
         return CommonUtils.buildModelStrict(LinksOutput, {
             forward: response.forward.map((link) => CommonUtils.buildModelStrict(ForwardLink, {
                 kb: link.kb,
@@ -89,18 +98,18 @@ export class KnowledgeBaseMapper extends MappingUtils {
                 origin: link.origin,
                 exists: link.exists,
                 reason: link.reason,
-                title: link.title,
-                metadata: link.metadata,
-                computed: link.computed
+                title: visible(link.kb) ? link.title : null,
+                metadata: visible(link.kb) ? link.metadata : null,
+                computed: visible(link.kb) ? link.computed : null
             })),
             backlinks: response.backlinks.map((link) => CommonUtils.buildModelStrict(Backlink, {
                 kb: link.kb,
                 id: link.id,
                 anchor: link.anchor,
                 origin: link.origin,
-                title: link.title,
-                metadata: link.metadata,
-                computed: link.computed
+                title: visible(link.kb) ? link.title : null,
+                metadata: visible(link.kb) ? link.metadata : null,
+                computed: visible(link.kb) ? link.computed : null
             }))
         });
     }

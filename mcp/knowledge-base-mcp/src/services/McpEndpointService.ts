@@ -5,7 +5,7 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { getContext, Injectable, ProviderScope, Scope } from '@tsed/di';
 import { Forbidden, InternalServerError } from '@tsed/exceptions';
 import type { PlatformContext } from '@tsed/platform-http';
-import type { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
+import { KnowledgeBaseRole } from '../models/config/KnowledgeBaseRole.enum.js';
 import { DEFAULT_SEARCH_CONFIG, type McpSearchConfig } from '../models/config/McpSearchConfig.js';
 import type { McpServerConfig } from '../models/config/McpServerConfig.js';
 import { ConfigService } from './ConfigService.js';
@@ -58,6 +58,22 @@ export class McpEndpointService {
         const principal = McpEndpointService.principalOf(ctx);
 
         return CommonUtils.notNil(principal) && new RoleMapping(endpoint.auth.roles).holds(principal, level);
+    }
+
+    /**
+     * The `kb` of every endpoint whose READER role the caller holds, this one included: the knowledge
+     * bases the caller may read. Empty for a request no one has authenticated yet.
+     */
+    public readableKnowledgeBases(): string[] {
+        const principal = McpEndpointService.principalOf(this.current().ctx);
+
+        if (CommonUtils.isNil(principal)) {
+            return [];
+        }
+
+        return this.configService.config.mcpServers
+            .filter((server) => new RoleMapping(server.auth.roles).holds(principal, KnowledgeBaseRole.Reader))
+            .map((server) => server.kb);
     }
 
     /**
