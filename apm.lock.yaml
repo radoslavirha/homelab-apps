@@ -1,11 +1,6 @@
 lockfile_version: '1'
-<<<<<<< HEAD
-generated_at: '2026-12-23T00:46:37.913466+00:00'
-apm_version: 0.28.0
-=======
 generated_at: '2026-12-23T14:00:31.883679+00:00'
 apm_version: 0.31.0
->>>>>>> MERGE_HEAD
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: toolkit-adoption
@@ -233,96 +228,6 @@ dependencies:
   content_hash: sha256:f02acd6d177fb132080fda9765e8ed464c5dcd7683d29ed5e709fa0f975cb88e
   declared_license: MIT
 deployments:
-- kind: project-relative
-  target: agents
-  value: .agents/skills/add-workspace-member
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: null
-- kind: project-relative
-  target: agents
-  value: .agents/skills/add-workspace-member/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:0d8be337dc14c9daad150789ffa8854dafd72e64d927697b998f69c7017bc972
-- kind: project-relative
-  target: agents
-  value: .agents/skills/instrument-entry-point
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: null
-- kind: project-relative
-  target: agents
-  value: .agents/skills/instrument-entry-point/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:dde43317847d390b4f6d3515d52e8d6ab6d99adce9533f3507f4e99597a80f79
-- kind: project-relative
-  target: agents
-  value: .agents/skills/onboard-to-homelab
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: null
-- kind: project-relative
-  target: agents
-  value: .agents/skills/onboard-to-homelab/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:a63e5f55956b4be8111c7afe109b5f453a96ad662add3ccaaf9b2c31cdbe5a8e
-- kind: project-relative
-  target: agents
-  value: .agents/skills/update-docs
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: null
-- kind: project-relative
-  target: agents
-  value: .agents/skills/update-docs/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:7a1d94bcdfecfdb6dbabde23c41994664a6a343ddc04ed755b847ec60cdcd43e
-- kind: project-relative
-  target: agents
-  value: .agents/skills/verify-auth-in-browser
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: null
-- kind: project-relative
-  target: agents
-  value: .agents/skills/verify-auth-in-browser/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - .
-  active_owner: .
-  content_hash: sha256:d4f05055a8381ab1b04bad9d2fd19836269fc907a2d7fb97d07562b4b0b54f75
 - kind: project-relative
   target: claude
   value: .claude/rules/react-testing.md
@@ -781,9 +686,6 @@ deployments:
   owners:
   - .
   active_owner: .
-<<<<<<< HEAD
-  content_hash: sha256:12da1e23b9ac546e533e5904d0cb29a9f19b551cc789afb3fd0cf9aa73e67466
-=======
   content_hash: sha256:719d5fff52012c9a81a34dde62d4794377871db5391b8e2b47f7005374fcf8b9
 - kind: project-relative
   target: legacy
@@ -875,7 +777,6 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:d4f05055a8381ab1b04bad9d2fd19836269fc907a2d7fb97d07562b4b0b54f75
->>>>>>> MERGE_HEAD
 local_deployed_files:
 - .agents/skills/add-workspace-member
 - .agents/skills/add-workspace-member/SKILL.md

@@ -126,6 +126,19 @@ describe('KnowledgeBaseMapper', () => {
         expect(output.backlinks[0]).toEqual(expect.objectContaining({ kb: 'secret-kb', id: 'notes/b.md', title: null, metadata: null, computed: null }));
     });
 
+    it('leaves metadata and computed out of such a link when they were not asked for', () => {
+        const output = mapper.toLinks(Serializer.deserialize({
+            forward: [{ kb: 'secret-kb', id: 'notes/a.md', url: null, anchor: null, origin: 'body', exists: true, reason: null, title: 'A' }],
+            backlinks: [{ kb: 'secret-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'B' }]
+        }, DocumentLinksResponseDTO), new Set(['dev-kb']));
+
+        for (const link of [...output.forward, ...output.backlinks]) {
+            expect(link.title).toBeNull();
+            expect(link.metadata).toBeUndefined();
+            expect(link.computed).toBeUndefined();
+        }
+    });
+
     describe('toLinkAudit', () => {
         const graph = Serializer.deserialize({
             nodes: [

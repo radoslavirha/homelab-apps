@@ -509,14 +509,28 @@ describe('Tools (integration, through MCP)', () => {
         ]);
     });
 
-    it('links: without metadata the upstream call carries no include', async () => {
-        expect.assertions(2);
+    it('links: without metadata the upstream call carries no include, and no link carries the fields', async () => {
+        expect.assertions(3);
 
-        const links = vi.spyOn(api, 'links').mockResolvedValue(Serializer.deserialize({ forward: [], backlinks: [] }, DocumentLinksResponseDTO));
+        const links = vi.spyOn(api, 'links').mockResolvedValue(Serializer.deserialize({
+            forward: [],
+            backlinks: [
+                { kb: 'dev-kb', id: 'notes/own.md', anchor: null, origin: 'body', title: 'Own' },
+                { kb: 'loxone', id: 'notes/other.md', anchor: null, origin: 'body', title: 'Other' }
+            ]
+        }, DocumentLinksResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
 
         const result = await callTool('links', { id: DOCUMENT.externalId });
 
         expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toEqual({
+            forward: [],
+            backlinks: [
+                { kb: 'dev-kb', id: 'notes/own.md', anchor: null, origin: 'body', title: 'Own' },
+                { kb: 'loxone', id: 'notes/other.md', anchor: null, origin: 'body', title: null }
+            ]
+        });
         expect(links).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, include: undefined }));
     });
 
