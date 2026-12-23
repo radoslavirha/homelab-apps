@@ -74,6 +74,11 @@ In it, a cloud session runs `bash scripts/cloud-bootstrap.sh`; on the owner's ma
   `main` checkout: one login per app and run, then reuse the session, also for the next pull
   request. A rejected login is never repeated: report every check that needs it as not possible
   here.
+- **In a cloud session,** Playwright is already installed: run the scripts that need it with
+  `NODE_PATH=/opt/node-tools/node_modules`.
+- **A UI image in a cloud session:** the machine has no IPv6, so nginx stops at `listen [::]:8080`.
+  Mount a copy of the app's `nginx.conf.template` without that line over
+  `/etc/nginx/templates/default.conf.template`, and say so in the evidence.
 - **Observe the behavior the check names.** A build that passes or a page that loads proves
   nothing else.
 - **A check that fails:** make sure that the app was set up right and the failure is the change's.
