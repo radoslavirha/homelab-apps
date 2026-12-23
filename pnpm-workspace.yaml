@@ -5,38 +5,38 @@ packages:
   - ui/*
 
 catalog:
-  '@modelcontextprotocol/server': ^2.4.0
-  '@radoslavirha/config-eslint': ^0.5.2
-  '@radoslavirha/config-tsdown': 0.2.8
+  '@modelcontextprotocol/server': ^2.6.0
+  '@radoslavirha/config-eslint': ^0.5.3
+  '@radoslavirha/config-tsdown': 0.2.9
   '@radoslavirha/config-typescript': ^1.2.0
-  '@radoslavirha/config-vitest': ^0.6.0
+  '@radoslavirha/config-vitest': ^0.6.1
   '@radoslavirha/knowledge-base-links': ^0.2.0
   '@radoslavirha/redaction': ^0.3.10
-  '@radoslavirha/tsed-common': ^0.7.5
-  '@radoslavirha/tsed-configuration': ^0.11.6
-  '@radoslavirha/tsed-logger': ^0.8.3
-  '@radoslavirha/tsed-platform': ^6.0.12
-  '@radoslavirha/tsed-swagger': ^9.1.27
+  '@radoslavirha/tsed-common': ^0.7.6
+  '@radoslavirha/tsed-configuration': ^0.11.7
+  '@radoslavirha/tsed-logger': ^0.8.4
+  '@radoslavirha/tsed-platform': ^6.0.13
+  '@radoslavirha/tsed-swagger': ^9.1.28
   '@radoslavirha/utils': ^0.11.0
-  '@radoslavirha/tsed-mongoose': ^5.1.7
-  '@types/node': ^26.6.6
+  '@radoslavirha/tsed-mongoose': ^5.1.8
+  '@types/node': ^26.6.12
   '@types/supertest': ^7.2.1
-  '@vitest/coverage-v8': ^5.1.0
-  axios: ^1.21.0
+  '@vitest/coverage-v8': ^5.1.2
+  axios: ^1.22.0
   cockatiel: ^4.0.0
   cross-env: ^10.1.0
   esbuild: ^0.28.2
-  eslint: ^10.14.0
-  jose: ^6.2.16
-  mongoose: 9.12.0
+  eslint: ^10.17.0
+  jose: ^6.3.1
+  mongoose: 9.13.6
   nodemon: ^3.1.14
   supertest: ^7.3.2
-  tsdown: 0.23.7
+  tsdown: 0.23.11
   tslib: ^2.9.1
   typescript: ^6.0.3
-  typescript-eslint: ^8.72.1
+  typescript-eslint: ^8.77.0
   umzug: 3.8.3
-  vitest: ^5.1.0
+  vitest: ^5.1.2
   zod: 4.6.7
 
 catalogs:
@@ -51,70 +51,66 @@ catalogs:
     express: ^5.3.0
   otel:
     '@opentelemetry/api': ^1.10.0
-    '@opentelemetry/context-async-hooks': ^3.1.0
-    '@opentelemetry/core': ^3.1.0
-    '@opentelemetry/exporter-logs-otlp-http': ^0.301.0
-    '@opentelemetry/exporter-metrics-otlp-http': ^0.301.0
-    '@opentelemetry/exporter-trace-otlp-http': ^0.301.0
-    '@opentelemetry/instrumentation': ^0.301.0
-    '@opentelemetry/instrumentation-express': ^0.73.0
-    '@opentelemetry/instrumentation-http': ^0.301.0
-    '@opentelemetry/instrumentation-mongoose': ^0.71.0
-    '@opentelemetry/instrumentation-pg': ^0.78.0
-    '@opentelemetry/instrumentation-undici': ^0.35.0
-    '@opentelemetry/instrumentation-winston': ^0.70.0
-    '@opentelemetry/resources': ^3.1.0
-    '@opentelemetry/sdk-logs': ^3.1.0
-    '@opentelemetry/sdk-metrics': ^3.1.0
-    '@opentelemetry/sdk-node': ^0.301.0
-    '@opentelemetry/sdk-trace': ^3.1.0
+    '@opentelemetry/context-async-hooks': ^3.2.0
+    '@opentelemetry/core': ^3.2.0
+    '@opentelemetry/exporter-logs-otlp-http': ^0.303.0
+    '@opentelemetry/exporter-metrics-otlp-http': ^0.303.0
+    '@opentelemetry/exporter-trace-otlp-http': ^0.303.0
+    '@opentelemetry/instrumentation': ^0.303.0
+    '@opentelemetry/instrumentation-express': ^0.75.0
+    '@opentelemetry/instrumentation-http': ^0.303.0
+    '@opentelemetry/instrumentation-mongoose': ^0.73.0
+    '@opentelemetry/instrumentation-pg': ^0.80.0
+    '@opentelemetry/instrumentation-undici': ^0.37.0
+    '@opentelemetry/instrumentation-winston': ^0.72.0
+    '@opentelemetry/resources': ^3.2.0
+    '@opentelemetry/sdk-logs': ^3.2.0
+    '@opentelemetry/sdk-metrics': ^3.2.0
+    '@opentelemetry/sdk-node': ^0.303.0
+    '@opentelemetry/sdk-trace': ^3.2.0
     '@opentelemetry/semantic-conventions': ^1.45.0
-    '@opentelemetry/winston-transport': ^0.35.0
+    '@opentelemetry/winston-transport': ^0.35.1
   react:
-    # vitest/@vitest+coverage-v8 pinned to 4.x: jest-dom@7.0.1's vitest.d.ts
-    # augments Assertion<T=any>, but vitest 5 changed it to Assertion<R,T>
-    # (2 required params) — merge fails, matcher types vanish. Bump once
-    # jest-dom ships vitest-5-compatible types.
-    '@testing-library/jest-dom': ^7.0.1
+    '@testing-library/jest-dom': ^8.0.0
     '@testing-library/react': ^16.3.3
-    '@testing-library/user-event': ^14.6.8
-    '@types/react': ^19.3.0
+    '@testing-library/user-event': ^14.6.15
+    '@types/react': ^19.3.4
     '@types/react-dom': ^19.3.0
-    '@vitejs/plugin-react': ^6.3.0
-    '@vitest/coverage-v8': ^5.1.0
-    jsdom: ^31.0.0
+    '@vitejs/plugin-react': ^6.4.0
+    '@vitest/coverage-v8': ^5.1.2
+    jsdom: ^31.3.0
     oidc-client-ts: ^3.5.0
     react: ^19.3.1
     react-dom: ^19.3.1
-    react-router-dom: ^7.18.5
-    vite: ^8.3.7
-    vitest: ^5.1.0
+    react-router-dom: ^7.18.8
+    vite: ^8.4.5
+    vitest: ^5.1.2
   swc:
     '@swc-node/register': ^1.12.1
     '@swc/cli': ^0.8.2
-    '@swc/core': ^1.16.22
+    '@swc/core': ^1.16.32
     '@swc/helpers': ^0.5.24
   tsed:
-    '@tsed/ajv': ^8.53.0
-    '@tsed/core': ^8.53.0
-    '@tsed/di': ^8.53.0
-    '@tsed/engines': ^8.53.0
-    '@tsed/exceptions': ^8.53.0
-    '@tsed/json-mapper': ^8.53.0
-    '@tsed/mongoose': ^8.53.0
-    '@tsed/openspec': ^8.53.0
-    '@tsed/platform-cache': ^8.53.0
-    '@tsed/platform-exceptions': ^8.53.0
-    '@tsed/platform-express': ^8.53.0
-    '@tsed/platform-http': ^8.53.0
-    '@tsed/platform-mcp': ^8.53.0
-    '@tsed/platform-middlewares': ^8.53.0
-    '@tsed/platform-params': ^8.53.0
-    '@tsed/platform-response-filter': ^8.53.0
-    '@tsed/platform-views': ^8.53.0
-    '@tsed/schema': ^8.53.0
-    '@tsed/swagger': ^8.53.0
-    '@tsed/testcontainers-mongo': ^8.53.0
+    '@tsed/ajv': ^8.53.2
+    '@tsed/core': ^8.53.2
+    '@tsed/di': ^8.53.2
+    '@tsed/engines': ^8.53.2
+    '@tsed/exceptions': ^8.53.2
+    '@tsed/json-mapper': ^8.53.2
+    '@tsed/mongoose': ^8.53.2
+    '@tsed/openspec': ^8.53.2
+    '@tsed/platform-cache': ^8.53.2
+    '@tsed/platform-exceptions': ^8.53.2
+    '@tsed/platform-express': ^8.53.2
+    '@tsed/platform-http': ^8.53.2
+    '@tsed/platform-mcp': ^8.53.2
+    '@tsed/platform-middlewares': ^8.53.2
+    '@tsed/platform-params': ^8.53.2
+    '@tsed/platform-response-filter': ^8.53.2
+    '@tsed/platform-views': ^8.53.2
+    '@tsed/schema': ^8.53.2
+    '@tsed/swagger': ^8.53.2
+    '@tsed/testcontainers-mongo': ^8.53.2
     ajv: ^8.20.0
 
 injectWorkspacePackages: true
@@ -132,30 +128,30 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@radoslavirha/*'
-  - '@tsed/ajv@8.53.0'
-  - '@tsed/core@8.53.0'
-  - '@tsed/di@8.53.0'
-  - '@tsed/engines@8.53.0'
-  - '@tsed/exceptions@8.53.0'
-  - '@tsed/hooks@8.53.0'
-  - '@tsed/json-mapper@8.53.0'
-  - '@tsed/mongoose@8.53.0'
-  - '@tsed/normalize-path@8.53.0'
-  - '@tsed/openapi-utils@8.53.0'
-  - '@tsed/openspec@8.53.0'
-  - '@tsed/platform-accept-mimes@8.53.0'
-  - '@tsed/platform-cache@8.53.0'
-  - '@tsed/platform-exceptions@8.53.0'
-  - '@tsed/platform-express@8.53.0'
-  - '@tsed/platform-http@8.53.0'
-  - '@tsed/platform-log-request@8.53.0'
-  - '@tsed/platform-mcp@8.53.0'
-  - '@tsed/platform-middlewares@8.53.0'
-  - '@tsed/platform-multer@8.53.0'
-  - '@tsed/platform-params@8.53.0'
-  - '@tsed/platform-response-filter@8.53.0'
-  - '@tsed/platform-router@8.53.0'
-  - '@tsed/platform-views@8.53.0'
-  - '@tsed/schema@8.53.0'
-  - '@tsed/swagger@8.53.0'
-  - '@tsed/testcontainers-mongo@8.53.0'
+  - '@tsed/ajv@8.53.2'
+  - '@tsed/core@8.53.2'
+  - '@tsed/di@8.53.2'
+  - '@tsed/engines@8.53.2'
+  - '@tsed/exceptions@8.53.2'
+  - '@tsed/hooks@8.53.2'
+  - '@tsed/json-mapper@8.53.2'
+  - '@tsed/mongoose@8.53.2'
+  - '@tsed/normalize-path@8.53.2'
+  - '@tsed/openapi-utils@8.53.2'
+  - '@tsed/openspec@8.53.2'
+  - '@tsed/platform-accept-mimes@8.53.2'
+  - '@tsed/platform-cache@8.53.2'
+  - '@tsed/platform-exceptions@8.53.2'
+  - '@tsed/platform-express@8.53.2'
+  - '@tsed/platform-http@8.53.2'
+  - '@tsed/platform-log-request@8.53.2'
+  - '@tsed/platform-mcp@8.53.2'
+  - '@tsed/platform-middlewares@8.53.2'
+  - '@tsed/platform-multer@8.53.2'
+  - '@tsed/platform-params@8.53.2'
+  - '@tsed/platform-response-filter@8.53.2'
+  - '@tsed/platform-router@8.53.2'
+  - '@tsed/platform-views@8.53.2'
+  - '@tsed/schema@8.53.2'
+  - '@tsed/swagger@8.53.2'
+  - '@tsed/testcontainers-mongo@8.53.2'

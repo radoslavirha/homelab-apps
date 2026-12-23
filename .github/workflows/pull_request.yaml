@@ -23,12 +23,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: 📂 Detect changed apps
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: filter-apps
         with:
           filters: .github/paths-filter-apps.yaml
       - name: 📂 Detect changed packages
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: filter-packages
         with:
           filters: .github/paths-filter-packages.yaml
