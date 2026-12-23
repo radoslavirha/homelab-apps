@@ -56,8 +56,8 @@ export class UpstreamErrorService {
      * A failed write as its tool answers it.
      *
      * - A `409` carrying the document as it is now: a tool error (`isError`) holding that document
-     *   under `current`, so the agent can apply its change to it, show the user again and retry
-     *   with its version. platform-mcp keeps only an exception's message, so this is returned as
+     *   under `current`, so the agent can apply its change to it and retry with its version.
+     *   platform-mcp keeps only an exception's message, so this is returned as
      *   a finished result rather than thrown.
      * - Any other refusal the API explains (`400`, `404`, a `409` without the document, `501`):
      *   thrown with the API's own message, which says what to change — never a secret's value.

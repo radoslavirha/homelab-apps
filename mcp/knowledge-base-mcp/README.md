@@ -74,7 +74,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 `search`, `list`, `read`, `links`, `link_audit` and `conventions` are read-only (`readOnlyHint`). The writing tools are not, and `delete` is destructive (`destructiveHint`), so clients that confirm such tools ask the user first. None is open-world.
 
-**Conventions.** Every endpoint sends MCP server `instructions` in its `initialize` result, which clients that support them hand to their agent: by default, to search first, to call `conventions` before writing or preparing files for a manual commit, and to get the user's yes on every write. `conventions` is how an agent facing an empty knowledge base learns what to produce; it describes, the API's write checks still decide. A knowledge base publishes conventions by naming the file in its repository (`conventionsPath` in `kb.yaml`); knowledge-base-api's `knowledgeBases[].conventionsPath` is the fallback, and the repository's value wins.
+**Conventions.** Every endpoint sends MCP server `instructions` in its `initialize` result, which clients that support them hand to their agent: by default, to search first, and to call `conventions` before writing or preparing files for a manual commit. They do not say when a write needs the user's approval: that is for the user's own rules. Only the description of `delete` tells the agent to get the user's yes. `conventions` is how an agent facing an empty knowledge base learns what to produce; it describes, the API's write checks still decide. A knowledge base publishes conventions by naming the file in its repository (`conventionsPath` in `kb.yaml`); knowledge-base-api's `knowledgeBases[].conventionsPath` is the fallback, and the repository's value wins.
 
 **Link id.** `conventions` also returns `id`, which each knowledge base declares in `kb.yaml` at its source root ([Building a knowledge base](../../apis/knowledge-base-api/docs/building-a-knowledge-base.md)). It is not the endpoint's `mcpServers[].kb`, and the server instructions do not carry it. knowledge-base-api answers `503` for a knowledge base without a valid one, so that endpoint's tools return an error.
 
@@ -82,7 +82,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 | Answer | When |
 |--------|------|
-| `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a document being created already exists. Apply the change to `current.content`, show the user again, retry with `current.version` |
+| `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a document being created already exists. `write`: apply the change to `current.content` and retry with `current.version`. `delete`: show the user, and retry only if they still want it gone |
 | `isError` with the API's message | `400` (broken frontmatter, a secret, a path outside the content root), `404` (the document is gone), `501` (the knowledge base's source cannot be written), or a `409` without the current document |
 
 ## Configuration
