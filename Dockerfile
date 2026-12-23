@@ -13,7 +13,7 @@ RUN npm install -g pnpm@12
 # .apm/skills/adding-a-workspace-member/reference/dockerfile.md.
 #
 # Google distroless, NOT node:24-trixie-slim: no shell, no package manager, no libc
-# tooling — 10 dpkg packages instead of 79 (measured, 2026-09-13). Everything the app
+# tooling — 14 dpkg packages instead of 79 (measured, 2026-12-23). Everything the app
 # needs at runtime is the node binary, glibc and libssl, and that is all this carries.
 #
 # Three things about this base are load-bearing:
@@ -32,7 +32,7 @@ RUN npm install -g pnpm@12
 #
 # The image already ships /etc/ssl/certs/ca-certificates.crt and sets SSL_CERT_FILE,
 # so outbound HTTPS (miot-spec.org, CHMI) works without adding a ca-certificates layer.
-FROM gcr.io/distroless/nodejs24-debian12:nonroot AS runtime-base
+FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime-base
 
 LABEL maintainer="radoslav.irha@gmail.com"
 ENV LANG=C.UTF-8 \
