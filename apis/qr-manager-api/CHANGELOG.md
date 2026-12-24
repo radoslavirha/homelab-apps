@@ -1,5 +1,11 @@
 # qr-manager-api
 
+## 0.13.0
+
+### Minor Changes
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `GET /qr-codes/:id/image` accepts a PNG `size` of up to 1024 px, down from 4096, to keep memory use of parallel renders low. A larger size gets `400`. The UI already downloads at 1024 px; use `format=svg` for larger prints.
+
 ## 0.12.6
 
 ### Patch Changes

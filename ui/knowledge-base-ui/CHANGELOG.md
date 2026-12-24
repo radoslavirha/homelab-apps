@@ -1,5 +1,15 @@
 # knowledge-base-ui
 
+## 0.8.0
+
+### Minor Changes
+
+- [#584](https://github.com/radoslavirha/homelab-apps/pull/584) [`2e2c312`](https://github.com/radoslavirha/homelab-apps/commit/2e2c3128af90d9c09e68e16977fb0d02d6dd5f9a) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The graph has buttons to zoom out, zoom in and bring everything drawn back into view (**Fit**), and zooming out ends at half the scale the graph fits at, or at its natural size if that is smaller, so the nodes cannot shrink out of sight.
+
+### Patch Changes
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on the official `nginx:1.31-alpine` instead of `nginxinc/nginx-unprivileged`, so nginx releases arrive as soon as the official image has them. It still runs as UID 101 on port 8080, so a deployment needs no change.
+
 ## 0.7.0
 
 ### Minor Changes
