@@ -27,6 +27,8 @@ export class CommandHandler {
             return;
         }
         ctx.response.status(200);
-        return CommonUtils.buildModelStrict(CommandValueResponse, { value: response.value! });
+        // A write yields no value from the device, so a set answers with the value that was sent.
+        const value = response.operation === DeviceCommandOperation.SetProperty ? request.value as string | number : response.value!;
+        return CommonUtils.buildModelStrict(CommandValueResponse, { value });
     }
 }
