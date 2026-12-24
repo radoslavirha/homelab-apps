@@ -12,15 +12,26 @@ How the knowledge-base apps, their callers and their stores connect: [diagram](.
 Web UI that draws the graph of links between the documents of the knowledge bases `knowledge-base-api`
 serves, previews a document and opens it in OpenKnowledge. It only reads, and a user sees what the API lets them read.
 
-The graph holds every readable knowledge base, or the neighbourhood of one node. It filters by
-knowledge base and by the documents' fields: the UI asks `GET /documents/facets` for the keys of
-`metadata` (frontmatter) and `computed`, and offers a dropdown for each key that lists its values
-(a key with too many values has none). A pick is sent to the API as a `filter` parameter, which returns
-only the matching documents, so a link to a filtered-out document is gone. The side panel and the
+The graph holds every readable knowledge base, or the neighbourhood of one node. The side panel and the
 hover tooltip of a node list its scalar `metadata.*` and `computed.*` fields. A knowledge base the user may not read is one grey node, which can be
 hidden; a link to a document that does not exist is marked missing.
 
-**Show external links** (off at first) adds one hollow node for each URL the drawn documents link to.
+The knowledge base filter is always there. **+ Filter** adds one on a field of the documents: the UI asks
+`GET /documents/facets` for the keys of `metadata` (frontmatter) and `computed`, and offers each key that
+lists its values (a key with too many values is not offered). Each filter in use is a pill that opens its
+values and has a button to remove it. A filter without a value lets everything through and is not kept. Several values of one filter mean
+any of them, several filters mean all of them. The picks are sent to the API as `filter` parameters, which returns only the matching documents, so a
+link to a filtered-out document is gone. **Display**, beside the dead links, switches what else is drawn: knowledge bases without
+access, and external links.
+
+The filters and the display switches are kept in two places:
+
+- **The page's address,** so a copied link opens the same view: `kb`, `<source>.<key>` once per value,
+  `hidden=off`, `external=on`. What the reader of the link is not offered is ignored.
+- **The browser,** which remembers the last ones changed there. They are restored when the address has none;
+  opening a link does not replace them.
+
+**Show external links** (in **Display**, off at first) adds one hollow node for each URL the drawn documents link to.
 It is labelled `<repo>/<last segment>` on GitHub (`<repo>@<sha7>` for a commit),
 `<host>/<last segment>` elsewhere, and with the URL itself when it is not a web address. Its side panel
 has the full URL, how many documents link to it, and a button (a new tab) for `http(s)`, `//…` and

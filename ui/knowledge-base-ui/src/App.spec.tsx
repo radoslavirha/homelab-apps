@@ -121,7 +121,16 @@ const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
     return { fetchMock, assign };
 };
 
+/** Adds a filter on a field, ticks one value and closes the menu. */
+const pickFacet = async (key: string, value: string) => {
+    await userEvent.click(screen.getByRole('button', { name: '+ Filter' }));
+    await userEvent.click(screen.getByRole('button', { name: key }));
+    await userEvent.click(screen.getByRole('checkbox', { name: value }));
+    await userEvent.keyboard('{Escape}');
+};
+
 afterEach(() => {
+    window.localStorage.clear();
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -291,7 +300,7 @@ describe('<App />', () => {
         render(<App config={config()} />);
         await screen.findByText(/^Nodes: 4 of 4/);
 
-        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'spec');
+        await pickFacet('type', 'spec');
         await screen.findByText(/^Nodes: 2 of 2/);
 
         expect(screen.getByRole('button', { name: /^Dead links/ })).toHaveTextContent('Dead links (1)');
@@ -311,12 +320,12 @@ describe('<App />', () => {
         render(<App config={config()} />);
         await screen.findByText(/^Nodes: 2 of 2/);
 
-        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'plan');
+        await pickFacet('type', 'plan');
 
         expect(await screen.findByText(/^Nodes: 1 of 1/)).toBeInTheDocument();
         expect(fetchMock.mock.calls.map(call => String(call[0])))
             .toContain('https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal&filter=metadata.type%3Aplan');
-        expect(screen.getByRole('combobox', { name: 'type' })).toHaveValue('plan');
+        expect(screen.getByRole('button', { name: 'type: plan' })).toBeInTheDocument();
     });
 
     it('sends a multi-line facet value as one filter parameter', async () => {
@@ -329,7 +338,7 @@ describe('<App />', () => {
         render(<App config={config()} />);
         await screen.findByText(summary);
 
-        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'description' }), value);
+        await pickFacet('description', value);
 
         await vi.waitFor(() => expect(fetchMock.mock.calls.map(call => String(call[0]))).toContain(
             `https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal&${new URLSearchParams({ filter: `metadata.description:${value}` })}`
@@ -352,6 +361,7 @@ describe('<App />', () => {
         render(<App config={config()} />);
 
         expect(await screen.findByText('Nodes: 1 of 2, links: 0 of 1')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Display' }));
         await userEvent.click(screen.getByRole('checkbox', { name: 'Show external links' }));
 
         expect(screen.getByText('Nodes: 2 of 2, links: 1 of 1')).toBeInTheDocument();
@@ -450,12 +460,93 @@ describe('<App />', () => {
         render(<App config={config()} />);
         await screen.findByText(/^Nodes: 2 of 2/);
 
-        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'type' }), 'spec');
+        await pickFacet('type', 'spec');
         await screen.findByText(/^Nodes: 1 of 1/);
         act(() => renderer.tap!(docId));
         await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
         await userEvent.click(await screen.findByRole('button', { name: 'to B' }));
 
         expect(await screen.findByRole('heading', { name: 'Filtered out document' })).toBeInTheDocument();
+    });
+
+    describe('the filters in the address and in the browser', () => {
+        const SAVED = 'knowledge-base-ui.graph-filter';
+        const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
+        const bId = 'kb:development/content/b.md';
+        const twoDocs = {
+            ...docGraph,
+            nodes: [...docGraph.nodes, { id: bId, kind: 'doc', kb: 'development', docId: 'content/b.md', title: 'B' }],
+            links: [{ source: docId, target: bId, count: 1 }]
+        };
+
+        /** Opens the page at an address; the API returns one document when it filters, else two. */
+        const open = (search: string) => {
+            useAuth.mockReturnValue(session);
+            window.history.replaceState(null, '', `/${search}`);
+            const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => String(url).includes('/documents?')
+                ? Promise.resolve(okJson({ kb: 'dev', externalId: 'content/a.md', title: 'A', content: '[to B](b.md)' }))
+                : serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? docGraph : twoDocs));
+            Object.assign(globalThis, { fetch: fetchMock });
+            renderer.tap = undefined;
+            render(<App config={config()} />);
+            return () => fetchMock.mock.calls.map(call => String(call[0])).filter(url => url.includes('/documents/graph'));
+        };
+
+        it('writes a change to both, and clearing the filters empties both', async () => {
+            open('');
+            await screen.findByText(/^Nodes: 2 of 2/);
+
+            await pickFacet('type', 'spec');
+            await userEvent.selectOptions(screen.getByLabelText('Knowledge base'), 'development');
+            await screen.findByText(/^Nodes: 1 of 1/);
+            expect(window.location.search).toBe('?kb=development&metadata.type=spec');
+            expect(window.localStorage.getItem(SAVED)).toBe('kb=development&metadata.type=spec');
+
+            await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+            await userEvent.selectOptions(screen.getByLabelText('Knowledge base'), '');
+            await screen.findByText(/^Nodes: 2 of 2/);
+            expect(window.location.search).toBe('');
+            expect(window.localStorage.getItem(SAVED)).toBeNull();
+        });
+
+        it('opens a link with its filters, loading the graph once, and keeps the saved ones', async () => {
+            window.localStorage.setItem(SAVED, 'metadata.type=plan');
+            const graphCalls = open('?metadata.type=spec');
+
+            expect(await screen.findByRole('button', { name: 'type: spec' })).toBeInTheDocument();
+            expect(graphCalls()).toEqual([expect.stringContaining('filter=metadata.type%3Aspec')]);
+            expect(window.localStorage.getItem(SAVED)).toBe('metadata.type=plan');
+        });
+
+        it('restores the saved filters into an address without any', async () => {
+            window.localStorage.setItem(SAVED, 'metadata.type=plan&external=on');
+            const graphCalls = open('');
+
+            expect(await screen.findByRole('button', { name: 'type: plan' })).toBeInTheDocument();
+            expect(graphCalls()).toEqual([expect.stringContaining('filter=metadata.type%3Aplan')]);
+            expect(window.location.search).toBe('?metadata.type=plan&external=on');
+        });
+
+        it('ignores a knowledge base and a value that are not offered', async () => {
+            const graphCalls = open('?kb=gone&metadata.type=gone');
+
+            expect(await screen.findByText(/^Nodes: 2 of 2/)).toBeInTheDocument();
+            expect(graphCalls()).toEqual([expect.not.stringContaining('filter=')]);
+            expect(screen.getByLabelText('Knowledge base')).toHaveValue('');
+            expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+        });
+
+        it('previews links to documents outside the filters it was opened with', async () => {
+            HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+            HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+            open('?metadata.type=spec');
+            await screen.findByText(/^Nodes: 1 of 1/);
+            await vi.waitFor(() => expect(renderer.tap).toBeDefined());
+            act(() => renderer.tap!(docId));
+
+            await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+
+            expect(await screen.findByRole('button', { name: 'to B' })).toBeInTheDocument();
+        });
     });
 });
