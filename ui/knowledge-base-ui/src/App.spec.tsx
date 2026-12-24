@@ -25,6 +25,9 @@ vi.mock('./graph/ForceGraphRenderer.js', () => ({
         public select(): void {}
         public highlight(): void {}
         public focus(): void {}
+        public fit(): void {}
+        public zoomIn(): void {}
+        public zoomOut(): void {}
         public destroy(): void {}
     }
 }));
