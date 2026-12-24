@@ -1,6 +1,6 @@
 {
   "name": "knowledge-base-mcp",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "description": "MCP server for the knowledge bases: search, read and write them from any MCP client, one endpoint per audience",
   "type": "module",

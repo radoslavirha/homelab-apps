@@ -1,5 +1,17 @@
 # knowledge-base-ui
 
+## 0.7.0
+
+### Minor Changes
+
+- [#581](https://github.com/radoslavirha/homelab-apps/pull/581) [`e140214`](https://github.com/radoslavirha/homelab-apps/commit/e1402147c942e468983206f4180884a766091d0c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Only the knowledge base filter is always shown: **+ Filter** adds a filter on any other field, as a pill that takes several values and can be removed. The filters are kept in the page's address, so a link shares the view, and in the browser, which restores the last ones. The switches for hidden knowledge bases and external links moved into a **Display** menu.
+
+### Patch Changes
+
+- [#571](https://github.com/radoslavirha/homelab-apps/pull/571) [`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every key of the UIs' `config.json` is described in the schema, and each UI has a generated `CONFIGURATION.md`. What the schemas accept is unchanged.
+- Updated dependencies [[`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5)]:
+  - @radoslavirha/ui-auth@0.3.1
+
 ## 0.6.1
 
 ### Patch Changes

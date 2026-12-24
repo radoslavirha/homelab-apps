@@ -1,5 +1,13 @@
 # qr-manager-ui
 
+## 0.13.14
+
+### Patch Changes
+
+- [#571](https://github.com/radoslavirha/homelab-apps/pull/571) [`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every key of the UIs' `config.json` is described in the schema, and each UI has a generated `CONFIGURATION.md`. What the schemas accept is unchanged.
+- Updated dependencies [[`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5)]:
+  - @radoslavirha/ui-auth@0.3.1
+
 ## 0.13.13
 
 ### Patch Changes
