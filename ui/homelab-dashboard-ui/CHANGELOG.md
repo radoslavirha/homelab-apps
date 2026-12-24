@@ -1,5 +1,13 @@
 # homelab-dashboard-ui
 
+## 0.8.12
+
+### Patch Changes
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The UniFi proxy sends a fixed upstream path built from the site name and forwards no query string. `unifi.site` may contain only letters, digits, `-` and `_`.
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on the official `nginx:1.31-alpine` instead of `nginxinc/nginx-unprivileged`, so nginx releases arrive as soon as the official image has them. It still runs as UID 101 on port 8080, so a deployment needs no change.
+
 ## 0.8.11
 
 ### Patch Changes
