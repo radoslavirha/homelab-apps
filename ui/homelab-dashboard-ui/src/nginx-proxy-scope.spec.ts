@@ -1,9 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+const IMAGE = 'nginx:1.31-alpine';
 const template = readFileSync(resolve(__dirname, '../nginx.conf.template'), 'utf8');
 
 /** Every `location` block whose body attaches the Unifi API key. */
@@ -22,6 +24,14 @@ describe('nginx.conf.template Unifi proxy scope', () => {
     it('only forwards read requests with the API key', () => {
         for (const { body } of keyedLocations) {
             expect(body).toMatch(/limit_except\s+GET/);
+        }
+    });
+
+    it('takes only a plain site name from the request and keeps proxy_pass free of nginx variables', () => {
+        expect.assertions(keyedLocations.length * 2);
+        for (const { matcher, body } of keyedLocations) {
+            expect(matcher).toContain('/site/(?<unifi_site>[A-Za-z0-9_-]+)/static-dns$');
+            expect(/proxy_pass\s+(\S+);/.exec(body)![1]).toBe('${UNIFI_HOST}');
         }
     });
 
@@ -78,7 +88,7 @@ describe('nginx.conf.template Unifi proxy scope', () => {
                 '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
                 '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
                 '-v', `${html}:/usr/share/nginx/html:ro`,
-                'nginxinc/nginx-unprivileged:1.31-alpine'
+                IMAGE
             );
             base = `http://127.0.0.1:${docker('port', container, '8080').split(':').pop()}`;
             for (let i = 0; i < 50; i++) {
@@ -143,7 +153,7 @@ describe('nginx.conf.template redirects', () => {
             '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
             '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
-            'nginxinc/nginx-unprivileged:1.31-alpine'
+            IMAGE
         );
         base = `http://127.0.0.1:${docker('port', container, '8080').split(':').pop()}`;
         for (let i = 0; i < 50; i++) {
@@ -165,5 +175,98 @@ describe('nginx.conf.template redirects', () => {
         const response = await fetch(`${base}/assets`, { redirect: 'manual' });
         expect(response.status).toBe(301);
         expect(response.headers.get('location')).toBe('/assets/');
+    });
+});
+
+describe('nginx.conf.template Unifi upstream request', () => {
+    const docker = (...args: string[]): string => execFileSync('docker', args, { stdio: 'pipe' }).toString().trim();
+    let container = '';
+    let base = '';
+
+    /** `fetch` normalises a path before sending it; this sends the target exactly as written. */
+    const send = (target: string, method = 'GET', headers: Record<string, string> = {}): Promise<{ status?: number; body: string }> =>
+        new Promise((done, fail) => {
+            request(base, { path: target, method, headers }, response => {
+                let body = '';
+                response.setEncoding('utf8');
+                response.on('data', chunk => (body += chunk));
+                response.on('end', () => done({ status: response.statusCode, body }));
+            }).on('error', fail).end();
+        });
+
+    beforeAll(async () => {
+        const files = mkdtempSync(join(tmpdir(), 'dashboard-ui-proxy-'));
+        // Stands in for the controller, inside the same container: answers with what it was sent.
+        writeFileSync(
+            join(files, 'upstream.conf'),
+            'server { listen 9000; listen [::]:9000; location / { return 200 "$request_method $request_uri $http_x_api_key $http_host"; } }'
+        );
+        execFileSync('chmod', ['-R', 'a+rX', files]);
+        const root = resolve(__dirname, '..');
+        container = docker(
+            'run', '-d', '-p', '127.0.0.1::8080',
+            // A name, not an address: nginx must resolve it at start and need no `resolver`.
+            '-e', 'UNIFI_HOST=http://localhost:9000', '-e', 'SECRET_UNIFI_API_KEY=test-key',
+            '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
+            '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
+            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${join(files, 'upstream.conf')}:/etc/nginx/conf.d/upstream.conf:ro`,
+            IMAGE
+        );
+        base = `http://127.0.0.1:${docker('port', container, '8080').split(':').pop()}`;
+        for (let i = 0; i < 50; i++) {
+            try {
+                await fetch(`${base}/healthz`);
+                return;
+            } catch {
+                await new Promise(r => setTimeout(r, 200));
+            }
+        }
+    }, 120_000);
+
+    afterAll(() => {
+        if (container) docker('rm', '-f', container);
+    });
+
+    it('sends the static-dns path with the server-side key and the host of UNIFI_HOST', async () => {
+        expect.assertions(1);
+        const response = await send('/proxy/network/v2/api/site/my-Site_1/static-dns', 'GET', { 'X-Api-Key': 'from-the-browser' });
+        expect(response).toEqual({
+            status: 200,
+            body: 'GET /proxy/network/v2/api/site/my-Site_1/static-dns test-key localhost:9000'
+        });
+    });
+
+    it.each([
+        ['a query string', '/proxy/network/v2/api/site/default/static-dns?a=1&b=2'],
+        ['dot segments', '/proxy/network/v2/api/x/../site/default/static-dns'],
+        ['encoded dot segments', '/proxy/network/v2/api/x/%2e%2e/site/default/static-dns'],
+        ['an encoded slash', '/proxy/network/v2/api/site%2Fdefault/static-dns'],
+        ['repeated slashes', '/proxy/network//v2/api/site/default//static-dns'],
+        ['encoded letters', '/proxy/network/v2/api/site/%64efault/static-dns']
+    ])('builds the upstream path itself for a request with %s', async (_, target) => {
+        expect.assertions(1);
+        const response = await send(target);
+        expect(response).toEqual({
+            status: 200,
+            body: 'GET /proxy/network/v2/api/site/default/static-dns test-key localhost:9000'
+        });
+    });
+
+    it.each([
+        '/proxy/network/v2/api/site/a%20b/static-dns',
+        '/proxy/network/v2/api/site/a.b/static-dns',
+        '/proxy/network/v2/api/site/a%3Fb/static-dns',
+        '/proxy/network/v2/api/site/default/static-dns/1',
+        '/proxy/network/v2/api/site/default/other',
+        '/proxy/network/'
+    ])('answers 404 for %s', async target => {
+        expect.assertions(1);
+        expect((await send(target)).status).toBe(404);
+    });
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('refuses %s', async method => {
+        expect.assertions(1);
+        expect((await send('/proxy/network/v2/api/site/default/static-dns', method)).status).toBe(403);
     });
 });

@@ -6,7 +6,7 @@
 - `react-router-dom` 7 for routing
 - Vitest + Testing Library + jsdom for tests
 - Plain `fetch` for API calls (no react-query yet — keep deps minimal)
-- nginx 1.29 alpine as production server
+- nginx 1.31 alpine as production server
 
 ## Architecture
 
