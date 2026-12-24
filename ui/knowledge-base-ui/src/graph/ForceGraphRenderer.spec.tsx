@@ -18,7 +18,7 @@ const { graph } = vi.hoisted(() => ({
         mounted: false,
         zoomToFit: (() => undefined) as (ms?: number, padding?: number) => void,
         centerAt: (() => undefined) as (x?: number, y?: number, ms?: number) => void,
-        zoom: (() => undefined) as (scale?: number, ms?: number) => unknown,
+        zoom: (() => 1) as (scale?: number, ms?: number) => unknown,
         box: null as { x: [number, number]; y: [number, number] } | null
     }
 }));
@@ -124,7 +124,7 @@ afterEach(() => {
     graph.props = undefined;
     graph.zoomToFit = () => undefined;
     graph.centerAt = () => undefined;
-    graph.zoom = () => undefined;
+    graph.zoom = () => 1;
     graph.box = null;
     vi.useRealTimers();
 });
@@ -408,6 +408,55 @@ describe('ForceGraphRenderer', () => {
 
         act(() => renderer.render({ ...view }));
         expect(props().minZoom).toBe(0.01);
+    });
+
+    it('lifts the limit for a fit on request, and works it out again after', () => {
+        vi.useFakeTimers();
+        const renderer = mounted();
+        act(() => renderer.render(view));
+        at(0, 0);
+        graph.box = { x: [0, 1], y: [0, 2 * (window.innerHeight - 88)] };
+        act(() => props().onEngineStop?.());
+        act(() => vi.advanceTimersByTime(400));
+        expect(props().minZoom).toBeCloseTo(0.25);
+
+        graph.box = { x: [0, 1], y: [0, 5 * (window.innerHeight - 88)] };
+        act(() => renderer.fit());
+        expect(props().minZoom).toBe(0.01);
+        act(() => vi.advanceTimersByTime(400));
+        expect(props().minZoom).toBeCloseTo(0.1);
+    });
+
+    it('limits zooming out also when a jump to a node took the place of the fit', () => {
+        vi.useFakeTimers();
+        const renderer = mounted();
+        act(() => renderer.render(view));
+        at(0, 0);
+        graph.box = { x: [0, 1], y: [0, 2 * (window.innerHeight - 88)] };
+        act(() => renderer.focus({ nodeId: 'a', request: 1 }));
+
+        act(() => props().onEngineStop?.());
+        act(() => vi.advanceTimersByTime(400));
+
+        expect(props().minZoom).toBeCloseTo(0.25);
+    });
+
+    it('never puts the limit above the scale the view is at', () => {
+        vi.useFakeTimers();
+        const renderer = mounted();
+        act(() => renderer.render(view));
+        at(0, 0);
+        graph.box = { x: [0, 1], y: [0, 5 * (window.innerHeight - 88)] };
+        act(() => props().onEngineStop?.());
+        act(() => vi.advanceTimersByTime(400));
+
+        // Zoomed out to the limit, then an outlying node is dragged in: the graph now fits at 1.
+        graph.zoom = () => 0.1;
+        graph.box = { x: [0, 1], y: [0, window.innerHeight - 88] };
+        act(() => props().onEngineStop?.());
+        act(() => vi.advanceTimersByTime(400));
+
+        expect(props().minZoom).toBeCloseTo(0.1);
     });
 
     it('does nothing before mount and unmounts the graph on destroy', async () => {

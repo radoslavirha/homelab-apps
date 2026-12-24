@@ -62,12 +62,14 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
         setMinZoom(ZoomLimit.NONE);
     };
 
-    // Set once the view has moved: a limit above the scale it starts from would make it jump.
+    // Set once the view has moved, and never above the scale it is at: the next zoom would jump to it.
     const limitAfterMove = () => {
         window.clearTimeout(limitTimer.current);
         limitTimer.current = window.setTimeout(() => {
-            const box = graph.current?.getGraphBbox();
-            setMinZoom(zoomLimit.of(box, width ?? window.innerWidth, height ?? window.innerHeight, FIT_PADDING));
+            const methods = graph.current;
+            if (methods === undefined) return;
+            const limit = zoomLimit.of(methods.getGraphBbox(), width ?? window.innerWidth, height ?? window.innerHeight, FIT_PADDING);
+            setMinZoom(Math.min(limit, methods.zoom()));
         }, FIT_MS);
     };
 

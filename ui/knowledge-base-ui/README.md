@@ -39,8 +39,8 @@ has the full URL, how many documents link to it, and a button (a new tab) for `h
 and the dead links list cover documents only.
 
 The graph is fitted to its canvas when a new one is drawn. The buttons in its corner zoom out, zoom in and bring everything
-drawn back into view (**Fit**). Zooming out ends at half the scale the graph fits at, so that a filtered graph of a few
-nodes cannot shrink out of sight.
+drawn back into view (**Fit**). Zooming out ends at half the scale the graph fits at, or at its natural size if that is
+smaller, so that a filtered graph cannot shrink out of sight.
 
 The search box finds documents by title or path among the nodes the filters leave drawn: every word
 has to be in one of the two, and title matches come first. Matches are ringed and the other nodes
