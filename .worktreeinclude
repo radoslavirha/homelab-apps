@@ -1,5 +1,2 @@
-.env
 apis/*/config/localhost.json
 mcp/*/config/localhost.json
-ui/*/.env
-ui/*/.env.local

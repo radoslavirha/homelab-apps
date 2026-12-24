@@ -23,7 +23,7 @@ lsof -nP -iTCP:4002 -iTCP:5173 -sTCP:LISTEN
 Install and build. The apps import the packages' `dist/`, so repeat the build after a change in `packages/`.
 
 ```bash
-set -a && . ./.env && set +a && pnpm install
+pnpm install
 pnpm --filter="qr-manager-api^..." --filter="qr-manager-ui^..." build
 ```
 

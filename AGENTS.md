@@ -40,7 +40,7 @@ Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds
 | Tool | Needed for | Check |
 | --- | --- | --- |
 | `pnpm` 11 and Node 24 | everything | `pnpm -v && node -v` |
-| `NODE_AUTH_TOKEN` in the environment | `pnpm install`: `@radoslavirha/*` comes from GitHub Packages. It is in `.env` | `grep -q '^NODE_AUTH_TOKEN=.' .env` |
+| GitHub Packages token in pnpm's global config | `pnpm install`: `@radoslavirha/*` comes from there. Set up once per machine: [Getting started](docs/README.md#getting-started) | `pnpm view @radoslavirha/utils version` |
 | Docker, running | tests with MongoDB or Postgres | `docker info >/dev/null` |
 | `apm` | installing skills and rules | `apm --version` |
 | `gh`, signed in | GitHub, and the `homelab` repository | `gh auth status` |
