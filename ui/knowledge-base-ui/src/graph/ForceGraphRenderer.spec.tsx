@@ -18,7 +18,8 @@ const { graph } = vi.hoisted(() => ({
         mounted: false,
         zoomToFit: (() => undefined) as (ms?: number, padding?: number) => void,
         centerAt: (() => undefined) as (x?: number, y?: number, ms?: number) => void,
-        zoom: (() => undefined) as (scale?: number, ms?: number) => void
+        zoom: (() => undefined) as (scale?: number, ms?: number) => unknown,
+        box: null as { x: [number, number]; y: [number, number] } | null
     }
 }));
 vi.mock('react-force-graph-2d', async () => {
@@ -30,6 +31,7 @@ vi.mock('react-force-graph-2d', async () => {
                 zoomToFit: (ms?: number, padding?: number) => graph.zoomToFit(ms, padding),
                 centerAt: (x?: number, y?: number, ms?: number) => graph.centerAt(x, y, ms),
                 zoom: (scale?: number, ms?: number) => graph.zoom(scale, ms),
+                getGraphBbox: () => graph.box,
                 graph2ScreenCoords: (x: number, y: number) => ({ x, y })
             }));
             useEffect(() => {
@@ -123,6 +125,8 @@ afterEach(() => {
     graph.zoomToFit = () => undefined;
     graph.centerAt = () => undefined;
     graph.zoom = () => undefined;
+    graph.box = null;
+    vi.useRealTimers();
 });
 
 describe('ForceGraphRenderer', () => {
@@ -347,12 +351,72 @@ describe('ForceGraphRenderer', () => {
         expect(centerAt.mock.calls).toEqual([[100, 50, 400], [100, 50, 400]]);
     });
 
+    it('fits on request, also while the layout runs, and drops a jump that is still waiting', () => {
+        const renderer = mounted();
+        const zoomToFit = vi.fn();
+        const centerAt = vi.fn();
+        Object.assign(graph, { zoomToFit, centerAt });
+        act(() => renderer.render(view));
+
+        // Nothing has a position yet: the end of the layout fits.
+        act(() => renderer.fit());
+        expect(zoomToFit).not.toHaveBeenCalled();
+
+        at(100, 50);
+        act(() => renderer.focus({ nodeId: 'b', request: 1 }));
+        act(() => renderer.fit());
+        expect(zoomToFit.mock.calls).toEqual([[400, 44]]);
+        act(() => props().onEngineStop?.());
+        act(() => renderer.fit());
+
+        expect(zoomToFit.mock.calls).toEqual([[400, 44], [400, 44], [400, 44]]);
+        expect(centerAt).not.toHaveBeenCalled();
+    });
+
+    it('zooms one step in or out per press', () => {
+        const renderer = mounted();
+        const zoom = vi.fn<(scale?: number, ms?: number) => unknown>(scale => scale === undefined ? 3 : undefined);
+        graph.zoom = zoom;
+        act(() => renderer.render(view));
+
+        act(() => renderer.zoomIn());
+        act(() => renderer.zoomIn());
+        act(() => renderer.zoomOut());
+
+        expect(zoom.mock.calls.filter(([scale]) => scale !== undefined)).toEqual([[4.5, 400], [4.5, 400], [2, 400]]);
+    });
+
+    it('limits zooming out once a fit is done, and lifts the limit for a new graph', () => {
+        vi.useFakeTimers();
+        const renderer = mounted();
+        act(() => renderer.render(view));
+        at(0, 0);
+        expect(props().minZoom).toBe(0.01);
+
+        // It fits at 0.5.
+        graph.box = { x: [0, 1], y: [0, 2 * (window.innerHeight - 88)] };
+        act(() => props().onEngineStop?.());
+        expect(props().minZoom).toBe(0.01);
+        act(() => vi.advanceTimersByTime(400));
+        expect(props().minZoom).toBeCloseTo(0.25);
+
+        // A dragged node widens the graph, and the layout settles again: it fits at 0.2.
+        graph.box = { x: [0, 5 * (window.innerWidth - 88)], y: [0, 1] };
+        act(() => props().onEngineStop?.());
+        act(() => vi.advanceTimersByTime(400));
+        expect(props().minZoom).toBeCloseTo(0.1);
+
+        act(() => renderer.render({ ...view }));
+        expect(props().minZoom).toBe(0.01);
+    });
+
     it('does nothing before mount and unmounts the graph on destroy', async () => {
         const unmounted = new ForceGraphRenderer();
         expect(() => unmounted.render(view)).not.toThrow();
         expect(() => unmounted.select('a')).not.toThrow();
         expect(() => unmounted.highlight(new Set(['a']))).not.toThrow();
         expect(() => unmounted.focus({ nodeId: 'a', request: 1 })).not.toThrow();
+        expect(() => unmounted.fit()).not.toThrow();
 
         const renderer = mounted();
         expect(graph.mounted).toBe(true);

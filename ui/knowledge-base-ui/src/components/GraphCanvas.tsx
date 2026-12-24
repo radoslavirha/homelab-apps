@@ -3,6 +3,7 @@ import type { GraphRenderer } from '../graph/GraphRenderer.js';
 import { ForceGraphRenderer } from '../graph/ForceGraphRenderer.js';
 import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphView } from '../model/GraphView.js';
+import { GraphControls } from './GraphControls.js';
 
 interface Props {
     view: GraphView;
@@ -15,7 +16,7 @@ interface Props {
     createRenderer?: () => GraphRenderer;
 }
 
-/** The drawn graph. The renderer lives as long as the component; a new view redraws it. */
+/** The drawn graph with the buttons that move its view. The renderer lives as long as the component; a new view redraws it. */
 export const GraphCanvas = ({ view, selectedId, matchedIds, focus, onSelect, createRenderer = () => new ForceGraphRenderer() }: Props) => {
     const container = useRef<HTMLDivElement>(null);
     const renderer = useRef<GraphRenderer>(undefined);
@@ -56,5 +57,16 @@ export const GraphCanvas = ({ view, selectedId, matchedIds, focus, onSelect, cre
         if (focus !== undefined) renderer.current?.focus(focus);
     }, [focus]);
 
-    return <div ref={container} className="graph-canvas" data-testid="graph-canvas" />;
+    return (
+        <div className="graph-canvas">
+            <div ref={container} className="graph-canvas__drawing" data-testid="graph-canvas" />
+            {view.nodes.length > 0 && (
+                <GraphControls
+                    onZoomIn={() => renderer.current?.zoomIn()}
+                    onZoomOut={() => renderer.current?.zoomOut()}
+                    onFit={() => renderer.current?.fit()}
+                />
+            )}
+        </div>
+    );
 };

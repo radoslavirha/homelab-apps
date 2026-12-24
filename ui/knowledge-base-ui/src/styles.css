@@ -232,6 +232,27 @@ a.btn:hover {
     position: relative;
 }
 
+/* Out of the flow, so that the canvas cannot hold its box open when the page shrinks. */
+.graph-canvas__drawing {
+    position: absolute;
+    inset: 0;
+}
+
+/* The buttons over the graph's corner, opposite the legend. */
+.graph-controls {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 1;
+    display: flex;
+    gap: 0.25rem;
+}
+
+/* Nodes and links pass under them. */
+.graph-controls .btn {
+    background: var(--card);
+}
+
 /* The title, the search and the dead-links switch in one row. */
 .graph-page__heading {
     display: flex;
