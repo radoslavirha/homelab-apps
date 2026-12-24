@@ -20,8 +20,7 @@ jobs:
     outputs:
       matrix: ${{ steps.set-apps-matrix.outputs.json }}
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -29,6 +28,16 @@ jobs:
         uses: ./.github/actions/prepare
         with:
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      # Not GITHUB_TOKEN: its pushes start no CI, so the release pull request would
+      # wait forever for the required check `CI passed`. Pushes of the app do.
+      - name: Create release token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - name: Create Release Pull Request and Publish
         id: changesets
         uses: changesets/action@v2
@@ -37,7 +46,7 @@ jobs:
           commit-message: Version APPs
           version-script: pnpm changeset:version
           publish-script: pnpm changeset:tag
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ steps.app-token.outputs.token }}
       - name: Set APPs matrix
         id: set-apps-matrix
         shell: bash
