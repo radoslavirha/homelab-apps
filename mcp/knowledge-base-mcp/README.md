@@ -7,7 +7,7 @@ tags: [knowledge-base, mcp, skills, auth, authentik]
 
 # knowledge-base-mcp
 
-New to the knowledge-base apps? Start with the [overview](../../docs/knowledge-base.md).
+How the knowledge-base apps, their callers and their stores connect: [diagram](../../docs/KNOWLEDGE.md#who-talks-to-whom).
 
 MCP server for the knowledge bases in `knowledge-base-api`: search, read and write them from any MCP client (Claude Code, Claude on the web or phone, ChatGPT, Cursor, a CI agent). One app, one MCP endpoint per knowledge base. Below, `<kb>` stands for a knowledge base's id.
 
@@ -46,6 +46,9 @@ The token is checked by `@radoslavirha/auth` (issuer, audience, signature, expir
 
 Each tool then requires its own level: `search`, `list`, `read`, `links`, `link_audit` and `conventions` need `READER`; `write` and `delete` need `EDITOR`. Each endpoint maps the levels to IdP roles in `mcpServers[].auth.roles`, one role or a list per level (today the knowledge base's own `knowledge-base-<kb>.reader` / `.editor`, the roles knowledge-base-api checks for the same knowledge base; Authentik gives editors the reader role too). Each endpoint checks its own roles and audience: a token for one is refused on any other. The audience is the knowledge base's Authentik application, `knowledge-base-<kb>-<cluster>-<namespace>`, because the MCP authorization spec binds a token to one resource and every endpoint is one. knowledge-base-api is one resource for every knowledge base, so its tokens (this server's own, too) carry its own audience, `knowledge-base-api-…`; both apps check the same `knowledge-base-<kb>.<level>` roles. A caller is shown only the tools of the levels it holds: a reader's `tools/list` has the six reading tools, an editor's all eight. A caller that calls a tool it was not shown gets the JSON-RPC error `Tool <name> not found` (`-32602`), the same as for a tool that does not exist, and the API is not called.
 
+An agent that runs unattended can use the same client registration, if the authorization server issues it
+a token without a login page.
+
 Claude Code uses a pre-registered client with a fixed callback port:
 
 ```bash
@@ -71,7 +74,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 `search`, `list`, `read`, `links`, `link_audit` and `conventions` are read-only (`readOnlyHint`). The writing tools are not, and `delete` is destructive (`destructiveHint`), so clients that confirm such tools ask the user first. None is open-world.
 
-**Conventions.** Every endpoint sends MCP server `instructions` in its `initialize` result, which clients that support them hand to their agent: by default, to search first, to call `conventions` before writing or preparing files for a manual commit, and to get the user's yes on every write. `conventions` is how an agent facing an empty knowledge base learns what to produce; it describes, the API's write checks still decide. A knowledge base publishes conventions by naming the file in its repository (`conventionsPath` in `kb.yaml`); knowledge-base-api's `knowledgeBases[].conventionsPath` is the fallback, and the repository's value wins.
+**Conventions.** Every endpoint sends MCP server `instructions` in its `initialize` result, which clients that support them hand to their agent: by default, to search first, and to call `conventions` before writing or preparing files for a manual commit. They do not say when a write needs the user's approval: that is for the user's own rules. Only the description of `delete` tells the agent to get the user's yes. `conventions` is how an agent facing an empty knowledge base learns what to produce; it describes, the API's write checks still decide. A knowledge base publishes conventions by naming the file in its repository (`conventionsPath` in `kb.yaml`); knowledge-base-api's `knowledgeBases[].conventionsPath` is the fallback, and the repository's value wins.
 
 **Link id.** `conventions` also returns `id`, which each knowledge base declares in `kb.yaml` at its source root ([Building a knowledge base](../../apis/knowledge-base-api/docs/building-a-knowledge-base.md)). It is not the endpoint's `mcpServers[].kb`, and the server instructions do not carry it. knowledge-base-api answers `503` for a knowledge base without a valid one, so that endpoint's tools return an error.
 
@@ -79,7 +82,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 
 | Answer | When |
 |--------|------|
-| `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a document being created already exists. Apply the change to `current.content`, show the user again, retry with `current.version` |
+| `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a document being created already exists. `write`: apply the change to `current.content` and retry with `current.version`. `delete`: show the user, and retry only if they still want it gone |
 | `isError` with the API's message | `400` (broken frontmatter, a secret, a path outside the content root), `404` (the document is gone), `501` (the knowledge base's source cannot be written), or a `409` without the current document |
 
 ## Configuration

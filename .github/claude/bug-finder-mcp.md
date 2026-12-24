@@ -26,8 +26,8 @@ your own choice. Say which member you picked and why, then immediately comment
 `<member-path> <current UTC timestamp>` on the log issue to claim it, so the next
 run — even one that overlaps this one — picks a different member.
 Review that member in depth — all of its source, not just recent changes. Read its
-README to learn the intended contract, and docs/KNOWLEDGE.md for how it connects to
-the rest.
+README to learn the intended contract, and the diagram in docs/KNOWLEDGE.md for what
+calls it and what it calls.
 
 # 2. What counts as a bug
 Everywhere:

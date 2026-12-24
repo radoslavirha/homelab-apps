@@ -1,3 +1,4 @@
+import { ConfigDocs } from '@radoslavirha/tsed-configuration';
 import { describe, expect, it } from 'vitest';
 import { RuntimeConfigSchema } from './RuntimeConfig.js';
 
@@ -14,7 +15,22 @@ const auth = {
     postLogoutRedirectUri: 'https://apps.sandbox.server1.homelab.irha.cz/qr-manager/'
 };
 
+const intro = [
+    'The browser loads `config.json` from the server that serves the app, before the app starts. The',
+    'validating container reads the same file with the same schema when the pod starts, and an invalid file',
+    'stops the pod there.',
+    '',
+    'Everyone who can open the app can read the file, so it never holds a secret.'
+].join('\n');
+
 describe('RuntimeConfigSchema', () => {
+    it('is documented by CONFIGURATION.md', async () => {
+        expect.assertions(1);
+
+        await expect(ConfigDocs.render(RuntimeConfigSchema, { title: 'qr-manager-ui', intro }))
+            .toMatchFileSnapshot('../../CONFIGURATION.md');
+    });
+
     it('accepts a minimal config and defaults basePath', () => {
         const result = RuntimeConfigSchema.parse({ apiBaseURL: 'https://api.server.home/qr', auth });
 

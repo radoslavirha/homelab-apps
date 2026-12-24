@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import type { ForceGraphMethods } from 'react-force-graph-2d';
 import type { FocusRequest } from '../model/FocusRequest.js';
+import type { ViewRequest } from '../model/ViewRequest.js';
 import type { ForceGraphData } from './ForceGraphData.js';
 import type { ForceLink } from './ForceLink.js';
 import type { ForceNode } from './ForceNode.js';
 import type { PaintState } from './PaintState.js';
 import { GraphPainter } from './GraphPainter.js';
 import { GraphTheme } from './GraphTheme.js';
+import { ZoomLimit } from './ZoomLimit.js';
 
 interface Props {
     data: ForceGraphData;
@@ -15,6 +17,7 @@ interface Props {
     /** The nodes a search found. */
     matchedIds?: ReadonlySet<string>;
     focus?: FocusRequest;
+    viewRequest?: ViewRequest;
     dark: boolean;
     /** Unset until the container has a size; the graph then takes the window's. */
     width?: number;
@@ -24,6 +27,7 @@ interface Props {
 
 const painter = new GraphPainter();
 const theme = new GraphTheme();
+const zoomLimit = new ZoomLimit();
 
 /** Physics as in OpenKnowledge's graph: d3's default decays, stopped after 150 ticks. */
 const ALPHA_DECAY = 0.0228;
@@ -35,6 +39,8 @@ const FIT_PADDING = 44;
 const FIT_THROTTLE_MS = 650;
 /** The zoom a focused node is shown at: past the one labels start from. */
 const FOCUS_ZOOM = 3;
+/** A step of the zoom buttons, as in a diagram of the document preview. */
+const ZOOM_STEP = 1.5;
 /** Links: 1 px, an arrow at the target end, its tip on the node's edge. */
 const ARROW_LENGTH = 5;
 
@@ -42,17 +48,45 @@ const ARROW_LENGTH = 5;
  * The live force graph: d3 physics, draggable nodes, zoom and pan. A new `data` object is
  * zoomed to fit once the simulation settles; a drag only lets it settle again.
  */
-export const ForceGraphView = ({ data, selectedId, matchedIds, focus, dark, width, height, onTap }: Props) => {
+export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewRequest, dark, width, height, onTap }: Props) => {
     const graph = useRef<ForceGraphMethods<ForceNode, ForceLink>>(undefined);
     const [hoveredId, setHoveredId] = useState<string>();
     const pendingFit = useRef(true);
     const lastFit = useRef(0);
     const pendingFocus = useRef<string>(undefined);
+    const [minZoom, setMinZoom] = useState(ZoomLimit.NONE);
+    const limitTimer = useRef<number>(undefined);
+
+    const liftLimit = () => {
+        window.clearTimeout(limitTimer.current);
+        setMinZoom(ZoomLimit.NONE);
+    };
+
+    // Set once the view has moved, and never above the scale it is at: the next zoom would jump to it.
+    const limitAfterMove = () => {
+        window.clearTimeout(limitTimer.current);
+        limitTimer.current = window.setTimeout(() => {
+            const methods = graph.current;
+            if (methods === undefined) return;
+            const limit = zoomLimit.of(methods.getGraphBbox(), width ?? window.innerWidth, height ?? window.innerHeight, FIT_PADDING);
+            setMinZoom(Math.min(limit, methods.zoom()));
+        }, FIT_MS);
+    };
 
     useEffect(() => {
         pendingFit.current = true;
         setHoveredId(undefined);
+        // The new graph may fit only at a scale the last one's limit forbids.
+        liftLimit();
     }, [data]);
+
+    useEffect(() => () => window.clearTimeout(limitTimer.current), []);
+
+    const fit = () => {
+        liftLimit();
+        graph.current?.zoomToFit(FIT_MS, FIT_PADDING);
+        limitAfterMove();
+    };
 
     const applyFocus = () => {
         const target = data.nodes.find(node => node.id === pendingFocus.current);
@@ -69,6 +103,19 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, dark, widt
         if (!pendingFit.current) applyFocus();
         // Only a new request moves the view, not a new graph.
     }, [focus]);
+
+    useEffect(() => {
+        const methods = graph.current;
+        if (viewRequest === undefined || methods === undefined) return;
+        if (viewRequest.action !== 'fit') {
+            methods.zoom(viewRequest.action === 'in' ? methods.zoom() * ZOOM_STEP : methods.zoom() / ZOOM_STEP, FIT_MS);
+            return;
+        }
+        pendingFocus.current = undefined;
+        // A node without a position has no place in the fit yet; the layout ends with one.
+        if (data.nodes.every(node => node.x !== undefined && node.y !== undefined)) fit();
+        // Only a press moves the view, not a new graph.
+    }, [viewRequest]);
 
     const highlight = useMemo(() => {
         if (hoveredId === undefined) return undefined;
@@ -90,13 +137,17 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, dark, widt
             // The focused node takes the place of the fit.
             pendingFit.current = false;
             applyFocus();
+            limitAfterMove();
             return;
         }
         const now = Date.now();
-        if (!pendingFit.current || now - lastFit.current < FIT_THROTTLE_MS) return;
+        if (!pendingFit.current || now - lastFit.current < FIT_THROTTLE_MS) {
+            limitAfterMove();
+            return;
+        }
         pendingFit.current = false;
         lastFit.current = now;
-        graph.current?.zoomToFit(FIT_MS, FIT_PADDING);
+        fit();
     };
 
     return (
@@ -114,6 +165,7 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, dark, widt
                 graphData={data}
                 width={width}
                 height={height}
+                minZoom={minZoom}
                 backgroundColor={palette.background}
                 nodeId="id"
                 // The arrows stop at the radius these two give, so it has to be the one the node is drawn with.

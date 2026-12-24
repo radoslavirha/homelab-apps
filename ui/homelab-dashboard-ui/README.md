@@ -17,19 +17,10 @@ Visual dashboard for the homelab network. Reads static DNS records from UniFi, g
 
 ## Runtime Config
 
-Loaded from `/config.json` before React bundle runs. In production: k8s ConfigMap.
+Every key of `config.json`: [CONFIGURATION.md](./CONFIGURATION.md).
 
 `config.json` is served to the browser, so **it must never contain a credential**. The UniFi key and
 host are server-side environment variables instead — see [Server-side environment](#server-side-environment).
-
-| Key | Required | Description |
-|-----|----------|-------------|
-| `unifi.site` | — | Site name, defaults to `default`. Letters, digits, `-` and `_` only: the proxy answers 404 for any other name |
-| `title` | — | Browser tab title, defaults to `Homelab dashboard` |
-| `serverPattern` | yes | JS regex; capture group 1 = server index (required, config validation fails without a capture group). No default — the domain suffix is a deployment fact (e.g. `^server(\d+)\.homelab\.irha\.cz$`). |
-| `scheme` | — | Protocol for tile URLs (`http` or `https`). Default: `http` |
-| `exclude` | — | Array of DNS hostnames to hide from the dashboard |
-| `paths` | — | Map of hostname/service-name (case-insensitive) → URL path suffix (e.g. `{ "traefik": "/dashboard" }`) |
 
 ## Server-side environment
 

@@ -1,6 +1,6 @@
 ---
-description: "React + Vitest testing conventions for this monorepo. Use when writing or reviewing tests for UI components, pages, hooks, API clients, and runtime config in ui/**."
-applyTo: "ui/**/*.spec.{ts,tsx}"
+description: "React + Vitest testing conventions for this monorepo. Use when writing or reviewing tests for UI components, pages, hooks, API clients, and runtime config in ui/** and packages/ui-*."
+applyTo: "ui/**/*.spec.{ts,tsx},packages/ui-*/**/*.spec.{ts,tsx}"
 ---
 
 # React Testing Conventions
@@ -132,7 +132,6 @@ const sample: QrCode = {
     type: 'iot-device',
     active: true,
     qrURL: 'https://qr.home/x7k2',
-    imageURL: 'https://api.server.home/qr/qr-codes/id1/image',
     createdAt: '2026-04-01T00:00:00.000Z',
     updatedAt: '2026-04-01T00:00:00.000Z'
 };
@@ -145,7 +144,7 @@ const sample: QrCode = {
 expect(screen.getByText('Shelf 1')).toBeInTheDocument();
 
 // attribute check
-expect(img).toHaveAttribute('src', `${sample.imageURL}?format=svg`);
+expect(img).toHaveAttribute('src', 'https://api.server.home/qr/qr-codes/id1/image?format=svg');
 
 // fetch called correctly
 expect(fetchMock).toHaveBeenCalledWith('https://api.server.home/qr/qr-codes');

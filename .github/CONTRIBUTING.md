@@ -34,7 +34,7 @@ Scan through our [existing issues](https://github.com/radoslavirha/homelab-apps/
 
 1. Fork the repository.
 2. Create a working branch
-3. See [the development guide](development.md).
+3. See [the development guide](../docs/README.md).
 
 ### Create changeset
 
