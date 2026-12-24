@@ -39,7 +39,7 @@
       "registryUrls": ["https://npm.pkg.github.com/"]
     },
     {
-      "description": "Patch and minor merge themselves once the workspace verify job is green. Majors always wait for a human. platformAutomerge is off above because the repo has allow_auto_merge disabled and no branch protection, so Renovate must check the branch status itself rather than hand the merge to GitHub.",
+      "description": "Patch and minor merge themselves once the workspace verify job is green. Majors always wait for a human. platformAutomerge is off above because the repo has allow_auto_merge disabled, so Renovate must check the branch status itself rather than hand the merge to GitHub.",
       "matchPackageNames": ["@radoslavirha/**"],
       "matchUpdateTypes": ["patch", "minor"],
       "automerge": true
