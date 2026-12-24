@@ -25,10 +25,13 @@ jobs:
         uses: actions/checkout@v7
       # A merged pull request ran all of this on the same files. A direct push did not.
       - name: Check whether a pull request already tested this
-        uses: ./.github/actions/already-tested
+        if: ${{ github.ref == 'refs/heads/main' }}
+        # An error of this step only means that the checks run.
+        continue-on-error: true
+        uses: fkirc/skip-duplicate-actions@v5.3.3
         id: already
       - name: 📂 Detect changed apps
-        if: ${{ steps.already.outputs.tested != 'true' }}
+        if: ${{ steps.already.outputs.should_skip != 'true' }}
         uses: dorny/paths-filter@v4
         id: filter-apps
         with:
