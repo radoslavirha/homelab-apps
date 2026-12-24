@@ -113,8 +113,7 @@ never the app's code (a lint rule enforces it); see
   "label": "human readable name",
   "type": "iot-device | plant | other",
   "active": true,
-  "qrURL": "{redirect.baseURL}/x7k2",
-  "imageURL": "{baseURL}/qr-codes/{id}/image"
+  "qrURL": "{redirect.baseURL}/x7k2"
 }
 ```
 
