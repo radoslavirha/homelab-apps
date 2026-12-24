@@ -93,6 +93,31 @@ describe('GraphFilter', () => {
         });
     });
 
+    describe('offered', () => {
+        const options = { kbs: ['development'], facets: [{ source: 'metadata' as const, key: 'type', distinct: 2, values: ['spec', 'note'] }] };
+
+        it('keeps what is offered and the switches', () => {
+            const value = { kb: 'development', facets: [{ source: 'metadata' as const, key: 'type', values: ['note'] }], showHidden: false, showExternal: true };
+            expect(filter.offered(value, options)).toEqual(value);
+        });
+
+        it('drops a knowledge base, a key, a source and a value that are not', () => {
+            expect(filter.offered({
+                ...GraphFilter.NONE,
+                kb: 'gone',
+                facets: [
+                    { source: 'metadata', key: 'type', values: ['gone', 'spec'] },
+                    { source: 'computed', key: 'type', values: ['spec'] },
+                    { source: 'metadata', key: 'gone', values: ['spec'] }
+                ]
+            }, options)).toEqual({ ...GraphFilter.NONE, kb: undefined, facets: [{ source: 'metadata', key: 'type', values: ['spec'] }] });
+        });
+
+        it('drops a key left with no offered value', () => {
+            expect(filter.offeredFacets([{ source: 'metadata', key: 'type', values: ['gone'] }], options.facets)).toEqual([]);
+        });
+    });
+
     describe('filterParams', () => {
         it('writes one source.key:value per picked value', () => {
             expect(filter.filterParams([

@@ -117,7 +117,8 @@ export const App = ({ config }: Props) => {
     return (
     <RuntimeConfigProvider value={config}>
         <ApiStatusProvider report={report} recoveryCount={recoveryCount}>
-        <BrowserRouter basename={config.basePath}>
+        {/* No transitions: the filters live in the address, and a click must see the one before it. */}
+        <BrowserRouter basename={config.basePath} useTransitions={false}>
             {/* Inside BrowserRouter: CallbackPage navigates once the exchange lands. */}
             <AuthProvider client={authClient}>
             <TokenBridge target={tokenRef} />

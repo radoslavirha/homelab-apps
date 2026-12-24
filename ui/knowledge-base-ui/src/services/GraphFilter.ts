@@ -15,6 +15,9 @@ import type { GraphView } from '../model/GraphView.js';
  * External nodes are drawn only when shown and a drawn document links to them.
  */
 export class GraphFilter {
+    /** The filters of a page nobody has filtered. */
+    public static readonly NONE: GraphFilterValue = { facets: [], showHidden: true, showExternal: false };
+
     public apply(model: GraphModel, filter: GraphFilterValue): GraphView {
         const docs = new Set(model.nodes.filter(node => this.matches(node, filter)).map(node => node.id));
         const linked = new Set<string>();
@@ -34,12 +37,33 @@ export class GraphFilter {
         return { kbs: this.knowledgeBases(model), nodes, edges };
     }
 
-    /** What the dropdowns offer: the knowledge bases of the model and the facets that list their values. */
+    /** What the filters offer: the knowledge bases of the model and the facets that list their values. */
     public options(model: GraphModel, facets: readonly Facet[]): GraphFilterOptions {
         return {
             kbs: this.knowledgeBases(model),
             facets: facets.filter(facet => facet.values !== undefined)
         };
+    }
+
+    /**
+     * The filters without what is not offered (any more). They come from a link or from the last visit:
+     * a value since gone would leave the graph empty, with nothing on the page to say why.
+     */
+    public offered(filter: GraphFilterValue, options: GraphFilterOptions): GraphFilterValue {
+        return {
+            ...filter,
+            kb: filter.kb !== undefined && options.kbs.includes(filter.kb) ? filter.kb : undefined,
+            facets: this.offeredFacets(filter.facets, options.facets)
+        };
+    }
+
+    /** The picked values their facet lists; a key left with none is dropped. */
+    public offeredFacets(selections: readonly FacetSelection[], facets: readonly Facet[]): FacetSelection[] {
+        return selections.flatMap(({ source, key, values }) => {
+            const listed = facets.find(facet => facet.source === source && facet.key === key)?.values ?? [];
+            const kept = values.filter(value => listed.includes(value));
+            return kept.length === 0 ? [] : [{ source, key, values: kept }];
+        });
     }
 
     /** The graph's `filter` parameters for a selection: `<source>.<key>:<value>`, one per value. */
