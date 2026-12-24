@@ -36,6 +36,14 @@ jobs:
           client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: |
+            homelab-apps
+            toolkit-hub
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-actions: read
       # At most 3 agent PRs a night, up to 5 when the extra ones are tiny.
       # Runs the owner starts (agent-todo label, manual dispatch) aren't capped.
       - name: Check daily PR budget

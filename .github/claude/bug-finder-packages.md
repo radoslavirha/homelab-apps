@@ -17,7 +17,7 @@ available, clone toolkit-hub once
 # 1. Pick a member to review
 The review log is the open issue labeled `agent-review-log` titled
 `Agent review log: packages`. Find it with
-  gh search issues --repo radoslavirha/homelab-apps --label agent-review-log --state open --json number,title
+  agent-search 'is:issue is:open label:agent-review-log'
 If it doesn't exist, create it. Read it with `agent-thread <N>`. Each of its comments records one review as
 `<member-path> <UTC timestamp>` (from `date -u +%FT%TZ`).
 Members are `ls -d packages/*/`. Pick the member with no review comment yet; if all
@@ -65,8 +65,8 @@ Anything else in this package goes in your Finish summary for the owner, not int
 # 3. Deduplicate before filing
 Search issues and PRs in radoslavirha/homelab-apps, open AND closed, by file path
 and by symptom, with
-  gh search issues --repo radoslavirha/homelab-apps --include-prs --json number,title,state,labels,author ...
-not `gh issue list`. `agent-thread <N>` shows a hit in full. Skip a candidate if an open issue or PR covers it, or a closed
+  agent-search <words>
+`agent-thread <N>` shows a hit in full. Skip a candidate if an open issue or PR covers it, or a closed
 issue covers it with reason "not planned" (it was rejected).
 
 # 4. Prove it
