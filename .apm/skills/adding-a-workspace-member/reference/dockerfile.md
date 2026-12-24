@@ -43,7 +43,7 @@ Spot-check an API image by hand when you touch any rule above. The image has no 
 its filesystem with `docker export` instead of running commands in it:
 
 ```bash
-docker build --target <name> --secret id=npmrc,src=$HOME/.npmrc -t <name>:check .
+docker build --target <name> --secret id=npmrc,src=.npmrc.docker -t <name>:check .   # .npmrc.docker: docs/README.md
 docker inspect <name>:check --format '{{.Config.User}}'                      # 65532 (UI images: 101)
 id=$(docker create <name>:check)
 docker export "$id" | tar -t \

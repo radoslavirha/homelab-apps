@@ -867,7 +867,7 @@ Required.
 | `mcpServers[].name` | string (non-empty) | yes |  | Machine name clients see in `serverInfo.name`. Also identifies the endpoint in logs, refusals and auth, so it is unique across `mcpServers`. |
 | `mcpServers[].title` | string (non-empty) | yes |  | Human-readable name clients show. |
 | `mcpServers[].description` | string (non-empty) |  |  | What the server is for. Defaults to the package description. |
-| `mcpServers[].instructions` | string (non-empty) |  |  | The MCP server `instructions` clients hand their agent: how to use this knowledge base. Defaults to `DEFAULT_INSTRUCTIONS` — search first, call `conventions` before writing or preparing files, approve writes. |
+| `mcpServers[].instructions` | string (non-empty) |  |  | The MCP server `instructions` clients hand their agent: how to use this knowledge base. Defaults to `DEFAULT_INSTRUCTIONS` — search first, call `conventions` before writing or preparing files. |
 | `mcpServers[].auth` | one of (see below) | yes |  | Who may call the endpoint, by `type`: `oauth` (the default when `type` is absent) or `unauthenticated`. Required: an endpoint is never open by omission. |
 | `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model and RRF weights. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
 

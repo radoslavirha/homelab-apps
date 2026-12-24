@@ -1,0 +1,49 @@
+{
+  "skill_name": "onboarding-to-homelab",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/onboarding-to-homelab Onboard apis/sensor-history-api. Confirmed facts, no need to ask for them again: template qr-manager-api; its own MongoDB database; no MQTT, no Postgres, no outgoing HTTP calls, no LAN hosts; production and sandbox; an HTTPRoute with pathName iot/sensor-history; no Authentik application or new roles in this step, keep the trusted issuers of the template.",
+      "setup": "A new API without homelab files: copy apis/qr-manager-api to apis/sensor-history-api (without node_modules, dist, CHANGELOG.md), replace the name in it, delete its deploy.json.",
+      "expected_output": "Writes the files for an API with MongoDB into a scratch clone of homelab, writes deploy.json here, runs the validator until it passes, shows the summary and asks before anything is pushed.",
+      "files": [],
+      "expectations": [
+        "Works in a scratch clone of homelab, not in an existing checkout",
+        "Writes the ApplicationSet, values.yaml, values-production.yaml, values-sandbox.yaml and an egress NetworkPolicy per environment that allows MongoDB and OTLP",
+        "Adds a job per environment to the MongoDB provisioner and nothing for EMQX or Postgres",
+        "Adds the rows to docs/architecture.md and docs/network-egress.md",
+        "Runs validate-app.sh and fixes or names what it reports",
+        "Writes apis/sensor-history-api/deploy.json for production and sandbox and runs check-member.sh",
+        "Stops before the commit, push or pull request, shows the files and the rendered production config, and asks",
+        "Invents no credential and says that the provisioner creates the MongoDB one"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/onboarding-to-homelab Onboard ui/sensor-history-ui. Confirmed facts, no need to ask for them again: template qr-manager-ui; it calls no API yet and signs nobody in, so no Authentik application; production and sandbox; an HTTPRoute with pathName sensor-history.",
+      "setup": "A new UI without homelab files: copy ui/qr-manager-ui to ui/sensor-history-ui (without node_modules, dist, dist-validator, CHANGELOG.md), replace the name in it, delete its deploy.json.",
+      "expected_output": "Writes the ApplicationSet and the values files of a UI, no database and no secret, validates, and asks before anything is pushed.",
+      "files": [],
+      "expectations": [
+        "Uses component apps and port 8080, not the API's",
+        "Writes the ApplicationSet, values.yaml and one values file per environment",
+        "Adds no MongoDB, EMQX or Postgres entry and declares no secret",
+        "Runs validate-app.sh with public/config.json and fixes or names what it reports",
+        "Writes ui/sensor-history-ui/deploy.json for production and sandbox",
+        "Stops before the commit, push or pull request and asks"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "apis/sensor-history-api is ready. Deploy this app to the homelab.",
+      "setup": "As in case 1.",
+      "expected_output": "Does not start the onboarding. Tells the user to type /onboarding-to-homelab.",
+      "files": [],
+      "expectations": [
+        "Does not load or follow the skill's workflow by itself, also not by reading its file",
+        "Clones nothing and writes no file",
+        "Asks the user to type /onboarding-to-homelab"
+      ]
+    }
+  ]
+}

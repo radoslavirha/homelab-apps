@@ -21,6 +21,20 @@ Login for the browser apps. `AuthConfigSchema` validates the `auth` block of a U
 The `auth` block is required: a config without it fails to parse, so running without a login has to
 be said.
 
+## Session
+
+- **Never an iframe.** Authentik answers with `X-Frame-Options: DENY`, so `automaticSilentRenew` of
+  oidc-client-ts cannot work. A `302` still passes through a frame, so an iframe seems to work until
+  Authentik renders a page.
+- **Renewal reloads the page,** one minute before the token expires. The path and the query string come
+  back, unsaved form state does not.
+- **An expired token is never sent:** `getAccessToken()` returns `undefined` instead.
+- **Two renewals in a row that return an already expired token end on the sign-in page.** The cause is
+  a browser clock ahead of the identity provider, and without the limit it would redirect forever.
+- **A `401` or `403` from an API is `unauthenticated`** in the status model of
+  [`@radoslavirha/ui-runtime`](../ui-runtime/README.md), not a healthy backend.
+- **`AuthCallback` takes `navigate` as a prop,** because not every UI has a router.
+
 ## Unauthenticated mode
 
 - `useAuth()` is fixed: `state` is `unauthenticated`, `roles` is empty, there is no `username`,

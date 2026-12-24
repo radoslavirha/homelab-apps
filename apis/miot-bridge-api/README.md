@@ -54,12 +54,9 @@ Communication with the controllers is REST and MQTT only:
 | Inbound | REST (`/command` and the management routes), MQTT command topic |
 | Outbound | MQTT (command responses, property-change notifications) |
 
-The only UDP left in this service is the outbound MIoT protocol to the devices themselves. The
-inbound UDP command listener and the outbound UDP notification transport were removed — the
-controllers use MQTT, and an unauthenticated datagram socket accepting device commands on the LAN was
-a command path no decorator or broker ACL could reach. The outbound HTTP notification transport
-(`http.notifications`) was removed too: MQTT already carries every notification. A config file that
-still sets `http` boots normally and the key is ignored.
+UDP is used only for the MIoT protocol to the devices themselves. Commands are not accepted over UDP on
+purpose: a datagram socket on the LAN would be a command path that no decorator and no broker ACL can
+reach.
 
 | System | Protocol | Condition | Purpose |
 |--------|----------|-----------|---------|
@@ -68,9 +65,7 @@ still sets `http` boots normally and the key is ignored.
 | MQTT broker | MQTT pub/sub | `mqtt.enabled` | Inbound commands + outbound notifications |
 | MongoDB | TCP | always (`mongodb.enabled` must be `true`) | Device registry, notification subscriptions, model property overrides |
 
-MongoDB is the only storage: a config without an enabled `mongodb` block fails at boot. The local
-JSON file storage was removed; a config file that still sets `cachePath` boots normally and the key
-is ignored.
+MongoDB is the only storage: a config without an enabled `mongodb` block fails at boot.
 
 ## Configuration
 
@@ -121,7 +116,8 @@ Apply ConfigMap changes before rolling application images.
 | GET | `/model-property-overrides` | List property override rules |
 | POST | `/model-property-overrides` | Add property override rule |
 | DELETE | `/model-property-overrides/:id` | Delete override rule |
-| POST | `/command` | Send command to device (HTTP transport); `null` or wrong-typed fields (e.g. `"deviceId": "442"`) → 400 |
+| POST | `/command` | Send command to device (HTTP transport); `null` or wrong-typed fields (e.g. `"deviceId": "442"`) → 400. `204` for an action, `200` with the value for a property: JSON, or the bare value for `Accept: text/plain` |
+| POST | `/command/raw` | The same by numeric IIDs instead of names, and without the check against the device's spec. Same role and answers; `404` for a device that is not registered |
 
 > `deviceId` in path = app UUID (assigned on registration). `deviceId` in command body = numeric MIoT hardware ID.
 

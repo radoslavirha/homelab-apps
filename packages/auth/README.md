@@ -95,6 +95,13 @@ configuration. Conflating them capped the design at one entry per mechanism — 
 guarded route shared one list of trusted issuers, so a cluster's ServiceAccount token was accepted
 anywhere a person's was. Two entries of the same type is the ordinary case, not the exotic one.
 
+**A second name is for a route that must refuse an issuer another route admits.** No app here has one.
+A further issuer (another client, a device, a cluster) is one more row in `trustedIssuers`, and what a
+caller may do is decided by roles.
+
+**Only `iss` and `aud` tell environments apart.** Role names are the same in every environment, so a
+token from another one is refused by its issuer or its audience, never by its roles.
+
 **The names belong to the service, not to this package.** Which callers a deployment admits — its
 people, its cluster, its devices — is knowledge no shared package has, and a name like `homelab` baked
 into a library would be wrong the first time something ran anywhere else. Each service declares its own
