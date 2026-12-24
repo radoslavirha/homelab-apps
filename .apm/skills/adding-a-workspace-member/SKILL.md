@@ -11,7 +11,7 @@ fails silently: no CI job, no image, no release. `scripts/check-member.sh` check
 
 ## Prerequisites
 
-- `NODE_AUTH_TOKEN` exported (it is in `.env`) — `pnpm install` reads GitHub Packages.
+- pnpm can read GitHub Packages: `pnpm view @radoslavirha/utils version` prints a version.
 - Docker running — Mongo-backed API tests start a testcontainer.
 
 ## Inputs
