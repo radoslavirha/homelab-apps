@@ -1,0 +1,16 @@
+---
+name: Already tested
+description: Tells whether this workflow already passed on the pull request that a push to main merged
+outputs:
+  tested:
+    description: "'true' when the same files already passed, otherwise 'false'"
+    value: ${{ steps.check.outputs.tested }}
+runs:
+  using: composite
+  steps:
+    - name: Look for a passed run on the merged pull request
+      id: check
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: echo "tested=$(bash "$GITHUB_ACTION_PATH/already-tested.sh")" >> "$GITHUB_OUTPUT"
