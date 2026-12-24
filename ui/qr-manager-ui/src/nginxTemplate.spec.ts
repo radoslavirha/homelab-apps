@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const IMAGE = 'nginxinc/nginx-unprivileged:1.31-alpine';
+const IMAGE = 'nginx:1.31-alpine';
 const root = resolve(__dirname, '..');
 let container = '';
 let base = '';

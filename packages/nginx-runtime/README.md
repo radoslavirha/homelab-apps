@@ -19,12 +19,11 @@ files are copied into an image by a `Dockerfile`, not imported.
 
 ## Usage
 
-In the root `Dockerfile`, in each UI's final stage:
+In the root `Dockerfile`, in the `nginx-base` stage every UI image starts from:
 
 ```dockerfile
 COPY packages/nginx-runtime/conf.d/healthz.conf /etc/nginx/snippets/healthz.conf
-COPY packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
-RUN chmod +x /docker-entrypoint.d/05-validate-runtime-config.sh
+COPY --chmod=755 packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
 ```
 
 The image needs `jq` (`apk add --no-cache jq=<pinned>`).
@@ -49,7 +48,7 @@ an IPv4 and an IPv6 listener itself:
     listen [::]:80 default_server;
 ```
 
-(substitute the app's actual port, e.g. `8080` for an unprivileged image).
+(substitute the app's actual port, e.g. `8080` for an image that runs as a non-root user).
 Without the IPv6 line, `localhost` and `[::1]` fail inside the container even
 though the app answers fine on the pod's IPv4 address.
 

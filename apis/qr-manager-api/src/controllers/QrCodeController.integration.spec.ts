@@ -263,8 +263,23 @@ describe('QrCodeController (integration)', () => {
             await request.get('/qr-codes/671b00000000000000000001/image?size=32').expect(400);
         });
 
+        it('accepts the maximum size', async () => {
+            expect.assertions(1);
+            vi.spyOn(qrCodeService, 'getById').mockResolvedValue(sampleModel());
+            const renderSpy = vi.spyOn(qrImageService, 'render')
+                .mockResolvedValue({ contentType: 'image/png', body: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+
+            await request.get('/qr-codes/671b00000000000000000001/image?format=png&size=1024').expect(200);
+
+            expect(renderSpy).toHaveBeenCalledWith(
+                'http://localhost:4011/x7k2',
+                QrImageFormat.PNG,
+                { size: 1024, ecLevel: undefined }
+            );
+        });
+
         it('returns 400 when the size parameter is above the maximum', async () => {
-            await request.get('/qr-codes/671b00000000000000000001/image?size=5000').expect(400);
+            await request.get('/qr-codes/671b00000000000000000001/image?format=png&size=1025').expect(400);
         });
 
         it('returns 404 when the QR code does not exist', async () => {
