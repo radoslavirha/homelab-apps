@@ -1,6 +1,8 @@
 import { type AxiosAdapter, type AxiosInstance } from 'axios';
 import AxiosMockAdapter from 'axios-mock-adapter';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CircuitState, isTaskCancelledError } from '@radoslavirha/resilience';
 import { AuthStrategy } from './schemas/auth.schema.js';
@@ -625,6 +627,35 @@ describe('HttpProviderFactory', () => {
             await expect(instance.get('/throw')).rejects.toThrow('not-an-axios-error');
             expect(mock.history['get']).toHaveLength(1); // shouldHandle returned false → not retried
             mock.restore();
+        });
+
+        it('retries a response whose connection is reset before the body is complete', async () => {
+            expect.assertions(2);
+            let calls = 0;
+            const server = createServer((_request, response) => {
+                calls += 1;
+                response.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': '11' });
+                if (calls === 1) {
+                    response.write('{"ok"', () => setTimeout(() => response.destroy(), 20));
+                    return;
+                }
+                response.end('{"ok":true}');
+            });
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+            try {
+                const factory = new HttpProviderFactory({
+                    'my-api': {
+                        baseURL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+                        resilience: { timeout: { ms: 5000 }, retry: { count: 2, backoffMs: 0 }, circuitBreaker: {} }
+                    }
+                });
+
+                await expect(factory.get('my-api').get('/data')).resolves.toEqual({ ok: true });
+                expect(calls).toBe(2);
+            } finally {
+                server.close();
+            }
         });
     });
 

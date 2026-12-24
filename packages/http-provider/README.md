@@ -476,7 +476,7 @@ package's README for the full option table and defaults.
 Retry and the circuit breaker act on the same set of failures:
 
 - a response whose status is in `retriableStatusCodes`, or
-- a network error (no response received).
+- a network error: no response received, or a 2xx response cut off before its body was complete.
 
 Everything else — 4xx responses, non-axios errors thrown from an interceptor, and cancellations
 (`ERR_CANCELED`, i.e. our own timeout or an aborted caller signal) — is **not** retried and does
