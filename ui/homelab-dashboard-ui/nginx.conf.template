@@ -1,6 +1,6 @@
 server {
-    # Port 8080, not 80: this image is nginxinc/nginx-unprivileged and nginx runs as
-    # UID 101, which cannot bind a port below 1024. The Service's targetPort in
+    # Port 8080, not 80: the image runs nginx as UID 101 (the `nginx-base` stage of
+    # the root Dockerfile), which cannot bind a port below 1024. The Service's targetPort in
     # homelab:gitops/helm-values must match — the two move together or the pod serves
     # nothing.
     listen 8080 default_server;
@@ -53,11 +53,16 @@ server {
     # ${UNIFI_HOST} and ${SECRET_UNIFI_API_KEY} are substituted by envsubst at
     # container start; 10-require-unifi-env.sh has already refused to boot if
     # either is empty.
-    location ~ ^/proxy/network/v2/api/site/[^/]+/static-dns$ {
+    #
+    # The upstream path is built here from the site name alone; the query string is dropped
+    # (the trailing `?`). `rewrite` and not a variable in proxy_pass: with a variable nginx
+    # resolves the host per request and needs a `resolver` when UNIFI_HOST is a name.
+    location ~ ^/proxy/network/v2/api/site/(?<unifi_site>[A-Za-z0-9_-]+)/static-dns$ {
+        rewrite ^ /proxy/network/v2/api/site/$unifi_site/static-dns? break;
         limit_except GET {
             deny all;
         }
-        # No URI part: a regex block cannot have one, the request path goes upstream unchanged.
+        # No URI part: a regex block cannot have one, the rewritten path goes upstream.
         proxy_pass         ${UNIFI_HOST};
         proxy_http_version 1.1;
         proxy_set_header   Host              $proxy_host;

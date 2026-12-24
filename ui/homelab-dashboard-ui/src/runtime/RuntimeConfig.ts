@@ -20,7 +20,7 @@ export const AppConfigSchema = z.object({
      */
     unifi: z.object({
         site: z.string().min(1).default('default')
-            .describe('Name of the UniFi site whose DNS records are shown. A path segment of the controller\'s API, not a secret.')
+            .describe('Name of the UniFi site whose DNS records are shown. Letters, digits, `-` and `_` only: the proxy answers 404 for any other name. A path segment of the controller\'s API, not a secret.')
     }).describe('Which part of the UniFi controller is read. Its address and API key are environment variables of the server and never belong in this file.'),
     /**
      * No default. The domain suffix is a deployment fact, so omitting this key

@@ -13,7 +13,7 @@ Visual dashboard for the homelab network. Reads static DNS records from UniFi, g
 
 | System | Protocol | Purpose |
 |--------|----------|---------|
-| UniFi Network Application | HTTPS (proxied via nginx) | Fetches static DNS records via `/proxy/network/v2/api/site/{site}/static-dns` |
+| UniFi Network Application | HTTPS (proxied via nginx) | Fetches static DNS records via `/proxy/network/v2/api/site/{site}/static-dns`. Only `GET`; nginx builds this path itself and forwards no query string |
 
 ## Runtime Config
 
