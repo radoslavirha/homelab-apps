@@ -190,3 +190,25 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
       - name: Run tests
         run: pnpm --filter ./packages/${{ matrix.package }} test
+
+  # The one check branch protection requires. The jobs above carry the member in
+  # their name and skip when nothing of theirs changed, so none of them can be
+  # required on its own. A skipped job counts as passed here.
+  ci-passed:
+    name: CI passed
+    needs:
+      - changes
+      - verify-workspace
+      - lint-app-code
+      - build-app-code
+      - test-app-code
+      - lint-dockerfile
+      - lint-package-code
+      - build-package-code
+      - test-package-code
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
