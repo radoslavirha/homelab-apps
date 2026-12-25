@@ -75,6 +75,16 @@ describe('Server', () => {
             expect(response.body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: OLLAMA' });
         });
 
+        it('warns while only the token circuit of an upstream is open', async () => {
+            expect.assertions(1);
+
+            const http = PlatformTest.get<HttpProviderService<ExternalApi>>(HttpProviderService);
+
+            vi.spyOn(http, 'authBreakers').mockReturnValue(new Map([[ExternalApi.Ollama, { state: CircuitState.Open }]]));
+
+            expect((await request.get('/health')).body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: OLLAMA' });
+        });
+
         it('fails readiness, without saying why in detail, when the database is gone', async () => {
             expect.assertions(2);
 

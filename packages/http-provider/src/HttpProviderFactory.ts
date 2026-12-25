@@ -84,6 +84,7 @@ export interface HttpProviderFactoryOptions<K extends string = string> {
 export class HttpProviderFactory<K extends string> {
     private readonly clients = new Map<K, HttpClient>();
     private readonly breakerStates = new Map<K, CircuitStateLike>();
+    private readonly authBreakerStates = new Map<K, CircuitStateLike>();
     private readonly config: Partial<Record<K, HttpProviderEntry>>;
     private readonly onInstanceCreated: HttpProviderFactoryOptions<K>['onInstanceCreated'];
 
@@ -124,9 +125,24 @@ export class HttpProviderFactory<K extends string> {
      * Intended for reporting, not control: feed an entry to `breakerCheck` from
      * `@radoslavirha/health` to surface an upstream's state on `/health` without issuing a
      * single extra request.
+     *
+     * The token endpoint of a `token-exchange` provider has a breaker of its own, see
+     * {@link authBreakers}.
      */
     public breakers(): ReadonlyMap<K, CircuitStateLike> {
         return this.breakerStates;
+    }
+
+    /**
+     * Circuit breakers of the token requests, keyed by the key of the provider they serve.
+     *
+     * Only `token-exchange` providers with `resilience.circuitBreaker` have one, once built by
+     * {@link get}. A failing token endpoint fails every call of its provider without the
+     * request being sent, so the breaker in {@link breakers} stays closed: read both to know
+     * whether the upstream can be reached.
+     */
+    public authBreakers(): ReadonlyMap<K, CircuitStateLike> {
+        return this.authBreakerStates;
     }
 
     /**
@@ -154,7 +170,7 @@ export class HttpProviderFactory<K extends string> {
             this.attachAuthInterceptor(instance, strategy, transport);
         }
 
-        this.configureResilience(instance, entry, key);
+        this.configureResilience(instance, entry, key, this.breakerStates);
 
         return instance;
     }
@@ -172,7 +188,7 @@ export class HttpProviderFactory<K extends string> {
         const client = axios.create({ sensitiveHeaders });
 
         this.onInstanceCreated?.(client, key, 'auth');
-        this.configureResilience(client, entry);
+        this.configureResilience(client, entry, key, this.authBreakerStates);
 
         return client;
     }
@@ -189,14 +205,15 @@ export class HttpProviderFactory<K extends string> {
      * threaded into the adapter and derived from the caller's signal, so both a
      * timeout and request-lifecycle cancellation abort the underlying call.
      *
-     * @param recordBreakerAs when set, the policy's circuit breaker is retained under this
-     *   key and exposed by {@link breakers}. Left unset for the auth client, whose policy
-     *   is separate and would otherwise overwrite the provider's own breaker.
+     * @param key the provider the policy's circuit breaker is retained for.
+     * @param states where to retain it: the provider and its auth client share the key, so
+     *   each has a map of its own.
      */
     private configureResilience(
         instance: AxiosInstance,
         entry: ResolvedHttpProviderEntry,
-        recordBreakerAs?: K
+        key: K,
+        states: Map<K, CircuitStateLike>
     ): void {
         const resilience = entry.resilience;
 
@@ -212,8 +229,8 @@ export class HttpProviderFactory<K extends string> {
         // Retained so callers can read the breaker's state. It is the cheapest signal
         // there is about an external dependency — it comes from real traffic, so it
         // costs no extra request and cannot raise a false alarm while idle.
-        if (CommonUtils.notUndefined(recordBreakerAs) && policy.breaker) {
-            this.breakerStates.set(recordBreakerAs, policy.breaker);
+        if (policy.breaker) {
+            states.set(key, policy.breaker);
         }
 
         instance.interceptors.request.use((requestConfig: InternalAxiosRequestConfig) => {

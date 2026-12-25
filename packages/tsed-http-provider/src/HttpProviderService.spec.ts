@@ -75,6 +75,27 @@ describe('HttpProviderService', () => {
         mock.restore();
     });
 
+    it('exposes the breaker of a token request', () => {
+        const service = new HttpProviderService<ApiKey>({
+            [ApiKey.Example]: {
+                baseURL: 'http://example.test',
+                resilience: { circuitBreaker: {} },
+                auth: {
+                    strategy: AuthStrategy.TokenExchange,
+                    request: { method: 'POST', url: 'http://auth.test/token' },
+                    tokenExtractor: [{ field: 'access_token', as: 'value' }],
+                    transport: { headers: [{ name: 'Authorization', credential: 'value' }] }
+                }
+            }
+        });
+
+        expect(service.authBreakers().size).toBe(0);
+
+        service.get(ApiKey.Example);
+
+        expect(service.authBreakers().has(ApiKey.Example)).toBe(true);
+    });
+
     it('caches the client per key', () => {
         const service = new HttpProviderService<ApiKey>({
             [ApiKey.Example]: { baseURL: 'http://example.test' }

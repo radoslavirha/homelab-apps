@@ -84,6 +84,17 @@ export class HttpProviderService<K extends string = string> {
         return this.factory.breakers();
     }
 
+    /**
+     * Circuit breakers of the token requests of `token-exchange` providers, keyed by provider key.
+     *
+     * A token endpoint that is down fails every call of its provider while the breaker in
+     * {@link breakers} stays closed, so an upstream health check reads both.
+     */
+    public authBreakers(): ReadonlyMap<K, CircuitStateLike> {
+        this.factory ??= this.createFactory();
+        return this.factory.authBreakers();
+    }
+
     private createFactory(): HttpProviderFactory<K> {
         // Parse each entry once here rather than per created instance, so no
         // schema work happens on the request path.
