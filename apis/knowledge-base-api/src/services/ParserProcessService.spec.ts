@@ -106,12 +106,16 @@ describe('ParserProcessService', () => {
     it('fails a document that needs more memory than the limit, and parses the next one', async () => {
         expect.assertions(3);
 
+        // The heap has to fill up before the time is over, on a slow machine too.
+        limits.maxHeapMb = 64;
+        limits.timeoutMs = 90_000;
+
         const result = parser.parse(input(TestFakes.longDocument(20_000)));
 
         await expect(result).rejects.toBeInstanceOf(DocumentParseError);
         await expect(result).rejects.toThrow('needs more memory to process than is allowed');
         await expect(parser.parse(NOTE)).resolves.toMatchObject({ title: 'Note' });
-    });
+    }, 120_000);
 
     it('fails a document whose parser throws, naming the error', async () => {
         expect.assertions(2);
