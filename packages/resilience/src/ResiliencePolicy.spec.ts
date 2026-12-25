@@ -1,6 +1,6 @@
 import { getEventListeners } from 'node:events';
 import { CircuitState } from 'cockatiel';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { isBrokenCircuitError, isTaskCancelledError } from './errors.js';
 import { createResiliencePolicy } from './ResiliencePolicy.js';
 
@@ -265,6 +265,53 @@ describe('createResiliencePolicy', () => {
     });
 
     describe('circuit breaker', () => {
+        it.each([
+            { samplingDurationMs: 10000, minimumCalls: 5 },
+            { samplingDurationMs: 60000, minimumCalls: 1 },
+            { samplingDurationMs: 600000, minimumCalls: 3 }
+        ])('opens the circuit on call number minimumCalls ($minimumCalls in $samplingDurationMs ms)', async ({ samplingDurationMs, minimumCalls }) => {
+            const policy = createResiliencePolicy({ circuitBreaker: { samplingDurationMs, minimumCalls } });
+            const fail = async (): Promise<never> => {
+                throw new Error('dependency failed');
+            };
+
+            for (let call = 1; call < minimumCalls; call++) {
+                await expect(policy.execute(fail)).rejects.toThrow('dependency failed');
+            }
+            expect(policy.breaker?.state).toBe(CircuitState.Closed);
+            await expect(policy.execute(fail)).rejects.toThrow('dependency failed');
+
+            expect(policy.breaker?.state).toBe(CircuitState.Open);
+        });
+
+        it('lets minimumCalls replace minimumThroughput', async () => {
+            expect.assertions(2);
+            const policy = createResiliencePolicy({ circuitBreaker: { minimumThroughput: 100, minimumCalls: 1 } });
+
+            await expect(policy.execute(async () => {
+                throw new Error('dependency failed');
+            })).rejects.toThrow('dependency failed');
+            expect(policy.breaker?.state).toBe(CircuitState.Open);
+        });
+
+        // The map's case: polls further apart than the sampling window.
+        it('counts calls further apart than the sampling window toward minimumCalls', async () => {
+            vi.useFakeTimers();
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            const policy = createResiliencePolicy({ circuitBreaker: { minimumCalls: 5 } });
+
+            for (let call = 1; call <= 5; call++) {
+                await expect(policy.execute(async () => {
+                    throw new Error('dependency failed');
+                })).rejects.toThrow('dependency failed');
+                vi.advanceTimersByTime(60_000);
+            }
+
+            expect(policy.breaker?.state).toBe(CircuitState.Open);
+        });
+
         it('rejects immediately when the parent aborts a call queued behind the half-open trial', async () => {
             expect.assertions(5);
             const policy = createResiliencePolicy({
