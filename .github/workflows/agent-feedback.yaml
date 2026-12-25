@@ -44,6 +44,14 @@ jobs:
           client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: |
+            homelab-apps
+            toolkit-hub
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-actions: read
       - name: Acknowledge comment
         if: github.event_name == 'issue_comment'
         env:
@@ -92,6 +100,10 @@ jobs:
           bot_id: ${{ steps.setup.outputs.bot-id }}
           bot_name: ${{ steps.setup.outputs.bot-name }}
           display_report: false
+          # The action never trusts a bot as a PR's author and would deny pnpm, node and bash, so
+          # the agent could not test its own PRs. Only the owner's comment or review starts this
+          # job, and the action skips PRs from forks.
+          restrict_untrusted_prs: "false"
           prompt: |
             ${{ steps.setup.outputs.prompt }}
 

@@ -2,7 +2,10 @@
 export interface SourceDocument {
     /** Stable id within the KB — git: the path. */
     readonly externalId: string;
+    /** The title the source gives (git: the frontmatter's). Without one, the first H1 is the title. */
     readonly title: string | null;
+    /** The title of a document that has neither (git: the file name without its extension). */
+    readonly name: string | null;
     /** `YYYY-MM-DD`, when the source has one. */
     readonly date: string | null;
     /** Link back to the original. */

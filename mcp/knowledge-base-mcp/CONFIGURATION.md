@@ -11,6 +11,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | Section | Required | Description |
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
+| [`errorDetails`](#errordetails) |  | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
 | [`publicURL`](#publicurl) | yes | Public base URL of the app: scheme, host and the route prefix, no endpoint path — e.g. `https://mcp.example.com/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`. |
 | [`externalApis`](#externalapis) | yes | APIs this server calls — base URL, auth, resilience and logging per API. |
@@ -70,6 +71,16 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `server.httpPort` | number | yes |  | HTTP port the server listens on. A numeric string (from an environment variable) is accepted. |
+
+## errorDetails
+
+Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack.
+
+Optional. Default `false`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `errorDetails` | boolean |  | `false` | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 
 ## serviceName
 
@@ -867,7 +878,7 @@ Required.
 | `mcpServers[].name` | string (non-empty) | yes |  | Machine name clients see in `serverInfo.name`. Also identifies the endpoint in logs, refusals and auth, so it is unique across `mcpServers`. |
 | `mcpServers[].title` | string (non-empty) | yes |  | Human-readable name clients show. |
 | `mcpServers[].description` | string (non-empty) |  |  | What the server is for. Defaults to the package description. |
-| `mcpServers[].instructions` | string (non-empty) |  |  | The MCP server `instructions` clients hand their agent: how to use this knowledge base. Defaults to `DEFAULT_INSTRUCTIONS` — search first, call `conventions` before writing or preparing files, approve writes. |
+| `mcpServers[].instructions` | string (non-empty) |  |  | The MCP server `instructions` clients hand their agent: how to use this knowledge base. Defaults to `DEFAULT_INSTRUCTIONS` — search first, call `conventions` before writing or preparing files. |
 | `mcpServers[].auth` | one of (see below) | yes |  | Who may call the endpoint, by `type`: `oauth` (the default when `type` is absent) or `unauthenticated`. Required: an endpoint is never open by omission. |
 | `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model and RRF weights. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
 

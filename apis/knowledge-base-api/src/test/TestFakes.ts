@@ -25,6 +25,11 @@ export class TestFakes {
         return { ...configured, layout: kb.layout, ...overrides };
     }
 
+    /** An ordinary but long document. 1,500 sections fit a request's body and take well over 100 ms to parse. */
+    public static longDocument(sections: number): string {
+        return `# Long\n\n${'## Section\n\nSome text with a [link](b.md).\n\n'.repeat(sections)}`;
+    }
+
     /** A source document; its url names the version, as a git permalink names the commit. */
     public static sourceDocument(externalId: string, content: string, extra: Partial<SourceDocument> = {}): SourceDocument {
         const version = extra.version ?? 'c1';
@@ -32,6 +37,7 @@ export class TestFakes {
         return {
             externalId,
             title: extra.title ?? externalId,
+            name: null,
             date: null,
             url: `https://example.test/blob/${version}/${externalId}`,
             content,

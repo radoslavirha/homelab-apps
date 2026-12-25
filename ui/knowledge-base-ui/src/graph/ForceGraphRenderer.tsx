@@ -3,6 +3,7 @@ import type { Root } from 'react-dom/client';
 import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { GraphView } from '../model/GraphView.js';
+import type { ViewRequest } from '../model/ViewRequest.js';
 import { ExternalUrl } from '../services/ExternalUrl.js';
 import type { ForceGraphData } from './ForceGraphData.js';
 import { ForceGraphView } from './ForceGraphView.js';
@@ -25,6 +26,7 @@ export class ForceGraphRenderer implements GraphRenderer {
     private selectedId?: string;
     private matchedIds?: ReadonlySet<string>;
     private focused?: FocusRequest;
+    private viewRequest?: ViewRequest;
     private width?: number;
     private height?: number;
     private dark = true;
@@ -81,6 +83,18 @@ export class ForceGraphRenderer implements GraphRenderer {
         this.draw();
     }
 
+    public fit(): void {
+        this.move('fit');
+    }
+
+    public zoomIn(): void {
+        this.move('in');
+    }
+
+    public zoomOut(): void {
+        this.move('out');
+    }
+
     public destroy(): void {
         this.observer?.disconnect();
         this.observer = undefined;
@@ -92,6 +106,12 @@ export class ForceGraphRenderer implements GraphRenderer {
         if (root !== undefined) queueMicrotask(() => root.unmount());
     }
 
+    private move(action: ViewRequest['action']): void {
+        if (this.root === undefined) return;
+        this.viewRequest = { action, request: (this.viewRequest?.request ?? 0) + 1 };
+        this.draw();
+    }
+
     private draw(): void {
         this.root?.render(
             <ForceGraphView
@@ -99,6 +119,7 @@ export class ForceGraphRenderer implements GraphRenderer {
                 selectedId={this.selectedId}
                 matchedIds={this.matchedIds}
                 focus={this.focused}
+                viewRequest={this.viewRequest}
                 dark={this.dark}
                 width={this.width}
                 height={this.height}

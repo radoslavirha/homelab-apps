@@ -143,6 +143,11 @@ Status codes are set on the response rather than thrown as `ServiceUnavailable`:
 exception routes through the exception filter, which would log an error for every failing
 probe — one line per pod every five seconds for the duration of any outage.
 
+**Probe requests leave nothing in telemetry:** no span and no `http.server.request.duration`
+(`@radoslavirha/otel` ignores the paths), and no request-log line (`logger.requests.ignorePaths`).
+They are constant and fast, so they would bury real traffic and flatter every latency percentile. The
+state of a probe is therefore visible in Kubernetes only.
+
 ## Pitfalls
 
 **A check with a bare `@Injectable()` is silently invisible.** `injectMany` matches on

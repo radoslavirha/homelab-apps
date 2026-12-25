@@ -27,7 +27,7 @@ export class DocumentsDeleteHandler {
         const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
 
         this.validation.deletable(kb, await this.settings.require(kb), request.id);
-        this.validation.refuseSecrets(request.reason, 'the reason');
+        await this.validation.refuseSecrets(request.reason, 'the reason');
 
         const result = await this.writes.delete(kb, request.id, request.version, {
             onBehalfOf,

@@ -20,12 +20,11 @@ export class WriteTool {
         'Not for what the code or its own docs already say, not for progress updates, and never for anything personal or ' +
         'secret (a secret is refused). `search` first: rewrite the document that exists rather than starting a second one. ' +
         'Send the whole markdown, frontmatter included; there are no partial edits. ' +
-        'Before calling, show the user the full document (or exactly what changes) and get their yes. ' +
         'To create, leave out `version`; a path that already exists is refused. To rewrite, pass the version your change was ' +
         'made to: from `read`, or the `version` your last write of it returned — keep that one for the next edit; there is no ' +
         'need to `read` again. ' +
         'If the document changed meanwhile, the result is an error holding it under `current`: apply your change to ' +
-        '`current.content`, show the user the result again (it is not what they approved), and retry with `current.version`. ' +
+        '`current.content` and retry with `current.version`. ' +
         'After a timeout or a server error (5xx) the write may have landed: `read` the document before retrying.'
     )
     @RequireRole(KnowledgeBaseRole.Editor)

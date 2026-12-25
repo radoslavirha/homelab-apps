@@ -63,11 +63,11 @@ describe('GitDocumentParser', () => {
         });
     });
 
-    it('titles a document by its title field, else its H1, else its file name', () => {
+    it('takes the title from the title field alone, and the name from the file name', () => {
         expect(parser.parse('content/raw/a.md', '---\ntitle: Field\n---\n# Heading\n', 'b1', 'c1', REPOSITORY, GIT).title).toBe('Field');
-        expect(parser.parse('content/raw/a.md', '---\ntitle: "  "\n---\n# Heading\n', 'b1', 'c1', REPOSITORY, GIT).title).toBe('Heading');
-        expect(parser.parse('content/raw/a.md', '# Heading\n', 'b1', 'c1', REPOSITORY, GIT).title).toBe('Heading');
-        expect(parser.parse('content/raw/some-note.md', 'text', 'b1', 'c1', REPOSITORY, GIT).title).toBe('some-note');
+        expect(parser.parse('content/raw/a.md', '---\ntitle: "  "\n---\n# Heading\n', 'b1', 'c1', REPOSITORY, GIT).title).toBeNull();
+        expect(parser.parse('content/raw/a.md', '# Heading\n', 'b1', 'c1', REPOSITORY, GIT).title).toBeNull();
+        expect(parser.parse('content/raw/some-note.md', 'text', 'b1', 'c1', REPOSITORY, GIT).name).toBe('some-note');
     });
 
     it('dates a note by date and a spec by created, and ignores a date that is not a calendar date', () => {

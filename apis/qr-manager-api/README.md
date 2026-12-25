@@ -35,7 +35,7 @@ Use case: print a QR code once; change the target URL at any time without reprin
 | GET | `/qr-codes/:id` | **Yes** | Get record by MongoDB id |
 | PUT | `/qr-codes/:id` | **Yes** | Update `targetURL`, `label`, `type`, `active`; `null` or wrong-typed fields → 400 |
 | DELETE | `/qr-codes/:id` | **Yes** | Delete record |
-| GET | `/qr-codes/:id/image` | — | Render QR image. Query: `format=svg\|png`, `size` (px, PNG only, default 512), `ecLevel=L\|M\|Q\|H`, `download=1` (send `Content-Disposition: attachment` named `<slug>.<format>`) |
+| GET | `/qr-codes/:id/image` | — | Render QR image. Query: `format=svg\|png`, `size` (px, PNG only, 64–1024, default 512), `ecLevel=L\|M\|Q\|H`, `download=1` (send `Content-Disposition: attachment` named `<slug>.<format>`) |
 
 ## Configuration
 
@@ -48,9 +48,8 @@ verified — a JWKS fetch that timed out is our problem, not the caller's, and u
 retriable. Neither response says why; the operator-facing detail stays in the logs, because telling a
 caller which part of a forgery to fix next is a gift.
 
-Tokens come from Authentik. `config/localhost.json` points at the sandbox provider's live JWKS, so
-local development runs the same code path production does. Get a token by signing in through
-`qr-manager-ui` (`pnpm --filter=qr-manager-ui dev`) and copying it from devtools.
+Tokens come from Authentik. Local development trusts an Authentik client of its own, so it runs the
+same code path as production: see [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 | Open route | Why |
 |------------|-----|
@@ -114,8 +113,7 @@ never the app's code (a lint rule enforces it); see
   "label": "human readable name",
   "type": "iot-device | plant | other",
   "active": true,
-  "qrURL": "{redirect.baseURL}/x7k2",
-  "imageURL": "{baseURL}/qr-codes/{id}/image"
+  "qrURL": "{redirect.baseURL}/x7k2"
 }
 ```
 

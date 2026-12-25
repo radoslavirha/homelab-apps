@@ -112,7 +112,7 @@ runs:
       run: |
         dir="$RUNNER_TEMP/agent"
         mkdir -p -m 700 "$dir"
-        for script in agent-thread knowledge-base-headers; do
+        for script in agent-search agent-thread knowledge-base-headers; do
           install -m 700 "$GITHUB_ACTION_PATH/$script.sh" "$dir/$script"
         done
         umask 077

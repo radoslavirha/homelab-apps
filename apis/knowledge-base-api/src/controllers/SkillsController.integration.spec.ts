@@ -4,7 +4,7 @@ import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { TestTokens } from '../test/TestTokens.js';
-import { DEVELOPMENT_ROLES } from '../test/roles.js';
+import { API_ROLES, DEVELOPMENT_ROLES } from '../test/roles.js';
 
 describe('SkillsController (integration)', () => {
     const SKILL = '---\nname: writing-specs\ndescription: When to write a spec.\nallowed-tools: [read, write]\nmetadata:\n  version: "2"\n---\n\n# Writing specs\n';
@@ -113,7 +113,7 @@ describe('SkillsController (integration)', () => {
         seedSkill();
 
         const response = await server.request.put('/documents')
-            .set('Authorization', `Bearer ${await TestTokens.editor()}`)
+            .set('Authorization', `Bearer ${await TestTokens.service(API_ROLES.READER, API_ROLES.EDITOR)}`)
             .set('On-Behalf-Of', 'akadmin')
             .send({ kb: 'development', id: 'content/.agents/skills/writing-specs/SKILL.md', content: SKILL });
 

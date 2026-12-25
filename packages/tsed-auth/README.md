@@ -156,6 +156,10 @@ answering `401` would send a frontend round a login loop with no exit. The refus
 the caller cannot act on it, and naming it enumerates the permission model to anyone holding any valid
 token.
 
+**A client that does not request the `roles` scope gets the same `403`.** Authentik puts roles into the
+token only for that scope, so the caller is refused even though the user holds the role. Check the
+client's scopes before the user's groups.
+
 **Exact strings, no hierarchy, no wildcards.** Whether `admin` implies `reader` belongs to whoever
 issues the roles. In this deployment Authentik answers it with group parentage — `all_groups()`
 returns a user's groups *and their parents*, so a token already lists every role its holder

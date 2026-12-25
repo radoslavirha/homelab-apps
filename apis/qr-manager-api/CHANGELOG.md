@@ -1,5 +1,26 @@
 # qr-manager-api
 
+## 0.14.0
+
+### Minor Changes
+
+- [#591](https://github.com/radoslavirha/homelab-apps/pull/591) [`6c7619e`](https://github.com/radoslavirha/homelab-apps/commit/6c7619e5694e1f416971a12b3b29ea55cd2f9dfe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update the toolkit-hub packages, among them `@radoslavirha/tsed-platform` 7.0.0 and `@radoslavirha/tsed-mongoose` 6.0.0, and axios 1.23.0. The new configuration key `errorDetails` (default `false`) puts message and stack into every error answer. Without it an unexpected error answers only `InternalServerError`, in local runs too. An error named `MongooseError` or `MongoError` answers 500 instead of 400, validation errors no longer repeat the rejected value, and an error in a log line gives name, message and stack only. `mongodb.enabled` is now required where MongoDB is configured.
+
+### Patch Changes
+
+- [#595](https://github.com/radoslavirha/homelab-apps/pull/595) [`81d3e13`](https://github.com/radoslavirha/homelab-apps/commit/81d3e13ad8c8562a559b3c2ade956e47b40ac2a7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The API description shows `GET /r/{slug}` as a route without a login, which it always was.
+- Updated dependencies [[`6c7619e`](https://github.com/radoslavirha/homelab-apps/commit/6c7619e5694e1f416971a12b3b29ea55cd2f9dfe)]:
+  - @radoslavirha/auth@0.6.2
+  - @radoslavirha/otel@0.7.2
+  - @radoslavirha/tsed-auth@0.5.4
+  - @radoslavirha/tsed-migrations@0.4.4
+
+## 0.13.0
+
+### Minor Changes
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `GET /qr-codes/:id/image` accepts a PNG `size` of up to 1024 px, down from 4096, to keep memory use of parallel renders low. A larger size gets `400`. The UI already downloads at 1024 px; use `format=svg` for larger prints.
+
 ## 0.12.6
 
 ### Patch Changes

@@ -17,5 +17,11 @@ export interface GraphRenderer {
     highlight(nodeIds: ReadonlySet<string> | undefined): void;
     /** Brings one node into view, once the layout has settled. */
     focus(request: FocusRequest): void;
+    /** Brings everything that is drawn into view. */
+    fit(): void;
+    /** One step closer to the centre of the view. */
+    zoomIn(): void;
+    /** One step back from the centre of the view, as far as the renderer's limit. */
+    zoomOut(): void;
     destroy(): void;
 }

@@ -52,6 +52,12 @@ jobs:
           client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: |
+            homelab-apps
+            toolkit-hub
+          permission-contents: read
+          permission-issues: write
+          permission-pull-requests: read
       # The schedule is a ceiling: skip while 6+ issues (two days of resolver
       # budget) already wait. Manual runs always go.
       - name: Check backlog

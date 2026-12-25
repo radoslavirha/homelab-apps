@@ -9,7 +9,8 @@ import { loadRuntimeConfig } from '@radoslavirha/ui-runtime';
  * initContainer before nginx starts.
  */
 export const AppConfigSchema = z.object({
-    title: z.string().optional(),
+    title: z.string().optional()
+        .describe('Title of the browser tab and of the page header. `Homelab dashboard` when left out.'),
     /**
      * `host` and `apiKey` deliberately do NOT live here. config.json is served
      * to the browser, so anything in it is public; both moved to the UNIFI_HOST
@@ -18,17 +19,13 @@ export const AppConfigSchema = z.object({
      * parses fine — the image works against either config shape.
      */
     unifi: z.object({
-        /** Path segment only, not a secret. */
         site: z.string().min(1).default('default')
-    }),
+            .describe('Name of the UniFi site whose DNS records are shown. Letters, digits, `-` and `_` only: the proxy answers 404 for any other name. A path segment of the controller\'s API, not a secret.')
+    }).describe('Which part of the UniFi controller is read. Its address and API key are environment variables of the server and never belong in this file.'),
     /**
-     * Capture group 1 must be the numeric server index.
-     *
-     * No default. The domain suffix is a deployment fact — `.home` was retired
-     * for `.homelab.irha.cz` on 2026-09-03, and a default here is exactly the
-     * "value a new deployment silently inherits" problem that migration
-     * exposed elsewhere. Omitting this key must fail config validation, not
-     * fall back to a pattern that can no longer match anything real.
+     * No default. The domain suffix is a deployment fact, so omitting this key
+     * must fail config validation, not fall back to a pattern that matches
+     * nothing real.
      */
     serverPattern: z.string()
         .refine(
@@ -47,13 +44,14 @@ export const AppConfigSchema = z.object({
                 }
             },
             { error: 'must be a valid regular expression with a capture group for the server index' }
-        ),
-    /** Protocol used when building tile URLs from hostnames. */
-    scheme: z.enum(['http', 'https']).default('http'),
-    /** Hostnames to hide, matched against the full DNS key, case-insensitive. */
-    exclude: z.array(z.string()).default([]),
-    /** Path suffixes appended to tile URLs, keyed by hostname or service name. */
+        )
+        .describe('Regular expression (JavaScript, case-insensitive) that recognises the DNS record of a server. Capture group 1 is the number of the server, and a pattern without a group is refused. Example: `^server(\\d+)\\.example\\.com$`.'),
+    scheme: z.enum(['http', 'https']).default('http')
+        .describe('Scheme of the tile URLs.'),
+    exclude: z.array(z.string()).default([])
+        .describe('Hostnames that get no tile. The full DNS name, case-insensitive.'),
     paths: z.record(z.string(), z.string()).default({})
+        .describe('Path to append to the URL of a tile, by full hostname or by its first label, case-insensitive. Example: `{ "traefik": "/dashboard" }`.')
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;

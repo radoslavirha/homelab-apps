@@ -17,7 +17,7 @@ available, clone toolkit-hub once
 # 1. Pick a member to review
 The review log is the open issue labeled `agent-review-log` titled
 `Agent review log: ui`. Find it with
-  gh search issues --repo radoslavirha/homelab-apps --label agent-review-log --state open --json number,title
+  agent-search 'is:issue is:open label:agent-review-log'
 If it doesn't exist, create it. Read it with `agent-thread <N>`. Each of its comments records one review as
 `<member-path> <UTC timestamp>` (from `date -u +%FT%TZ`).
 Members are `ls -d ui/*/`. Pick the member with no review comment yet; if all
@@ -26,8 +26,8 @@ your own choice. Say which member you picked and why, then immediately comment
 `<member-path> <current UTC timestamp>` on the log issue to claim it, so the next
 run — even one that overlaps this one — picks a different member.
 Review that member in depth — all of its source, not just recent changes. Read its
-README to learn the intended contract, and docs/KNOWLEDGE.md for how it connects to
-the rest.
+README to learn the intended contract, and the diagram in docs/KNOWLEDGE.md for what
+calls it and what it calls.
 
 # 2. What counts as a bug
 Everywhere:
@@ -47,8 +47,8 @@ This area — React SPAs:
 # 3. Deduplicate before filing
 Search issues and PRs in radoslavirha/homelab-apps, open AND closed, by file path
 and by symptom, with
-  gh search issues --repo radoslavirha/homelab-apps --include-prs --json number,title,state,labels,author ...
-not `gh issue list`. `agent-thread <N>` shows a hit in full. Skip a candidate if an open issue or PR covers it, or a closed
+  agent-search <words>
+`agent-thread <N>` shows a hit in full. Skip a candidate if an open issue or PR covers it, or a closed
 issue covers it with reason "not planned" (it was rejected).
 
 # 4. Prove it
