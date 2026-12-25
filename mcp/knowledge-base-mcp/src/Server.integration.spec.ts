@@ -1,11 +1,17 @@
+import { createServer, type Server as HttpServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { CircuitState, HealthCheckService, ShutdownState } from '@radoslavirha/tsed-health';
 import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
+import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SearchQueryDTO } from './endpoints/knowledge-base-api/dto/SearchQueryDTO.js';
+import { KnowledgeBaseApiEndpoint } from './endpoints/knowledge-base-api/KnowledgeBaseApiEndpoint.js';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
 import { McpSettings } from './mcp/McpSettings.js';
 import { Server } from './Server.js';
+import { ConfigService } from './services/ConfigService.js';
 import { TEST_PUBLIC_URL, TEST_SERVERS } from './test/fixtures.js';
 import { TestTokens } from './test/TestTokens.js';
 
@@ -87,6 +93,53 @@ describe('Server (integration)', () => {
             expect(response.status).toBe(200);
             expect(response.body.status).toBe('warn');
             expect((await request.get('/health/ready')).status).toBe(200);
+        });
+
+        describe('while the token endpoint is down', () => {
+            let authServer: HttpServer;
+
+            // `beforeAll`: the config has to be replaced before the outer `beforeEach` boots the server.
+            beforeAll(async () => {
+                // Answers 503 to every token request, so knowledge-base-api itself is never reached.
+                authServer = createServer((_req, res) => {
+                    res.statusCode = 503;
+                    res.end();
+                });
+                await new Promise<void>((resolve) => authServer.listen(0, '127.0.0.1', resolve));
+
+                const original = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ConfigService.prototype), 'config')!.get!;
+
+                vi.spyOn(ConfigService.prototype, 'config', 'get').mockImplementation(function (this: ConfigService) {
+                    const config = original.call(this) as ConfigService['config'];
+                    const api = config.externalApis.KNOWLEDGE_BASE_API;
+
+                    if (api.auth && 'request' in api.auth) {
+                        api.auth.request.url = `http://127.0.0.1:${(authServer.address() as AddressInfo).port}/token`;
+                    }
+
+                    // A breaker that opens after a handful of failures, so the test needs no 50 calls.
+                    api.resilience = { retry: { count: 0, backoffMs: 0 }, circuitBreaker: { minimumThroughput: 1, threshold: 0.5, samplingDurationMs: 10000, halfOpenAfterMs: 60000 } };
+
+                    return config;
+                });
+            });
+            afterAll(async () => {
+                await new Promise((resolve) => authServer.close(resolve));
+            });
+
+            it('reports knowledge-base-api degraded once every call fails for want of a token', async () => {
+                expect.assertions(2);
+
+                const endpoint = PlatformTest.get<KnowledgeBaseApiEndpoint>(KnowledgeBaseApiEndpoint);
+                const failures: unknown[] = [];
+
+                for (let call = 0; call < 20; call++) {
+                    await endpoint.search(CommonUtils.buildModelStrict(SearchQueryDTO, { q: 'pods', kb: 'development' })).catch((error: unknown) => failures.push(error));
+                }
+
+                expect(failures).toHaveLength(20);
+                expect((await request.get('/health')).body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: KNOWLEDGE_BASE_API' });
+            });
         });
 
         it('answers liveness', async () => {

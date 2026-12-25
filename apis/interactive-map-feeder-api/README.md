@@ -107,7 +107,7 @@ no breaker ever opens and `/health` reports `pass` throughout an outage.
 Checks: `upstream-apis` (**non-critical**). Readiness deliberately does not depend on the
 third-party ČHMÚ APIs — failing it during an outage nobody here can fix would remove
 this pod from Endpoints for no benefit. State is read passively from the circuit breakers
-already guarding real traffic, so `/health` degrades to `warn` while `/health/ready`
+already guarding real traffic, those of token requests included, so `/health` degrades to `warn` while `/health/ready`
 stays `200`.
 
 Hidden from Swagger, excluded from traces and request logs. See

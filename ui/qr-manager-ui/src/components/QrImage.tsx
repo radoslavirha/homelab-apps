@@ -1,3 +1,4 @@
+import { Anchor, Button, Group, Stack } from '@mantine/core';
 import type { QrCode } from '../api/types.js';
 
 interface Props {
@@ -14,24 +15,37 @@ export const QrImage = ({ qrCode, apiBaseURL, displaySize = 320, downloadSize = 
     const imageBase = `${apiBaseURL}/qr-codes/${qrCode.id}/image`;
 
     return (
-        <figure className="qr-image">
+        <Stack component="figure" align="center" gap="xs" m={0}>
             <img
+                className="qr-image__code"
                 src={`${imageBase}?format=svg`}
                 alt={`QR code for ${qrCode.label}`}
                 width={displaySize}
                 height={displaySize}
             />
             <figcaption>
-                <a href={qrCode.qrURL}>{qrCode.qrURL}</a>
+                <Anchor href={qrCode.qrURL} style={{ overflowWrap: 'anywhere' }}>{qrCode.qrURL}</Anchor>
             </figcaption>
-            <div className="qr-image-downloads">
-                <a href={`${imageBase}?format=svg&download=1`} download={`${qrCode.slug}.svg`}>
+            <Group justify="center" gap="xs">
+                <Button
+                    component="a"
+                    variant="default"
+                    size="xs"
+                    href={`${imageBase}?format=svg&download=1`}
+                    download={`${qrCode.slug}.svg`}
+                >
                     Download SVG (vector — best for print)
-                </a>
-                <a href={`${imageBase}?format=png&size=${downloadSize}&download=1`} download={`${qrCode.slug}.png`}>
+                </Button>
+                <Button
+                    component="a"
+                    variant="default"
+                    size="xs"
+                    href={`${imageBase}?format=png&size=${downloadSize}&download=1`}
+                    download={`${qrCode.slug}.png`}
+                >
                     Download PNG ({downloadSize}px)
-                </a>
-            </div>
-        </figure>
+                </Button>
+            </Group>
+        </Stack>
     );
 };

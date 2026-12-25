@@ -5,7 +5,7 @@ import {
     type HealthCheck,
     type HealthCheckResult
 } from '@radoslavirha/tsed-health';
-import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
+import { HttpProviderService, type CircuitStateLike } from '@radoslavirha/tsed-http-provider';
 import { Inject, Injectable, ProviderScope, Scope } from '@tsed/di';
 import { ExternalApi } from '../models/config/ExternalApi.enum.js';
 import { HealthStatus } from '@radoslavirha/tsed-health';
@@ -38,22 +38,9 @@ export class UpstreamHealthCheck implements HealthCheck {
     private readonly http!: HttpProviderService<ExternalApi>;
 
     public check(signal: AbortSignal): HealthCheckResult {
-        const breakers = this.http.breakers();
-        const degraded: string[] = [];
-
-        for (const api of Object.values(ExternalApi)) {
-            const breaker = breakers.get(api);
-
-            if (!breaker) {
-                continue;
-            }
-
-            const { status } = breakerCheck(api, breaker).check(signal) as HealthCheckResult;
-
-            if (status !== HealthStatus.Pass) {
-                degraded.push(api);
-            }
-        }
+        // A failing token endpoint opens only the auth breaker: the request itself is never sent.
+        const breakers = [this.http.breakers(), this.http.authBreakers()];
+        const degraded: string[] = Object.values(ExternalApi).filter((api) => breakers.some((states) => this.isDegraded(api, states.get(api), signal)));
 
         if (CommonUtils.isEmpty(degraded)) {
             return { status: HealthStatus.Pass };
@@ -62,5 +49,13 @@ export class UpstreamHealthCheck implements HealthCheck {
         // `warn`, never `fail` — see the note on criticality above. The names are the
         // configured API keys, which are already public in this service's own config.
         return { status: HealthStatus.Warn, detail: `degraded: ${degraded.sort().join(', ')}` };
+    }
+
+    private isDegraded(api: ExternalApi, breaker: CircuitStateLike | undefined, signal: AbortSignal): boolean {
+        if (CommonUtils.isUndefined(breaker)) {
+            return false;
+        }
+
+        return (breakerCheck(api, breaker).check(signal) as HealthCheckResult).status !== HealthStatus.Pass;
     }
 }

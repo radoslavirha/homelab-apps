@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import type { AuthClient } from '@radoslavirha/ui-auth';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import { App } from './App.js';
 import type { RuntimeConfig } from './runtime/RuntimeConfig.js';
 
@@ -24,6 +25,7 @@ const { renderer } = vi.hoisted(() => ({ renderer: { tap: undefined as ((nodeId:
 vi.mock('./graph/ForceGraphRenderer.js', () => ({
     ForceGraphRenderer: class {
         public mount(): void {}
+        public setDark(): void {}
         public onNodeTap(handler: (nodeId: string) => void): void {
             renderer.tap = handler;
         }
@@ -53,6 +55,14 @@ const config = (overrides: Partial<RuntimeConfig> = {}): RuntimeConfig => ({
     auth: { type: 'unauthenticated' },
     ...overrides
 });
+
+const renderApp = (appConfig = config()) => render(<UiProvider env="test"><App config={appConfig} /></UiProvider>);
+
+/** Log out is in the menu of the header's cog. */
+const logOut = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+};
 
 const okJson = (body: unknown): Response => new Response(JSON.stringify(body), {
     status: 200,
@@ -117,7 +127,7 @@ const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
     Object.assign(globalThis, { fetch: fetchMock });
     // An earlier test's handler belongs to its unmounted page.
     renderer.tap = undefined;
-    render(<App config={config()} />);
+    renderApp();
     await screen.findByText(summary);
     // The canvas registers its tap handler in an effect, which can run after the summary is on screen.
     const tap = await vi.waitFor(() => {
@@ -133,8 +143,8 @@ const tapDocument = async (fetchImpl: typeof answerDoc = answerDoc) => {
 /** Adds a filter on a field, ticks one value and closes the menu. */
 const pickFacet = async (key: string, value: string) => {
     await userEvent.click(screen.getByRole('button', { name: '+ Filter' }));
-    await userEvent.click(screen.getByRole('button', { name: key }));
-    await userEvent.click(screen.getByRole('checkbox', { name: value }));
+    await userEvent.click(screen.getByRole('menuitem', { name: key }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: value }));
     await userEvent.keyboard('{Escape}');
 };
 
@@ -152,7 +162,7 @@ describe('<App />', () => {
         useAuth.mockReturnValue({ ...session, state: 'unauthenticated', username: undefined, getAccessToken: () => undefined });
         const fetchMock = mockFetch();
 
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByText(summary)).toBeInTheDocument();
         expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
@@ -161,7 +171,8 @@ describe('<App />', () => {
             'https://api.server.home/kb/documents/graph?include=metadata%2Ccomputed%2Cexternal'
         ]);
         expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has('Authorization')).toBe(false);
-        expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        expect(screen.queryByRole('menuitem', { name: /log out/i })).not.toBeInTheDocument();
     });
 
     it('shows a signed-in user the graph and the log out control', async () => {
@@ -169,11 +180,12 @@ describe('<App />', () => {
         useAuth.mockReturnValue(session);
         mockFetch();
 
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByText(summary)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
         expect(screen.getByText('jdoe')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
     });
 
     it('shows an anonymous visitor the sign-in page and loads nothing', async () => {
@@ -181,7 +193,7 @@ describe('<App />', () => {
         useAuth.mockReturnValue({ ...session, state: 'anonymous' });
         const fetchMock = mockFetch();
 
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByRole('button', { name: /sign in/i })).toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalled();
@@ -191,7 +203,7 @@ describe('<App />', () => {
         useAuth.mockReturnValue({ ...session, state: 'loading' });
         mockFetch();
 
-        render(<App config={config()} />);
+        renderApp();
 
         expect(screen.queryByRole('button', { name: /sign in/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Link graph' })).not.toBeInTheDocument();
@@ -203,7 +215,7 @@ describe('<App />', () => {
         mockFetch();
         window.history.replaceState(null, '', '/knowledge-base/nope');
 
-        render(<App config={config({ basePath: '/knowledge-base' })} />);
+        renderApp(config({ basePath: '/knowledge-base' }));
 
         expect(await screen.findByRole('heading', { name: 'Link graph' })).toBeInTheDocument();
         expect(window.location.pathname).toBe('/knowledge-base');
@@ -246,12 +258,12 @@ describe('<App />', () => {
         expect.assertions(2);
         useAuth.mockReturnValue(session);
         Object.assign(globalThis, { fetch: vi.fn<typeof fetch>().mockImplementation(answerDoc) });
-        render(<App config={config()} />);
+        renderApp();
         await screen.findByText(summary);
 
         await userEvent.type(screen.getByRole('searchbox'), 'a.md');
         expect(screen.getByRole('status')).toHaveTextContent('1 match');
-        await userEvent.click(screen.getByRole('button', { name: /content\/a\.md/ }));
+        await userEvent.click(screen.getByRole('option', { name: /content\/a\.md/ }));
 
         expect(screen.getByRole('complementary', { name: 'Selected node' })).toBeInTheDocument();
     });
@@ -272,7 +284,7 @@ describe('<App />', () => {
         Object.assign(globalThis, {
             fetch: vi.fn<typeof fetch>().mockImplementation(url => serve(url, docKnowledgeBases, noFacets, deadGraph))
         });
-        render(<App config={config()} />);
+        renderApp();
 
         await userEvent.click(await screen.findByRole('button', { name: 'Dead links (1)' }));
         await userEvent.click(screen.getByRole('button', { name: /content\/gone\.md/ }));
@@ -306,7 +318,7 @@ describe('<App />', () => {
             fetch: vi.fn<typeof fetch>().mockImplementation(url =>
                 serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? filtered : whole))
         });
-        render(<App config={config()} />);
+        renderApp();
         await screen.findByText(/^Nodes: 4 of 4/);
 
         await pickFacet('type', 'spec');
@@ -326,7 +338,7 @@ describe('<App />', () => {
         const fetchMock = vi.fn<typeof fetch>().mockImplementation(url =>
             serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? docGraph : twoDocs));
         Object.assign(globalThis, { fetch: fetchMock });
-        render(<App config={config()} />);
+        renderApp();
         await screen.findByText(/^Nodes: 2 of 2/);
 
         await pickFacet('type', 'plan');
@@ -344,7 +356,7 @@ describe('<App />', () => {
         const facets = { facets: [{ source: 'metadata', key: 'description', distinct: 1, values: [{ value, count: 1 }] }] };
         const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => serve(url, docKnowledgeBases, facets, docGraph));
         Object.assign(globalThis, { fetch: fetchMock });
-        render(<App config={config()} />);
+        renderApp();
         await screen.findByText(summary);
 
         await pickFacet('description', value);
@@ -367,11 +379,11 @@ describe('<App />', () => {
             fetch: vi.fn<typeof fetch>().mockImplementation(request =>
                 serve(request, docKnowledgeBases, noFacets, linking))
         });
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByText('Nodes: 1 of 2, links: 0 of 1')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Display' }));
-        await userEvent.click(screen.getByRole('checkbox', { name: 'Show external links' }));
+        await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show external links' }));
 
         expect(screen.getByText('Nodes: 2 of 2, links: 1 of 1')).toBeInTheDocument();
     });
@@ -386,7 +398,7 @@ describe('<App />', () => {
             .mockImplementation(answer);
         Object.assign(globalThis, { fetch: fetchMock });
 
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByText(/having problems — retrying/)).toBeInTheDocument();
 
@@ -405,8 +417,8 @@ describe('<App />', () => {
             : Promise.resolve(String(url).endsWith('/documents/facets') ? okJson(noFacets) : new Response('boom', { status: 500 })));
         Object.assign(globalThis, { fetch: fetchMock });
 
-        render(<App config={config()} />);
-        await screen.findByRole('alert');
+        renderApp();
+        await screen.findByText(/^Request failed with 500/);
         // No recovery probe has run yet (its first attempt is 2 s away), so nothing may load again.
         await new Promise(resolve => setTimeout(resolve, 500));
 
@@ -416,8 +428,6 @@ describe('<App />', () => {
 
     it('previews a document only the neighbourhood holds, indexed after the whole graph loaded', async () => {
         expect.assertions(1);
-        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
         const newId = 'kb:development/content/new.md';
         const neighbourhood = {
             nodes: [...docGraph.nodes, { id: newId, kind: 'doc', kb: 'development', docId: 'content/new.md', title: 'New' }],
@@ -443,8 +453,6 @@ describe('<App />', () => {
 
     it('follows a preview link to a document the facet filter removed from the graph', async () => {
         expect.assertions(1);
-        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
         useAuth.mockReturnValue(session);
         const facets = { facets: [{ source: 'metadata', key: 'type', distinct: 2, values: [{ value: 'spec', count: 1 }, { value: 'plan', count: 1 }] }] };
         const otherId = 'kb:development/content/b.md';
@@ -466,7 +474,7 @@ describe('<App />', () => {
         });
         Object.assign(globalThis, { fetch: fetchMock });
         renderer.tap = undefined;
-        render(<App config={config()} />);
+        renderApp();
         await screen.findByText(/^Nodes: 2 of 2/);
 
         await pickFacet('type', 'spec');
@@ -497,7 +505,7 @@ describe('<App />', () => {
                 : serve(url, docKnowledgeBases, facets, String(url).includes('filter=') ? docGraph : twoDocs));
             Object.assign(globalThis, { fetch: fetchMock });
             renderer.tap = undefined;
-            render(<App config={config()} />);
+            renderApp();
             return () => fetchMock.mock.calls.map(call => String(call[0])).filter(url => url.includes('/documents/graph'));
         };
 
@@ -546,8 +554,6 @@ describe('<App />', () => {
         });
 
         it('previews links to documents outside the filters it was opened with', async () => {
-            HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-            HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
             open('?metadata.type=spec');
             await screen.findByText(/^Nodes: 1 of 1/);
             await vi.waitFor(() => expect(renderer.tap).toBeDefined());
@@ -562,7 +568,7 @@ describe('<App />', () => {
     describe('sign-in with an API key', () => {
         const STORAGE_KEY = 'knowledge-base-ui.api-key';
         const keyConfig = config({ auth: { type: 'local-api-key' } });
-        /** Whatever the status banner says. It has no role, unlike the message of the form. */
+        /** Whatever the status banner says. Its role is that of the form's message too. */
         const BANNER = /^(Cannot reach Knowledge Base API|Knowledge Base API (is having problems|did not accept))/;
 
         /** The API of these tests accepts one key, until it is told to accept another one. */
@@ -599,7 +605,7 @@ describe('<App />', () => {
 
         it('asks for a key first, and shows the graph and remembers the key once it is accepted', async () => {
             expect.assertions(5);
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             expect(await screen.findByLabelText('API key')).toBeInTheDocument();
             expect(keyCheckingFetch).not.toHaveBeenCalled();
 
@@ -617,7 +623,7 @@ describe('<App />', () => {
         ])('says why it does not take a key $name, and keeps it in the field only', async ({ respond, message }) => {
             expect.assertions(4);
             keyCheckingFetch.mockImplementation(() => Promise.resolve(respond()));
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
 
             await signInWith('key-2');
 
@@ -632,7 +638,7 @@ describe('<App />', () => {
             expect.assertions(2);
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
 
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
 
             expect(await screen.findByText(summary)).toBeInTheDocument();
             expect(new Set(sentKeys)).toEqual(new Set(['Bearer key-1']));
@@ -644,7 +650,7 @@ describe('<App />', () => {
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
             acceptedKey = 'key-2';
 
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
 
             expect(await screen.findByText('Your API key is no longer accepted.')).toBeInTheDocument();
             expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -664,7 +670,7 @@ describe('<App />', () => {
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
 
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
 
             expect(await screen.findByText(/having problems — retrying/)).toBeInTheDocument();
             expect(window.localStorage.getItem(STORAGE_KEY)).toBe('key-1');
@@ -675,7 +681,7 @@ describe('<App />', () => {
             vi.useFakeTimers({ shouldAdvanceTime: true });
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             await screen.findByText(/having problems — retrying/);
 
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('{}', { status: 401 })));
@@ -687,10 +693,10 @@ describe('<App />', () => {
         it('forgets the key on Log out, with no reason on the form', async () => {
             expect.assertions(3);
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             await screen.findByText(summary);
 
-            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await logOut();
 
             expect(await screen.findByLabelText('API key')).toBeInTheDocument();
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -704,11 +710,11 @@ describe('<App />', () => {
             keyCheckingFetch.mockImplementation(() => new Promise(resolve => {
                 waiting.push(resolve);
             }));
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             await vi.waitFor(() => {
                 if (waiting.length === 0) throw new Error('The page has not asked the API yet');
             });
-            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await logOut();
             await screen.findByLabelText('API key');
 
             await act(async () => {
@@ -722,7 +728,7 @@ describe('<App />', () => {
         it('says that the browser is offline on the form too, and polls nothing', async () => {
             expect.assertions(3);
             vi.useFakeTimers({ shouldAdvanceTime: true });
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             await screen.findByLabelText('API key');
 
             setOnline(false);
@@ -741,11 +747,11 @@ describe('<App />', () => {
             expect.assertions(2);
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
             keyCheckingFetch.mockImplementation(respond);
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             await screen.findByText(BANNER);
             setOnline(false);
 
-            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await logOut();
             await screen.findByLabelText('API key');
             expect(screen.getByText('Cannot reach Knowledge Base API.')).toBeInTheDocument();
 
@@ -758,10 +764,10 @@ describe('<App />', () => {
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
             vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
-            render(<App config={keyConfig} />);
+            renderApp(keyConfig);
             await screen.findByText(/having problems — retrying/);
 
-            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await logOut();
             await screen.findByLabelText('API key');
 
             expect(screen.queryByText(BANNER)).not.toBeInTheDocument();

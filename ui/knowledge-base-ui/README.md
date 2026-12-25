@@ -44,7 +44,7 @@ smaller, so that a filtered graph cannot shrink out of sight.
 
 The search box finds documents by title or path among the nodes the filters leave drawn: every word
 has to be in one of the two, and title matches come first. Matches are ringed and the other nodes
-dimmed; picking one (or Enter, for the first) selects it and zooms the graph to it.
+dimmed; picking one selects it and zooms the graph to it. Enter picks the match the arrow keys are on, else the first.
 
 **Dead links** lists every link that leads to a missing target as source → target, with the API's
 reason (`missing`, `unknown-kb`, `outside-mirror`), filterable by the source's knowledge base. The
@@ -54,15 +54,15 @@ fixed by hand in the document.
 
 A click on a node only selects it and shows it in the side panel. A document's panel has a preview:
 the whole document rendered as markdown (GFM), without its frontmatter and raw HTML, in a dialog closed
-by its X or Escape. A link in it to another document the graph has opens that document in the preview, whose arrows go back
+by its X, Escape or a press beside it. A link in it to another document the graph has opens that document in the preview, whose arrows go back
 and forward through the documents opened this way, an
 `http(s)` link opens a new tab, `#…` scrolls to the heading, and any other link is plain text. Nothing opens in OpenKnowledge until a link in the panel is used. The links need a
 knowledge base whose `source` is `GIT`: its `git` block gives the web URL, branch and content root,
 and the document id is the file's path in the repository. A document of any other source, a missing
 document and a hidden knowledge base get no link, and no local folder can be set for them.
 
-In the preview, a `mermaid` fence is drawn as a diagram, laid out with dagre, in the system's light or
-dark theme. Mermaid is loaded when a document first has one, and runs at its `strict` security level. A
+In the preview, a `mermaid` fence is drawn as a diagram, laid out with dagre, in the theme the
+reader chose in the header's menu. Mermaid is loaded when a document first has one, and runs at its `strict` security level. A
 diagram wider than the column is fitted to it and gets zoom buttons, up to twice its natural size. One
 that cannot be drawn shows mermaid's message and its source. A link in a diagram (`click … href`)
 follows the same rules as a link in the text, except a `kb:` link, which mermaid removes. Diagrams need

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
 import { NodePanel } from './NodePanel.js';
@@ -27,7 +28,11 @@ const doc: GraphNode = {
 
 const setup = (node: GraphNode, knowledgeBase?: KnowledgeBase, folder?: string) => {
     const handlers = { onFolderChange: vi.fn(), onShowAround: vi.fn(), onPreview: vi.fn(), onClose: vi.fn() };
-    render(<NodePanel node={node} knowledgeBase={knowledgeBase} folder={folder} {...handlers} />);
+    render(
+        <UiProvider env="test">
+            <NodePanel node={node} knowledgeBase={knowledgeBase} folder={folder} {...handlers} />
+        </UiProvider>
+    );
     return handlers;
 };
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
+import { Alert, Anchor, Group, Modal, Text, Typography } from '@mantine/core';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { KnowledgeBaseApiClient } from '../api/KnowledgeBaseApiClient.js';
@@ -7,7 +8,6 @@ import type { GraphModel } from '../model/GraphModel.js';
 import type { GraphNode } from '../model/GraphNode.js';
 import { MarkdownDocument } from '../services/MarkdownDocument.js';
 import { PreviewLinks } from '../services/PreviewLinks.js';
-import { CloseButton } from './CloseButton.js';
 import { DiagramLinkContext } from './DiagramLinkContext.js';
 import { HistoryButton } from './HistoryButton.js';
 import { MarkdownPre } from './MarkdownPre.js';
@@ -24,9 +24,8 @@ interface Props {
 const markdown = new MarkdownDocument();
 const links = new PreviewLinks();
 
-/** The whole document in a modal dialog, loaded when it opens; closed by its X or Escape. */
+/** The whole document in a modal dialog, loaded when it opens; closed by its X, Escape or a press beside it. */
 export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props) => {
-    const dialog = useRef<HTMLDialogElement>(null);
     const rendered = useRef<HTMLDivElement>(null);
     // The documents its links led through, for back and forward; gone when the preview closes.
     const [history, setHistory] = useState({ nodes: [opened], index: 0 });
@@ -38,10 +37,12 @@ export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props)
     const docId = node.docId;
     const title = node.title ?? docId ?? node.id;
 
+    // Mantine gives the focus back only when it sees a dialog close; this one goes away with the component.
     useEffect(() => {
-        const element = dialog.current;
-        element?.showModal();
-        return () => element?.close();
+        const opener = document.activeElement;
+        return () => {
+            if (opener instanceof HTMLElement) opener.focus();
+        };
     }, []);
 
     useEffect(() => {
@@ -81,7 +82,7 @@ export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props)
     );
 
     // No link may navigate the app: only an external one is a real link, and it opens in a new tab.
-    const Anchor = ({ href = '', id, title: hint, children }: ComponentProps<'a'>) => {
+    const DocumentLink = ({ href = '', id, title: hint, children }: ComponentProps<'a'>) => {
         const link = links.resolve(href, node, graph);
         if (link.kind === 'external') {
             return <a href={href} id={id} title={hint} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -90,51 +91,52 @@ export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props)
             return <span id={id}>{children}</span>;
         }
         return (
-            <button
-                type="button"
-                id={id}
-                title={hint}
-                className="document-preview__link"
-                onClick={() => openLink(href)}
-            >
+            <Anchor component="button" type="button" inherit id={id} title={hint} onClick={() => openLink(href)}>
                 {children}
-            </button>
+            </Anchor>
         );
     };
 
     return (
-        <dialog
-            ref={dialog}
-            className="document-preview"
-            aria-label={title}
-            // Escape closes the dialog itself. A late event of a dialog opened again is ignored.
-            onClose={() => {
-                if (dialog.current?.open !== true) onClose();
-            }}
+        <Modal.Root
+            opened
+            onClose={onClose}
+            returnFocus={false}
+            size="100%"
+            xOffset="3vw"
+            yOffset="4dvh"
+            classNames={{ content: 'document-preview' }}
         >
-            <div className="document-preview__buttons">
-                <HistoryButton direction="back" disabled={history.index === 0} onClick={() => step(-1)} />
-                <HistoryButton direction="forward" disabled={history.index === history.nodes.length - 1} onClick={() => step(1)} />
-                <CloseButton onClick={onClose} />
-            </div>
-            {/* Keyed by the document, so that each one starts at the top. */}
-            <div key={node.id} className="document-preview__body" ref={rendered}>
-                {error !== undefined && <p role="alert">{error}</p>}
-                {error === undefined && body === undefined && <p>Loading…</p>}
-                {body !== undefined && (
-                    <DiagramLinkContext.Provider value={diagramLinks}>
-                        <Markdown
-                            remarkPlugins={[remarkGfm]}
-                            skipHtml
-                            // `a` decides for itself what a link does, and needs `kb:` links as written.
-                            urlTransform={(url, key) => key === 'href' ? url : defaultUrlTransform(url)}
-                            components={{ a: Anchor, pre: MarkdownPre }}
-                        >
-                            {body}
-                        </Markdown>
-                    </DiagramLinkContext.Provider>
-                )}
-            </div>
-        </dialog>
+            <Modal.Overlay />
+            <Modal.Content aria-label={title}>
+                <Modal.Header>
+                    <Group gap="xs" ml="auto">
+                        <HistoryButton direction="back" disabled={history.index === 0} onClick={() => step(-1)} />
+                        <HistoryButton direction="forward" disabled={history.index === history.nodes.length - 1} onClick={() => step(1)} />
+                        <Modal.CloseButton aria-label="Close" />
+                    </Group>
+                </Modal.Header>
+                {/* Keyed by the document, so that each one starts at the top. */}
+                <Modal.Body key={node.id} className="document-preview__body" ref={rendered}>
+                    {error !== undefined && <Alert color="red">{error}</Alert>}
+                    {error === undefined && body === undefined && <Text role="status">Loading…</Text>}
+                    {body !== undefined && (
+                        <DiagramLinkContext.Provider value={diagramLinks}>
+                            <Typography className="document-preview__text">
+                                <Markdown
+                                    remarkPlugins={[remarkGfm]}
+                                    skipHtml
+                                    // `a` decides for itself what a link does, and needs `kb:` links as written.
+                                    urlTransform={(url, key) => key === 'href' ? url : defaultUrlTransform(url)}
+                                    components={{ a: DocumentLink, pre: MarkdownPre }}
+                                >
+                                    {body}
+                                </Markdown>
+                            </Typography>
+                        </DiagramLinkContext.Provider>
+                    )}
+                </Modal.Body>
+            </Modal.Content>
+        </Modal.Root>
     );
 };

@@ -83,6 +83,8 @@ async function settle(page) {
         await page.keyboard.press('Enter');
 
         await page.waitForURL((u) => u.href.startsWith(base) && !u.pathname.endsWith('/callback'), { timeout: 30000 });
+        // The name is in the menu of the cog, which is there before the app knows who is signed in.
+        await page.getByRole('button', { name: 'Settings' }).click();
         await page.getByText(process.env.E2E_USERNAME, { exact: true }).first().waitFor({ timeout: 20000 });
         await ctx.storageState({ path: STATE });
         console.log(`signed in: ${new URL(page.url()).pathname} | IdP navigations ${idp.length} | sub-frame navigations ${frames.length}`);

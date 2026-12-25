@@ -28,7 +28,7 @@ reload re-obtains one with a top-level `prompt=none` redirect.
 **No iframe is used anywhere.** Authentik sets `X-Frame-Options: DENY`, so session recovery, renewal
 and SSO are all top-level navigations.
 
-One `Log out` button, and it ends the **IdP** session: you are signed out of every application behind the
+**Log out**, in the menu of the cog, ends the **IdP** session: you are signed out of every application behind the
 same Authentik, in every environment. There is no logout from this app alone.
 
 ## Runtime Config

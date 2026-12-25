@@ -108,6 +108,38 @@ describe('HttpProviderFactory', () => {
         });
     });
 
+    describe('authBreakers()', () => {
+        const tokenExchange = (url: string) => ({
+            baseURL: 'http://localhost:4000',
+            resilience: { circuitBreaker: {} },
+            auth: {
+                strategy: AuthStrategy.TokenExchange as const,
+                request: { method: 'POST' as const, url },
+                tokenExtractor: [{ field: 'access_token', as: 'value' }],
+                transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+            }
+        });
+
+        it('exposes the breaker of the token request, apart from the provider breaker', () => {
+            const factory = new HttpProviderFactory({ 'test-api': tokenExchange('https://auth.example.com/token') });
+
+            factory.get('test-api');
+
+            expect(factory.authBreakers().get('test-api')?.state).toBe(CircuitState.Closed);
+            expect(factory.authBreakers().get('test-api')).not.toBe(factory.breakers().get('test-api'));
+        });
+
+        it('records nothing for a provider without a token request', () => {
+            const factory = new HttpProviderFactory({
+                'test-api': { baseURL: 'http://localhost:4000', resilience: { circuitBreaker: {} } }
+            });
+
+            factory.get('test-api');
+
+            expect(factory.authBreakers().size).toBe(0);
+        });
+    });
+
     describe('static transport (no strategy)', () => {
         it('injects static header on every request', async () => {
             const factory = new HttpProviderFactory({
@@ -627,6 +659,35 @@ describe('HttpProviderFactory', () => {
             await expect(instance.get('/throw')).rejects.toThrow('not-an-axios-error');
             expect(mock.history['get']).toHaveLength(1); // shouldHandle returned false → not retried
             mock.restore();
+        });
+
+        it('retries a response whose connection is reset before the body is complete', async () => {
+            expect.assertions(2);
+            let calls = 0;
+            const server = createServer((_request, response) => {
+                calls += 1;
+                response.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': '11' });
+                if (calls === 1) {
+                    response.write('{"ok"', () => setTimeout(() => response.destroy(), 20));
+                    return;
+                }
+                response.end('{"ok":true}');
+            });
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+            try {
+                const factory = new HttpProviderFactory({
+                    'my-api': {
+                        baseURL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+                        resilience: { timeout: { ms: 5000 }, retry: { count: 2, backoffMs: 0 }, circuitBreaker: {} }
+                    }
+                });
+
+                await expect(factory.get('my-api').get('/data')).resolves.toEqual({ ok: true });
+                expect(calls).toBe(2);
+            } finally {
+                server.close();
+            }
         });
     });
 

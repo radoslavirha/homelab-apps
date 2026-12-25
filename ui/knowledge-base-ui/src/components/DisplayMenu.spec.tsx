@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import { GraphFilter } from '../services/GraphFilter.js';
 import { DisplayMenu } from './DisplayMenu.js';
 
@@ -21,17 +22,34 @@ describe('<DisplayMenu />', () => {
                 />
             );
         };
-        render(<Page />);
-        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+        render(<UiProvider env="test"><Page /></UiProvider>);
+        expect(screen.queryByRole('menuitemcheckbox')).not.toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Display' }));
-        expect(screen.getByLabelText('Show external links')).not.toBeChecked();
-        await userEvent.click(screen.getByLabelText('Show knowledge bases without access'));
-        await userEvent.click(screen.getByLabelText('Show external links'));
+        expect(screen.getByRole('menuitemcheckbox', { name: 'Show external links' })).not.toBeChecked();
+        await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show knowledge bases without access' }));
+        await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show external links' }));
         await userEvent.keyboard('{Escape}');
 
         expect(onChange).toHaveBeenNthCalledWith(1, { ...initial, showHidden: false });
         expect(onChange).toHaveBeenNthCalledWith(2, { ...initial, showHidden: false, showExternal: true });
-        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitemcheckbox')).not.toBeInTheDocument();
+    });
+
+    it('closes on a press on the graph, which keeps its presses to itself', async () => {
+        render(
+            <UiProvider env="test">
+                <DisplayMenu value={GraphFilter.NONE} onChange={vi.fn()} />
+                <p>Graph</p>
+            </UiProvider>
+        );
+        const graph = screen.getByText('Graph');
+        for (const type of ['mousedown', 'touchstart']) graph.addEventListener(type, event => event.stopPropagation());
+
+        await userEvent.click(screen.getByRole('button', { name: 'Display' }));
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+        await userEvent.click(graph);
+
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 });
