@@ -12,9 +12,9 @@ export class TestTokens {
         return TestTokens.with(API_ROLES.READER);
     }
 
-    /** Editor inherits reader in Authentik, so the token carries both. */
-    public static editor(): Promise<string> {
-        return TestTokens.with(API_ROLES.READER, API_ROLES.EDITOR);
+    /** The person `subject`. Editor inherits reader in Authentik, so the token carries both. */
+    public static editor(subject: string): Promise<string> {
+        return TestTokenMinter.mint({ subject, claims: { roles: [API_ROLES.READER, API_ROLES.EDITOR] } });
     }
 
     public static admin(): Promise<string> {
@@ -28,6 +28,11 @@ export class TestTokens {
     /** A token holding exactly `roles`: e.g. a person granted one knowledge base, not the whole API. */
     public static with(...roles: string[]): Promise<string> {
         return TestTokenMinter.mint({ claims: { roles } });
+    }
+
+    /** A service's token holding exactly `roles`, from the issuer `config/test.json` marks `subjectKind: service`. */
+    public static service(...roles: string[]): Promise<string> {
+        return TestTokenMinter.mint({ issuer: 'https://service.issuer.test/', subject: 'ak-knowledge-base-mcp-client_credentials', claims: { roles } });
     }
 
     /**
