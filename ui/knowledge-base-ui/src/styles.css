@@ -42,6 +42,20 @@ a.btn:hover {
     margin-top: 1rem;
 }
 
+.signin__form {
+    margin-top: 1.5rem;
+    text-align: left;
+}
+
+/* Only for password managers, which save an entry under a user name. */
+.signin__username {
+    display: none;
+}
+
+.signin__form .btn {
+    width: 100%;
+}
+
 .app-loading {
     margin: 4rem auto;
     text-align: center;

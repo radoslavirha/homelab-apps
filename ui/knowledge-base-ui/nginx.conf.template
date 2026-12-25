@@ -47,10 +47,10 @@ server {
     # Security headers of every response, shared with every other UI image.
     include /etc/nginx/snippets/security-headers.conf;
 
-    # The API proxy of a deployment with no IdP, written by docker-entrypoint.d/11-api-proxy.sh
-    # when API_UPSTREAM and API_KEY_FILE are set. A glob: with neither set there is no file and
-    # nginx includes nothing.
-    include /tmp/knowledge-base-ui/*.conf;
+    # Only this UI's own files run as script, never one written into the page: the browser may hold
+    # a sign-in here that does not expire. Browsers enforce it together with the shared policy.
+    # No connect-src: the address of the API is known only at runtime.
+    add_header Content-Security-Policy "script-src 'self'; object-src 'none'; base-uri 'self'" always;
 
     # config.json is mounted from a Kubernetes ConfigMap. Exact-match location
     # is evaluated before the SPA catch-all.

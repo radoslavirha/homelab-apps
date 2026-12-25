@@ -1,17 +1,23 @@
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import type { AuthClient } from '@radoslavirha/ui-auth';
 import { App } from './App.js';
 import type { RuntimeConfig } from './runtime/RuntimeConfig.js';
 
-/** The OIDC provider would call the IdP on mount, so the hook and the provider are faked. */
+/** The OIDC provider would call the IdP on mount, so the hook and the provider are faked. The one for an API key is real. */
 const { useAuth } = vi.hoisted(() => ({ useAuth: vi.fn() }));
-vi.mock('@radoslavirha/ui-auth', async importOriginal => ({
-    ...(await importOriginal<typeof import('@radoslavirha/ui-auth')>()),
-    useAuth,
-    AuthProvider: ({ children }: { children: ReactNode }) => children
-}));
+vi.mock('@radoslavirha/ui-auth', async importOriginal => {
+    const actual = await importOriginal<typeof import('@radoslavirha/ui-auth')>();
+    return {
+        ...actual,
+        useAuth,
+        AuthProvider: ({ client, children }: { client: AuthClient; children: ReactNode }) => client instanceof actual.LocalApiKeyAuthClient
+            ? <actual.AuthProvider client={client}>{children}</actual.AuthProvider>
+            : children
+    };
+});
 
 /** jsdom has no canvas for the force graph; the page is tested without drawing, and a tap is the captured handler. */
 const { renderer } = vi.hoisted(() => ({ renderer: { tap: undefined as ((nodeId: string) => void) | undefined } }));
@@ -550,6 +556,215 @@ describe('<App />', () => {
             await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
             expect(await screen.findByRole('button', { name: 'to B' })).toBeInTheDocument();
+        });
+    });
+
+    describe('sign-in with an API key', () => {
+        const STORAGE_KEY = 'knowledge-base-ui.api-key';
+        const keyConfig = config({ auth: { type: 'local-api-key' } });
+        /** Whatever the status banner says. It has no role, unlike the message of the form. */
+        const BANNER = /^(Cannot reach Knowledge Base API|Knowledge Base API (is having problems|did not accept))/;
+
+        /** The API of these tests accepts one key, until it is told to accept another one. */
+        let acceptedKey = 'key-1';
+        const sentKeys: (string | null)[] = [];
+        const keyCheckingFetch = vi.fn<typeof fetch>();
+
+        const signInWith = async (key: string): Promise<void> => {
+            const field = await screen.findByLabelText('API key');
+            await userEvent.clear(field);
+            await userEvent.type(field, `${key}{Enter}`);
+        };
+
+        /** What the browser does when its network goes away or comes back. */
+        const setOnline = (online: boolean): void => {
+            vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(online);
+            act(() => {
+                window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+            });
+        };
+
+        beforeEach(async () => {
+            const actual = await vi.importActual<typeof import('@radoslavirha/ui-auth')>('@radoslavirha/ui-auth');
+            useAuth.mockImplementation(actual.useAuth);
+            acceptedKey = 'key-1';
+            sentKeys.length = 0;
+            keyCheckingFetch.mockReset().mockImplementation((url, init) => {
+                const authorization = new Headers(init?.headers).get('Authorization');
+                sentKeys.push(authorization);
+                return authorization === `Bearer ${acceptedKey}` ? answer(url) : Promise.resolve(new Response('{}', { status: 401 }));
+            });
+            Object.assign(globalThis, { fetch: keyCheckingFetch });
+        });
+
+        it('asks for a key first, and shows the graph and remembers the key once it is accepted', async () => {
+            expect.assertions(5);
+            render(<App config={keyConfig} />);
+            expect(await screen.findByLabelText('API key')).toBeInTheDocument();
+            expect(keyCheckingFetch).not.toHaveBeenCalled();
+
+            await signInWith('key-1');
+
+            expect(await screen.findByText(summary)).toBeInTheDocument();
+            expect(screen.queryByLabelText('API key')).not.toBeInTheDocument();
+            expect(window.localStorage.getItem(STORAGE_KEY)).toBe('key-1');
+        });
+
+        it.each([
+            { name: 'the API does not know', respond: () => new Response('{}', { status: 401 }), message: 'This API key is not accepted.' },
+            { name: 'without access', respond: () => new Response('{}', { status: 403 }), message: 'This API key is valid, but it has no access to the knowledge bases.' },
+            { name: 'when the page of the UI answers for the API', respond: () => new Response('<!doctype html>'), message: 'The Knowledge Base API cannot be reached, so the key could not be checked.' }
+        ])('says why it does not take a key $name, and keeps it in the field only', async ({ respond, message }) => {
+            expect.assertions(4);
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(respond()));
+            render(<App config={keyConfig} />);
+
+            await signInWith('key-2');
+
+            expect(await screen.findByText(message)).toBeInTheDocument();
+            expect(screen.getByLabelText('API key')).toHaveValue('key-2');
+            expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+            // The form has said it; the banner speaks of a session, and there is none.
+            expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+        });
+
+        it('does not ask with a remembered key', async () => {
+            expect.assertions(2);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+
+            render(<App config={keyConfig} />);
+
+            expect(await screen.findByText(summary)).toBeInTheDocument();
+            expect(new Set(sentKeys)).toEqual(new Set(['Bearer key-1']));
+        });
+
+        it('returns to the form when the API stops accepting the key, and polls nothing there', async () => {
+            expect.assertions(6);
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            acceptedKey = 'key-2';
+
+            render(<App config={keyConfig} />);
+
+            expect(await screen.findByText('Your API key is no longer accepted.')).toBeInTheDocument();
+            expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+            expect(screen.queryByText(/did not accept your session/)).not.toBeInTheDocument();
+
+            const requests = keyCheckingFetch.mock.calls.length;
+            await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+            expect(keyCheckingFetch.mock.calls).toHaveLength(requests);
+
+            await signInWith('key-2');
+            expect(await screen.findByText(summary)).toBeInTheDocument();
+            expect(screen.queryByText(/did not accept your session/)).not.toBeInTheDocument();
+        });
+
+        it('keeps the key when the API has a problem', async () => {
+            expect.assertions(2);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+
+            render(<App config={keyConfig} />);
+
+            expect(await screen.findByText(/having problems — retrying/)).toBeInTheDocument();
+            expect(window.localStorage.getItem(STORAGE_KEY)).toBe('key-1');
+        });
+
+        it('returns to the form when the key is refused only once the API is back', async () => {
+            expect.assertions(1);
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+            render(<App config={keyConfig} />);
+            await screen.findByText(/having problems — retrying/);
+
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('{}', { status: 401 })));
+            await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+
+            expect(screen.getByText('Your API key is no longer accepted.')).toBeInTheDocument();
+        });
+
+        it('forgets the key on Log out, with no reason on the form', async () => {
+            expect.assertions(3);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            render(<App config={keyConfig} />);
+            await screen.findByText(summary);
+
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+
+            expect(await screen.findByLabelText('API key')).toBeInTheDocument();
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+        });
+
+        it('says nothing about an answer that arrives after Log out', async () => {
+            expect.assertions(1);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            const waiting: ((response: Response) => void)[] = [];
+            keyCheckingFetch.mockImplementation(() => new Promise(resolve => {
+                waiting.push(resolve);
+            }));
+            render(<App config={keyConfig} />);
+            await vi.waitFor(() => {
+                if (waiting.length === 0) throw new Error('The page has not asked the API yet');
+            });
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await screen.findByLabelText('API key');
+
+            await act(async () => {
+                waiting.forEach(resolve => resolve(new Response('boom', { status: 503 })));
+                await Promise.resolve();
+            });
+
+            expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
+        });
+
+        it('says that the browser is offline on the form too, and polls nothing', async () => {
+            expect.assertions(3);
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            render(<App config={keyConfig} />);
+            await screen.findByLabelText('API key');
+
+            setOnline(false);
+            await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+            expect(screen.getByText('Cannot reach Knowledge Base API.')).toBeInTheDocument();
+            expect(keyCheckingFetch).not.toHaveBeenCalled();
+
+            setOnline(true);
+            expect(screen.queryByText('Cannot reach Knowledge Base API.')).not.toBeInTheDocument();
+        });
+
+        it.each([
+            { name: 'had problems', respond: () => Promise.resolve(new Response('boom', { status: 503 })) },
+            { name: 'could not be reached', respond: () => Promise.reject(new TypeError('Failed to fetch')) }
+        ])('goes on saying that the browser is offline after Log out, and then drops that the API $name', async ({ respond }) => {
+            expect.assertions(2);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            keyCheckingFetch.mockImplementation(respond);
+            render(<App config={keyConfig} />);
+            await screen.findByText(BANNER);
+            setOnline(false);
+
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await screen.findByLabelText('API key');
+            expect(screen.getByText('Cannot reach Knowledge Base API.')).toBeInTheDocument();
+
+            setOnline(true);
+            expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+        });
+
+        it('drops on Log out what an API that answers without a network said', async () => {
+            expect.assertions(1);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+            vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+            render(<App config={keyConfig} />);
+            await screen.findByText(/having problems — retrying/);
+
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await screen.findByLabelText('API key');
+
+            expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
         });
     });
 });
