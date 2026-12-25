@@ -39,9 +39,10 @@ export class MqttTracingService {
 
     /**
      * Runs `fn` inside a PRODUCER span, handing it the MQTT 5 user properties to attach to the
-     * outgoing packet so a consumer downstream continues this trace.
+     * outgoing packet so a consumer downstream continues this trace. They are `undefined` when there
+     * is no trace to continue.
      */
-    public publish<T>(options: CallSiteOptions, fn: (userProperties: Record<string, string>, span: Span) => T): T {
+    public publish<T>(options: CallSiteOptions, fn: (userProperties: Record<string, string> | undefined, span: Span) => T): T {
         return withMqttPublishSpan({ ...options, ...this.broker() }, fn);
     }
 

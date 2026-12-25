@@ -131,7 +131,10 @@ export const MqttClientProvider = injectable(Symbol.for('MqttClient'))
             if (CommonUtils.isNil(client)) {
                 return;
             }
-            await client.endAsync();
+            // A graceful end stops reconnecting and waits for the acknowledgement of every message in
+            // flight, which never comes on a lost link. Forced only then: on a live link a forced end
+            // would cut those messages off and skip the DISCONNECT packet.
+            await client.endAsync(!client.connected);
             logger.info('MQTT client disconnected.');
         }
     })

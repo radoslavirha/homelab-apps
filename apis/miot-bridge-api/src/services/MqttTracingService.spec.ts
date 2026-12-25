@@ -74,7 +74,7 @@ describe('MqttTracingService', () => {
         });
 
         it('publish runs the call in a producer span carrying the broker identity, handing it the trace to propagate', () => {
-            let propagated: Record<string, string> = {};
+            let propagated: Record<string, string> | undefined;
 
             service.publish({ topic: TOPIC, topicTemplate: TOPIC_TEMPLATE }, (userProperties) => {
                 propagated = userProperties;
@@ -83,7 +83,7 @@ describe('MqttTracingService', () => {
             const [span] = spans();
             expect(span.kind).toBe(SpanKind.PRODUCER);
             expect(span.attributes).toMatchObject({ 'messaging.client.id': 'miot-bridge', 'server.address': 'server.home', 'server.port': 1883 });
-            expect(propagated.traceparent).toBe(`00-${span.spanContext().traceId}-${span.spanContext().spanId}-01`);
+            expect(propagated?.traceparent).toBe(`00-${span.spanContext().traceId}-${span.spanContext().spanId}-01`);
         });
     });
 
