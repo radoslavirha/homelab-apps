@@ -35,7 +35,7 @@ export class KnowledgeBaseSummary {
     @Example(KnowledgeBaseSource.Git)
     public source: KnowledgeBaseSource;
 
-    @Description('Only when `source` is `GIT`.')
+    @Description('Only when `source` is `GIT`; absent while the repository cannot be looked up.')
     @Optional()
     @Property(KnowledgeBaseGitSummary)
     public git?: KnowledgeBaseGitSummary;
