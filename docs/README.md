@@ -11,7 +11,7 @@ tags: [local-dev, deployment]
 ### Prerequisites
 
 - Node.js 24 or newer
-- pnpm 11.26 or newer. CI runs 11; the `Dockerfile` installs 12
+- pnpm 11.26 or newer. CI and the `Dockerfile` install 11
 - Docker, for the tests that start a database
 
 ### Getting started

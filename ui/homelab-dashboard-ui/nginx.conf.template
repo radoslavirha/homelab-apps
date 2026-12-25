@@ -24,6 +24,9 @@ server {
     # image — see packages/nginx-runtime.
     include /etc/nginx/snippets/healthz.conf;
 
+    # Security headers of every response, shared with every other UI image.
+    include /etc/nginx/snippets/security-headers.conf;
+
     # SPA routing
     # Hashed build assets. A file the pod doesn't have (old hash after a release or
     # during a rollout) must be a 404, not index.html served as 200 text/html, which

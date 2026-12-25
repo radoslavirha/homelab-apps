@@ -5,7 +5,8 @@ FROM $BUILD_FROM AS base
 
 LABEL maintainer="radoslav.irha@gmail.com"
 ENV LANG=C.UTF-8
-RUN npm install -g pnpm@12
+# The major version CI installs (.github/actions/prepare).
+RUN npm install -g pnpm@11
 
 # Runtime base for the API images: the Node runtime and nothing else. Deliberately
 # NOT built from `base`, which carries a global pnpm install that has no business in
@@ -142,7 +143,7 @@ RUN sed -i \
         /etc/nginx/nginx.conf && \
     chown -R 101:101 /etc/nginx/conf.d
 
-COPY packages/nginx-runtime/conf.d/healthz.conf /etc/nginx/snippets/healthz.conf
+COPY packages/nginx-runtime/conf.d/healthz.conf packages/nginx-runtime/conf.d/security-headers.conf /etc/nginx/snippets/
 COPY --chmod=755 packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
 
 # Numeric, because Kubernetes verifies runAsNonRoot against the image's configured user and

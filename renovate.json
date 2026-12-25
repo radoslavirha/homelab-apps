@@ -8,7 +8,7 @@
   "prHourlyLimit": 2,
   "prConcurrentLimit": 10,
   "vulnerabilityAlerts": {
-    "description": "Security fixes reach every dependency, not just the toolkit. Renovate injects this object as a `force` block on the vulnerable dep, and force outranks packageRules, so the dashboard-approval rule below cannot hold a security PR back. dependencyDashboardApproval is repeated here on purpose: force carries only the keys written in this object, so without it the rule below would still apply and a security PR would sit waiting for a tick. Dependabot's own automated security fixes are deliberately left disabled so only one bot opens security PRs.",
+    "description": "Security fixes reach every dependency, not just the toolkit. Renovate injects this object as a `force` block on the vulnerable dep, and force outranks packageRules, so the dashboard-approval rule below cannot hold a security PR back. dependencyDashboardApproval is repeated here on purpose: force carries only the keys written in this object, so without it the rule below would still apply and a security PR would sit waiting for a tick. Dependabot's own security updates are switched on in the repository settings as well, so it can open a second PR for the same fix: merge one, close the other.",
     "enabled": true,
     "dependencyDashboardApproval": false
   },

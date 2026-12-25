@@ -44,6 +44,9 @@ server {
     # Shared with every other UI image — see packages/nginx-runtime.
     include /etc/nginx/snippets/healthz.conf;
 
+    # Security headers of every response, shared with every other UI image.
+    include /etc/nginx/snippets/security-headers.conf;
+
     # The API proxy of a deployment with no IdP, written by docker-entrypoint.d/11-api-proxy.sh
     # when API_UPSTREAM and API_KEY_FILE are set. A glob: with neither set there is no file and
     # nginx includes nothing.
