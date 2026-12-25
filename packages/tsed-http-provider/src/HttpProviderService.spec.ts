@@ -108,7 +108,33 @@ describe('HttpProviderService', () => {
     });
 
     describe('composed interceptor chain', () => {
-        it('logs a failed token exchange once, under the auth scope only', async () => {
+        // With resilience the adapter gets a copy of the request config, so both paths are covered.
+        it.each([
+            { name: 'without resilience', resilience: undefined },
+            { name: 'with a circuit breaker', resilience: { circuitBreaker: {} } }
+        ])('logs a failed request once $name', async ({ resilience }) => {
+            expect.assertions(1);
+            const service = new HttpProviderService<ApiKey>({
+                [ApiKey.Example]: { baseURL: 'http://example.test', ...(resilience && { resilience }) }
+            });
+            const error = vi.fn();
+            Object.defineProperty(service, 'logger', { get: () => ({ child: () => ({ info: vi.fn(), error }) }) });
+            const client = service.get(ApiKey.Example);
+            const mock = new MockAdapter(client.raw as AxiosInstance);
+            mock.onGet('/data').reply(503);
+
+            await captureError(client.get('/data'));
+
+            expect(error.mock.calls).toEqual([
+                ['Upstream HTTP request failed', expect.objectContaining({ method: 'GET', url: 'http://example.test/data', status: 503 })]
+            ]);
+            mock.restore();
+        });
+
+        it.each([
+            { name: 'without resilience', resilience: undefined },
+            { name: 'with a circuit breaker', resilience: { circuitBreaker: {} } }
+        ])('logs a failed token exchange once, under the auth scope only, $name', async ({ resilience }) => {
             expect.assertions(2);
             const server = createServer((_req, res) => {
                 res.statusCode = 503;
@@ -120,6 +146,7 @@ describe('HttpProviderService', () => {
             const service = new HttpProviderService<ApiKey>({
                 [ApiKey.Example]: {
                     baseURL: 'http://example.test',
+                    ...(resilience && { resilience }),
                     auth: {
                         strategy: AuthStrategy.TokenExchange,
                         request: { method: 'POST', url: tokenURL, body: { grant_type: 'client_credentials' } },
