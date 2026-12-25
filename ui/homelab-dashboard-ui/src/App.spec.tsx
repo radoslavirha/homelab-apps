@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import { App } from './App.js';
 import { AppConfigSchema } from './runtime/RuntimeConfig.js';
 
@@ -12,6 +13,8 @@ const config = AppConfigSchema.parse({
     serverPattern: '^server(\\d+)\\.home$',
     scheme: 'http'
 });
+
+const renderApp = (appConfig = config) => render(<UiProvider env="test"><App config={appConfig} /></UiProvider>);
 
 const dnsRecords = [
     { key: 'server1.home', value: '192.168.1.10', record_type: 'A', enabled: true },
@@ -39,7 +42,7 @@ afterEach(() => {
 describe('<App />', () => {
     it('renders header with correct title', async () => {
         mockFetch();
-        render(<App config={config} />);
+        renderApp();
         expect(screen.getByText('test-lab')).toBeInTheDocument();
         // Let the fetch settle inside the test, not after it, where its state update escapes act().
         await screen.findByText(/Loaded 3 DNS records/);
@@ -49,13 +52,13 @@ describe('<App />', () => {
         const fetchMock = vi.fn().mockReturnValue(new Promise(() => {})); // never resolves
         Object.assign(globalThis, { fetch: fetchMock });
 
-        render(<App config={config} />);
+        renderApp();
         expect(screen.getByText(/Fetching DNS records/i)).toBeInTheDocument();
     });
 
     it('renders cluster sections after successful fetch', async () => {
         mockFetch();
-        render(<App config={config} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText(/server1/)).toBeInTheDocument());
         expect(screen.getByText('app1')).toBeInTheDocument();
@@ -66,13 +69,13 @@ describe('<App />', () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
         Object.assign(globalThis, { fetch: fetchMock });
 
-        render(<App config={config} />);
+        renderApp();
         await waitFor(() => expect(screen.getByText(/API key rejected/i)).toBeInTheDocument());
     });
 
     it('filters services by search query', async () => {
         mockFetch();
-        render(<App config={config} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText('app1')).toBeInTheDocument());
 
@@ -85,7 +88,7 @@ describe('<App />', () => {
 
     it('shows "no matches found" when filter yields no results', async () => {
         mockFetch();
-        render(<App config={config} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText('app1')).toBeInTheDocument());
 
@@ -95,17 +98,60 @@ describe('<App />', () => {
         expect(screen.getByText('no matches found')).toBeInTheDocument();
     });
 
+    describe('Escape', () => {
+        const filterByTraefik = async () => {
+            mockFetch();
+            renderApp();
+            await screen.findByText('app1');
+            await userEvent.type(screen.getByPlaceholderText('Filter services…'), 'traefik');
+            expect(screen.queryByText('app1')).not.toBeInTheDocument();
+        };
+
+        it('clears the filter', async () => {
+            await filterByTraefik();
+
+            await userEvent.keyboard('{Escape}');
+
+            expect(screen.getByText('app1')).toBeInTheDocument();
+            expect(screen.getByPlaceholderText('Filter services…')).toHaveValue('');
+        });
+
+        it('that closes the settings menu keeps the filter', async () => {
+            await filterByTraefik();
+            await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+            await screen.findByRole('menu');
+
+            await userEvent.keyboard('{Escape}');
+
+            await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+            expect(screen.getByPlaceholderText('Filter services…')).toHaveValue('traefik');
+            expect(screen.queryByText('app1')).not.toBeInTheDocument();
+        });
+    });
+
+    it('has only the theme in the settings menu, because it has no login', async () => {
+        mockFetch();
+        renderApp();
+        await screen.findByText(/Loaded 3 DNS records/);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+
+        expect(await screen.findByRole('menuitemradio', { name: 'Dark' })).toBeInTheDocument();
+        expect(screen.queryByText('Signed in')).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument();
+    });
+
     it('uses default title "Homelab dashboard" when config.title is not set', async () => {
         mockFetch([]);
         const cfgNoTitle = AppConfigSchema.parse({ unifi: config.unifi, serverPattern: config.serverPattern });
-        render(<App config={cfgNoTitle} />);
+        renderApp(cfgNoTitle);
         await waitFor(() => expect(screen.getByText('Homelab dashboard')).toBeInTheDocument());
     });
 
     describe('browser tab title', () => {
         it('sets document.title from config.title (README: "Browser tab title")', async () => {
             mockFetch([]);
-            render(<App config={AppConfigSchema.parse({ unifi: config.unifi, serverPattern: config.serverPattern, title: 'My Lab' })} />);
+            renderApp(AppConfigSchema.parse({ unifi: config.unifi, serverPattern: config.serverPattern, title: 'My Lab' }));
             await screen.findByText(/Loaded 0 DNS records/);
 
             expect(document.title).toBe('My Lab');
@@ -113,7 +159,7 @@ describe('<App />', () => {
 
         it('falls back to the default title when config.title is unset', async () => {
             mockFetch([]);
-            render(<App config={AppConfigSchema.parse({ unifi: config.unifi, serverPattern: config.serverPattern })} />);
+            renderApp(AppConfigSchema.parse({ unifi: config.unifi, serverPattern: config.serverPattern }));
             await screen.findByText(/Loaded 0 DNS records/);
 
             expect(document.title).toBe('Homelab dashboard');
@@ -128,7 +174,7 @@ describe('<App />', () => {
                 .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(dnsRecords), { status: 200 })));
             Object.assign(globalThis, { fetch: fetchMock });
 
-            render(<App config={config} />);
+            renderApp();
             await act(async () => { await vi.advanceTimersByTimeAsync(0); });
             expect(screen.getByText(/Failed to fetch/)).toBeInTheDocument();
 
@@ -147,7 +193,7 @@ describe('<App />', () => {
                 .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(dnsRecords), { status: 200 })));
             Object.assign(globalThis, { fetch: fetchMock });
 
-            render(<App config={config} />);
+            renderApp();
             await act(async () => { await vi.advanceTimersByTimeAsync(0); });
             expect(screen.getByText(new RegExp(`HTTP ${status}`))).toBeInTheDocument();
 
@@ -164,7 +210,7 @@ describe('<App />', () => {
                 .mockImplementation(() => Promise.resolve(new Response('', { status: 401 })));
             Object.assign(globalThis, { fetch: fetchMock });
 
-            render(<App config={config} />);
+            renderApp();
             await act(async () => { await vi.advanceTimersByTimeAsync(0); });
             expect(screen.getByText(/HTTP 502/)).toBeInTheDocument();
 
@@ -182,7 +228,7 @@ describe('<App />', () => {
                 .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(dnsRecords), { status: 200 })));
             Object.assign(globalThis, { fetch: fetchMock });
 
-            render(<App config={config} />);
+            renderApp();
             await act(async () => { await vi.advanceTimersByTimeAsync(0); });
             expect(screen.getByText(/Could not retrieve DNS records/)).toBeInTheDocument();
 

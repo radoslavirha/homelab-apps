@@ -2240,6 +2240,12 @@ importers:
 
   ui/homelab-dashboard-ui:
     dependencies:
+      '@mantine/core':
+        specifier: catalog:react
+        version: 9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/hooks':
+        specifier: catalog:react
+        version: 9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radoslavirha/ui-kit':
         specifier: workspace:*
         version: link:../../packages/ui-kit
