@@ -628,6 +628,35 @@ describe('HttpProviderFactory', () => {
             expect(mock.history['get']).toHaveLength(1); // shouldHandle returned false → not retried
             mock.restore();
         });
+
+        it('retries a response whose connection is reset before the body is complete', async () => {
+            expect.assertions(2);
+            let calls = 0;
+            const server = createServer((_request, response) => {
+                calls += 1;
+                response.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': '11' });
+                if (calls === 1) {
+                    response.write('{"ok"', () => setTimeout(() => response.destroy(), 20));
+                    return;
+                }
+                response.end('{"ok":true}');
+            });
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+            try {
+                const factory = new HttpProviderFactory({
+                    'my-api': {
+                        baseURL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+                        resilience: { timeout: { ms: 5000 }, retry: { count: 2, backoffMs: 0 }, circuitBreaker: {} }
+                    }
+                });
+
+                await expect(factory.get('my-api').get('/data')).resolves.toEqual({ ok: true });
+                expect(calls).toBe(2);
+            } finally {
+                server.close();
+            }
+        });
     });
 
     describe('retry by method and per call', () => {
