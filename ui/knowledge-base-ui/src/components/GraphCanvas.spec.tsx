@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useMantineColorScheme } from '@mantine/core';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import type { GraphRenderer } from '../graph/GraphRenderer.js';
 import type { GraphView } from '../model/GraphView.js';
 import { GraphCanvas } from './GraphCanvas.js';
@@ -9,6 +12,7 @@ const fakeRenderer = () => {
     let tap: (nodeId: string | undefined) => void = () => undefined;
     const renderer = {
         mount: vi.fn(),
+        setDark: vi.fn(),
         onNodeTap: vi.fn((handler: (nodeId: string | undefined) => void) => { tap = handler; }),
         render: vi.fn(),
         select: vi.fn(),
@@ -24,11 +28,22 @@ const fakeRenderer = () => {
 
 const view: GraphView = { kbs: ['development'], nodes: [{ id: 'a', kind: 'doc', kb: 'development' }], edges: [] };
 
+const renderCanvas = (canvas: ReactElement) => render(canvas, { wrapper: ({ children }) => <UiProvider env="test">{children}</UiProvider> });
+
+const DarkButton = () => {
+    const { setColorScheme } = useMantineColorScheme();
+    return <button type="button" onClick={() => setColorScheme('dark')}>Dark</button>;
+};
+
+afterEach(() => {
+    window.localStorage.clear();
+});
+
 describe('<GraphCanvas />', () => {
     it('mounts the renderer into its element and draws the view', () => {
         const { renderer, create } = fakeRenderer();
 
-        const { getByTestId } = render(<GraphCanvas view={view} selectedId="a" onSelect={vi.fn()} createRenderer={create} />);
+        const { getByTestId } = renderCanvas(<GraphCanvas view={view} selectedId="a" onSelect={vi.fn()} createRenderer={create} />);
 
         expect(renderer.mount).toHaveBeenCalledWith(getByTestId('graph-canvas'));
         expect(renderer.render).toHaveBeenLastCalledWith(view);
@@ -37,7 +52,7 @@ describe('<GraphCanvas />', () => {
 
     it('redraws a new view and moves the selection', () => {
         const { renderer, create } = fakeRenderer();
-        const { rerender } = render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
+        const { rerender } = renderCanvas(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
         const next: GraphView = { kbs: [], nodes: [], edges: [] };
 
         rerender(<GraphCanvas view={next} onSelect={vi.fn()} createRenderer={create} />);
@@ -53,7 +68,7 @@ describe('<GraphCanvas />', () => {
         const matchedIds = new Set(['a']);
         const focus = { nodeId: 'a', request: 1 };
 
-        const { rerender } = render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
+        const { rerender } = renderCanvas(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
 
         expect(renderer.highlight).toHaveBeenLastCalledWith(undefined);
         expect(renderer.focus).not.toHaveBeenCalled();
@@ -64,11 +79,22 @@ describe('<GraphCanvas />', () => {
         expect(renderer.focus).toHaveBeenLastCalledWith(focus);
     });
 
+    it('draws in the theme of the page, also after the reader changes it', async () => {
+        const { renderer, create } = fakeRenderer();
+        renderCanvas(<><GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} /><DarkButton /></>);
+        expect(renderer.setDark).toHaveBeenLastCalledWith(false);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Dark' }));
+
+        expect(renderer.setDark).toHaveBeenLastCalledWith(true);
+        expect(renderer.mount).toHaveBeenCalledTimes(1);
+    });
+
     it('passes taps to the latest onSelect', () => {
         const { tap, create } = fakeRenderer();
         const first = vi.fn();
         const latest = vi.fn();
-        const { rerender } = render(<GraphCanvas view={view} onSelect={first} createRenderer={create} />);
+        const { rerender } = renderCanvas(<GraphCanvas view={view} onSelect={first} createRenderer={create} />);
         rerender(<GraphCanvas view={view} onSelect={latest} createRenderer={create} />);
 
         tap('a');
@@ -80,7 +106,7 @@ describe('<GraphCanvas />', () => {
     it('moves the view with its buttons', async () => {
         const { renderer, create } = fakeRenderer();
         const calls = () => [renderer.fit, renderer.zoomIn, renderer.zoomOut].map(spy => spy.mock.calls.length);
-        render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
+        renderCanvas(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Fit' }));
         expect(calls()).toEqual([1, 0, 0]);
@@ -93,14 +119,14 @@ describe('<GraphCanvas />', () => {
     it('has no buttons when nothing is drawn', () => {
         const { create } = fakeRenderer();
 
-        render(<GraphCanvas view={{ kbs: [], nodes: [], edges: [] }} onSelect={vi.fn()} createRenderer={create} />);
+        renderCanvas(<GraphCanvas view={{ kbs: [], nodes: [], edges: [] }} onSelect={vi.fn()} createRenderer={create} />);
 
         expect(screen.queryByRole('group', { name: 'Graph view' })).not.toBeInTheDocument();
     });
 
     it('destroys the renderer on unmount', () => {
         const { renderer, create } = fakeRenderer();
-        const { unmount } = render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
+        const { unmount } = renderCanvas(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
 
         unmount();
 

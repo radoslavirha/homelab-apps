@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import type { CSSProperties } from 'react';
+import { Avatar, Box, Group, Paper, Text } from '@mantine/core';
 import type { Service } from '../types.js';
 
 interface Props {
@@ -7,7 +8,6 @@ interface Props {
 }
 
 export function Tile({ svc, color }: Props) {
-    const [imgFailed, setImgFailed] = useState(false);
     const origin = (() => {
         try {
             return new URL(svc.url).origin;
@@ -16,36 +16,34 @@ export function Tile({ svc, color }: Props) {
         }
     })();
 
-    function handleMouseEnter(e: React.MouseEvent<HTMLAnchorElement>) {
-        e.currentTarget.style.borderLeftColor = color;
-        e.currentTarget.style.borderLeftWidth = '3px';
-    }
-
-    function handleMouseLeave(e: React.MouseEvent<HTMLAnchorElement>) {
-        e.currentTarget.style.borderLeftColor = '';
-        e.currentTarget.style.borderLeftWidth = '';
-    }
-
     return (
-        <a
+        <Paper
+            component="a"
             className="tile"
+            style={{ '--tile-accent': color } as CSSProperties}
             href={svc.url}
             target="_blank"
             rel="noopener noreferrer"
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            withBorder
+            p="sm"
         >
-            <div className="tile-icon">
-                {!imgFailed && origin ? (
-                    <img src={`${origin}/favicon.ico`} alt="" loading="lazy" onError={() => setImgFailed(true)} />
-                ) : (
-                    <span className="fallback">{svc.name.slice(0, 3)}</span>
-                )}
-            </div>
-            <div className="tile-info">
-                <div className="tile-name">{svc.name}</div>
-                <div className="tile-host">{svc.hostname}</div>
-            </div>
-        </a>
+            <Group gap="sm" wrap="nowrap">
+                {/* The letters show when the service has no icon or it does not load. */}
+                <Avatar
+                    className="tile__icon"
+                    src={origin && `${origin}/favicon.ico`}
+                    alt=""
+                    imageProps={{ loading: 'lazy' }}
+                    size="sm"
+                    radius="sm"
+                >
+                    {svc.name.slice(0, 3)}
+                </Avatar>
+                <Box flex={1} miw={0}>
+                    <Text size="sm" fw={500} c="bright" truncate>{svc.name}</Text>
+                    <Text size="xs" c="dimmed" truncate>{svc.hostname}</Text>
+                </Box>
+            </Group>
+        </Paper>
     );
 }

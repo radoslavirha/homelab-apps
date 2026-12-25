@@ -9,6 +9,8 @@ export interface GraphRenderer {
     mount(container: HTMLElement): void;
     /** Called with the node's id on a tap on a node, and with `undefined` on a tap on the background. */
     onNodeTap(handler: (nodeId: string | undefined) => void): void;
+    /** Draws in the colours of the dark theme, or of the light one. */
+    setDark(dark: boolean): void;
     /** Replaces what is drawn and lays it out again. */
     render(view: GraphView): void;
     /** Marks one node as selected, or none. */

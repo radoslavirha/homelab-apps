@@ -1,3 +1,4 @@
+import { Fieldset, Group, NativeSelect } from '@mantine/core';
 import type { QrCodeListFilter, QrType } from '../api/types.js';
 import { QR_TYPES } from '../api/types.js';
 
@@ -6,24 +7,20 @@ interface Props {
     onChange: (next: QrCodeListFilter) => void;
 }
 
+const ALL = { value: '', label: 'All' };
+
 export const Filters = ({ value, onChange }: Props) => (
-    <fieldset className="filters">
-        <legend>Filters</legend>
-        <label>
-            Type
-            <select
+    <Fieldset legend="Filters">
+        <Group>
+            <NativeSelect
+                label="Type"
+                data={[ALL, ...QR_TYPES]}
                 value={value.type ?? ''}
                 onChange={e => onChange({ ...value, type: e.target.value === '' ? undefined : (e.target.value as QrType) })}
-            >
-                <option value="">All</option>
-                {QR_TYPES.map(t => (
-                    <option key={t} value={t}>{t}</option>
-                ))}
-            </select>
-        </label>
-        <label>
-            Active
-            <select
+            />
+            <NativeSelect
+                label="Active"
+                data={[ALL, { value: 'true', label: 'Active only' }, { value: 'false', label: 'Inactive only' }]}
                 value={value.active === undefined ? '' : String(value.active)}
                 onChange={e => {
                     if (e.target.value === '') {
@@ -32,11 +29,7 @@ export const Filters = ({ value, onChange }: Props) => (
                         onChange({ ...value, active: e.target.value === 'true' });
                     }
                 }}
-            >
-                <option value="">All</option>
-                <option value="true">Active only</option>
-                <option value="false">Inactive only</option>
-            </select>
-        </label>
-    </fieldset>
+            />
+        </Group>
+    </Fieldset>
 );

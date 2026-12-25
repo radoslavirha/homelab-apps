@@ -4,6 +4,17 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Knowledge Base</title>
+        <!-- Before the first paint: the app renders only after it has loaded config.json, too late to avoid a flash. -->
+        <script>
+            (function () {
+                var theme;
+                try { theme = localStorage.getItem('ui.theme'); } catch (e) { /* storage blocked: follow the system */ }
+                if (theme !== 'light' && theme !== 'dark') {
+                    theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                document.documentElement.setAttribute('data-mantine-color-scheme', theme);
+            })();
+        </script>
     </head>
     <body>
         <div id="root"></div>

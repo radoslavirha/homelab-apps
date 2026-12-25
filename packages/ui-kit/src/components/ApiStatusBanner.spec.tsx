@@ -1,22 +1,29 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { ApiStatus } from '@radoslavirha/ui-runtime';
 import { ApiStatusBanner } from './ApiStatusBanner.js';
+import { UiProvider } from './UiProvider.js';
+
+const renderBanner = (status: ApiStatus) =>
+    render(<UiProvider env="test"><ApiStatusBanner status={status} serviceName="QR Manager API" /></UiProvider>);
 
 describe('ApiStatusBanner', () => {
     it('renders nothing while ok', () => {
-        const { container } = render(<ApiStatusBanner status="ok" serviceName="QR Manager API" />);
+        renderBanner('ok');
 
-        expect(container).toBeEmptyDOMElement();
+        expect(screen.queryByText(/QR Manager API/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('names the service when unreachable', () => {
-        render(<ApiStatusBanner status="unreachable" serviceName="QR Manager API" />);
+        renderBanner('unreachable');
 
         expect(screen.getByText('Cannot reach QR Manager API.')).toBeInTheDocument();
     });
 
     it('says retrying when degraded', () => {
-        render(<ApiStatusBanner status="degraded" serviceName="QR Manager API" />);
+        renderBanner('degraded');
 
         expect(screen.getByText(/QR Manager API is having problems/)).toBeInTheDocument();
     });
@@ -25,15 +32,15 @@ describe('ApiStatusBanner', () => {
         // Distinct from the other two on purpose: nothing is broken and nothing
         // is retrying, so "having problems — retrying" would be a lie that makes
         // the user wait for a recovery that cannot come.
-        render(<ApiStatusBanner status="unauthenticated" serviceName="QR Manager API" />);
+        renderBanner('unauthenticated');
 
         expect(screen.getByText(/sign in again/)).toBeInTheDocument();
         expect(screen.queryByText(/retrying/)).not.toBeInTheDocument();
     });
 
     it.each(['degraded', 'unreachable', 'unauthenticated'] as const)('leaks no URL or status code when %s', (status) => {
-        const { container } = render(<ApiStatusBanner status={status} serviceName="QR Manager API" />);
+        renderBanner(status);
 
-        expect(container.textContent).not.toMatch(/https?:\/\/|\b\d{3}\b/);
+        expect(screen.getByText(/QR Manager API/).textContent).not.toMatch(/https?:\/\/|\b\d{3}\b/);
     });
 });

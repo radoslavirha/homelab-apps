@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import AxiosMockAdapter from 'axios-mock-adapter';
 import type { AxiosInstance } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -127,6 +129,69 @@ describe('HttpProviderService', () => {
     });
 
     describe('composed interceptor chain', () => {
+        // With resilience the adapter gets a copy of the request config, so both paths are covered.
+        it.each([
+            { name: 'without resilience', resilience: undefined },
+            { name: 'with a circuit breaker', resilience: { circuitBreaker: {} } }
+        ])('logs a failed request once $name', async ({ resilience }) => {
+            expect.assertions(1);
+            const service = new HttpProviderService<ApiKey>({
+                [ApiKey.Example]: { baseURL: 'http://example.test', ...(resilience && { resilience }) }
+            });
+            const error = vi.fn();
+            Object.defineProperty(service, 'logger', { get: () => ({ child: () => ({ info: vi.fn(), error }) }) });
+            const client = service.get(ApiKey.Example);
+            const mock = new MockAdapter(client.raw as AxiosInstance);
+            mock.onGet('/data').reply(503);
+
+            await captureError(client.get('/data'));
+
+            expect(error.mock.calls).toEqual([
+                ['Upstream HTTP request failed', expect.objectContaining({ method: 'GET', url: 'http://example.test/data', status: 503 })]
+            ]);
+            mock.restore();
+        });
+
+        it.each([
+            { name: 'without resilience', resilience: undefined },
+            { name: 'with a circuit breaker', resilience: { circuitBreaker: {} } }
+        ])('logs a failed token exchange once, under the auth scope only, $name', async ({ resilience }) => {
+            expect.assertions(2);
+            const server = createServer((_req, res) => {
+                res.statusCode = 503;
+                res.end();
+            });
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+            const tokenURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/token`;
+            const lines: { scope: string; meta: Record<string, unknown> }[] = [];
+            const service = new HttpProviderService<ApiKey>({
+                [ApiKey.Example]: {
+                    baseURL: 'http://example.test',
+                    ...(resilience && { resilience }),
+                    auth: {
+                        strategy: AuthStrategy.TokenExchange,
+                        request: { method: 'POST', url: tokenURL, body: { grant_type: 'client_credentials' } },
+                        tokenExtractor: 'access_token',
+                        transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+                    }
+                }
+            });
+            Object.defineProperty(service, 'logger', {
+                get: () => ({
+                    child: (scope: string) => ({
+                        info: vi.fn(),
+                        error: (_message: string, meta: Record<string, unknown>) => lines.push({ scope, meta })
+                    })
+                })
+            });
+
+            await captureError(service.get(ApiKey.Example).get('/data'));
+            await new Promise((resolve) => server.close(resolve));
+
+            expect(lines.map((line) => line.scope)).toEqual(['HTTP_CLIENT:example:auth']);
+            expect(lines.filter((line) => line.scope === 'HTTP_CLIENT:example' && line.meta['url'] === tokenURL)).toEqual([]);
+        });
+
         it('translates a persistent failure into a Ts.ED exception', async () => {
             expect.assertions(2);
             const service = new HttpProviderService<ApiKey>({

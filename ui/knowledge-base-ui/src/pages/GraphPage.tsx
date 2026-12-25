@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Group, Text, Title } from '@mantine/core';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
 import { DeadLinksPanel } from '../components/DeadLinksPanel.js';
 import { DocumentPreview } from '../components/DocumentPreview.js';
@@ -150,11 +151,11 @@ export const GraphPage = () => {
 
     // A failed neighbourhood keeps the filters, which hold the way back to the whole graph.
     if (error !== undefined && (around === undefined || model === undefined)) {
-        return <p role="alert">{error}</p>;
+        return <Alert color="red">{error}</Alert>;
     }
 
     if (model === undefined || view === undefined || options === undefined) {
-        return <p className="app-loading">Loading…</p>;
+        return <Text role="status" ta="center" py="xl">Loading…</Text>;
     }
 
     // A dead link's source may be filtered out or outside the neighbourhood: show everything then.
@@ -169,19 +170,20 @@ export const GraphPage = () => {
 
     return (
         <div className="graph-page">
-            <div className="graph-page__heading">
-                <h1>Link graph</h1>
+            <Group gap="sm">
+                <Title order={1} size="h3">Link graph</Title>
                 <SearchBox query={query} onQueryChange={setQuery} matches={matches} onPick={goTo} />
-                <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
+                <Button
+                    variant="default"
+                    size="xs"
+                    className="graph-page__switch"
                     aria-pressed={showDeadLinks}
                     onClick={() => setShowDeadLinks(shown => !shown)}
                 >
                     Dead links ({deadLinks.length})
-                </button>
+                </Button>
                 <DisplayMenu value={filter} onChange={setFilter} />
-            </div>
+            </Group>
             <GraphFilters
                 options={options}
                 value={filter}
@@ -194,11 +196,11 @@ export const GraphPage = () => {
                     setError(undefined);
                 }}
             />
-            {error !== undefined ? <p role="alert">{error}</p> : (
+            {error !== undefined ? <Alert color="red">{error}</Alert> : (
                 <>
-                    <p className="graph-page__summary">
+                    <Text size="sm" c="dimmed">
                         Nodes: {view.nodes.length} of {model.nodes.length}, links: {view.edges.length} of {model.edges.length}
-                    </p>
+                    </Text>
                     <div className="graph-page__body">
                         {showDeadLinks && (
                             <DeadLinksPanel

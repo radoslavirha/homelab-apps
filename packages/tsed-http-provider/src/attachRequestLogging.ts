@@ -19,6 +19,8 @@ const BINARY_PLACEHOLDER = '[[ BINARY ]]';
 
 interface LoggedRequestConfig extends InternalAxiosRequestConfig {
     _logStartedAt?: number;
+    /** Marks the attachment that captured this request. */
+    _logOwner?: symbol;
     _logCaptured?: Partial<Record<LogSection, string>>;
 }
 
@@ -69,7 +71,15 @@ export function attachRequestLogging(
         response: config.response
     });
 
+    // Marks the configs captured by THIS attachment. A rejection from another client's request
+    // (e.g. the token-exchange call made inside the auth interceptor) also reaches the
+    // response handler below, carrying that client's config; it is logged by its own client.
+    // The mark sits on the config, because the resilience adapter passes on a copy of it: comparing
+    // object identity would take our own failures for another client's and log none of them.
+    const owner = Symbol(providerKey);
+
     instance.interceptors.request.use((requestConfig: LoggedRequestConfig) => {
+        requestConfig._logOwner = owner;
         requestConfig._logCaptured = redaction.collect({
             headers: requestConfig.headers,
             query: requestConfig.params,
@@ -110,6 +120,9 @@ export function attachRequestLogging(
         },
         (error: unknown) => {
             const failure = error as LoggedError;
+            if (CommonUtils.notNil(failure.config) && failure.config._logOwner !== owner) {
+                return Promise.reject(error);
+            }
             logger.error('Upstream HTTP request failed', {
                 ...buildMeta(failure.config, failure.response),
                 error_name: failure.name ?? failure.code,

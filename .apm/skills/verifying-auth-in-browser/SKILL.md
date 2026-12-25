@@ -196,7 +196,7 @@ you test the wrong build. Use local dev (1) instead. That is what the registered
 
 1. **Anonymous visitor** — sign-in page, none of the app, and it *settles*. No loop, no permanent
    `Loading…`.
-2. **Sign in** — lands on the app, header shows `preferred_username`, **one** callback navigation.
+2. **Sign in** — lands on the app, the menu of the cog shows `preferred_username`, **one** callback navigation.
 3. **Reload** — still signed in, no typing.
 4. **`localStorage`** — `oidc.<state>` during login is fine; **a `user` entry holding tokens is a bug**.
    `await page.evaluate(() => Object.keys(localStorage))`.

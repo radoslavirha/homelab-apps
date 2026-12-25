@@ -1,47 +1,46 @@
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Menu } from '@mantine/core';
 import { AppShell } from './AppShell.js';
+import type { AppShellProps } from './AppShell.js';
+import { UiProvider } from './UiProvider.js';
+
+const renderShell = (props: Partial<AppShellProps> = {}) => render(
+    <UiProvider env="test">
+        <AppShell headerLeft={<span>My app</span>} {...props}>
+            <p>page content</p>
+        </AppShell>
+    </UiProvider>
+);
 
 describe('<AppShell />', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
+    it('renders both sides of the header', () => {
+        renderShell({ headerRight: <nav>Nav</nav> });
+
+        const header = screen.getByRole('banner');
+        expect(header).toHaveTextContent('My app');
+        expect(header).toHaveTextContent('Nav');
     });
 
-    it('renders headerLeft content', () => {
-        render(
-            <AppShell headerLeft={<span>My App</span>}>
-                <p>content</p>
-            </AppShell>
-        );
-        expect(screen.getByText('My App')).toBeInTheDocument();
+    it.each(['scroll', 'fill'] as const)('renders the page inside main with the layout %s', layout => {
+        renderShell({ layout });
+
+        expect(screen.getByRole('main')).toHaveTextContent('page content');
     });
 
-    it('renders children inside main', () => {
-        render(
-            <AppShell headerLeft={<span>Logo</span>}>
-                <p>page content</p>
-            </AppShell>
-        );
-        const main = screen.getByRole('main');
-        expect(main).toBeInTheDocument();
-        expect(main).toHaveTextContent('page content');
+    it('makes the page as tall as the window with the layout fill', () => {
+        renderShell({ layout: 'fill' });
+
+        expect(screen.getByRole('main')).toHaveStyle({ height: `${window.innerHeight}px` });
     });
 
-    it('renders headerRight when provided', () => {
-        render(
-            <AppShell headerLeft={<span>Logo</span>} headerRight={<nav>Nav</nav>}>
-                <p>content</p>
-            </AppShell>
-        );
-        expect(screen.getByText('Nav')).toBeInTheDocument();
-    });
+    it('passes the session and the settings of the app to the menu', async () => {
+        renderShell({ session: { userName: 'jdoe', onLogout: vi.fn() }, settings: <Menu.Item>Units</Menu.Item> });
 
-    it('omits headerRight container when not provided', () => {
-        const { container } = render(
-            <AppShell headerLeft={<span>Logo</span>}>
-                <p>content</p>
-            </AppShell>
-        );
-        expect(container.querySelector('.app-header__right')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+
+        expect(screen.getByText('jdoe')).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Units' })).toBeInTheDocument();
     });
 });

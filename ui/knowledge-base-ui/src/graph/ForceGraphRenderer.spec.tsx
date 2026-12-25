@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ForceGraphProps } from 'react-force-graph-2d';
 import type { GraphView } from '../model/GraphView.js';
 import type { ForceLink } from './ForceLink.js';
@@ -110,15 +110,6 @@ const at = (x: number, y: number) => {
     }
 };
 
-/** The system prefers light, unless a test says otherwise. */
-const prefersLight = (matches: boolean) => {
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
-};
-
-beforeEach(() => {
-    prefersLight(true);
-});
-
 afterEach(() => {
     vi.unstubAllGlobals();
     graph.props = undefined;
@@ -211,10 +202,13 @@ describe('ForceGraphRenderer', () => {
         expect(ctx.arc).toHaveBeenCalledWith(0, 0, 8, 0, 2 * Math.PI, false);
     });
 
-    it('follows the dark scheme when the system prefers no light one', () => {
-        prefersLight(false);
-        mounted();
+    it('draws in the colours of the theme it is given', () => {
+        const renderer = mounted();
+        act(() => renderer.setDark(true));
         expect(props().backgroundColor).toBe(GraphTheme.DARK.background);
+
+        act(() => renderer.setDark(false));
+        expect(props().backgroundColor).toBe(GraphTheme.LIGHT.background);
     });
 
     it('reports a tap on a node with its id, and on a link or the background with none', () => {

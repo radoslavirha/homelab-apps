@@ -30,6 +30,7 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 | `typescript` | Source of every member |
 | `tsed-api` | Source of APIs and MCP servers |
 | `react-ui` | Source of UIs |
+| `ui-design` | Components and stylesheets of UIs and `packages/ui-kit` |
 | `tsed-testing` | Specs of APIs, MCP servers and packages without React |
 | `react-testing` | Specs of UIs and `packages/ui-*` |
 
