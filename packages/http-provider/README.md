@@ -532,6 +532,13 @@ Methods resolve to the **response body** — no envelope unwrapping. Options are
 transport. Application code using it is coupled to the current transport; swapping transports
 means writing a sibling of `AxiosHttpClient` and nothing else.
 
+## Circuit breaker state
+
+`factory.breakers()` maps a provider key to the circuit breaker of its requests, and
+`factory.authBreakers()` to the breaker of its token requests (`token-exchange` only). Both hold
+only providers already built by `get` that configure `resilience.circuitBreaker`. A failing token
+endpoint opens only the second one, so a health check reads both.
+
 ## Extending instances — `onInstanceCreated`
 
 Cross-cutting concerns (logging, tracing, metrics) are **not** built in. The factory instead

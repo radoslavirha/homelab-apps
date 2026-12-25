@@ -96,6 +96,18 @@ describe('HealthController (integration)', () => {
         });
     });
 
+    describe('Token endpoint outage', () => {
+        it('Should name an upstream whose token breaker is open while its own is closed', async () => {
+            expect.assertions(1);
+            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Closed });
+            vi.spyOn(http, 'authBreakers').mockReturnValue(new Map([[ExternalApi.ChmiPortal, { state: CircuitState.Open }]]));
+
+            const response = await request.get('/health').expect(200);
+
+            expect(response.body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: CHMI_PORTAL' });
+        });
+    });
+
     describe('Healthy and unknown states', () => {
         it('Should pass when every breaker is closed', async () => {
             expect.assertions(1);

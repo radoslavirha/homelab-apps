@@ -108,6 +108,38 @@ describe('HttpProviderFactory', () => {
         });
     });
 
+    describe('authBreakers()', () => {
+        const tokenExchange = (url: string) => ({
+            baseURL: 'http://localhost:4000',
+            resilience: { circuitBreaker: {} },
+            auth: {
+                strategy: AuthStrategy.TokenExchange as const,
+                request: { method: 'POST' as const, url },
+                tokenExtractor: [{ field: 'access_token', as: 'value' }],
+                transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+            }
+        });
+
+        it('exposes the breaker of the token request, apart from the provider breaker', () => {
+            const factory = new HttpProviderFactory({ 'test-api': tokenExchange('https://auth.example.com/token') });
+
+            factory.get('test-api');
+
+            expect(factory.authBreakers().get('test-api')?.state).toBe(CircuitState.Closed);
+            expect(factory.authBreakers().get('test-api')).not.toBe(factory.breakers().get('test-api'));
+        });
+
+        it('records nothing for a provider without a token request', () => {
+            const factory = new HttpProviderFactory({
+                'test-api': { baseURL: 'http://localhost:4000', resilience: { circuitBreaker: {} } }
+            });
+
+            factory.get('test-api');
+
+            expect(factory.authBreakers().size).toBe(0);
+        });
+    });
+
     describe('static transport (no strategy)', () => {
         it('injects static header on every request', async () => {
             const factory = new HttpProviderFactory({
