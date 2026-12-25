@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Alert, Badge, Card, Code, Group, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { Filters } from '../components/Filters.js';
 import { useQrCodesClient } from '../api/useQrCodesClient.js';
@@ -50,26 +51,26 @@ export const QrCodeListPage = () => {
     }, [client, filter, reloadKey]);
 
     return (
-        <section className="page page-list">
-            <div className="page-header">
-                <h1>QR codes</h1>
-            </div>
+        <Stack component="section">
+            <Title order={1} size="h2">QR codes</Title>
             <Filters value={filter} onChange={setFilter} />
-            {loading && <p role="status">Loading…</p>}
-            {error && <p role="alert">Error: {error}</p>}
-            {!loading && !error && items.length === 0 && <p>No QR codes match the current filter.</p>}
-            <ul className="qr-list">
+            {loading && <Text role="status">Loading…</Text>}
+            {error && <Alert color="red">Error: {error}</Alert>}
+            {!loading && !error && items.length === 0 && <Text>No QR codes match the current filter.</Text>}
+            <Stack component="ul" gap="xs" className="qr-list">
                 {items.map(item => (
                     <li key={item.id} data-testid={`qr-row-${item.slug}`}>
-                        <Link to={`/admin/${item.id}`}>
-                            <strong>{item.label}</strong>
-                            <span className="slug">{item.slug}</span>
-                            <span className="type">{item.type}</span>
-                            {!item.active && <span className="badge badge--inactive">inactive</span>}
-                        </Link>
+                        <Card component={Link} to={`/admin/${item.id}`} withBorder padding="sm" className="qr-list__row">
+                            <Group gap="sm">
+                                <Text fw={600}>{item.label}</Text>
+                                <Code>{item.slug}</Code>
+                                <Text size="sm" c="dimmed">{item.type}</Text>
+                                {!item.active && <Badge color="red" variant="light" ml="auto">inactive</Badge>}
+                            </Group>
+                        </Card>
                     </li>
                 ))}
-            </ul>
-        </section>
+            </Stack>
+        </Stack>
     );
 };

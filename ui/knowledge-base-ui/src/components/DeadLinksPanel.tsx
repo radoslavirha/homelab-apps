@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { Badge, CloseButton, Group, NativeSelect, Paper, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import type { DeadLink } from '../model/DeadLink.js';
 import { DocumentSearch } from '../services/DocumentSearch.js';
-import { CloseButton } from './CloseButton.js';
 
 interface Props {
     links: readonly DeadLink[];
@@ -22,36 +22,45 @@ export const DeadLinksPanel = ({ links, selectedId, onPick, onClose }: Props) =>
     const shown = links.filter(link => picked === '' || link.source.kb === picked);
 
     return (
-        <aside className="dead-links" aria-label="Dead links">
-            <CloseButton onClick={onClose} />
-            <h2>Dead links</h2>
-            <label>
-                Knowledge base of the source
-                <select value={picked} onChange={e => setKb(e.target.value)}>
-                    <option value="">All ({links.length})</option>
-                    {kbs.map(option => (
-                        <option key={option} value={option}>
-                            {option} ({links.filter(link => link.source.kb === option).length})
-                        </option>
-                    ))}
-                </select>
-            </label>
-            {shown.length === 0 ? <p>No dead links.</p> : (
-                <ul>
-                    {shown.map(({ source, target, reason }) => (
-                        <li key={`${source.id} ${target.id}`}>
-                            <button type="button" aria-current={source.id === selectedId} onClick={() => onPick(source.id)}>
-                                <span>{search.label(source)}</span>
-                                <small>{source.kb} · {source.docId}</small>
-                                <span className="dead-links__target">
-                                    → {target.kb === source.kb ? target.docId ?? target.id : `${target.kb} · ${target.docId}`}
-                                </span>
-                                {reason !== undefined && <span className="dead-links__reason">{reason}</span>}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </aside>
+        <Paper component="aside" className="side-panel" withBorder p="sm" aria-label="Dead links">
+            <Stack gap="sm">
+                <Group justify="space-between" wrap="nowrap">
+                    <Title order={2} size="h4">Dead links</Title>
+                    <CloseButton aria-label="Close" onClick={onClose} />
+                </Group>
+                <NativeSelect
+                    label="Knowledge base of the source"
+                    size="xs"
+                    value={picked}
+                    onChange={e => setKb(e.target.value)}
+                    data={[
+                        { value: '', label: `All (${links.length})` },
+                        ...kbs.map(option => (
+                            { value: option ?? '', label: `${option} (${links.filter(link => link.source.kb === option).length})` }
+                        ))
+                    ]}
+                />
+                {shown.length === 0 ? <Text size="sm">No dead links.</Text> : (
+                    <ul className="dead-links">
+                        {shown.map(({ source, target, reason }) => (
+                            <li key={`${source.id} ${target.id}`}>
+                                <UnstyledButton
+                                    className="dead-links__row"
+                                    aria-current={source.id === selectedId}
+                                    onClick={() => onPick(source.id)}
+                                >
+                                    <Text size="sm">{search.label(source)}</Text>
+                                    <Text size="xs" c="dimmed">{source.kb} · {source.docId}</Text>
+                                    <Text size="sm">
+                                        → {target.kb === source.kb ? target.docId ?? target.id : `${target.kb} · ${target.docId}`}
+                                    </Text>
+                                    {reason !== undefined && <Badge variant="default" size="sm" tt="none">{reason}</Badge>}
+                                </UnstyledButton>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </Stack>
+        </Paper>
     );
 };

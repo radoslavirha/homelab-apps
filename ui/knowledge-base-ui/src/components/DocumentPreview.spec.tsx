@@ -1,6 +1,8 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import type { KnowledgeBaseApiClient } from '../api/KnowledgeBaseApiClient.js';
 import type { GraphModel } from '../model/GraphModel.js';
 import type { GraphNode } from '../model/GraphNode.js';
@@ -30,28 +32,47 @@ const client = {
 } as unknown as KnowledgeBaseApiClient;
 
 describe('<DocumentPreview />', () => {
-    beforeAll(() => {
-        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
-    });
-
     afterEach(() => {
         vi.restoreAllMocks();
-        vi.unstubAllGlobals();
     });
 
     it('follows a link of a diagram to its document, and back', async () => {
         expect.assertions(2);
-        vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
         vi.spyOn(MermaidRenderer.prototype, 'render').mockResolvedValue({
             svg: '<svg><a xlink:href="other.md"><text>Other</text></a></svg>',
             width: 100
         });
-        render(<DocumentPreview client={client} node={first} graph={graph} onClose={vi.fn()} />);
+        render(
+            <UiProvider env="test">
+                <DocumentPreview client={client} node={first} graph={graph} onClose={vi.fn()} />
+            </UiProvider>
+        );
 
-        await userEvent.click(await screen.findByRole('link', { hidden: true }));
+        await userEvent.click(await screen.findByRole('link'));
         expect(await screen.findByText('The other one.')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Back', hidden: true }));
-        expect(await screen.findByRole('link', { hidden: true })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+        expect(await screen.findByRole('link')).toBeInTheDocument();
+    });
+
+    it('is named after its document, closes with Escape and gives the focus back', async () => {
+        expect.assertions(3);
+        const Page = () => {
+            const [opened, setOpened] = useState(false);
+            return (
+                <>
+                    <button type="button" onClick={() => setOpened(true)}>Preview</button>
+                    {opened && <DocumentPreview client={client} node={other} graph={graph} onClose={() => setOpened(false)} />}
+                </>
+            );
+        };
+        render(<UiProvider env="test"><Page /></UiProvider>);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+        expect(screen.getByRole('dialog', { name: 'Other' })).toBeInTheDocument();
+        await screen.findByText('The other one.');
+        await userEvent.keyboard('{Escape}');
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Preview' })).toHaveFocus();
     });
 });

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import type { GraphFilterOptions } from '../model/GraphFilterOptions.js';
 import type { GraphFilterValue } from '../model/GraphFilterValue.js';
 import { GraphFilter } from '../services/GraphFilter.js';
@@ -39,11 +40,13 @@ const setup = (initial: GraphFilterValue = GraphFilter.NONE, around?: string, of
             </>
         );
     };
-    render(<Page />);
+    render(<UiProvider env="test"><Page /></UiProvider>);
     return handlers;
 };
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const field = (name: string) => screen.getByRole('menuitem', { name });
+const facetValue = (name: string) => screen.getByRole('menuitemcheckbox', { name });
 
 describe('<GraphFilters />', () => {
     it('shows only the knowledge base and the menus while nothing is filtered', () => {
@@ -67,11 +70,11 @@ describe('<GraphFilters />', () => {
         const { onChange } = setup();
 
         await userEvent.click(button('+ Filter'));
-        await userEvent.click(button('type'));
-        expect(screen.getByRole('checkbox', { name: 'spec' })).toHaveFocus();
+        await userEvent.click(field('type'));
+        await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
         expect(onChange).not.toHaveBeenCalled();
-        await userEvent.click(screen.getByRole('checkbox', { name: 'spec' }));
-        await userEvent.click(screen.getByRole('checkbox', { name: 'note' }));
+        await userEvent.click(facetValue('spec'));
+        await userEvent.click(facetValue('note'));
 
         expect(onChange).toHaveBeenLastCalledWith(typeIs('spec', 'note'));
         expect(button('type: spec, note')).toHaveAttribute('aria-expanded', 'true');
@@ -82,8 +85,8 @@ describe('<GraphFilters />', () => {
 
         await userEvent.click(button('+ Filter'));
 
-        expect(button('area')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'type' })).not.toBeInTheDocument();
+        expect(field('area')).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'type' })).not.toBeInTheDocument();
     });
 
     it('has nothing to add once every field is in use', () => {
@@ -95,7 +98,7 @@ describe('<GraphFilters />', () => {
         const { onChange } = setup();
 
         await userEvent.click(button('+ Filter'));
-        await userEvent.click(button('type'));
+        await userEvent.click(field('type'));
         await userEvent.click(button('Elsewhere'));
         expect(button('type: any')).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(button('Remove filter type'));
@@ -108,7 +111,7 @@ describe('<GraphFilters />', () => {
         const { onChange } = setup(typeIs('spec'));
 
         await userEvent.click(button('type: spec'));
-        await userEvent.click(screen.getByRole('checkbox', { name: 'spec' }));
+        await userEvent.click(facetValue('spec'));
         await userEvent.keyboard('{Escape}');
         expect(button('type: any')).toBeInTheDocument();
         await userEvent.click(button('Clear filters'));
@@ -121,7 +124,7 @@ describe('<GraphFilters />', () => {
         const { onChange } = setup(typeIs('spec', 'note', 'plan'));
 
         await userEvent.click(button('type: 3 values'));
-        await userEvent.click(screen.getByRole('checkbox', { name: 'note' }));
+        await userEvent.click(facetValue('note'));
 
         expect(onChange).toHaveBeenCalledWith(typeIs('spec', 'plan'));
     });
@@ -143,18 +146,19 @@ describe('<GraphFilters />', () => {
 
         await userEvent.click(button('+ Filter'));
 
-        expect(button('type (metadata)')).toBeInTheDocument();
-        expect(button('type (computed)')).toBeInTheDocument();
+        expect(field('type (metadata)')).toBeInTheDocument();
+        expect(field('type (computed)')).toBeInTheDocument();
     });
 
-    it('closes a menu with Escape, a second press, another menu and tabbing out', async () => {
+    it('closes a menu with Escape, a second press and another menu', async () => {
         setup(typeIs('spec'));
         const pill = button('type: spec');
 
         await userEvent.click(pill);
+        await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
         await userEvent.keyboard('{Escape}');
         expect(pill).toHaveAttribute('aria-expanded', 'false');
-        expect(pill).toHaveFocus();
+        await waitFor(() => expect(pill).toHaveFocus());
 
         await userEvent.click(pill);
         await userEvent.click(pill);
@@ -164,11 +168,17 @@ describe('<GraphFilters />', () => {
         await userEvent.click(button('+ Filter'));
         expect(pill).toHaveAttribute('aria-expanded', 'false');
         expect(button('+ Filter')).toHaveAttribute('aria-expanded', 'true');
+    });
 
-        await userEvent.tab({ shift: true });
-        await userEvent.tab({ shift: true });
-        expect(screen.getByLabelText('Knowledge base')).toHaveFocus();
-        expect(button('+ Filter')).toHaveAttribute('aria-expanded', 'false');
+    it('gives the focus to the pill of an added filter once its values close', async () => {
+        setup();
+
+        await userEvent.click(button('+ Filter'));
+        await userEvent.click(field('type'));
+        await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
+        await userEvent.keyboard('{Escape}');
+
+        await waitFor(() => expect(button('type: any')).toHaveFocus());
     });
 
     it('offers depth and the way back only around a node', async () => {

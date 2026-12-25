@@ -1,4 +1,6 @@
+import { Button } from '@mantine/core';
 import { useAuth } from '@radoslavirha/ui-auth';
+import { SignIn } from '@radoslavirha/ui-kit';
 
 /**
  * What an unauthenticated visitor sees INSTEAD of the app — not alongside it.
@@ -12,12 +14,8 @@ export const SignInPage = () => {
     const { login } = useAuth();
 
     return (
-        <section className="signin">
-            <h1>QR Manager</h1>
-            <p>You need to sign in to use this application.</p>
-            <button className="signin__button" onClick={() => void login()}>
-                Sign in
-            </button>
-        </section>
+        <SignIn title="QR Manager">
+            <Button onClick={() => void login()}>Sign in</Button>
+        </SignIn>
     );
 };

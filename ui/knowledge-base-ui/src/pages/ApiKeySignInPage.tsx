@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { LocalApiKeyAuthClient, LocalApiKeySignInResult } from '@radoslavirha/ui-auth';
+import { SignIn } from '@radoslavirha/ui-kit';
 import { ApiKeyForm } from '../components/ApiKeyForm.js';
 
 const MESSAGES: Record<Exclude<LocalApiKeySignInResult, 'accepted'>, string> = {
@@ -24,10 +25,8 @@ export const ApiKeySignInPage = ({ client }: { client: LocalApiKeyAuthClient }) 
     };
 
     return (
-        <section className="signin">
-            <h1>Knowledge Base</h1>
-            <p>You need to sign in to use this application.</p>
+        <SignIn title="Knowledge Base">
             <ApiKeyForm error={error} pending={pending} onSubmit={key => void signIn(key)} />
-        </section>
+        </SignIn>
     );
 };

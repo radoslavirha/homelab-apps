@@ -1,3 +1,4 @@
+import { Box, ColorSwatch, Divider, Group, SimpleGrid, Text } from '@mantine/core';
 import type { Cluster } from '../types.js';
 import { Tile } from './Tile.js';
 
@@ -7,20 +8,20 @@ interface Props {
 
 export function ClusterSection({ cluster }: Props) {
     return (
-        <section className="cluster">
-            <div className="cluster-header">
-                <span className="cluster-dot" style={{ background: cluster.color }} />
-                <span className="cluster-name">
+        <Box component="section" mb="xl">
+            <Group gap="xs" mb="sm" wrap="nowrap">
+                <ColorSwatch color={cluster.color} size={10} withShadow={false} />
+                <Text size="sm" fw={600} c="dimmed" tt="uppercase">
                     {cluster.label} &mdash; {cluster.ip}
-                </span>
-                <span className="cluster-rule" />
-                <span className="cluster-count">{cluster.services.length}</span>
-            </div>
-            <div className="tiles">
+                </Text>
+                <Divider flex={1} />
+                <Text size="sm" c="dimmed">{cluster.services.length}</Text>
+            </Group>
+            <SimpleGrid minColWidth={180} spacing="xs">
                 {cluster.services.map(svc => (
                     <Tile key={svc.hostname} svc={svc} color={cluster.color} />
                 ))}
-            </div>
-        </section>
+            </SimpleGrid>
+        </Box>
     );
 }

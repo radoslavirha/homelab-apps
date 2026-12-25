@@ -1,6 +1,6 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, SyntheticEvent } from 'react';
-import { ColorScheme } from '../services/ColorScheme.js';
+import { Alert, Button, Code, Text, useComputedColorScheme } from '@mantine/core';
 import { DiagramZoom } from '../services/DiagramZoom.js';
 import { MermaidRenderer } from '../services/MermaidRenderer.js';
 import type { DrawnDiagram } from '../services/MermaidRenderer.js';
@@ -11,12 +11,11 @@ interface Props {
 }
 
 const renderer = new MermaidRenderer();
-const scheme = new ColorScheme();
 const zooming = new DiagramZoom();
 
 /** One mermaid fence as a diagram; its source shows while it loads, and with the reason if it cannot be drawn. */
 export const MermaidDiagram = ({ source }: Props) => {
-    const light = useSyncExternalStore(scheme.subscribe, scheme.isLight);
+    const light = useComputedColorScheme('light', { getInitialValueInEffect: false }) === 'light';
     const figure = useRef<HTMLElement>(null);
     // Kept with its source; on a theme change the old picture stays until the new one is drawn.
     const [result, setResult] = useState<{ source: string; diagram?: DrawnDiagram; error?: string }>();
@@ -58,12 +57,11 @@ export const MermaidDiagram = ({ source }: Props) => {
     if (diagram === undefined || svg === undefined) {
         return (
             <figure className="mermaid-diagram">
-                {error === undefined ? <p className="mermaid-diagram__note">Drawing diagram…</p> : (
-                    <div className="mermaid-diagram__error" role="alert">
-                        <p>This diagram cannot be drawn.</p>
+                {error === undefined ? <Text c="dimmed">Drawing diagram…</Text> : (
+                    <Alert color="red" title="This diagram cannot be drawn.">
                         {/* Mermaid points at the failing column with a caret, so its lines are kept. */}
-                        <pre>{error}</pre>
-                    </div>
+                        <Code block style={{ whiteSpace: 'pre-wrap' }}>{error}</Code>
+                    </Alert>
                 )}
                 <pre><code>{source}</code></pre>
             </figure>
@@ -77,34 +75,34 @@ export const MermaidDiagram = ({ source }: Props) => {
             style={{ '--diagram-width': `${diagram.width * (zoom ?? 1)}px` } as CSSProperties}
         >
             {scaled && (
-                <div className="mermaid-diagram__zoom">
-                    <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
+                <Button.Group className="mermaid-diagram__zoom">
+                    <Button
+                        variant="default"
+                        size="xs"
                         aria-label="Zoom out"
                         disabled={zoom === undefined}
                         onClick={() => setZoom(current => current && zooming.further(current, fit()))}
                     >
                         −
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
+                    </Button>
+                    <Button
+                        variant="default"
+                        size="xs"
                         aria-label="Zoom in"
                         disabled={zoom === DiagramZoom.MAX}
                         onClick={() => setZoom(current => zooming.closer(current, fit()))}
                     >
                         +
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
+                    </Button>
+                    <Button
+                        variant="default"
+                        size="xs"
                         disabled={zoom === undefined}
                         onClick={() => setZoom(undefined)}
                     >
                         Fit
-                    </button>
-                </div>
+                    </Button>
+                </Button.Group>
             )}
             {/* Mermaid sanitises its own output under the strict security level. */}
             <div

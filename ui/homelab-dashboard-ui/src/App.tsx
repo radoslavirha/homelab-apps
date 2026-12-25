@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Text, TextInput } from '@mantine/core';
 import { ApiStatusBanner, AppShell, StatusBar } from '@radoslavirha/ui-kit';
 import { useApiStatus } from '@radoslavirha/ui-runtime';
 import { ClusterSection } from './components/ClusterSection.js';
@@ -104,6 +105,10 @@ export function App({ config }: Props) {
 
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
+            // A key pressed in the open menu of the header belongs to the menu: its Escape also arrives here.
+            if (e.target instanceof Element && e.target.closest('[role="menu"]')) {
+                return;
+            }
             if (e.key === '/' && document.activeElement !== searchRef.current) {
                 e.preventDefault();
                 searchRef.current?.focus();
@@ -175,15 +180,13 @@ export function App({ config }: Props) {
 
     return (
         <AppShell
-            headerLeft={
-                <span className="app-logo">{config.title ?? DEFAULT_TITLE}</span>
-            }
+            headerLeft={<Text c="bright" fw={700} truncate>{config.title ?? DEFAULT_TITLE}</Text>}
             headerRight={
-                <input
+                <TextInput
                     ref={searchRef}
-                    id="search"
-                    className="app-search"
-                    type="text"
+                    w="100%"
+                    maw={220}
+                    aria-label="Filter services"
                     placeholder="Filter services…"
                     autoComplete="off"
                     spellCheck={false}
@@ -197,7 +200,7 @@ export function App({ config }: Props) {
             {filtered.map(c => (
                 <ClusterSection key={c.index} cluster={c} />
             ))}
-            {query.trim() && filtered.length === 0 && <p className="empty visible">no matches found</p>}
+            {query.trim() && filtered.length === 0 && <Text c="dimmed" ta="center" p="xl">no matches found</Text>}
         </AppShell>
     );
 }

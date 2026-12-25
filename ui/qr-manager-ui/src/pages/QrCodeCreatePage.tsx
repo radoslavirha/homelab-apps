@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Alert, Button, Group, NativeSelect, Stack, TextInput, Title } from '@mantine/core';
 import { useNavigate } from 'react-router-dom';
 import { useQrCodesClient } from '../api/useQrCodesClient.js';
 import { QR_TYPES, type QrType } from '../api/types.js';
@@ -27,28 +28,30 @@ export const QrCodeCreatePage = () => {
     };
 
     return (
-        <section className="page page-create">
-            <div className="page-header">
-                <h1>New QR code</h1>
-            </div>
+        <Stack component="section">
+            <Title order={1} size="h2">New QR code</Title>
             <form onSubmit={e => void submit(e)}>
-                <label>
-                    Target URL
-                    <input type="url" value={targetURL} onChange={e => setTargetURL(e.target.value)} required />
-                </label>
-                <label>
-                    Label
-                    <input type="text" value={label} onChange={e => setLabel(e.target.value)} required />
-                </label>
-                <label>
-                    Type
-                    <select value={type} onChange={e => setType(e.target.value as QrType)}>
-                        {QR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                </label>
-                <button type="submit" className="btn" disabled={busy}>Create</button>
+                <Stack>
+                    <TextInput
+                        label="Target URL"
+                        type="url"
+                        value={targetURL}
+                        onChange={e => setTargetURL(e.target.value)}
+                        required
+                    />
+                    <TextInput label="Label" value={label} onChange={e => setLabel(e.target.value)} required />
+                    <NativeSelect
+                        label="Type"
+                        data={[...QR_TYPES]}
+                        value={type}
+                        onChange={e => setType(e.target.value as QrType)}
+                    />
+                    <Group>
+                        <Button type="submit" disabled={busy}>Create</Button>
+                    </Group>
+                </Stack>
             </form>
-            {error && <p role="alert">{error}</p>}
-        </section>
+            {error && <Alert color="red">{error}</Alert>}
+        </Stack>
     );
 };

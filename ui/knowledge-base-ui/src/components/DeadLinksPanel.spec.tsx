@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import type { DeadLink } from '../model/DeadLink.js';
 import { DeadLinksPanel } from './DeadLinksPanel.js';
 
@@ -21,7 +22,7 @@ const rows = () => within(screen.getByRole('list')).getAllByRole('button').map(r
 
 describe('<DeadLinksPanel />', () => {
     it('shows every link as source and target with its reason, the knowledge base of a foreign target too', () => {
-        render(<DeadLinksPanel links={links} onPick={vi.fn()} onClose={vi.fn()} />);
+        render(<UiProvider env="test"><DeadLinksPanel links={links} onPick={vi.fn()} onClose={vi.fn()} /></UiProvider>);
 
         expect(rows()).toEqual([
             'Adevelopment · a.md→ x.mdmissing',
@@ -30,7 +31,7 @@ describe('<DeadLinksPanel />', () => {
     });
 
     it('narrows to the knowledge base of the source', async () => {
-        render(<DeadLinksPanel links={links} onPick={vi.fn()} onClose={vi.fn()} />);
+        render(<UiProvider env="test"><DeadLinksPanel links={links} onPick={vi.fn()} onClose={vi.fn()} /></UiProvider>);
 
         await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Knowledge base of the source' }), 'loxone');
 
@@ -40,7 +41,7 @@ describe('<DeadLinksPanel />', () => {
     it('reports the source of a clicked row, marks the selected one and closes', async () => {
         const onPick = vi.fn();
         const onClose = vi.fn();
-        render(<DeadLinksPanel links={links} selectedId="b" onPick={onPick} onClose={onClose} />);
+        render(<UiProvider env="test"><DeadLinksPanel links={links} selectedId="b" onPick={onPick} onClose={onClose} /></UiProvider>);
 
         await userEvent.click(screen.getByRole('button', { name: /x\.md/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -51,7 +52,7 @@ describe('<DeadLinksPanel />', () => {
     });
 
     it('says so when there is none', () => {
-        render(<DeadLinksPanel links={[]} onPick={vi.fn()} onClose={vi.fn()} />);
+        render(<UiProvider env="test"><DeadLinksPanel links={[]} onPick={vi.fn()} onClose={vi.fn()} /></UiProvider>);
 
         expect(screen.getByText('No dead links.')).toBeInTheDocument();
     });

@@ -1,3 +1,5 @@
+import { Button } from '@mantine/core';
+
 interface Props {
     onZoomIn: () => void;
     onZoomOut: () => void;
@@ -6,9 +8,9 @@ interface Props {
 
 /** The buttons that move the view of the graph, over its corner. */
 export const GraphControls = ({ onZoomIn, onZoomOut, onFit }: Props) => (
-    <div className="graph-controls" role="group" aria-label="Graph view">
-        <button type="button" className="btn btn--ghost btn--sm" aria-label="Zoom out" onClick={onZoomOut}>−</button>
-        <button type="button" className="btn btn--ghost btn--sm" aria-label="Zoom in" onClick={onZoomIn}>+</button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={onFit}>Fit</button>
-    </div>
+    <Button.Group className="graph-controls" aria-label="Graph view">
+        <Button variant="default" size="xs" aria-label="Zoom out" onClick={onZoomOut}>−</Button>
+        <Button variant="default" size="xs" aria-label="Zoom in" onClick={onZoomIn}>+</Button>
+        <Button variant="default" size="xs" onClick={onFit}>Fit</Button>
+    </Button.Group>
 );
