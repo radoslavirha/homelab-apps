@@ -11,7 +11,10 @@ interface Props {
     config: AppConfig;
 }
 
-type StatusState = { state: 'loading' | 'ok' | 'error'; message: string };
+type StatusState = { state: 'loading' | 'ok' | 'error'; message: string; keyRejected?: boolean };
+
+const KEY_RETRY_MIN_MS = 2_000;
+const KEY_RETRY_MAX_MS = 60_000;
 
 const DEFAULT_TITLE = 'Homelab dashboard';
 
@@ -63,6 +66,39 @@ export function App({ config }: Props) {
         }
     }, [apiStatus, loadFailed]);
 
+    // A rejected key reports 'ok' to the API status (it is a config fault, not an
+    // outage), so the recovery probe never runs. Retry with backoff instead, so a
+    // rotated key is picked up without anyone pressing reload.
+    const keyRejected = status.state === 'error' && status.keyRejected === true;
+    const keyRetries = useRef(0);
+    useEffect(() => {
+        if (status.state === 'ok') {
+            keyRetries.current = 0;
+        }
+        if (!keyRejected) { return; }
+        const delay = Math.min(KEY_RETRY_MIN_MS * 2 ** keyRetries.current, KEY_RETRY_MAX_MS);
+        let onVisible: (() => void) | undefined;
+        const timer = setTimeout(() => {
+            keyRetries.current += 1;
+            if (document.hidden) {
+                // Skip while the tab is hidden; retry once it is shown again.
+                onVisible = () => {
+                    if (!document.hidden) {
+                        document.removeEventListener('visibilitychange', onVisible!);
+                        setReloadKey(k => k + 1);
+                    }
+                };
+                document.addEventListener('visibilitychange', onVisible);
+                return;
+            }
+            setReloadKey(k => k + 1);
+        }, delay);
+        return () => {
+            clearTimeout(timer);
+            if (onVisible) { document.removeEventListener('visibilitychange', onVisible); }
+        };
+    }, [keyRejected, status.state]);
+
     useEffect(() => {
         document.title = config.title ?? DEFAULT_TITLE;
     }, [config.title]);
@@ -108,6 +144,7 @@ export function App({ config }: Props) {
                 if (!cancelled) {
                     setStatus({
                         state: 'error',
+                        keyRejected: err instanceof UnifiAuthError,
                         message: err instanceof UnifiAuthError
                             // A rejected key is a config fault: say so, rather
                             // than implying the controller is down. The key is
