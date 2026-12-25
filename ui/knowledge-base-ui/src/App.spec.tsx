@@ -574,6 +574,14 @@ describe('<App />', () => {
             await userEvent.type(field, `${key}{Enter}`);
         };
 
+        /** What the browser does when its network goes away or comes back. */
+        const setOnline = (online: boolean): void => {
+            vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(online);
+            act(() => {
+                window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+            });
+        };
+
         beforeEach(async () => {
             const actual = await vi.importActual<typeof import('@radoslavirha/ui-auth')>('@radoslavirha/ui-auth');
             useAuth.mockImplementation(actual.useAuth);
@@ -685,6 +693,59 @@ describe('<App />', () => {
             expect(await screen.findByLabelText('API key')).toBeInTheDocument();
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
             expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+        });
+
+        it('says nothing about an answer that arrives after Log out', async () => {
+            expect.assertions(1);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            const waiting: ((response: Response) => void)[] = [];
+            keyCheckingFetch.mockImplementation(() => new Promise(resolve => {
+                waiting.push(resolve);
+            }));
+            render(<App config={keyConfig} />);
+            await vi.waitFor(() => {
+                if (waiting.length === 0) throw new Error('The page has not asked the API yet');
+            });
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await screen.findByLabelText('API key');
+
+            await act(async () => {
+                waiting.forEach(resolve => resolve(new Response('boom', { status: 503 })));
+                await Promise.resolve();
+            });
+
+            expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
+        });
+
+        it('says that the browser is offline on the form too, and polls nothing', async () => {
+            expect.assertions(3);
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            render(<App config={keyConfig} />);
+            await screen.findByLabelText('API key');
+
+            setOnline(false);
+            await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+            expect(screen.getByText('Cannot reach Knowledge Base API.')).toBeInTheDocument();
+            expect(keyCheckingFetch).not.toHaveBeenCalled();
+
+            setOnline(true);
+            expect(screen.queryByText('Cannot reach Knowledge Base API.')).not.toBeInTheDocument();
+        });
+
+        it('goes on saying that the browser is offline after Log out, and then drops what it knew about the API', async () => {
+            expect.assertions(2);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+            render(<App config={keyConfig} />);
+            await screen.findByText(/having problems — retrying/);
+            setOnline(false);
+
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await screen.findByLabelText('API key');
+            expect(screen.getByText('Cannot reach Knowledge Base API.')).toBeInTheDocument();
+
+            setOnline(true);
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         });
     });
 });

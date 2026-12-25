@@ -102,10 +102,15 @@ export class LocalApiKeyAuthClient {
         };
     }
 
-    /** Sent by the browser for a change in another tab. `key` is null when that tab cleared the whole storage. */
+    /**
+     * Sent by the browser for a change in another tab. `key` is null when that tab cleared the whole storage.
+     *
+     * The value comes from the event, not from the storage: a tab that was asleep gets a sign-out and
+     * the next sign-in late, and has to see the first one to drop what it loaded for the last user.
+     */
     private readonly onStorage = (event: StorageEvent): void => {
         if (event.key === null || event.key === this.options.storageKey) {
-            this.change(this.read(), false);
+            this.change(event.newValue ?? undefined, false);
         }
     };
 

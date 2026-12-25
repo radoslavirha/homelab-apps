@@ -112,9 +112,17 @@ const useSessionApiStatus = (apiBaseURL: string) => {
         }
     }, [report]);
     useEffect(() => {
-        if (signedOut) {
-            report({ kind: 'success' });
+        if (!signedOut) {
+            return;
         }
+        const dropStatus = () => report({ kind: 'success' });
+        if (window.navigator.onLine) {
+            dropStatus();
+            return;
+        }
+        // Offline, the status says so and stays. Coming back online restores the one before it, which goes then.
+        window.addEventListener('online', dropStatus);
+        return () => window.removeEventListener('online', dropStatus);
     }, [signedOut, report]);
 
     // Tell the pages when the API comes back, so one whose load failed can retry.
@@ -165,16 +173,15 @@ const AppContent = ({ config, client }: { config: RuntimeConfig; client: AuthCli
     );
 };
 
-/** An API key is tried with a request only this app knows, so its client is built here. */
-const authClientOf = ({ auth, apiBaseURL }: RuntimeConfig): AuthClient => auth.type === 'local-api-key'
-    ? new LocalApiKeyAuthClient({
-        storageKey: 'knowledge-base-ui.api-key',
-        verify: key => new KnowledgeBaseApiClient(apiBaseURL, { getAccessToken: () => key }).checkAccess()
-    })
-    : createAuthClient(auth);
-
 export const App = ({ config }: Props) => {
-    const authClient = useMemo(() => authClientOf(config), [config]);
+    const { auth, apiBaseURL } = config;
+    // An API key is tried with a request only this app knows, so its client is built here.
+    const authClient = useMemo<AuthClient>(() => auth.type === 'local-api-key'
+        ? new LocalApiKeyAuthClient({
+            storageKey: 'knowledge-base-ui.api-key',
+            verify: key => new KnowledgeBaseApiClient(apiBaseURL, { getAccessToken: () => key }).checkAccess()
+        })
+        : createAuthClient(auth), [auth, apiBaseURL]);
 
     return (
         <RuntimeConfigProvider value={config}>

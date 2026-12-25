@@ -140,6 +140,20 @@ describe('LocalApiKeyAuthClient', () => {
         expect(listener).toHaveBeenCalledTimes(2);
     });
 
+    it('sees the sign-out in another tab although somebody else has signed in there since', () => {
+        window.localStorage.setItem(STORAGE_KEY, 'key-1');
+        const { client } = clientOf();
+        const seen: (string | undefined)[] = [];
+        client.subscribe(() => seen.push(client.getKey()));
+
+        // A tab that was asleep gets both events late, when the storage already holds the second key.
+        window.localStorage.setItem(STORAGE_KEY, 'key-2');
+        window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, oldValue: 'key-1', newValue: null }));
+        window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, oldValue: null, newValue: 'key-2' }));
+
+        expect(seen).toEqual([undefined, 'key-2']);
+    });
+
     it('follows another tab that cleared the whole storage', async () => {
         const { client } = clientOf();
         client.subscribe(vi.fn());
