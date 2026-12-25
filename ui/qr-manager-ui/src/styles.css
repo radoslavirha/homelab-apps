@@ -1,143 +1,25 @@
-/* ─── QR list ────────────────────────────────────────────────────────────── */
+/* Only what Mantine's props cannot say. Colours come from Mantine's variables, which follow the theme. */
+
 .qr-list {
     list-style: none;
+    margin: 0;
     padding: 0;
-    margin: 1rem 0;
-    display: grid;
-    gap: 0.5rem;
 }
 
-.qr-list li a {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    text-decoration: none;
-    color: var(--text);
-    transition: background 0.12s, border-color 0.12s;
+.qr-list__row:hover {
+    background: var(--mantine-color-default-hover);
 }
 
-.qr-list li a:hover {
-    background: var(--card-hover);
-    border-color: var(--accent);
-    text-decoration: none;
-}
-
-.qr-list li a strong {
-    color: var(--bright);
-    font-size: 0.9rem;
-}
-
-.qr-list .slug {
-    font-family: var(--font-mono);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.8rem;
-    color: var(--text);
-}
-
-.qr-list .type {
-    color: var(--muted);
-    font-size: 0.8rem;
-    font-family: var(--font-mono);
-}
-
-.qr-list .badge {
-    margin-left: auto;
-}
-
-/* ─── Filters ────────────────────────────────────────────────────────────── */
-.filters {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 0.75rem 1rem;
-    margin-bottom: 1rem;
-}
-
-.filters label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    margin-bottom: 0;
-}
-
-.filters select,
-.filters input[type="text"] {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    padding: 0.3rem 0.5rem;
-    outline: none;
-    transition: border-color 0.15s;
-}
-
-.filters select:focus,
-.filters input[type="text"]:focus {
-    border-color: var(--accent);
-}
-
-/* ─── QR image ───────────────────────────────────────────────────────────── */
-.qr-image {
-    margin: 0 0 1.25rem;
-    text-align: center;
-}
-
-.qr-image img {
+/* White in both themes: a scanner needs the light margin around the dark modules. */
+.qr-image__code {
+    max-width: 100%;
+    height: auto;
+    padding: var(--mantine-spacing-xs);
     background: #ffffff;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-md);
 }
 
-.qr-image-downloads {
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-    margin-top: 0.75rem;
-    flex-wrap: wrap;
-}
-
-.qr-image-downloads a {
-    color: var(--accent);
-    font-size: 0.875rem;
-    font-family: var(--font-mono);
-}
-
-.qr-image-downloads a:hover {
-    color: var(--accent-hover);
-}
-
-/* Sign-in page — what an unauthenticated visitor gets instead of the app. */
-.signin {
-    max-width: 24rem;
-    margin: 4rem auto;
-    text-align: center;
-}
-
-.signin__button {
-    margin-top: 1rem;
-    padding: 0.6rem 1.4rem;
-    font: inherit;
-    cursor: pointer;
-}
-
-.app-loading {
-    margin: 4rem auto;
-    text-align: center;
-    opacity: 0.7;
+.break-anywhere {
+    overflow-wrap: anywhere;
 }

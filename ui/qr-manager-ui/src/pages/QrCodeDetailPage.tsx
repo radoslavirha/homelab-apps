@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Alert, Anchor, Button, Code, Group, Modal, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QrImage } from '../components/QrImage.js';
 import { useQrCodesClient } from '../api/useQrCodesClient.js';
@@ -17,6 +19,7 @@ export const QrCodeDetailPage = () => {
     const [draftLabel, setDraftLabel] = useState<string>('');
     const [busy, setBusy] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
+    const [isDeleteDialogOpen, deleteDialog] = useDisclosure(false);
 
     // Reload on API recovery only when nothing loaded yet, so draft edits survive.
     const recoveryCount = useApiRecoveryCount();
@@ -84,7 +87,7 @@ export const QrCodeDetailPage = () => {
 
     const remove = async () => {
         if (!qrCode) return;
-        if (!window.confirm(`Delete QR code ${qrCode.slug}? This cannot be undone.`)) return;
+        deleteDialog.close();
         setBusy(true);
         setError(null);
         try {
@@ -97,61 +100,72 @@ export const QrCodeDetailPage = () => {
     };
 
     if (error && !qrCode) {
-        return <p role="alert">{error}</p>;
+        return <Alert color="red">{error}</Alert>;
     }
     if (!qrCode) {
-        return <p role="status">Loading…</p>;
+        return <Text role="status">Loading…</Text>;
     }
 
     return (
-        <section className="page page-detail">
-            <div className="page-header">
-                <h1>{qrCode.label}</h1>
-                <p><Link to="/admin">← Back to list</Link></p>
+        <Stack component="section">
+            <div>
+                <Anchor component={Link} to="/admin" size="sm">← Back to list</Anchor>
+                <Title order={1} size="h2" className="break-anywhere">{qrCode.label}</Title>
             </div>
             <QrImage qrCode={qrCode} apiBaseURL={config.apiBaseURL} />
-            <dl className="dl-grid">
-                <dt>Slug</dt><dd>{qrCode.slug}</dd>
-                <dt>Type</dt><dd>{qrCode.type}</dd>
-                <dt>Active</dt><dd>{qrCode.active ? 'yes' : 'no'}</dd>
-                <dt>Created</dt><dd>{qrCode.createdAt}</dd>
-                <dt>Updated</dt><dd>{qrCode.updatedAt}</dd>
-            </dl>
+            <Table variant="vertical" withTableBorder>
+                <Table.Tbody>
+                    <Table.Tr><Table.Th>Slug</Table.Th><Table.Td><Code>{qrCode.slug}</Code></Table.Td></Table.Tr>
+                    <Table.Tr><Table.Th>Type</Table.Th><Table.Td>{qrCode.type}</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Th>Active</Table.Th><Table.Td>{qrCode.active ? 'yes' : 'no'}</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Th>Created</Table.Th><Table.Td>{qrCode.createdAt}</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Th>Updated</Table.Th><Table.Td>{qrCode.updatedAt}</Table.Td></Table.Tr>
+                </Table.Tbody>
+            </Table>
             <form
                 onSubmit={e => {
                     e.preventDefault();
                     void save();
                 }}
             >
-                <label>
-                    Target URL
-                    <input
+                <Stack>
+                    <TextInput
+                        label="Target URL"
                         type="url"
                         value={draftTargetURL}
                         onChange={e => setDraftTargetURL(e.target.value)}
                         required
                     />
-                </label>
-                <label>
-                    Label
-                    <input
-                        type="text"
+                    <TextInput
+                        label="Label"
                         value={draftLabel}
                         onChange={e => setDraftLabel(e.target.value)}
                         required
                     />
-                </label>
-                <div className="actions">
-                    <button type="submit" className="btn" disabled={busy}>Save</button>
-                    <button type="button" className="btn btn--ghost" onClick={() => void toggleActive()} disabled={busy}>
-                        {qrCode.active ? 'Deactivate' : 'Activate'}
-                    </button>
-                    <button type="button" className="btn btn--danger" onClick={() => void remove()} disabled={busy}>
-                        Delete
-                    </button>
-                </div>
+                    <Group>
+                        <Button type="submit" disabled={busy}>Save</Button>
+                        <Button variant="default" onClick={() => void toggleActive()} disabled={busy}>
+                            {qrCode.active ? 'Deactivate' : 'Activate'}
+                        </Button>
+                        <Button color="red" onClick={deleteDialog.open} disabled={busy}>Delete</Button>
+                    </Group>
+                </Stack>
             </form>
-            {error && <p role="alert">{error}</p>}
-        </section>
+            {error && <Alert color="red">{error}</Alert>}
+            <Modal
+                opened={isDeleteDialogOpen}
+                onClose={deleteDialog.close}
+                title={`Delete QR code ${qrCode.slug}?`}
+                withCloseButton={false}
+            >
+                <Stack>
+                    <Text>This cannot be undone.</Text>
+                    <Group justify="flex-end">
+                        <Button variant="default" onClick={deleteDialog.close} data-autofocus>Cancel</Button>
+                        <Button color="red" onClick={() => void remove()}>Delete</Button>
+                    </Group>
+                </Stack>
+            </Modal>
+        </Stack>
     );
 };

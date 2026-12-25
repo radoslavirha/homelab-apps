@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { UiProvider } from '@radoslavirha/ui-kit';
+import type { ReactElement } from 'react';
 import { QrImage } from './QrImage.js';
 import type { QrCode } from '../api/types.js';
 
@@ -18,9 +20,11 @@ const sample: QrCode = {
     updatedAt: '2026-04-01T00:00:00.000Z'
 };
 
+const renderImage = (image: ReactElement) => render(<UiProvider env="test">{image}</UiProvider>);
+
 describe('<QrImage />', () => {
     it('constructs image URLs from apiBaseURL prop', () => {
-        render(<QrImage qrCode={sample} apiBaseURL={API_BASE} />);
+        renderImage(<QrImage qrCode={sample} apiBaseURL={API_BASE} />);
         const img = screen.getByRole('img', { name: /Shelf 1/i });
         expect(img).toHaveAttribute('src', `${IMAGE_BASE}?format=svg`);
         expect(img).toHaveAttribute('width', '320');
@@ -35,7 +39,7 @@ describe('<QrImage />', () => {
     });
 
     it('honours custom displaySize and downloadSize props', () => {
-        render(<QrImage qrCode={sample} apiBaseURL={API_BASE} displaySize={512} downloadSize={256} />);
+        renderImage(<QrImage qrCode={sample} apiBaseURL={API_BASE} displaySize={512} downloadSize={256} />);
         const img = screen.getByRole('img', { name: /Shelf 1/i });
         expect(img).toHaveAttribute('width', '512');
         const png = screen.getByText(/Download PNG/).closest('a');

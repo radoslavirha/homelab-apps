@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { StatusBar } from './StatusBar.js';
+import type { StatusVariant } from './StatusBar.js';
+import { UiProvider } from './UiProvider.js';
+
+const renderBar = (status: StatusVariant, message: string) =>
+    render(<UiProvider env="test"><StatusBar status={status} message={message} /></UiProvider>);
 
 describe('<StatusBar />', () => {
     afterEach(() => {
@@ -9,48 +14,34 @@ describe('<StatusBar />', () => {
     });
 
     it('renders loading message', () => {
-        render(<StatusBar status="loading" message="Fetching data…" />);
+        renderBar('loading', 'Fetching data…');
         expect(screen.getByText('Fetching data…')).toBeInTheDocument();
     });
 
     it('renders error message', () => {
-        render(<StatusBar status="error" message="Something went wrong" />);
+        renderBar('error', 'Something went wrong');
         expect(screen.getByText('Something went wrong')).toBeInTheDocument();
     });
 
     it('renders ok message', () => {
-        render(<StatusBar status="ok" message="Done" />);
+        renderBar('ok', 'Done');
         expect(screen.getByText('Done')).toBeInTheDocument();
     });
 
-    it('applies correct class for loading status', () => {
-        const { container } = render(<StatusBar status="loading" message="Loading…" />);
-        expect(container.querySelector('.status-bar--loading')).toBeInTheDocument();
+    it.each(['loading', 'ok'] as const)('is a status while %s', (status) => {
+        renderBar(status, 'Message');
+        expect(screen.getByRole('status')).toHaveTextContent('Message');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('applies correct class for error status', () => {
-        const { container } = render(<StatusBar status="error" message="Error" />);
-        expect(container.querySelector('.status-bar--error')).toBeInTheDocument();
-    });
-
-    it('applies correct class for ok status', () => {
-        const { container } = render(<StatusBar status="ok" message="OK" />);
-        expect(container.querySelector('.status-bar--ok')).toBeInTheDocument();
-    });
-
-    it('adds pulse class to dot when loading', () => {
-        const { container } = render(<StatusBar status="loading" message="Loading…" />);
-        expect(container.querySelector('.status-dot--pulse')).toBeInTheDocument();
-    });
-
-    it('does not add pulse class when not loading', () => {
-        const { container } = render(<StatusBar status="ok" message="OK" />);
-        expect(container.querySelector('.status-dot--pulse')).not.toBeInTheDocument();
+    it('is an alert on an error', () => {
+        renderBar('error', 'Message');
+        expect(screen.getByRole('alert')).toHaveTextContent('Message');
     });
 
     it('fades out and hides after ok status', async () => {
         vi.useFakeTimers();
-        render(<StatusBar status="ok" message="Done" />);
+        renderBar('ok', 'Done');
 
         expect(screen.getByText('Done')).toBeInTheDocument();
 
