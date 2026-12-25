@@ -1,5 +1,17 @@
 # @radoslavirha/http-provider
 
+## 0.6.0
+
+### Minor Changes
+
+- [#599](https://github.com/radoslavirha/homelab-apps/pull/599) [`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Add `authBreakers()`: the circuit breaker states of token-exchange requests.
+
+### Patch Changes
+
+- [#579](https://github.com/radoslavirha/homelab-apps/pull/579) [`8da6f2c`](https://github.com/radoslavirha/homelab-apps/commit/8da6f2c23aa644892cabd813ca78ea3248e7223d) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Retry, and count in the circuit breaker, a successful response whose connection is lost before the body is complete.
+- Updated dependencies [[`cc40a49`](https://github.com/radoslavirha/homelab-apps/commit/cc40a496d22b8b2946fe3b9a24698f63d6dce9be)]:
+  - @radoslavirha/resilience@0.3.0
+
 ## 0.5.2
 
 ### Patch Changes

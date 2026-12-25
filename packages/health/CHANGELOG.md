@@ -1,5 +1,12 @@
 # @radoslavirha/health
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [[`cc40a49`](https://github.com/radoslavirha/homelab-apps/commit/cc40a496d22b8b2946fe3b9a24698f63d6dce9be)]:
+  - @radoslavirha/resilience@0.3.0
+
 ## 0.1.8
 
 ### Patch Changes

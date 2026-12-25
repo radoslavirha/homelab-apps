@@ -1,5 +1,12 @@
 # @radoslavirha/tsed-health
 
+## 0.3.11
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @radoslavirha/health@0.1.9
+
 ## 0.3.10
 
 ### Patch Changes

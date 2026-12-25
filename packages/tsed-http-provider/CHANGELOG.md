@@ -1,5 +1,18 @@
 # @radoslavirha/tsed-http-provider
 
+## 0.3.0
+
+### Minor Changes
+
+- [#599](https://github.com/radoslavirha/homelab-apps/pull/599) [`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Add `HttpProviderService.authBreakers()`: the circuit breaker states of token-exchange requests.
+
+### Patch Changes
+
+- [#455](https://github.com/radoslavirha/homelab-apps/pull/455) [`7023f47`](https://github.com/radoslavirha/homelab-apps/commit/7023f47fcd065127c341a762d5bbc26757aa5051) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A failed token exchange is logged once, under the auth scope, instead of a second time as a failure of the provider itself.
+- Updated dependencies [[`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf), [`cc40a49`](https://github.com/radoslavirha/homelab-apps/commit/cc40a496d22b8b2946fe3b9a24698f63d6dce9be), [`8da6f2c`](https://github.com/radoslavirha/homelab-apps/commit/8da6f2c23aa644892cabd813ca78ea3248e7223d)]:
+  - @radoslavirha/http-provider@0.6.0
+  - @radoslavirha/resilience@0.3.0
+
 ## 0.2.19
 
 ### Patch Changes
