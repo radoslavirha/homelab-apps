@@ -1,5 +1,11 @@
 # @radoslavirha/otel
 
+## 0.7.3
+
+### Patch Changes
+
+- [#603](https://github.com/radoslavirha/homelab-apps/pull/603) [`b9e1ddd`](https://github.com/radoslavirha/homelab-apps/commit/b9e1dddb5a137da26daa2df95c9a001fd94347cb) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `withMqttPublishSpan` hands the callback `undefined` instead of an empty map when there is no trace to propagate, because MQTT.js never sends a packet with empty user properties.
+
 ## 0.7.2
 
 ### Patch Changes
