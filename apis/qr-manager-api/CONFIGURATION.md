@@ -11,6 +11,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | Section | Required | Description |
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
+| [`errorDetails`](#errordetails) |  | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
 | [`publicURL`](#publicurl) |  | Public URL of the service, with protocol, host and path, when it is served behind a reverse proxy. |
 | [`mongodb`](#mongodb) | yes | MongoDB configuration. The QR Manager always persists records to MongoDB. |
@@ -18,6 +19,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies. |
 | [`auth`](#auth) | yes | Authentication configuration. |
 
 ## Minimal example
@@ -30,7 +32,7 @@ Only the required keys, with placeholder values. Everything else falls back to i
     "httpPort": 0
   },
   "mongodb": {
-    "enabled": false,
+    "enabled": true,
     "url": "<string>"
   },
   "redirect": {
@@ -64,6 +66,16 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `server.httpPort` | number | yes |  | HTTP port the server listens on. A numeric string (from an environment variable) is accepted. |
+
+## errorDetails
+
+Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack.
+
+Optional. Default `false`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `errorDetails` | boolean |  | `false` | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 
 ## serviceName
 
@@ -118,7 +130,7 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `redirect.baseURL` | string | yes |  | Public base URL a scanner reaches, with no path of its own (e.g. http://qr.home). Combined with the generated slug to compose the URL encoded into each printed QR image. Deliberately does NOT include the /r prefix the redirect controller is mounted under: on qr.home a Traefik addPrefix middleware adds it, which is what keeps the printed URL short and the admin paths off that host. On a host without that middleware (the shared api.<domain>/iot/qr-manager route) the /r must be part of this value. Distinct from BaseConfig.publicURL (admin API URL) and from per-record targetURL (the actual redirect destination, stored in DB and free-form). |
+| `redirect.baseURL` | string | yes |  | Public base URL a scanner reaches, with no path of its own (e.g. http://qr.home). Combined with the generated slug to compose the URL encoded into each printed QR image. Deliberately does NOT include the /r prefix the redirect controller is mounted under: on qr.home a Traefik addPrefix middleware adds it, which is what keeps the printed URL short and the admin paths off that host. On a host without that middleware (the shared api.&lt;domain&gt;/iot/qr-manager route) the /r must be part of this value. Distinct from BaseConfig.publicURL (admin API URL) and from per-record targetURL (the actual redirect destination, stored in DB and free-form). |
 
 ## health
 
@@ -235,7 +247,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.traces` | object |  |  | Trace export over OTLP/HTTP (batched). Omitted or disabled: no traces are exported. |
-| `otel.traces.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `otel.traces.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `otel.traces.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when traces are enabled. |
 
 <details>
@@ -260,7 +272,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.metrics` | object |  |  | Metric export over OTLP/HTTP (periodic). Omitted or disabled: no metrics are exported. |
-| `otel.metrics.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `otel.metrics.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `otel.metrics.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when metrics are enabled. |
 
 <details>
@@ -285,7 +297,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.logs` | object |  |  | Log record export over OTLP/HTTP (batched). Omitted or disabled: no log records are exported. |
-| `otel.logs.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `otel.logs.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `otel.logs.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when logs are enabled. |
 
 <details>
@@ -303,6 +315,16 @@ Optional.
 </blockquote>
 </details>
 
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations and creates declared indexes; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
+
 ## auth
 
 Authentication configuration.
@@ -314,7 +336,7 @@ Required.
 | `auth.IDP` | one of (see below) | yes |  | How callers of the routes guarded by this method are verified. |
 
 <details>
-<summary><code>auth.IDP</code>: one of 2</summary>
+<summary><code>auth.IDP</code>: one of 3</summary>
 <blockquote>
 
 Pick the variant with `type`.
@@ -398,6 +420,65 @@ Pick the variant with `source`.
 | `auth.IDP.defaultSubject` | string (pattern `^[\w.@+-]{1,150}$`) | yes |  | Subject of the principal when no usable `subjectHeader` value arrives. |
 | `auth.IDP.subjectHeader` | string (non-empty) |  |  | Header whose value, when present and matching the subject pattern, becomes the subject (e.g. `X-User`). Unverified: a label for logs and attribution, never a basis for access. |
 | `auth.IDP.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of the principal. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP</code> — <code>type: "local-api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.type` | `"local-api-key"` | yes |  | Match the bearer token against static per-user keys. A workaround for when there is no IdP. |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;</code> — Callers, keyed by user name. The name is the principal's subject.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+| `auth.IDP.users.<name>.key` | one of (see below) | yes |  | This user's API key. |
+| `auth.IDP.users.<name>.roles` | array of string (non-empty) | yes |  | Roles this user holds, the same strings an IdP would put in a token. |
+| `auth.IDP.users.<name>.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of this user. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"value"` | yes |  | Key carried in the configuration. Set it from a secret, e.g. through an environment variable. |
+| `auth.IDP.users.<name>.key.value` | string (non-empty) | yes |  | The key itself. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"file"` | yes |  | Key read from a file at boot, e.g. a Docker secret. |
+| `auth.IDP.users.<name>.key.path` | string (non-empty) | yes |  | File holding the key. Surrounding whitespace is ignored. A change needs a restart. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 </blockquote>
 </details>

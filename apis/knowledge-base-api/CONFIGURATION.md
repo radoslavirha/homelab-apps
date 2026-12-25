@@ -11,15 +11,19 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | Section | Required | Description |
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
+| [`errorDetails`](#errordetails) |  | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
 | [`publicURL`](#publicurl) |  | Public URL of the service, with protocol, host and path, when it is served behind a reverse proxy. |
 | [`externalApis`](#externalapis) | yes | External APIs this service calls — base URL, auth, resilience and logging per API. |
 | [`database`](#database) | yes | The Postgres database this service owns: schema, index and search. |
+| [`migrations`](#migrations) |  | Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs. The `migrate up` command always applies. |
 | [`github`](#github) |  | GitHub credentials — an App or a token — for every knowledge base with source GIT that has no `git.github` of its own. |
 | [`embeddings`](#embeddings) |  | Embedding models served by Ollama. |
 | [`knowledgeBases`](#knowledgebases) | yes | Every knowledge base this service indexes and serves. |
 | [`indexer`](#indexer) |  | The background indexing loop. |
+| [`parser`](#parser) |  | The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped. |
 | [`search`](#search) |  | Hybrid search tuning. |
+| [`facets`](#facets) |  | The facets of the documents a knowledge base holds. |
 | [`health`](#health) |  | Health endpoint configuration. |
 | [`logger`](#logger) |  | Logger configuration. |
 | [`otel`](#otel) |  | OpenTelemetry configuration. |
@@ -51,10 +55,19 @@ Only the required keys, with placeholder values. Everything else falls back to i
   "knowledgeBases": [
     {
       "id": "<string>",
-      "readers": [
-        "<string>"
-      ],
-      "source": "GIT"
+      "roles": {
+        "READER": [
+          "<string>"
+        ],
+        "EDITOR": [
+          "<string>"
+        ],
+        "ADMIN": [
+          "<string>"
+        ]
+      },
+      "source": "GIT",
+      "git": {}
     }
   ],
   "auth": {
@@ -85,6 +98,16 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `server.httpPort` | number | yes |  | HTTP port the server listens on. A numeric string (from an environment variable) is accepted. |
+
+## errorDetails
+
+Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack.
+
+Optional. Default `false`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `errorDetails` | boolean |  | `false` | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 
 ## serviceName
 
@@ -131,7 +154,7 @@ Required.
 | `externalApis.OLLAMA.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 
 <details>
-<summary><code>externalApis.OLLAMA.auth</code>: one of 4</summary>
+<summary><code>externalApis.OLLAMA.auth</code>: one of 5</summary>
 <blockquote>
 
 Pick the variant with `strategy`.
@@ -244,6 +267,38 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA.auth.expiresIn` | string |  |  | Dot-notation path of the token lifetime in seconds in the token response (e.g. `expires_in`). Unset: the token is cached until the upstream answers 401. |
 | `externalApis.OLLAMA.auth.expiryMargin` | number (≥ 0) |  |  | Seconds before expiry at which a new token is fetched. Default 30. Used only with `expiresIn`. |
 | `externalApis.OLLAMA.auth.transport` | object | yes |  | Where the extracted credentials go. |
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.OLLAMA.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 <details>
 <summary><code>externalApis.OLLAMA.auth.request</code> — The token request.</summary>
@@ -427,7 +482,7 @@ Pick the variant with `source`.
 | `externalApis.OLLAMA.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.OLLAMA.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.OLLAMA.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.OLLAMA.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.OLLAMA.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.OLLAMA.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.OLLAMA.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
@@ -441,6 +496,135 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the token goes. The credential is named `value`. Default: `Authorization: Bearer <token>`. |
+| `externalApis.OLLAMA.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
+| `externalApis.OLLAMA.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.headers[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.headers[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.headers[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA.auth.transport.headers[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA.auth.transport.headers[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.headers[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.headers[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.queryParams[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.queryParams[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport.queryParams[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA.auth.transport.queryParams[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth</code> — <code>strategy: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.strategy` | `"api-key"` | yes |  | Send a static key. A workaround for an upstream with no IdP to issue tokens. |
+| `externalApis.OLLAMA.auth.key` | one of (see below) | yes |  | The static key. |
+| `externalApis.OLLAMA.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
+| `externalApis.OLLAMA.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
+| `externalApis.OLLAMA.auth.key.value` | string (non-empty) | yes |  | The key. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA.auth.transport</code> — Where the key goes. The credential is named <code>value</code>. Default: <code>Authorization: Bearer &lt;key&gt;</code>.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
 | `externalApis.OLLAMA.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
 | `externalApis.OLLAMA.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
 
@@ -714,7 +898,7 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA_SEARCH.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 
 <details>
-<summary><code>externalApis.OLLAMA_SEARCH.auth</code>: one of 4</summary>
+<summary><code>externalApis.OLLAMA_SEARCH.auth</code>: one of 5</summary>
 <blockquote>
 
 Pick the variant with `strategy`.
@@ -827,6 +1011,38 @@ Give exactly one of the shapes below.
 | `externalApis.OLLAMA_SEARCH.auth.expiresIn` | string |  |  | Dot-notation path of the token lifetime in seconds in the token response (e.g. `expires_in`). Unset: the token is cached until the upstream answers 401. |
 | `externalApis.OLLAMA_SEARCH.auth.expiryMargin` | number (≥ 0) |  |  | Seconds before expiry at which a new token is fetched. Default 30. Used only with `expiresIn`. |
 | `externalApis.OLLAMA_SEARCH.auth.transport` | object | yes |  | Where the extracted credentials go. |
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code> — variant 1</summary>
+<blockquote>
+
+Type: string
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.tokenExtractor</code> — variant 2</summary>
+<blockquote>
+
+Type: array of object
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.tokenExtractor[].field` | string | yes |  | Dot-notation path of a string in the token response (e.g. `access_token`, `data.token`). |
+| `externalApis.OLLAMA_SEARCH.auth.tokenExtractor[].as` | string | yes |  | Credential name a transport entry refers to in its `credential`. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 <details>
 <summary><code>externalApis.OLLAMA_SEARCH.auth.request</code> — The token request.</summary>
@@ -1010,7 +1226,7 @@ Pick the variant with `source`.
 | `externalApis.OLLAMA_SEARCH.auth.claims` | object |  |  | Claims of the signed token. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.iss` | string |  |  | `iss` claim. Omitted from the token when unset. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.sub` | string |  |  | `sub` claim. Omitted from the token when unset. |
-| `externalApis.OLLAMA_SEARCH.auth.claims.aud` | one of (see below) |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
+| `externalApis.OLLAMA_SEARCH.auth.claims.aud` | string \| array of string |  |  | `aud` claim, one audience or a list. Omitted from the token when unset. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.exp` | integer (> 0) |  | `3600` | Token lifetime in seconds. `iat` is always set. |
 | `externalApis.OLLAMA_SEARCH.auth.claims.additionalClaims` | object |  |  | Further claims added to the payload as given. |
 
@@ -1024,6 +1240,135 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA_SEARCH.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the token goes. The credential is named `value`. Default: `Authorization: Bearer <token>`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.headers[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.headers[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.headers[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.headers[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.queryParams[]</code>: one of 2</summary>
+<blockquote>
+
+Give exactly one of the shapes below.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.queryParams[]</code> — with <code>credential</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].credential` | string (non-empty) | yes |  | Name of a credential the auth strategy produces: `value`, or for `token-exchange` an `as` name from `tokenExtractor`. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].prefix` | string |  |  | Text put before the credential, e.g. `Bearer `. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].suffix` | string |  |  | Text put after the credential. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport.queryParams[]</code> — with <code>value</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].name` | string (non-empty) | yes |  | Header or query parameter name. |
+| `externalApis.OLLAMA_SEARCH.auth.transport.queryParams[].value` | string | yes |  | Fixed value sent as is. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth</code> — <code>strategy: "api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.strategy` | `"api-key"` | yes |  | Send a static key. A workaround for an upstream with no IdP to issue tokens. |
+| `externalApis.OLLAMA_SEARCH.auth.key` | one of (see below) | yes |  | The static key. |
+| `externalApis.OLLAMA_SEARCH.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.key.source` | `"file"` | yes |  | Key read from a file, e.g. a Docker secret. Read on every request, so a changed file is picked up. |
+| `externalApis.OLLAMA_SEARCH.auth.key.path` | string (non-empty) | yes |  | Path of the key file. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.key.source` | `"value"` | yes |  | Key carried in the configuration itself, e.g. set from an environment variable. |
+| `externalApis.OLLAMA_SEARCH.auth.key.value` | string (non-empty) | yes |  | The key. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>externalApis.OLLAMA_SEARCH.auth.transport</code> — Where the key goes. The credential is named <code>value</code>. Default: <code>Authorization: Bearer &lt;key&gt;</code>.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `externalApis.OLLAMA_SEARCH.auth.transport` | object |  | `{"headers":[{"name":"Authorization","credential":"value","prefix":"Bearer "}]}` | Where the key goes. The credential is named `value`. Default: `Authorization: Bearer <key>`. |
 | `externalApis.OLLAMA_SEARCH.auth.transport.headers` | array of one of (see below) |  |  | Headers to send. Each entry carries either a fixed `value` or a `credential`. |
 | `externalApis.OLLAMA_SEARCH.auth.transport.queryParams` | array of one of (see below) |  |  | Query parameters to send. Each entry carries either a fixed `value` or a `credential`. |
 
@@ -1315,6 +1660,16 @@ Required.
 </blockquote>
 </details>
 
+## migrations
+
+Database migrations at server start: APPLY applies pending migrations, creates the declared model indexes and knowledge base rows; VERIFY applies nothing and refuses to start while a migration is pending or the declared state differs. The `migrate up` command always applies.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
+
 ## github
 
 GitHub credentials — an App or a token — for every knowledge base with source GIT that has no `git.github` of its own.
@@ -1475,15 +1830,32 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `knowledgeBases` | array of object (at least 1 item) | yes |  | Every knowledge base this service indexes and serves. |
-| `knowledgeBases[].id` | string (pattern `^[a-z][a-z0-9-]{0,31}$`) | yes |  | Stored in `documents.kb`; what callers pass as `kb`. |
-| `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. |
+| `knowledgeBases[].id` | string (pattern `^[a-z][a-z0-9-]{0,31}$`) | yes |  | The local handle: stored in `documents.kb`; what callers pass as `kb`. Not the id links name, which the source declares in `kb.yaml` at its root. |
+| `knowledgeBases[].contentType` | `"MARKDOWN"` |  | `"MARKDOWN"` | Picks the chunker. `MARKDOWN`: Markdown with optional YAML frontmatter, chunked at H2/H3. A fallback: `contentType` in the repository's `kb.yaml` wins. |
 | `knowledgeBases[].tsConfig` | string (pattern `^[a-z_]+$`) |  | `"english"` | Postgres text search configuration for this KB's full-text index, e.g. `english`, `simple`. |
 | `knowledgeBases[].models` | array of string (non-empty) |  | `[]` | Embedding models this KB is embedded with, by `embeddings.models[].name`; each must be declared there. The **first** answers questions; the others are built alongside for comparison. Empty means full-text only. |
-| `knowledgeBases[].readers` | array of string (non-empty) (at least 1 item) | yes |  | Authentik roles allowed to read this KB. A caller holding none of them never sees it. |
-| `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under `git.include`. Unset: the KB publishes none. |
+| `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
+| `knowledgeBases[].conventionsPath` | string (non-empty, pattern `^[^/]`) |  |  | The file in the source that holds this KB's house rules — formats, frontmatter, areas, naming — e.g. `README.md`, without a leading `/`. `GET /conventions` serves it, read from the source as it is now, so it need not be under the content root. A fallback: `conventionsPath` in `kb.yaml` wins. Unset in both: the KB publishes none. |
+| `knowledgeBases[].skillsPath` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | The folder in the source that holds this KB's skills, ending in `/`, e.g. `skills/`: each skill is a folder with a `SKILL.md`. `GET /skills` serves them as they are at the indexed revision, and nothing under it is indexed or written through the API. A fallback: `skillsPath` in `kb.yaml` wins. Unset in both: the KB serves none. |
 | `knowledgeBases[].chunking` | object |  | `{}` | How documents are cut into chunks. |
+| `knowledgeBases[].links` | object |  | `{}` | Which documents' links are recorded. |
+| `knowledgeBases[].layout` | `"OKF_V0_3"` |  |  | The convention the content follows. `OKF_V0_3`: an OKF v0.3 bundle — `index.md` and `log.md` at any level, and files and folders whose names start with `.`, are not indexed; a file without `type` is still indexed; every other OKF rule comes from the KB's schemas. Needs a source whose documents have paths. A fallback: `layout: OKF` in `kb.yaml` wins, its version read from `okf_version` in the content root's `index.md`. Unset in both: no convention. |
 | `knowledgeBases[].source` | `"GIT"` | yes |  | `GIT`: documents are read from a GitHub repository. |
-| `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
+| `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
+
+<details>
+<summary><code>knowledgeBases[].roles</code> — Who may do what in this KB: each level (<code>READER</code>, <code>EDITOR</code>, <code>ADMIN</code>) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `knowledgeBases[].roles` | object | yes |  | Who may do what in this KB: each level (`READER`, `EDITOR`, `ADMIN`) mapped to the IdP roles that grant it, one string or a list. Levels are independent — list a role under every level it should hold. |
+| `knowledgeBases[].roles.READER` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may search and read this knowledge base, its status and conventions. |
+| `knowledgeBases[].roles.EDITOR` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may create, rewrite and delete documents here. |
+| `knowledgeBases[].roles.ADMIN` | array of string (non-empty) (at least 1 item) | yes |  | IdP roles that may start an indexing run of this knowledge base. |
+
+</blockquote>
+</details>
 
 <details>
 <summary><code>knowledgeBases[].chunking</code> — How documents are cut into chunks.</summary>
@@ -1499,15 +1871,29 @@ Required.
 </details>
 
 <details>
+<summary><code>knowledgeBases[].links</code> — Which documents' links are recorded.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `knowledgeBases[].links` | object |  | `{}` | Which documents' links are recorded. |
+| `knowledgeBases[].links.exclude` | array of string (non-empty) |  | `[]` | Globs over a document's path from the source's root, e.g. `**/CHANGELOG.md`. A matching document is indexed and searched, but its links are not recorded. A fallback: `links.exclude` in `kb.yaml` wins. |
+
+</blockquote>
+</details>
+
+<details>
 <summary><code>knowledgeBases[].git</code> — The GitHub repository this knowledge base is read from.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `knowledgeBases[].git` | object |  | `{}` | The GitHub repository this knowledge base is read from. |
+| `knowledgeBases[].git` | object | yes |  | The GitHub repository this knowledge base is read from. |
 | `knowledgeBases[].git.branch` | string (non-empty) |  |  | Branch to index. Defaults to the repository's default branch. |
-| `knowledgeBases[].git.include` | array of string |  | `["raw/","work/","mirror/"]` | Path prefixes to index. The first path segment becomes `metadata.area`. |
-| `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path matches both `include` and one of these. |
+| `knowledgeBases[].git.contentRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | The folder holding this KB's content, e.g. `content/`; any structure inside it. Indexed, and the only place the write routes write. The rest of the repository (generated HTML, `.ok/`, CI, README) is neither, except `mirrorRoot`. A fallback: the repository's own `.ok/config.yml` `content.dir`, or `contentRoot` in `kb.yaml`, wins. |
+| `knowledgeBases[].git.mirrorRoot` | string (pattern `^(?:(?!\.\.?\/)[^/]+\/)+$`) |  |  | A folder of read-only copies of other repositories' docs, e.g. `copies/`; indexed beside `contentRoot`, never written. Neither root may lie inside the other. A fallback: `mirror.root` in `kb.yaml` wins. |
+| `knowledgeBases[].git.exclude` | array of string |  | `[]` | Path prefixes never indexed, even under a root — e.g. `content/drafts/`. A fallback: `exclude` in `kb.yaml` wins. |
+| `knowledgeBases[].git.extensions` | array of string (starts_with, pattern `^\..*`) |  | `[".md"]` | File extensions to index, each starting with `.`. A file is indexed when its path is under `contentRoot` or `mirrorRoot`, ends in one of these, and is under no `exclude` prefix. A fallback: `extensions` in `kb.yaml` wins. |
 | `knowledgeBases[].git.repository` | string (pattern `^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$`) |  |  | `owner/name` of the repository to read, from those the App covers, compared case-insensitively. Required when the App covers several, and always with a token. Comes from a secret, never from values. |
 | `knowledgeBases[].git.github` | one of (see below) |  |  | The GitHub App or token of this knowledge base. Defaults to the root `github`. |
 
@@ -1637,6 +2023,17 @@ Optional. Default `{}`.
 | `indexer.fetchConcurrency` | integer (≥ 1, ≤ 16) |  | `4` | Source documents fetched in parallel. |
 | `indexer.maxScheduledEmbeddings` | integer (≥ 0) |  | `300` | Largest embedding backlog a scheduled run takes on, per model. A bigger one — a new model, a first build, a large import — waits for `POST /reindex`: a full embed saturates the Ollama node for ~25 minutes and evicts its chat model, so it is started by hand. |
 
+## parser
+
+The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `parser.timeoutMs` | integer (≥ 1000) |  | `10000` | Longest time one document may take. Documents are processed one at a time, so this is also how long a write may wait for another document. |
+| `parser.maxHeapMb` | integer (≥ 64) |  | `128` | JavaScript heap of the process, in MB. Its whole memory is larger; leave room for it in the container's memory limit. |
+
 ## search
 
 Hybrid search tuning.
@@ -1663,6 +2060,16 @@ Optional. Default `{}`.
 
 </blockquote>
 </details>
+
+## facets
+
+The facets of the documents a knowledge base holds.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `facets.maxDistinctValues` | integer (≥ 1, ≤ 500) |  | `50` | A metadata or computed key with more distinct values than this is listed by `GET /documents/facets` without its values: only how many it has. |
 
 ## health
 
@@ -1779,7 +2186,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.traces` | object |  |  | Trace export over OTLP/HTTP (batched). Omitted or disabled: no traces are exported. |
-| `otel.traces.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `otel.traces.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `otel.traces.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when traces are enabled. |
 
 <details>
@@ -1804,7 +2211,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.metrics` | object |  |  | Metric export over OTLP/HTTP (periodic). Omitted or disabled: no metrics are exported. |
-| `otel.metrics.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `otel.metrics.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `otel.metrics.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when metrics are enabled. |
 
 <details>
@@ -1829,7 +2236,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.logs` | object |  |  | Log record export over OTLP/HTTP (batched). Omitted or disabled: no log records are exported. |
-| `otel.logs.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `otel.logs.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `otel.logs.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when logs are enabled. |
 
 <details>
@@ -1858,7 +2265,7 @@ Required.
 | `auth.IDP` | one of (see below) | yes |  | How callers of the routes guarded by this method are verified. |
 
 <details>
-<summary><code>auth.IDP</code>: one of 2</summary>
+<summary><code>auth.IDP</code>: one of 3</summary>
 <blockquote>
 
 Pick the variant with `type`.
@@ -1942,6 +2349,65 @@ Pick the variant with `source`.
 | `auth.IDP.defaultSubject` | string (pattern `^[\w.@+-]{1,150}$`) | yes |  | Subject of the principal when no usable `subjectHeader` value arrives. |
 | `auth.IDP.subjectHeader` | string (non-empty) |  |  | Header whose value, when present and matching the subject pattern, becomes the subject (e.g. `X-User`). Unverified: a label for logs and attribution, never a basis for access. |
 | `auth.IDP.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of the principal. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP</code> — <code>type: "local-api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.type` | `"local-api-key"` | yes |  | Match the bearer token against static per-user keys. A workaround for when there is no IdP. |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;</code> — Callers, keyed by user name. The name is the principal's subject.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users` | map of name → object | yes |  | Callers, keyed by user name. The name is the principal's subject. |
+| `auth.IDP.users.<name>.key` | one of (see below) | yes |  | This user's API key. |
+| `auth.IDP.users.<name>.roles` | array of string (non-empty) | yes |  | Roles this user holds, the same strings an IdP would put in a token. |
+| `auth.IDP.users.<name>.subjectKind` | `"human"` \| `"service"` \| `"device"` |  | `"human"` | Caller class of this user. |
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code>: one of 2</summary>
+<blockquote>
+
+Pick the variant with `source`.
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "value"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"value"` | yes |  | Key carried in the configuration. Set it from a secret, e.g. through an environment variable. |
+| `auth.IDP.users.<name>.key.value` | string (non-empty) | yes |  | The key itself. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth.IDP.users.&lt;name&gt;.key</code> — <code>source: "file"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.IDP.users.<name>.key.source` | `"file"` | yes |  | Key read from a file at boot, e.g. a Docker secret. |
+| `auth.IDP.users.<name>.key.path` | string (non-empty) | yes |  | File holding the key. Surrounding whitespace is ignored. A change needs a restart. |
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
+
+</blockquote>
+</details>
 
 </blockquote>
 </details>

@@ -3,9 +3,10 @@ import { ObjectUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { toMcpSettings } from '../mcp/toMcpSettings.js';
+import { McpSettings } from '../mcp/McpSettings.js';
 import { Server } from '../Server.js';
-import { TEST_PUBLIC_URL, TEST_SERVERS, userToken } from '../test/fixtures.js';
+import { TEST_PUBLIC_URL, TEST_SERVERS } from '../test/fixtures.js';
+import { TestTokens } from '../test/TestTokens.js';
 import * as tools from '../tools/index.js';
 
 const MCP_HEADERS = { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' };
@@ -21,7 +22,7 @@ describe('LoggerProvider (integration)', () => {
         .map(([level]) => level);
 
     beforeEach(PlatformTest.bootstrap(Server, {
-        mcp: toMcpSettings({ publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
+        mcp: McpSettings.build({ publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
     }));
     beforeEach(() => {
         request = SuperTest.agent(PlatformTest.callback());
@@ -60,7 +61,7 @@ describe('LoggerProvider (integration)', () => {
     it('keeps a 403 at error, though it carries a challenge too', async () => {
         expect.assertions(2);
 
-        const response = await request.post('/development').set(MCP_HEADERS).set('Authorization', `Bearer ${await userToken({ claims: { roles: [] } })}`).send(INITIALIZE).expect(403);
+        const response = await request.post('/development').set(MCP_HEADERS).set('Authorization', `Bearer ${await TestTokens.user({ claims: { roles: [] } })}`).send(INITIALIZE).expect(403);
 
         expect(response.headers['www-authenticate']).toContain('insufficient_scope');
         expect(requestLogLevels()).toEqual([LogLevel.ERROR]);

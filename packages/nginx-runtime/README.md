@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/nginx-runtime"
+description: "Shared nginx assets copied into the SPA images: the health probe endpoint, the security headers and a runtime config guard."
+tags: [ui, health, deployment]
+---
+
 # @radoslavirha/nginx-runtime
 
 Shared nginx assets for the SPA images in this repo. Ships **no JavaScript** — these
@@ -8,16 +15,16 @@ files are copied into an image by a `Dockerfile`, not imported.
 | File | Purpose |
 | --- | --- |
 | `conf.d/healthz.conf` | The `/healthz` probe endpoint. `include` it from every UI's nginx config. |
+| `conf.d/security-headers.conf` | `X-Content-Type-Options`, `Referrer-Policy` and a `frame-ancestors` policy on every answer. `include` it in the `server` block. |
 | `docker-entrypoint.d/05-validate-runtime-config.sh` | Generic guard: the runtime config exists and parses as JSON. |
 
 ## Usage
 
-In the root `Dockerfile`, in each UI's final stage:
+In the root `Dockerfile`, in the `nginx-base` stage every UI image starts from:
 
 ```dockerfile
-COPY packages/nginx-runtime/conf.d/healthz.conf /etc/nginx/snippets/healthz.conf
-COPY packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
-RUN chmod +x /docker-entrypoint.d/05-validate-runtime-config.sh
+COPY packages/nginx-runtime/conf.d/healthz.conf packages/nginx-runtime/conf.d/security-headers.conf /etc/nginx/snippets/
+COPY --chmod=755 packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
 ```
 
 The image needs `jq` (`apk add --no-cache jq=<pinned>`).
@@ -26,11 +33,16 @@ In the app's `nginx.conf` **and** `nginx.conf.template`, inside `server { … }`
 
 ```nginx
     include /etc/nginx/snippets/healthz.conf;
+    include /etc/nginx/snippets/security-headers.conf;
 ```
 
 Both files, so a bare `docker run` behaves like production. Put it above any
 `${NGINX_BASE_PATH}` locations for readability — `location =` wins regardless of
 position, but a reader should not have to know that.
+
+`security-headers.conf` sets `add_header_inherit merge`, so a `location` with an `add_header` of its
+own (`Cache-Control`) still sends the shared ones. That needs nginx 1.29.3 or newer. No page may show
+a UI in a frame: an app that has to be embedded needs another `frame-ancestors`.
 
 `healthz.conf` is a `location` block and cannot carry `listen` directives —
 those belong to the enclosing `server` block, which this package does not
@@ -42,7 +54,7 @@ an IPv4 and an IPv6 listener itself:
     listen [::]:80 default_server;
 ```
 
-(substitute the app's actual port, e.g. `8080` for an unprivileged image).
+(substitute the app's actual port, e.g. `8080` for an image that runs as a non-root user).
 Without the IPv6 line, `localhost` and `[::1]` fail inside the container even
 though the app answers fine on the pod's IPv4 address.
 

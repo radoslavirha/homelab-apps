@@ -1,3 +1,10 @@
+---
+type: component
+component: qr-manager-api
+description: "QR code redirect manager that stores slug-to-URL mappings in MongoDB, resolves slugs with a 302 redirect and renders QR images."
+tags: [qr-codes, mongodb, migrations, auth, authentik, health]
+---
+
 # qr-manager-api
 
 Generic QR code redirect manager. Allocates 4-char slugs (nanoid), stores slug→URL mappings in MongoDB, resolves slugs via HTTP 302 redirect, and renders QR images.
@@ -28,7 +35,7 @@ Use case: print a QR code once; change the target URL at any time without reprin
 | GET | `/qr-codes/:id` | **Yes** | Get record by MongoDB id |
 | PUT | `/qr-codes/:id` | **Yes** | Update `targetURL`, `label`, `type`, `active`; `null` or wrong-typed fields → 400 |
 | DELETE | `/qr-codes/:id` | **Yes** | Delete record |
-| GET | `/qr-codes/:id/image` | — | Render QR image. Query: `format=svg\|png`, `size` (px, PNG only, default 512), `ecLevel=L\|M\|Q\|H`, `download=1` (send `Content-Disposition: attachment` named `<slug>.<format>`) |
+| GET | `/qr-codes/:id/image` | — | Render QR image. Query: `format=svg\|png`, `size` (px, PNG only, 64–1024, default 512), `ecLevel=L\|M\|Q\|H`, `download=1` (send `Content-Disposition: attachment` named `<slug>.<format>`) |
 
 ## Configuration
 
@@ -41,9 +48,8 @@ verified — a JWKS fetch that timed out is our problem, not the caller's, and u
 retriable. Neither response says why; the operator-facing detail stays in the logs, because telling a
 caller which part of a forgery to fix next is a gift.
 
-Tokens come from Authentik. `config/localhost.json` points at the sandbox provider's live JWKS, so
-local development runs the same code path production does. Get a token by signing in through
-`qr-manager-ui` (`pnpm --filter=qr-manager-ui dev`) and copying it from devtools.
+Tokens come from Authentik. Local development trusts an Authentik client of its own, so it runs the
+same code path as production: see [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 | Open route | Why |
 |------------|-----|
@@ -75,6 +81,28 @@ Checks: `mongodb` (**critical** — every route reads or writes Mongo). Shared, 
 Hidden from Swagger, excluded from traces and request logs. See
 [`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
 
+## Commands
+
+`dist/cli.js` is a command entry point for one-off Jobs; it does not start the HTTP server. It
+needs the same rendered config as the server, `mongodb` enabled.
+
+```bash
+node --import /home/app/dist/otel/instrument.js dist/cli.js migrate up
+```
+
+| Command | Description |
+|---------|-------------|
+| `migrate up` | Applies every pending migration in `dist/migrations/mongo/` under a lease lock (`migrations`, `migrations_lock` collections), then creates the indexes the models declare (never drops one). Connects with `autoIndex: false`. Logs with `event: DB_MIGRATION` |
+
+Exit codes: `0` done, `1` the command failed (including a config that does not parse, MongoDB
+disabled or unreachable), `2` unknown command or option.
+
+At start the server runs the same migrations by `migrations.mode`: `APPLY` (default) applies them
+and creates the declared indexes; `VERIFY` applies nothing and refuses to start while one is
+pending. A migration is a file in `src/migrations/mongo/` that uses the raw driver it receives,
+never the app's code (a lint rule enforces it); see
+[`@radoslavirha/tsed-migrations`](../../packages/tsed-migrations/README.md).
+
 ## Record Shape
 
 ```json
@@ -85,8 +113,7 @@ Hidden from Swagger, excluded from traces and request logs. See
   "label": "human readable name",
   "type": "iot-device | plant | other",
   "active": true,
-  "qrURL": "{redirect.baseURL}/x7k2",
-  "imageURL": "{baseURL}/qr-codes/{id}/image"
+  "qrURL": "{redirect.baseURL}/x7k2"
 }
 ```
 

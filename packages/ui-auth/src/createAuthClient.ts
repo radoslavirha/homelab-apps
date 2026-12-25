@@ -1,7 +1,10 @@
 import { InMemoryWebStorage, UserManager, WebStorageStateStore } from 'oidc-client-ts';
-import type { AuthConfig } from './AuthConfig.js';
+import type { AuthConfig, OidcAuthConfig } from './AuthConfig.js';
+import type { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
+import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
-export type AuthClient = UserManager;
+/** `LocalApiKeyAuthClient` is built by the app itself: it needs a request only the app knows. */
+export type AuthClient = UserManager | UnauthenticatedAuthClient | LocalApiKeyAuthClient;
 
 /**
  * Every Authentik-specific decision lives here, so the rest of the app — and
@@ -39,8 +42,14 @@ export type AuthClient = UserManager;
  * - `monitorSession` is OFF: session monitoring is also an iframe, and
  *   Authentik publishes no `check_session_iframe` to point it at.
  */
-export const createAuthClient = (config: AuthConfig): AuthClient =>
-    new UserManager({
+export function createAuthClient(config: OidcAuthConfig): UserManager;
+export function createAuthClient(config: AuthConfig): UserManager | UnauthenticatedAuthClient;
+export function createAuthClient(config: AuthConfig): UserManager | UnauthenticatedAuthClient {
+    if (config.type === 'unauthenticated') {
+        return new UnauthenticatedAuthClient();
+    }
+
+    return new UserManager({
         authority: config.issuer,
         metadataUrl: `${config.issuer}.well-known/openid-configuration`,
         client_id: config.clientId,
@@ -56,3 +65,4 @@ export const createAuthClient = (config: AuthConfig): AuthClient =>
         // per login and tell us nothing extra.
         loadUserInfo: false
     });
+}

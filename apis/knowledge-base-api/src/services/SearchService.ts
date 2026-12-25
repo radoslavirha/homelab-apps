@@ -7,9 +7,9 @@ import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.j
 import type { SearchWeights } from '../models/config/SearchConfig.js';
 import type { MetadataFilter } from '../models/MetadataFilter.js';
 import { SearchMode } from '../models/SearchMode.enum.js';
+import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import {
     ATTR_SEARCH_MODE,
-    knowledgeBaseInstruments,
     SEARCH_MODE_VALUE_FULLTEXT,
     SEARCH_MODE_VALUE_HYBRID,
     SEARCH_MODE_VALUE_VECTOR
@@ -136,7 +136,7 @@ export class SearchService {
             fullTextAnswered = true;
         }
 
-        // Cut to the limit before demoting: a superseded note that is a top match is still
+        // Cut to the limit before demoting: a deprecated document that is a top match is still
         // returned, last. Demoting first would push it behind every candidate, out of the window.
         const fused = this.rankFusion.fuse(rankings, config.rrfK).slice(0, query.limit);
         const details = new Map((await this.searchRepository.details(fused.map((hit) => hit.id), query.question))
@@ -150,7 +150,7 @@ export class SearchService {
             ? SearchMode.FullText
             : fullTextAnswered ? SearchMode.Hybrid : SearchMode.Vector;
 
-        knowledgeBaseInstruments().searches.add(1, { [ATTR_SEARCH_MODE]: METRIC_MODE[mode] });
+        KnowledgeBaseTelemetry.instruments().searches.add(1, { [ATTR_SEARCH_MODE]: METRIC_MODE[mode] });
 
         return { mode, models, hits };
     }

@@ -1,31 +1,16 @@
 # Instructions
 
-- API end-user documentation lives in [README.md](./README.md). Keep it up to date when adding or changing endpoints, config keys, or protocols — the `updating-docs` skill owns its format. Swagger UI is mounted at `/`.
-- Technical architecture reference lives in [DEVELOPMENT.md](./DEVELOPMENT.md).
+What the API does: [README.md](./README.md). How to run it, and how slugs are allocated:
+[DEVELOPMENT.md](./DEVELOPMENT.md).
 
-## Source layout beyond the root conventions
-
-- `controllers/RedirectController.ts` — `GET /r/:slug` → 302. `controllers/QrCodeController.ts` — the `/qr-codes` admin CRUD + image.
-- `handlers/qr-codes/` — one handler per `QrCodeController` action.
-- `mappers/MongoQrCodeMapper.ts` (DTO ↔ domain) and `mappers/QrCodeResponseMapper.ts` (domain → public response, adds `qrURL` and `imageURL`).
-- `services/QrCodeService.ts` orchestrates repository + mapper + slug allocation; `ShortIdService` generates slugs; `QrImageService` wraps the `qrcode` library (PNG / SVG).
-- `src/constants.ts` — regex sources, retry counts, image bounds. Single source of truth shared by validators, services and tests; never inline these values.
-
-## Slugs
-
-- 4 characters, lowercase alphanumeric (`[a-z0-9]`), generated with `nanoid` `customAlphabet`.
-- Stored in a unique-indexed `slug` field (Mongo `_id` is the standard ObjectId).
-- Insert is retried on `E11000` duplicate-key against the `slug` index up to 5 attempts before throwing `Conflict`.
-
-## Routing
-
-- `GET /r/:slug` → 302 to `target_url`. `@Pattern(SLUG_PATTERN)` rejects a malformed slug with 400 before the handler runs; an unknown or inactive slug returns 404. The `/r` segment keeps the catch-all off the root (see root AGENTS.md § Health checks); Traefik's `addPrefix` in `homelab` restores the short printed URL.
-- `GET /qr-codes`, `POST /qr-codes`, `GET/PUT/DELETE /qr-codes/:id`, `GET /qr-codes/:id/image` — admin REST surface, fully documented in Swagger.
-- Stable QR URLs come from the public domain and the 4-char slug, with no `/r` in the printed path. The path is constant for the lifetime of the printed QR; only DNS / proxy routing changes if the cluster moves.
-
-## Coding rules
-
-- Never use `any` type.
-- Repositories return `null` (not `undefined`) for missing single-document results. Services convert to `undefined` where callers expect it.
-- Use **constructor injection** for services that need to be stubbed in unit tests. `@Inject` property decorators are fine for thin singletons that don't need mocking.
-- Zod is used **only** for server config validation. REST schemas use Ts.ED decorators (`@Property`, `@Required`, `@Enum`, `@Pattern`, `@Minimum`, `@Maximum`, ...).
+- **A printed QR code cannot be changed.** Its URL is the public domain and the slug, without `/r`, and it has to work for
+  as long as the print exists. Only DNS and the proxy may change behind it.
+- The redirect is `GET /r/:slug` because a catch-all at the root would swallow `/health`. The proxy in front of a
+  deployment adds the `/r`.
+- A malformed slug is `400`, from `@Pattern(SLUG_PATTERN)` before the handler runs. An unknown or inactive one is `404`.
+- Patterns, retry counts and image bounds come from `src/constants.ts`, in code and in tests. Never repeat their values.
+- `src/cli.ts` imports only what the command needs ([why](../../packages/tsed-migrations/README.md)).
+  `cli.spec.ts` enforces it.
+- Repositories return `null`, not `undefined`, for a missing document. A service converts it where its callers expect
+  `undefined`.
+- Zod is only for the configuration schema. REST models use the decorators of `@tsed/schema`.

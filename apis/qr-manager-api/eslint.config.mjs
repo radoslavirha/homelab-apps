@@ -16,4 +16,21 @@ export default config(...Config, ...PreferUtils, {
             }
         ]
     }
+}, {
+    // A migration is frozen history: it runs against the data as it was when it was written, so it
+    // uses the raw driver and literals, never the app's models, DTOs, enums or Ts.ED. Types for
+    // its parameters come from `@radoslavirha/tsed-migrations/mongodb`.
+    files: ['src/migrations/**/*.ts'],
+    rules: {
+        'no-restricted-imports': [
+            'error',
+            {
+                patterns: [
+                    { group: ['..', '../*'], message: 'A migration must not import from outside src/migrations: it is frozen history.' },
+                    { group: ['@tsed/*'], message: 'A migration must not depend on Ts.ED: it is frozen history.' },
+                    { group: ['mongoose', 'mongoose/*'], message: 'A migration uses the raw driver it receives (MongoMigrationParams), not mongoose.' }
+                ]
+            }
+        ]
+    }
 });

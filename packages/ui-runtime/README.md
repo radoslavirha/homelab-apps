@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/ui-runtime"
+description: "Headless runtime primitives for the browser apps: loading and validating config.json and modelling backend reachability."
+tags: [ui, config, validation]
+---
+
 # @radoslavirha/ui-runtime
 
 Headless runtime primitives for the browser apps: loading and validating
@@ -34,16 +41,17 @@ catching, so `httpUrl()` constrains the protocol to `http`/`https`.
 
 ### Error messages must not leak values
 
-`homelab-dashboard-ui`'s config carries `unifi.apiKey`, and validator output goes
-to pod logs and on to Loki. Zod's `prettifyError` reports paths and expected
+A config file may hold a value that was put there by mistake, such as an API key, and
+validator output goes to pod logs and on to Loki. Zod's `prettifyError` reports paths and expected
 types, never received values — `validateConfigFile.spec.ts` pins this with a
 sentinel fixture. Keep it that way if you add custom messages.
 
 ## API status
 
 Failure state is derived from **real requests**, not from polling a health
-endpoint — see decision 3 in the spec for why. The app's API client classifies
-each outcome and reports it:
+endpoint: a poll repeats what the app's own requests already tell, as one more
+permanent request per open tab. The app's API client classifies each outcome and
+reports it:
 
 ```ts
 const { status, report } = useApiStatus();
@@ -51,8 +59,9 @@ const { status, report } = useApiStatus();
 report(classifyResponse(response));   // or classifyError() if fetch rejected
 ```
 
-A `4xx` maps to `ok`: the backend answered, the request was wrong. Only `5xx`
-degrades, and only a failed fetch is `unreachable`.
+A `401` or `403` maps to `unauthenticated`: the backend is fine, the caller is not
+accepted. Any other `4xx` maps to `ok`: the backend answered, the request was wrong.
+Only `5xx` degrades, and only a failed fetch is `unreachable`.
 
 `recoveryProbe` is opt-in and runs **only while status is not ok**, with
 exponential backoff, stopping on the first success and pausing while the tab is

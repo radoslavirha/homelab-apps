@@ -210,10 +210,49 @@ export const UnauthenticatedVerifierSchema = z.object({
 });
 
 /**
+ * Where one user's API key comes from. A secret, so it is meant to arrive as a
+ * mounted file or an environment variable rather than sit in `config.json`.
+ */
+export const LocalApiKeySchema = z.discriminatedUnion('source', [
+    z.object({
+        source: z.literal('value').describe('Key carried in the configuration. Set it from a secret, e.g. through an environment variable.'),
+        value: z.string().min(1).describe('The key itself.')
+    }),
+    z.object({
+        source: z.literal('file').describe('Key read from a file at boot, e.g. a Docker secret.'),
+        path: z.string().min(1).describe('File holding the key. Surrounding whitespace is ignored. A change needs a restart.')
+    })
+]).describe('This user\'s API key.');
+
+/** One caller of a `local-api-key` entry. The key it is filed under is its name. */
+export const LocalApiKeyUserSchema = z.object({
+    key: LocalApiKeySchema,
+    roles: z.array(z.string().min(1))
+        .describe('Roles this user holds, the same strings an IdP would put in a token.'),
+    subjectKind: z.enum(['human', 'service', 'device']).default('human')
+        .describe('Caller class of this user.')
+});
+
+/**
+ * Settings for a `local-api-key` verifier: `Authorization: Bearer <key>` against a
+ * fixed set of users. A workaround for a deployment with no IdP.
+ *
+ * A user's name becomes the principal's `subject`, so it has the same shape as
+ * an `unauthenticated` subject. Keys themselves are not checked for length,
+ * format or uniqueness.
+ */
+export const LocalApiKeyVerifierSchema = z.object({
+    type: z.literal(VerifierType.LocalApiKey)
+        .describe('Match the bearer token against static per-user keys. A workaround for when there is no IdP.'),
+    users: z.record(z.string().regex(UNAUTHENTICATED_SUBJECT_PATTERN), LocalApiKeyUserSchema)
+        .describe('Callers, keyed by user name. The name is the principal\'s subject.')
+});
+
+/**
  * One entry of the `auth` block: whichever verifier kind it declares.
  *
- * A discriminated union on `type`, so a second mechanism — an API key, an HMAC
- * signature — is a new member here plus a new `ITokenVerifier`, and no change to
+ * A discriminated union on `type`, so another mechanism — an HMAC signature,
+ * say — is a new member here plus a new `ITokenVerifier`, and no change to
  * any controller. Controllers name an `AuthMethod`; they never name a type.
  *
  * **The one permissive member, `unauthenticated`, is explicit and named.** What
@@ -223,7 +262,7 @@ export const UnauthenticatedVerifierSchema = z.object({
  * per-entry choice, mostly for testing without an IdP; it names the principal
  * and roles it grants, and the boot log warns about it.
  */
-export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, UnauthenticatedVerifierSchema])
+export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, UnauthenticatedVerifierSchema, LocalApiKeyVerifierSchema])
     .describe('How callers of the routes guarded by this method are verified.');
 
 /**
@@ -239,12 +278,12 @@ export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, U
  * **The names are the service's, not this package's.** They describe which
  * callers a deployment admits — its people, its cluster, its devices — which is
  * knowledge no shared package has. Each service declares its own enum and passes
- * it to {@link createAuthConfigSchema}, exactly as it declares `ExternalApi` and
+ * it to {@link AuthConfigSchemaFactory.create}, exactly as it declares `ExternalApi` and
  * passes it to `createExternalApisSchema` on the outbound side.
  *
  * This open form is the runtime's view: `Authenticator` builds whatever it finds
  * and knows nothing about which routes exist. Services should configure with
- * {@link createAuthConfigSchema} instead, which is the form that can check
+ * {@link AuthConfigSchemaFactory.create} instead, which is the form that can check
  * anything.
  *
  * The block is *only* that map. There is no wrapper key and nothing beside it —
@@ -258,41 +297,6 @@ export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, U
  */
 export const AuthConfigSchema = z.record(z.string(), VerifierSchema);
 
-/**
- * The `auth` block tied to the methods a service's routes actually ask for.
- *
- * The counterpart of `createExternalApisSchema`, and for the same reason: a
- * service names what its own code depends on, and Zod then refuses a
- * configuration that is missing it — at boot, naming the path.
- *
- * ```ts
- * // apis/<api>/src/models/config/AuthMethod.enum.ts
- * export enum AuthMethod { Idp = 'IDP' }
- *
- * // apis/<api>/src/models/config/ConfigModel.ts
- * auth: createAuthConfigSchema(Object.values(AuthMethod))
- * ```
- *
- * Each named method becomes a **required** key, so a deployment that forgets one
- * fails at boot with `auth.IDP` in the error rather than at the first request to
- * a route decorated `@Authenticate(AuthMethod.Idp)`. A map is what makes that
- * possible at all: a key can be required, where an array element can only be
- * counted after the fact.
- *
- * Strict, so a `USRE` typo is a rejected key rather than a silently stripped one
- * — Zod's default would leave the service with no verifier, booting healthy and
- * answering 500 on its first guarded request.
- */
-export function createAuthConfigSchema<M extends string>(
-    methods: readonly M[]
-): z.ZodObject<Record<M, typeof VerifierSchema>, z.core.$strict> {
-    const shape = Object.fromEntries(
-        methods.map(method => [method, VerifierSchema])
-    ) as Record<M, typeof VerifierSchema>;
-
-    return z.strictObject(shape);
-}
-
 /** Config as **authored** — every defaulted field may be omitted. */
 export type AuthConfigInput = z.input<typeof AuthConfigSchema>;
 
@@ -305,4 +309,7 @@ export type KeyConfig = z.output<typeof KeySchema>;
 export type TrustedIssuer = z.output<typeof TrustedIssuerSchema>;
 export type JwtVerifierConfig = z.output<typeof JwtVerifierSchema>;
 export type UnauthenticatedVerifierConfig = z.output<typeof UnauthenticatedVerifierSchema>;
+export type LocalApiKeyConfig = z.output<typeof LocalApiKeySchema>;
+export type LocalApiKeyUser = z.output<typeof LocalApiKeyUserSchema>;
+export type LocalApiKeyVerifierConfig = z.output<typeof LocalApiKeyVerifierSchema>;
 export type VerifierConfig = z.output<typeof VerifierSchema>;

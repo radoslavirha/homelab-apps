@@ -6,9 +6,10 @@ import SuperTest from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Server } from '../Server.js';
 import { ConfigService } from '../services/ConfigService.js';
-import { TEST_PUBLIC_URL, TEST_SERVERS, userToken } from '../test/fixtures.js';
+import { TEST_PUBLIC_URL, TEST_SERVERS } from '../test/fixtures.js';
+import { TestTokens } from '../test/TestTokens.js';
 import * as tools from '../tools/index.js';
-import { toMcpSettings } from './toMcpSettings.js';
+import { McpSettings } from './McpSettings.js';
 
 const MCP_HEADERS = { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' };
 const INITIALIZE = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test-client', version: '1.0.0' } } };
@@ -65,7 +66,7 @@ describe('MCP endpoint auth (integration)', () => {
     });
 
     beforeEach(PlatformTest.bootstrap(Server, {
-        mcp: toMcpSettings({ publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
+        mcp: McpSettings.build({ publicURL: TEST_PUBLIC_URL, mcpServers: TEST_SERVERS }, { version: '9.9.9' }, ObjectUtils.values(tools))
     }));
     beforeEach(() => {
         request = SuperTest.agent(PlatformTest.callback());
@@ -104,7 +105,7 @@ describe('MCP endpoint auth (integration)', () => {
     ])('answers %s with 401 and the challenge', async (_case, options) => {
         expect.assertions(2);
 
-        const response = await post(await userToken(options));
+        const response = await post(await TestTokens.user(options));
 
         expect(response.status).toBe(401);
         expect(response.headers['www-authenticate']).toContain('error="invalid_token"');
@@ -113,7 +114,7 @@ describe('MCP endpoint auth (integration)', () => {
     it('answers a good token with neither of the endpoint\'s roles with 403, not 401', async () => {
         expect.assertions(2);
 
-        const response = await post(await userToken({ claims: { roles: ['kb-home.reader'] } }));
+        const response = await post(await TestTokens.user({ claims: { roles: ['kb-home.reader'] } }));
 
         expect(response.status).toBe(403);
         expect(response.headers['www-authenticate']).toContain('error="insufficient_scope"');
@@ -122,7 +123,7 @@ describe('MCP endpoint auth (integration)', () => {
     it('serves a reader', async () => {
         expect.assertions(2);
 
-        const response = await post(await userToken());
+        const response = await post(await TestTokens.user());
 
         expect(response.status).toBe(200);
         expect(response.body.result.serverInfo).toMatchObject({ name: 'test-server' });
@@ -131,7 +132,7 @@ describe('MCP endpoint auth (integration)', () => {
     it('never passes the caller\'s token on: knowledge-base-api gets this server\'s own', async () => {
         expect.assertions(3);
 
-        const token = await userToken();
+        const token = await TestTokens.user();
         const response = await request.post('/development').set(MCP_HEADERS).set('Authorization', `Bearer ${token}`)
             .send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'search', arguments: { query: 'q' } } });
 

@@ -43,7 +43,7 @@ export class SearchHandler {
         } catch (error) {
             // http-provider reports the API's 400 as a bad gateway; the agent's input is what was wrong.
             if (this.errors.status(error) === 400) {
-                throw new BadRequest('The search was rejected: check `filter` (`key:value` pairs separated by commas, e.g. `area:raw,repos:homelab`) and `query`.');
+                throw new BadRequest('The search was rejected: check `filter` (`key:value` pairs separated by commas, e.g. `type:decision,repos:homelab`) and `query`.');
             }
 
             throw error;

@@ -9,13 +9,14 @@ import type { ConventionsFile } from '../services/ConventionsService.js';
 @Scope(ProviderScope.SINGLETON)
 export class ConventionsMapper extends MappingUtils {
     /** `file` is `null` when the knowledge base names no conventions file. */
-    public toResponse(kb: KnowledgeBaseConfig, file: ConventionsFile | null): ConventionsGetResponse {
+    public toResponse(kb: KnowledgeBaseConfig, id: string, file: ConventionsFile | null): ConventionsGetResponse {
         if (CommonUtils.isNull(file)) {
-            return CommonUtils.buildModelStrict(ConventionsGetResponse, { kb: kb.id, path: null, markdown: null, version: null });
+            return CommonUtils.buildModelStrict(ConventionsGetResponse, { kb: kb.id, id, path: null, markdown: null, version: null });
         }
 
         return CommonUtils.buildModelStrict(ConventionsGetResponse, {
             kb: kb.id,
+            id,
             path: file.path,
             markdown: file.content,
             version: file.version

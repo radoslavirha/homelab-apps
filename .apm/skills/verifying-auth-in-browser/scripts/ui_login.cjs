@@ -7,6 +7,7 @@
 // One login per call, in a fresh 30-second TOTP window (a code is accepted once).
 // <state.json> holds a live Authentik session: write it under $TMPDIR, never into a repo.
 // Prints hop counts only -- never a credential.
+// Uses the browser CHROME_PATH names, when it is set, else Playwright's own.
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
 
@@ -44,7 +45,7 @@ async function settle(page) {
 }
 
 (async () => {
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
     try {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();

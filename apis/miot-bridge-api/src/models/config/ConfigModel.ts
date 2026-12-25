@@ -8,12 +8,13 @@ import { MqttConfigSchema } from './MqttConfig.js';
 import { PollingConfigSchema } from './PollingConfig.js';
 import { LoggerOptionsSchema } from '@radoslavirha/tsed-logger';
 import { OtelConfigSchema } from '@radoslavirha/otel';
+import { MigrationsConfigSchema } from '@radoslavirha/tsed-migrations';
 // From `@radoslavirha/auth`, not the Ts.ED wrapper that re-exports it. The
 // wrapper's barrel also carries `AuthenticationService`, whose `@Injectable()`
 // runs on import — so importing a pure schema factory from there registers a DI
 // provider that every unit test then has to satisfy, and the failure surfaces as
 // an injection error in specs that have nothing to do with authentication.
-import { createAuthConfigSchema } from '@radoslavirha/auth';
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
 import { AuthMethod } from './AuthMethod.enum.js';
 
 /**
@@ -63,10 +64,12 @@ export const ConfigSchema = BaseConfig.extend({
         + 'a configured list replaces that default and an explicit `[]` opts out.'
     ),
     otel: OtelConfigSchema.optional().describe('OpenTelemetry configuration.'),
+    // Optional and defaulted (`APPLY`): a ConfigMap without it parses, so old and new pods can share one.
+    migrations: MigrationsConfigSchema.prefault({}).describe('Database migrations at server start: APPLY applies pending migrations; VERIFY applies nothing and refuses to start while a migration is pending. The `migrate up` command always applies.'),
     /**
      * Required, and tied to the methods this API's routes actually ask for.
      *
-     * `createAuthConfigSchema` turns each `AuthMethod` into a required key of
+     * `AuthConfigSchemaFactory.create` turns each `AuthMethod` into a required key of
      * the block, so a config file that never configured `IDP` fails to parse at
      * boot naming `auth.IDP` — rather than booting healthy and answering 500 on
      * the first `@Authenticate(AuthMethod.Idp)` route. The enum here and the
@@ -78,7 +81,7 @@ export const ConfigSchema = BaseConfig.extend({
      * `auth` block would mean "this API is open", which is the one default this
      * design refuses to have.
      */
-    auth: createAuthConfigSchema(Object.values(AuthMethod)).describe('Authentication configuration.')
+    auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod)).describe('Authentication configuration.')
 });
 
 export type ConfigModel = z.infer<typeof ConfigSchema>;

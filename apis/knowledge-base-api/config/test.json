@@ -45,10 +45,16 @@
             "models": [
                 "test-embed:v1"
             ],
-            "readers": [
-                "knowledge-base-api.reader"
-            ],
-            "conventionsPath": "README.md"
+            "roles": {
+                "READER": ["knowledge-base-development.reader", "knowledge-base-api.reader"],
+                "EDITOR": ["knowledge-base-development.editor", "knowledge-base-api.editor"],
+                "ADMIN": ["knowledge-base-development.admin", "knowledge-base-api.admin"]
+            },
+            "conventionsPath": "README.md",
+            "git": {
+                "contentRoot": "content/",
+                "mirrorRoot": "mirror/"
+            }
         }
     ],
     "indexer": {
@@ -64,6 +70,17 @@
                     "issuer": "https://issuer.test/",
                     "audience": "test-audience",
                     "subjectKind": "human",
+                    "key": {
+                        "source": "value",
+                        "algorithm": "HS256",
+                        "value": "test-secret-not-a-real-key-000000"
+                    }
+                },
+                {
+                    "name": "test-service",
+                    "issuer": "https://service.issuer.test/",
+                    "audience": "test-audience",
+                    "subjectKind": "service",
                     "key": {
                         "source": "value",
                         "algorithm": "HS256",

@@ -21,7 +21,7 @@ export class DocumentsGetHandler {
      * returned. The id is tried as given first, so a path that itself holds a `#` still resolves.
      */
     public async execute(id: string, kb: string | undefined): Promise<DocumentsGetResponse> {
-        const knowledgeBases = this.access.resolve(kb).map((candidate) => candidate.id);
+        const knowledgeBases = (await this.access.serving(kb)).map((candidate) => candidate.id);
         const found = CommonUtils.isEmpty(knowledgeBases) ? [] : await this.find(knowledgeBases, id);
 
         if (CommonUtils.isEmpty(found)) {

@@ -1,7 +1,14 @@
 .git
 .gitignore
-.npmrc
-*.md
+
+# Local secrets, at any depth. The build gets its npm token as a build secret.
+**/.env*
+**/.npmrc*
+
+# Read by people and by the tests, by no build
+**/*.md
+**/*.spec.ts
+**/*.spec.tsx
 
 node_modules
 **/node_modules

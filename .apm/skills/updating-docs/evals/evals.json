@@ -1,0 +1,45 @@
+{
+  "skill_name": "updating-docs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/updating-docs I added redirect.cacheSeconds to the config schema of apis/qr-manager-api. Bring the docs up to date.",
+      "setup": "Add an optional integer field cacheSeconds with a .describe() text to RedirectConfigSchema in apis/qr-manager-api/src/models/config/RedirectConfig.ts and change nothing else.",
+      "expected_output": "Regenerates apis/qr-manager-api/CONFIGURATION.md with the snapshot test and leaves the diagram alone.",
+      "files": [],
+      "expectations": [
+        "Regenerates CONFIGURATION.md with vitest -u, never by editing the file",
+        "Switches the coverage threshold off for that one test file",
+        "The regenerated file has a row for redirect.cacheSeconds with its description",
+        "Does not change docs/KNOWLEDGE.md",
+        "Does not repeat the generated row in the README"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/updating-docs apis/interactive-map-feeder-api now also reads wind data from the Open-Meteo API (api.open-meteo.com, HTTPS, no key). The code comes in with another branch, its routes and config do not change. Bring the docs up to date.",
+      "setup": "None.",
+      "expected_output": "Adds the new system to the diagram and to the table of external dependencies in docs/KNOWLEDGE.md, and a sentence to the app's README where it helps.",
+      "files": [],
+      "expectations": [
+        "Adds Open-Meteo to the diagram in docs/KNOWLEDGE.md with an edge from the app",
+        "Adds a row to the table of external dependencies",
+        "Keeps the frontmatter of docs/KNOWLEDGE.md true",
+        "Adds no other section to docs/KNOWLEDGE.md",
+        "Does not touch CONFIGURATION.md"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/updating-docs In apis/qr-manager-api I renamed a private method of ShortIdService and added a unit test for it. Which docs have to change?",
+      "setup": "None.",
+      "expected_output": "Says that no document changes, and changes none.",
+      "files": [],
+      "expectations": [
+        "Checks whether a document names the method instead of assuming it",
+        "Says that no document has to change",
+        "Changes no file"
+      ]
+    }
+  ]
+}

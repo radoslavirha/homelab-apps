@@ -12,6 +12,7 @@ import {
     type ResolvedHttpProviderEntry
 } from './schemas/provider.schema.js';
 import type { TransportConfig } from './schemas/transport.schema.js';
+import { ApiKeyStrategy } from './strategies/ApiKeyStrategy.js';
 import { JwtSelfSignedStrategy } from './strategies/JwtSelfSignedStrategy.js';
 import { KubernetesServiceAccountStrategy } from './strategies/KubernetesServiceAccountStrategy.js';
 import { NoAuthStrategy } from './strategies/NoAuthStrategy.js';
@@ -136,13 +137,18 @@ export class HttpProviderFactory<K extends string> {
      */
     private createInstance(rawEntry: HttpProviderEntry, key: K): AxiosInstance {
         const entry: ResolvedHttpProviderEntry = HttpProviderEntrySchema.parse(rawEntry);
-        const instance = axios.create({ baseURL: entry.baseURL });
+        const transport = this.resolveTransport(entry);
+        // On a redirect to another origin axios drops `Authorization` by itself, but no other
+        // header: a key in `X-Api-Key` would go along.
+        const instance = axios.create({
+            baseURL: entry.baseURL,
+            sensitiveHeaders: transport?.headers?.map((header) => header.name)
+        });
 
         // Before auth/resilience, so integrations see raw failures first.
         this.onInstanceCreated?.(instance, key, 'client');
 
         const strategy = this.createStrategy(entry, key);
-        const transport = this.resolveTransport(entry);
 
         if (transport) {
             this.attachAuthInterceptor(instance, strategy, transport);
@@ -158,9 +164,12 @@ export class HttpProviderFactory<K extends string> {
      * endpoint. It carries the same resilience policy as the provider itself —
      * an auth endpoint fails like any other dependency, and a hanging token call
      * would otherwise stall every request waiting behind it.
+     *
+     * @param sensitiveHeaders the configured headers of the token request, not sent on to
+     *   another origin by a redirect.
      */
-    private createAuthClient(entry: ResolvedHttpProviderEntry, key: K): AxiosInstance {
-        const client = axios.create();
+    private createAuthClient(entry: ResolvedHttpProviderEntry, key: K, sensitiveHeaders: string[] | undefined): AxiosInstance {
+        const client = axios.create({ sensitiveHeaders });
 
         this.onInstanceCreated?.(client, key, 'auth');
         this.configureResilience(client, entry);
@@ -258,10 +267,14 @@ export class HttpProviderFactory<K extends string> {
             return new KubernetesServiceAccountStrategy(auth);
         }
         if (auth.strategy === AuthStrategy.TokenExchange) {
-            return new TokenExchangeStrategy(auth, this.createAuthClient(entry, key));
+            const headerNames = auth.request.headers?.map((header) => header.name);
+            return new TokenExchangeStrategy(auth, this.createAuthClient(entry, key, headerNames));
         }
         if (auth.strategy === AuthStrategy.JwtSelfSigned) {
             return new JwtSelfSignedStrategy(auth);
+        }
+        if (auth.strategy === AuthStrategy.ApiKey) {
+            return new ApiKeyStrategy(auth);
         }
         return new NoAuthStrategy();
     }

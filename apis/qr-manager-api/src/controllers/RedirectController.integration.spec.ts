@@ -79,6 +79,12 @@ describe('RedirectController (integration)', () => {
         });
     });
 
+    it('is described as open to everybody', () => {
+        expect.assertions(1);
+        const { paths } = getSpec(RedirectController) as unknown as { paths: Record<string, Record<string, { security?: object[] }>> };
+        expect(paths['/r/{slug}']?.get?.security).toEqual([]);
+    });
+
     it('declares the errors its routes raise', () => {
         expect.assertions(1);
         const { paths } = getSpec(RedirectController) as unknown as { paths: Record<string, Record<string, { responses?: object }>> };

@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/health"
+description: "Framework-agnostic health checking: a check contract, a registry that runs checks under per-check deadlines, and an application/health+json report."
+tags: [health]
+---
+
 # @radoslavirha/health
 
 Framework-agnostic health checking: a check contract, a registry that evaluates checks

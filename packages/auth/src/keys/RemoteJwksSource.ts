@@ -71,7 +71,7 @@ export class RemoteJwksSource implements IKeySource {
 
     #resolverFor(key: JwksKey, options: RemoteJwksSourceOptions): RemoteJWKSet {
         const fetchImpl = options.fetch ?? (key.auth === 'serviceAccountToken'
-            ? serviceAccountFetch(options.readServiceAccountToken ?? readProjectedToken)
+            ? RemoteJwksSource.serviceAccountFetch(options.readServiceAccountToken ?? RemoteJwksSource.readProjectedToken)
             : undefined);
 
         return createRemoteJWKSet(new URL(key.uri), {
@@ -87,6 +87,26 @@ export class RemoteJwksSource implements IKeySource {
             ...(fetchImpl ? { [customFetch]: fetchImpl } : {})
         });
     }
+
+    /**
+     * Reads the projected ServiceAccount token, **per fetch, never cached**.
+     *
+     * The kubelet rewrites this file at roughly 80% of the token's lifetime. A
+     * token read once at construction would therefore work for about an hour and
+     * then fail in a way that looks like a permissions problem, long after the
+     * deploy that could be blamed for it.
+     */
+    private static async readProjectedToken(): Promise<string> {
+        return (await readFile(SERVICE_ACCOUNT_TOKEN_PATH, 'utf8')).trim();
+    }
+
+    private static serviceAccountFetch(readToken: () => Promise<string>): FetchImplementation {
+        return async (url, options) => {
+            const headers = new Headers(options.headers);
+            headers.set('Authorization', `Bearer ${await readToken()}`);
+            return fetch(url, { ...options, headers });
+        };
+    }
 }
 
 export interface RemoteJwksSourceOptions {
@@ -101,21 +121,3 @@ export interface RemoteJwksSourceOptions {
      */
     readonly readServiceAccountToken?: () => Promise<string>;
 }
-
-/**
- * Reads the projected ServiceAccount token, **per fetch, never cached**.
- *
- * The kubelet rewrites this file at roughly 80% of the token's lifetime. A
- * token read once at construction would therefore work for about an hour and
- * then fail in a way that looks like a permissions problem, long after the
- * deploy that could be blamed for it.
- */
-const readProjectedToken = async (): Promise<string> =>
-    (await readFile(SERVICE_ACCOUNT_TOKEN_PATH, 'utf8')).trim();
-
-const serviceAccountFetch = (readToken: () => Promise<string>): FetchImplementation =>
-    async (url, options) => {
-        const headers = new Headers(options.headers);
-        headers.set('Authorization', `Bearer ${await readToken()}`);
-        return fetch(url, { ...options, headers });
-    };

@@ -1,3 +1,10 @@
+---
+type: component
+component: "@radoslavirha/tsed-auth"
+description: "Ts.ED wiring for @radoslavirha/auth: the request guard, the endpoint decorators and the injectable Principal."
+tags: [auth, tsed, openapi, testing]
+---
+
 # @radoslavirha/tsed-auth
 
 Ts.ED wiring for [`@radoslavirha/auth`](../auth): the request guard, the endpoint decorators, and the
@@ -34,7 +41,7 @@ fails at boot naming `auth.IDP`, rather than answering 500 on the first guarded 
 export enum AuthMethod { Idp = 'IDP' }
 
 // apis/<api>/src/models/config/ConfigModel.ts
-auth: createAuthConfigSchema(Object.values(AuthMethod))
+auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))
 ```
 
 ## Protecting routes
@@ -65,7 +72,7 @@ could not express.
 
 `AuthMethod` is the **service's own** enum, declared beside `ExternalApi` and for the same reason: a
 shared package cannot know which callers a deployment admits. The decorator takes a plain `string`;
-using the enum at both the decorator and `createAuthConfigSchema` is what keeps the two in step.
+using the enum at both the decorator and `AuthConfigSchemaFactory.create` is what keeps the two in step.
 
 `@CurrentPrincipal()` yields `Principal | undefined` and never a stand-in. It is `undefined` on an
 `@Anonymous()` route, which is the only place a request reaches a handler unverified.
@@ -149,6 +156,10 @@ answering `401` would send a frontend round a login loop with no exit. The refus
 the caller cannot act on it, and naming it enumerates the permission model to anyone holding any valid
 token.
 
+**A client that does not request the `roles` scope gets the same `403`.** Authentik puts roles into the
+token only for that scope, so the caller is refused even though the user holds the role. Check the
+client's scopes before the user's groups.
+
 **Exact strings, no hierarchy, no wildcards.** Whether `admin` implies `reader` belongs to whoever
 issues the roles. In this deployment Authentik answers it with group parentage — `all_groups()`
 returns a user's groups *and their parents*, so a token already lists every role its holder
@@ -195,7 +206,7 @@ That puts `components.securitySchemes.BEARER_JWT` — `{ type: http, scheme: bea
 
 ## Integration tests
 
-`authenticateBearerJwt` mints a valid token and points an agent's every request at it, so a suite needs
+`TestAgentAuthenticator.bearerJwt` mints a valid token and points an agent's every request at it, so a suite needs
 no token variable and no per-call `.set`:
 
 ```ts
@@ -204,7 +215,7 @@ let api: SuperTest.Agent;       // authenticated
 
 beforeEach(async () => {
     request = SuperTest.agent(PlatformTest.callback());
-    api = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+    api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
 });
 
 await api.get('/qr-codes').expect(200);
@@ -222,10 +233,10 @@ is which stays visible at the call site.
 function beside this one rather than a discriminator added to this one: mechanisms differ in what they
 mint *and* where it goes, and a bare `authenticate` would have to lie about one of them.
 
-The token comes from `mintTestToken`'s defaults, which are deliberately the same issuer, audience and
+The token comes from `TestTokenMinter.mint`'s defaults, which are deliberately the same issuer, audience and
 secret a service's `config/test.json` inline-key row uses — so a suite that copies that row needs no
 arguments, and the two cannot drift apart. Vary the caller with
-`authenticateBearerJwt(agent, { subject: 'someone' })`. For a token you already hold — a real one
+`TestAgentAuthenticator.bearerJwt(agent, { subject: 'someone' })`. For a token you already hold — a real one
 captured from a browser, or a deliberately broken one — no helper is needed:
 `agent.set('Authorization', \`Bearer ${token}\`)`.
 

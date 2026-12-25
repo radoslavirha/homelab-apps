@@ -23,7 +23,7 @@ export class FakeTokenVerifier implements ITokenVerifier {
     #outcome: VerificationOutcome;
     #header = 'authorization';
 
-    constructor(outcome: VerificationOutcome = successOutcome()) {
+    constructor(outcome: VerificationOutcome = FakeTokenVerifier.success()) {
         this.#outcome = outcome;
     }
 
@@ -61,37 +61,40 @@ export class FakeTokenVerifier implements ITokenVerifier {
         this.#outcome = outcome;
         return this;
     }
-}
 
-/** A verified outcome carrying a plausible human principal. */
-export const successOutcome = (principal: Partial<Principal> = {}): VerificationOutcome => ({
-    reason: VerificationReason.Ok,
-    principal: {
-        subject: 'test-subject',
-        kind: 'human',
-        displayName: 'Test User',
-        roles: [],
-        issuer: 'https://issuer.test/',
-        ...principal
+    /** A verified outcome carrying a plausible human principal. */
+    public static success(principal: Partial<Principal> = {}): VerificationOutcome {
+        return {
+            reason: VerificationReason.Ok,
+            principal: {
+                subject: 'test-subject',
+                kind: 'human',
+                displayName: 'Test User',
+                roles: [],
+                issuer: 'https://issuer.test/',
+                ...principal
+            }
+        };
     }
-});
 
-/** A failed outcome, for any reason other than `ok`. */
-export const failureOutcome = (
-    reason: Exclude<VerificationReason, typeof VerificationReason.Ok>,
-    detail?: string
-): VerificationOutcome => ({ reason, detail });
+    /** A failed outcome, for any reason other than `ok`. */
+    public static failure(
+        reason: Exclude<VerificationReason, typeof VerificationReason.Ok>,
+        detail?: string
+    ): VerificationOutcome {
+        return { reason, detail };
+    }
 
-/**
- * Wraps one verifier as the registry an `Authenticator` takes.
- *
- * Most tests care about a single entry; spelling out a `Map` at every call site
- * would be noise that says nothing about what is under test.
- */
-export const verifiersFor = (
-    verifier: ITokenVerifier,
-    method: string = TEST_METHOD
-): AuthVerifiers => new Map([[method, verifier]]);
+    /**
+     * Wraps one verifier as the registry an `Authenticator` takes.
+     *
+     * Most tests care about a single entry; spelling out a `Map` at every call site
+     * would be noise that says nothing about what is under test.
+     */
+    public static verifiersFor(verifier: ITokenVerifier, method: string = TEST_METHOD): AuthVerifiers {
+        return new Map([[method, verifier]]);
+    }
+}
 
 /**
  * The method name the test kit uses when a test does not care which.

@@ -17,7 +17,8 @@ const hit = CommonUtils.buildModelStrict(SearchHitDTO, {
     snippet: 'a **pod**',
     date: null,
     url: 'https://example.test/raw/a.md',
-    metadata: { area: 'raw' },
+    metadata: { type: 'gotcha' },
+    computed: { area: 'raw' },
     demoted: false
 });
 
@@ -41,7 +42,8 @@ describe('SearchResultMapper', () => {
             heading: 'Fact',
             snippet: 'a **pod**',
             score: 0.016393,
-            metadata: { area: 'raw' }
+            metadata: { type: 'gotcha' },
+            computed: { area: 'raw' }
         }));
         expect(result).not.toHaveProperty('id');
     });

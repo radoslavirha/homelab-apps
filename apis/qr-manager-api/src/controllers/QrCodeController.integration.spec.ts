@@ -10,7 +10,7 @@ import { QrCode } from '../models/QrCode.js';
 import { QrErrorCorrection } from '../models/QrErrorCorrection.enum.js';
 import { QrImageFormat } from '../models/QrImageFormat.enum.js';
 import { QrType } from '../models/QrType.enum.js';
-import { authenticateBearerJwt, mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { getSpec } from '@tsed/schema';
 import { QrCodeController } from './QrCodeController.js';
 
@@ -43,7 +43,7 @@ describe('QrCodeController (integration)', () => {
      * and means an authenticated agent cannot also serve the 401 tests.
      *
      * The token is minted from `config/test.json`'s inline-key issuer row, whose
-     * issuer, audience and secret are `mintTestToken`'s own defaults — so no
+     * issuer, audience and secret are `TestTokenMinter.mint`'s own defaults — so no
      * arguments are needed and the two cannot drift apart.
      */
     let api: SuperTest.Agent;
@@ -55,7 +55,7 @@ describe('QrCodeController (integration)', () => {
         qrImageService = PlatformTest.get<QrImageService>(QrImageService);
     });
     beforeEach(async () => {
-        api = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
     });
     afterEach(PlatformTest.reset);
     afterEach(vi.restoreAllMocks);
@@ -263,8 +263,23 @@ describe('QrCodeController (integration)', () => {
             await request.get('/qr-codes/671b00000000000000000001/image?size=32').expect(400);
         });
 
+        it('accepts the maximum size', async () => {
+            expect.assertions(1);
+            vi.spyOn(qrCodeService, 'getById').mockResolvedValue(sampleModel());
+            const renderSpy = vi.spyOn(qrImageService, 'render')
+                .mockResolvedValue({ contentType: 'image/png', body: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+
+            await request.get('/qr-codes/671b00000000000000000001/image?format=png&size=1024').expect(200);
+
+            expect(renderSpy).toHaveBeenCalledWith(
+                'http://localhost:4011/x7k2',
+                QrImageFormat.PNG,
+                { size: 1024, ecLevel: undefined }
+            );
+        });
+
         it('returns 400 when the size parameter is above the maximum', async () => {
-            await request.get('/qr-codes/671b00000000000000000001/image?size=5000').expect(400);
+            await request.get('/qr-codes/671b00000000000000000001/image?format=png&size=1025').expect(400);
         });
 
         it('returns 404 when the QR code does not exist', async () => {
@@ -280,7 +295,7 @@ describe('QrCodeController (integration)', () => {
         });
 
         it('refuses a token signed by somebody else', async () => {
-            const forged = await mintTestToken({ secret: 'a-different-secret-0000000000000' });
+            const forged = await TestTokenMinter.mint({ secret: 'a-different-secret-0000000000000' });
 
             await request.get('/qr-codes').set('Authorization', `Bearer ${forged}`).expect(401);
         });
@@ -288,13 +303,13 @@ describe('QrCodeController (integration)', () => {
         it('refuses a valid token minted for another audience', async () => {
             // The refusal that separates "a token" from "a token for us". The
             // signature is perfectly good; the token simply is not ours.
-            const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+            const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
 
             await request.get('/qr-codes').set('Authorization', `Bearer ${elsewhere}`).expect(401);
         });
 
         it('refuses an expired token', async () => {
-            const stale = await mintTestToken({ expiresIn: '-5m' });
+            const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
 
             await request.get('/qr-codes').set('Authorization', `Bearer ${stale}`).expect(401);
         });
@@ -306,7 +321,7 @@ describe('QrCodeController (integration)', () => {
         it('leaks nothing about why the credential was refused', async () => {
             // The operator-facing detail names the audience that did not match.
             // Handing it over tells an attacker which part to fix next.
-            const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+            const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
             const response = await request.get('/qr-codes').set('Authorization', `Bearer ${elsewhere}`);
 
             expect(JSON.stringify(response.body)).not.toContain('some-other-api');

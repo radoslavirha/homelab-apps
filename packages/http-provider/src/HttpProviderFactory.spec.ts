@@ -1,6 +1,8 @@
 import { type AxiosAdapter, type AxiosInstance } from 'axios';
 import AxiosMockAdapter from 'axios-mock-adapter';
 import { readFile } from 'node:fs/promises';
+import { createServer, type IncomingHttpHeaders, type RequestListener, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CircuitState, isTaskCancelledError } from '@radoslavirha/resilience';
 import { AuthStrategy } from './schemas/auth.schema.js';
@@ -177,6 +179,22 @@ describe('HttpProviderFactory', () => {
             await instance.get('/health');
             expect(mock.history['get']?.[0]?.headers?.['Authorization']).toBe('Bearer k8s-token');
             mock.restore();
+        });
+    });
+
+    describe('api-key strategy', () => {
+        it('sends the key as a bearer token through the default transport', async () => {
+            expect.assertions(1);
+            const factory = new HttpProviderFactory({
+                api: { baseURL: 'http://api.test', auth: { strategy: AuthStrategy.ApiKey, key: { source: 'value', value: 'the-key' } } }
+            });
+            const client = factory.get('api');
+            const mock = new MockAdapter(transport(client));
+            mock.onGet('/resource').reply(200, {});
+
+            await client.get('/resource');
+
+            expect(mock.history.get[0].headers?.['Authorization']).toBe('Bearer the-key');
         });
     });
 
@@ -791,6 +809,103 @@ describe('HttpProviderFactory', () => {
 
             expect(response.data).toEqual({ via: 'request-adapter' });
             expect(requestAdapter).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    // Real servers: following a redirect is the Node transport's work, which an adapter mock replaces.
+    describe('redirects', () => {
+        const servers: Server[] = [];
+
+        const listen = async (listener: RequestListener): Promise<string> => {
+            const server = createServer(listener);
+            servers.push(server);
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+            return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+        };
+
+        /** Answers every request with JSON and keeps the headers it was sent. */
+        const listenRecording = async (): Promise<{ url: string; received: IncomingHttpHeaders[] }> => {
+            const received: IncomingHttpHeaders[] = [];
+            const url = await listen((request, response) => {
+                received.push(request.headers);
+                response.setHeader('Content-Type', 'application/json').end('{"access_token":"t1"}');
+            });
+            return { url, received };
+        };
+
+        afterEach(async () => {
+            await Promise.all(servers.splice(0).map((server) => new Promise((resolve) => server.close(resolve))));
+        });
+
+        it('sends no transport header to another origin', async () => {
+            expect.assertions(4);
+            const other = await listenRecording();
+            const baseURL = await listen((_, response) => response.writeHead(302, { Location: `${other.url}/data` }).end());
+            const client = new HttpProviderFactory({
+                'test-api': {
+                    baseURL,
+                    auth: {
+                        strategy: AuthStrategy.ApiKey,
+                        key: { source: 'value', value: 'k1' },
+                        transport: {
+                            headers: [
+                                { name: 'X-Api-Key', credential: 'value' },
+                                { name: 'X-Client-Secret', value: 's1' }
+                            ]
+                        }
+                    }
+                }
+            }).get('test-api');
+
+            await client.get('/data', { headers: { 'X-Trace': 'kept' } });
+
+            expect(other.received).toHaveLength(1);
+            expect(other.received[0]).not.toHaveProperty('x-api-key');
+            expect(other.received[0]).not.toHaveProperty('x-client-secret');
+            expect(other.received[0]).toHaveProperty('x-trace', 'kept');
+        });
+
+        it('keeps the transport headers on a redirect within the same origin', async () => {
+            expect.assertions(1);
+            const received: IncomingHttpHeaders[] = [];
+            const baseURL = await listen((request, response) => {
+                if (request.url === '/old') {
+                    response.writeHead(302, { Location: '/new' }).end();
+                    return;
+                }
+                received.push(request.headers);
+                response.end('{}');
+            });
+            const client = new HttpProviderFactory({
+                'test-api': { baseURL, auth: { transport: { headers: [{ name: 'X-Api-Key', value: 'k1' }] } } }
+            }).get('test-api');
+
+            await client.get('/old');
+
+            expect(received).toEqual([expect.objectContaining({ 'x-api-key': 'k1' })]);
+        });
+
+        it('sends no configured header of the token request to another origin', async () => {
+            expect.assertions(2);
+            const api = await listenRecording();
+            const other = await listenRecording();
+            const auth = await listen((_, response) => response.writeHead(302, { Location: `${other.url}/token` }).end());
+            const client = new HttpProviderFactory({
+                'test-api': {
+                    baseURL: api.url,
+                    auth: {
+                        strategy: AuthStrategy.TokenExchange,
+                        request: { method: 'GET', url: `${auth}/token`, headers: [{ name: 'X-Client-Secret', value: 's1' }] },
+                        tokenExtractor: 'access_token',
+                        transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+                    }
+                }
+            }).get('test-api');
+
+            await client.get('/data');
+
+            expect(other.received).toHaveLength(1);
+            expect(other.received[0]).not.toHaveProperty('x-client-secret');
         });
     });
 

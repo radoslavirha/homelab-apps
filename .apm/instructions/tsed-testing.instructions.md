@@ -1,6 +1,6 @@
 ---
-description: "Ts.ED + Vitest testing conventions for this monorepo. Use when writing or reviewing unit/integration tests for APIs and MCP servers: services, handlers, mappers, controllers, repositories."
-applyTo: "{apis,mcp}/**/*.spec.ts"
+description: "Ts.ED + Vitest testing conventions for this monorepo. Use when writing or reviewing unit/integration tests for APIs, MCP servers and the packages without React: services, handlers, mappers, controllers, repositories."
+applyTo: "{apis,mcp}/**/*.spec.ts,packages/{auth,health,http-provider,miot-device,otel,resilience,tsed-*}/**/*.spec.ts"
 ---
 
 # Ts.ED Testing Conventions
@@ -37,7 +37,7 @@ vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.conf
 
 Importing `@radoslavirha/tsed-auth` registers its `AuthenticationService` provider, which
 `PlatformTest.create` cannot build without the app's `AuthProvider` — keep token helpers
-(`mintTestToken`) in a file only the integration specs import. A unit spec whose provider injects
+(`TestTokenMinter.mint`) in a file only the integration specs import. A unit spec whose provider injects
 `PrincipalService` imports `'../providers/AuthProvider.js'` for its side effect, and sets the caller
 with a spy:
 

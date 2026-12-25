@@ -1,0 +1,28 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+});
+
+describe('main', () => {
+    it('starts the app without building code from text, which the script policy of nginx.conf reports', async () => {
+        expect.assertions(2);
+        document.body.innerHTML = '<div id="root"></div>';
+        const config = { apiBaseURL: 'https://api.test', auth: { type: 'local-api-key' } };
+        vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(config)))));
+        const built: unknown[][] = [];
+        vi.stubGlobal('Function', new Proxy(Function, {
+            construct: (target, args) => {
+                built.push(args);
+                return Reflect.construct(target, args) as object;
+            }
+        }));
+
+        await import('./main.js');
+
+        expect(await screen.findByLabelText('API key')).toBeInTheDocument();
+        expect(built).toEqual([]);
+    });
+});

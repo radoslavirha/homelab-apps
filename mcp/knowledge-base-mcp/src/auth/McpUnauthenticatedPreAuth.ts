@@ -1,6 +1,6 @@
 import type { AuthInfo } from '@modelcontextprotocol/server';
-import { Authenticator, credentialSourceOf, VerifierType } from '@radoslavirha/auth';
-import { ObjectUtils, StringUtils } from '@radoslavirha/utils';
+import { Authenticator, HeaderCredentialSource, RoleMapping, VerifierType } from '@radoslavirha/auth';
+import { StringUtils } from '@radoslavirha/utils';
 import { logger } from '@tsed/di';
 import type { PlatformContext } from '@tsed/platform-http';
 import type { McpServerUnauthenticatedConfig } from '../models/config/McpServerAuthConfig.js';
@@ -26,7 +26,7 @@ export class McpUnauthenticatedPreAuth {
         this.#authenticator = new Authenticator({
             [method]: {
                 type: VerifierType.Unauthenticated,
-                roles: ObjectUtils.values(auth.roles).filter(StringUtils.isNotEmpty),
+                roles: new RoleMapping(auth.roles).roles(),
                 defaultSubject: auth.defaultSubject,
                 subjectHeader: auth.subjectHeader,
                 subjectKind: auth.subjectKind
@@ -42,7 +42,7 @@ export class McpUnauthenticatedPreAuth {
 
     public async preAuth($ctx: PlatformContext): Promise<AuthInfo> {
         const headers = Object.fromEntries(Object.entries($ctx.request.headers).map(([name, value]) => [name, StringUtils.isString(value) ? value : undefined]));
-        const decision = await this.#authenticator.authenticate(credentialSourceOf(headers), [this.method]);
+        const decision = await this.#authenticator.authenticate(new HeaderCredentialSource(headers), [this.method]);
 
         // The unauthenticated verifier never refuses; a refusal here is a bug, not a caller to turn away.
         if (!decision.allowed) {

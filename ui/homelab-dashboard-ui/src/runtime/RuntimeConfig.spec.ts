@@ -1,9 +1,25 @@
+import { ConfigDocs } from '@radoslavirha/tsed-configuration';
 import { describe, expect, it } from 'vitest';
 import { AppConfigSchema } from './RuntimeConfig.js';
 
 const minimal = { unifi: {}, serverPattern: '^server(\\d+)\\.example\\.com$' };
 
+const intro = [
+    'The browser loads `config.json` from the server that serves the app, before the app starts. The',
+    'validating container reads the same file with the same schema when the pod starts, and an invalid file',
+    'stops the pod there.',
+    '',
+    'Everyone who can open the app can read the file, so it never holds a secret.'
+].join('\n');
+
 describe('AppConfigSchema', () => {
+    it('is documented by CONFIGURATION.md', async () => {
+        expect.assertions(1);
+
+        await expect(ConfigDocs.render(AppConfigSchema, { title: 'homelab-dashboard-ui', intro }))
+            .toMatchFileSnapshot('../../CONFIGURATION.md');
+    });
+
     it('accepts a minimal config and applies defaults', () => {
         const config = AppConfigSchema.parse(minimal);
 

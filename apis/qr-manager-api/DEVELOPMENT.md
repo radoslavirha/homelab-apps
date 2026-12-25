@@ -1,132 +1,79 @@
 # qr-manager-api — DEVELOPMENT
 
+What the API does and how to call it: [README.md](./README.md). Every configuration key:
+[CONFIGURATION.md](./CONFIGURATION.md).
+
 ## Run locally
 
+Once per machine, pnpm needs the registry token: [Getting started](../../docs/README.md#getting-started).
+
 ```bash
-# 1. From repo root, install workspace deps. Requires NODE_AUTH_TOKEN in .env.
-set -a && . ./.env && set +a
+# 1. In the repository root.
 pnpm install
 
-# 2. Spin up MongoDB (any local instance works; defaults match config/localhost.json).
-docker run -d --name qr-mongo -p 27017:27017 mongo:7
+# 2. The shared packages the API imports. Again after a change in packages/.
+pnpm --filter="qr-manager-api^..." build
 
-# 3. Start the API. Loads config/localhost.json (NODE_ENV=localhost).
-cd apis/qr-manager-api
-pnpm start
+# 3. Any local MongoDB works.
+docker run -d --name qr-mongo -p 27017:27017 mongo:8
+
+# 4. Reads config/localhost.json (see below) and restarts on a change.
+pnpm --filter=qr-manager-api start
 ```
 
-Swagger UI is served at <http://localhost:4011/>. The redirect endpoint is `GET /:slug`.
+Swagger UI is then at <http://localhost:4002/>.
 
-## Authentication
+`config/localhost.json` is gitignored, so a fresh clone has none and the API refuses to start. Write it
+from [CONFIGURATION.md](./CONFIGURATION.md), with:
 
-`config/localhost.json` is **gitignored**, so the `auth` block is not handed to you — add it, or the
-API refuses to boot:
+- `server.httpPort` `4002`: the dev server of `qr-manager-ui` proxies to that port;
+- `mongodb.enabled` `true` and `mongodb.url` `mongodb://localhost:27017/qr-manager`;
+- one entry in `auth.IDP.trustedIssuers` for the client that `qr-manager-ui` signs in with: `issuer` is
+  `auth.issuer` of its [`public/config.json`](../../ui/qr-manager-ui/public/config.json), `audience` its
+  `auth.clientId`, and the key is the issuer's JWKS.
 
-```jsonc
-"auth": {
-    "IDP": {
-        "type": "bearer-jwt",
-        "trustedIssuers": [{
-            "name": "idp-sandbox",
-            "issuer": "https://auth.irha.cz/application/o/qr-manager-server1-sandbox/",
-            "audience": "qr-manager-server1-sandbox",
-            "subjectKind": "human",
-            "key": {
-                "source": "jwks",
-                "uri": "https://auth.irha.cz/application/o/qr-manager-server1-sandbox/jwks/"
-            }
-        }]
-    }
-}
-```
-
-**Refuses to boot, not "boots unauthenticated".** `ConfigModel` declares
-`createAuthConfigSchema(Object.values(AuthMethod))` over its own
-[AuthMethod.enum.ts](./src/models/config/AuthMethod.enum.ts), so `IDP` is a required key: forget it
-and the config fails to parse with `auth.IDP` in the error. There is no disable flag and no
-observe-only mode — every such switch is a state where a forgotten key leaves the API up, healthy and
-open.
-
-**The real IdP, not a local secret.** `localhost:5173` is a registered redirect URI on the sandbox
-applications, so `pnpm --filter=qr-manager-ui dev` completes a genuine login and sends a genuine
-RS256 token here — the same token, the same JWKS and the same code path production will use. There is
-nothing to mint and nothing to fake.
-
-The boot log names every trusted issuer with its audience. When a token is rejected, that line is the
-answer nine times in ten — `iss` and `aud` are compared exactly, and nobody spots the mismatch without
-seeing both sides.
+With that entry a login in the UI (`pnpm --filter=qr-manager-ui dev`) sends a genuine token here, checked
+by the same code as in production. The boot log names every trusted issuer with its audience: when a token
+is refused, compare them with the token's `iss` and `aud` first, both must match exactly.
 
 `config/test.json` uses an inline HS256 key instead, so the integration tests verify a real signature
-with no network at all.
+without a network.
 
 ## Smoke test
 
-`/qr-codes` answers `401` without a token — that is the point, not a fault. Get one by signing in through the UI (`pnpm --filter=qr-manager-ui dev`) and copying it from
-devtools, then pass it as `-H "Authorization: Bearer $TOKEN"`. `GET /r/:slug`, `/health*` and
-`GET /qr-codes/:id/image` stay open.
+`/qr-codes` answers `401` without a token. Sign in through the UI, copy the access token from the
+`Authorization` header of a request in the browser's developer tools, and export it as `TOKEN`.
 
 ```bash
-# Create a QR mapping
-curl -s -X POST http://localhost:4011/qr-codes \
+# Create a record; the response holds its id and slug
+curl -s -X POST http://localhost:4002/qr-codes \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"targetURL":"https://example.com","label":"Demo","type":"other"}' | jq
 
 # List
-curl -s http://localhost:4011/qr-codes | jq
+curl -s http://localhost:4002/qr-codes -H "Authorization: Bearer $TOKEN" | jq
 
-# Resolve via the printed URL (replace <slug>)
-curl -i http://localhost:4011/<slug>
+# Follow a printed code (no token)
+curl -i http://localhost:4002/r/<slug>
 
-# Download the SVG image
-curl -s 'http://localhost:4011/qr-codes/<id>/image?format=svg' > qr.svg
+# Download the image (no token)
+curl -s 'http://localhost:4002/qr-codes/<id>/image?format=svg' > qr.svg
 ```
 
 ## Test
 
 ```bash
-pnpm test            # vitest run with coverage
-pnpm test:watch      # interactive
+pnpm --filter=qr-manager-api test
 ```
 
-Coverage is enforced at 95% across `services/`, `handlers/` and `mappers/`. Storage repositories, controllers, models and OTel bootstrap are excluded — they are validated by the integration test that boots the Ts.ED platform and by manual smoke tests against a real MongoDB.
+Docker has to run: the tests start their own MongoDB. Coverage thresholds and what they leave out are in
+[vitest.config.ts](./vitest.config.ts). Controllers are left out there because integration specs cover
+them.
 
-## Build
+## Slugs
 
-```bash
-pnpm build           # tsc --noEmit + swc emit to dist/
-```
-
-## Layered architecture
-
-```text
-Controller   ─► Handler   ─► Service   ─► Repository (DTO)   ─► Mongoose
-                                          ↑
-                                          Mapper (DTO ↔ Model)
-                              ↑
-                              ResponseMapper (Model → public response)
-```
-
-- **Controllers** are thin — only schema decorators and a delegating call to a handler.
-- **Handlers** orchestrate one use case. They never touch Mongoose directly.
-- **Services** hold reusable logic (slug allocation with retry, image rendering, repo orchestration).
-- **Repositories** speak DTOs only. Domain model construction is the mapper's job.
-- **Mappers** are bi-directional and pure. They do not call services.
-
-## Slug allocator
-
-`ShortIdService` returns a 4-char `[a-z0-9]` slug via nanoid. The Mongo collection has a unique index on `slug`; `QrCodeMongoService.create` retries up to 5× on `E11000` against that index before throwing `Conflict`. With only hundreds of expected records the collision rate is well below 1%, so the retry loop very rarely fires more than once.
-
-## Config
-
-Loaded by `@radoslavirha/tsed-configuration` from `config/<NODE_ENV>.json`. Schema is in [src/models/config/ConfigModel.ts](./src/models/config/ConfigModel.ts):
-
-| Key | Type | Required | Description |
-| --- | --- | --- | --- |
-| `server.httpPort` | number | yes | HTTP port. |
-| `mongodb.enabled` | boolean | yes | Set to `true` in production. |
-| `mongodb.url` | string | when enabled | Mongo connection string. |
-| `mongodb.connectionOptions.{user,pass}` | string | when enabled | Mongo credentials. |
-| `redirect.baseURL` | string | yes | Public host where this API serves `GET /:slug`. Combined with the generated slug to compose the URL encoded into the printed QR image (e.g. `https://qr.home/x7k2`). Distinct from per-record `targetURL` (free-form, stored in DB — can point to google, an internal app, anything). Trailing slashes are stripped. |
-| `logger.level` | string | no | Log level (default `info`). |
-| `otel.*` | object | no | OpenTelemetry exporter URLs. |
+`QrCodeService.create` inserts with a random slug and tries again with a new one when MongoDB reports a
+duplicate on the `slug` index; after `INSERT_ATTEMPTS` it answers with a conflict. A duplicate on another
+index is an error at once. A slug is only four characters so that a printed code stays small, and with
+hundreds of records a second attempt is already rare.

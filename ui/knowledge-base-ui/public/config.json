@@ -1,0 +1,7 @@
+{
+    "apiBaseURL": "http://localhost:5175/api",
+    "basePath": "/",
+    "auth": {
+        "type": "unauthenticated"
+    }
+}

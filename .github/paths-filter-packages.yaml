@@ -9,6 +9,7 @@ resilience: packages/resilience/**
 tsed-auth: packages/tsed-auth/**
 tsed-health: packages/tsed-health/**
 tsed-http-provider: packages/tsed-http-provider/**
+tsed-migrations: packages/tsed-migrations/**
 tsed-resilience: packages/tsed-resilience/**
 ui-auth: packages/ui-auth/**
 ui-kit: packages/ui-kit/**

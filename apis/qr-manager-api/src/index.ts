@@ -6,9 +6,10 @@ import { CommonUtils, ObjectUtils } from '@radoslavirha/utils';
 import { Server } from './Server.js';
 import { injector } from '@tsed/di';
 import { ConfigService } from './services/ConfigService.js';
+import { MongooseSettingsFactory } from './services/MongooseSettingsFactory.js';
 import { SwaggerDocs } from './models/SwaggerDocs.enum.js';
 import { Logger } from '@radoslavirha/tsed-logger';
-import { describeAuthConfig } from '@radoslavirha/tsed-auth';
+import { AuthConfigDescriber } from '@radoslavirha/tsed-auth';
 
 /**
  * Signals that should drain and shut down gracefully.
@@ -46,13 +47,7 @@ try {
         ...config.server,
         api: config.api,
         swagger: new SwaggerProvider(swaggerConfig).config,
-        mongoose: ObjectUtils.isEnabled(config.config.mongodb) ? [
-            {
-                id: 'default',
-                url: config.config.mongodb.url,
-                connectionOptions: config.config.mongodb.connectionOptions
-            }
-        ] : undefined
+        mongoose: MongooseSettingsFactory.create(config.config.mongodb)
     };
 
     const platform = await Platform.bootstrap(configuration);
@@ -62,7 +57,7 @@ try {
     // issuer and audience printed here are the answer nine times in ten — they
     // have to match the token's own claims exactly, and that comparison is the
     // one nobody makes by eye without seeing both sides.
-    const auth = describeAuthConfig(config.config.auth);
+    const auth = AuthConfigDescriber.describe(config.config.auth);
     logger[auth.level](auth.message, { event: 'AUTH_CONFIG', issuers: auth.issuers });
 
     // Flips /health/ready to 503, waits for in-flight requests, then stops. Ts.ED has no

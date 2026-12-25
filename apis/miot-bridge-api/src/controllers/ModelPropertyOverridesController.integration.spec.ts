@@ -2,7 +2,7 @@ import { describe, beforeEach, afterEach, expect, it } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
-import { authenticateBearerJwt, mintTestToken } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { Server } from '../Server.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
 import { getSpec } from '@tsed/schema';
@@ -25,7 +25,10 @@ describe('ModelPropertyOverridesController (integration)', () => {
         // A second agent carrying a valid token as a default header. Two agents
         // rather than one, because `agent.set` is sticky — an authenticated
         // agent cannot also serve the anonymous cases.
-        api = await authenticateBearerJwt(SuperTest.agent(PlatformTest.callback()));
+        // Carries the admin role, because the write routes here require it.
+        api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), {
+            claims: { roles: ['miot-bridge.admin'] }
+        });
     });
     afterEach(() => TestContainersMongo.reset());
 
@@ -44,7 +47,7 @@ describe('ModelPropertyOverridesController (integration)', () => {
             });
 
             it('refuses a token signed by somebody else', async () => {
-                const forged = await mintTestToken({ secret: 'a-different-secret-0000000000000' });
+                const forged = await TestTokenMinter.mint({ secret: 'a-different-secret-0000000000000' });
 
                 await call(request).set('Authorization', `Bearer ${forged}`).expect(401);
             });
@@ -60,23 +63,50 @@ describe('ModelPropertyOverridesController (integration)', () => {
             });
         });
 
+        describe('authorization, on top of authentication', () => {
+            const withRoles = (...roles: string[]) =>
+                TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), { claims: { roles } });
+
+            const writes: ReadonlyArray<readonly [string, string]> = [
+                ['post', '/model-property-overrides'],
+                ['delete', '/model-property-overrides/671b00000000000000000001']
+            ];
+            const reads: ReadonlyArray<readonly [string, number]> = [
+                ['/model-property-overrides', 200]
+            ];
+
+            it.each(writes)('%s %s refuses a verified caller without the admin role', async (method, path) => {
+                const reader = await withRoles('miot-bridge.reader');
+                const nobody = await withRoles();
+
+                await reader[method as 'post'](path).expect(403);
+                await nobody[method as 'post'](path).expect(403);
+            });
+
+            it.each(reads)('get %s needs no role', async (path, status) => {
+                const nobody = await withRoles();
+
+                await nobody.get(path).expect(status);
+            });
+        });
+
         describe('the refusals that separate a token from a token for us', () => {
             const probe = () => request.get('/model-property-overrides');
 
             it('refuses a valid token minted for another audience', async () => {
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses a valid token from another issuer', async () => {
-                const elsewhere = await mintTestToken({ issuer: 'https://not-our-idp.test/' });
+                const elsewhere = await TestTokenMinter.mint({ issuer: 'https://not-our-idp.test/' });
 
                 await probe().set('Authorization', `Bearer ${elsewhere}`).expect(401);
             });
 
             it('refuses an expired token', async () => {
-                const stale = await mintTestToken({ expiresIn: '-5m' });
+                const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
 
                 await probe().set('Authorization', `Bearer ${stale}`).expect(401);
             });
@@ -88,11 +118,28 @@ describe('ModelPropertyOverridesController (integration)', () => {
             it('leaks nothing about why the credential was refused', async () => {
                 // The operator-facing detail names the audience that did not match.
                 // Handing it back tells an attacker which part to fix next.
-                const elsewhere = await mintTestToken({ audience: 'some-other-api' });
+                const elsewhere = await TestTokenMinter.mint({ audience: 'some-other-api' });
                 const response = await probe().set('Authorization', `Bearer ${elsewhere}`);
 
                 expect(JSON.stringify(response.body)).not.toContain('some-other-api');
             });
+        });
+    });
+
+    describe('Overrides', () => {
+        it('creates, lists and deletes an override', async () => {
+            expect.assertions(2);
+            const created = await api.post('/model-property-overrides')
+                .send({ model: 'xiaomi.vacuum.c102gl', key: 'turbo-fan', siid: 2, piid: 4, access: ['READ'], values: [] })
+                .expect(201);
+
+            const listed = await api.get('/model-property-overrides').expect(200);
+            expect(listed.body.overrides).toEqual([expect.objectContaining({ id: created.body.id, key: 'turbo-fan' })]);
+
+            await api.delete(`/model-property-overrides/${created.body.id}`).expect(204);
+
+            const remaining = await api.get('/model-property-overrides').expect(200);
+            expect(remaining.body.overrides).toEqual([]);
         });
     });
 
