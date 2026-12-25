@@ -104,7 +104,7 @@ links:
 
 - **A service writing for a person** must name them in `On-Behalf-Of`; without it the answer is `400`. A caller is a service when its trusted issuer says so (`subjectKind: "service"`; the default is `human`).
 - **A person** writes under the `sub` of their own token and leaves the header out. Naming somebody else is refused with `403`.
-- **Under an `unauthenticated` auth entry** a missing header falls back to that entry's subject, and under a `local-api-key` one (*API keys*) to the name of the user whose key was sent.
+- **Under an `unauthenticated` auth entry** a missing header falls back to that entry's subject.
 
 ```mermaid
 sequenceDiagram

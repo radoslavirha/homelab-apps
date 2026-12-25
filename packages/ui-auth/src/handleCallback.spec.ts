@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleCallback } from './handleCallback.js';
 import { createAuthClient } from './createAuthClient.js';
+import { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
 import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 import type { UserManager } from 'oidc-client-ts';
 
@@ -19,6 +20,13 @@ describe('handleCallback', () => {
         at('?code=abc&state=xyz');
 
         await expect(handleCallback(new UnauthenticatedAuthClient())).resolves.toEqual({ result: 'no-session' });
+    });
+
+    it('reports no-session for an API key, whatever the URL carries', async () => {
+        at('?code=abc&state=xyz');
+        const apiKeyClient = new LocalApiKeyAuthClient({ storageKey: 'test.api-key', verify: vi.fn() });
+
+        await expect(handleCallback(apiKeyClient)).resolves.toEqual({ result: 'no-session' });
     });
 
     it('completes a login', async () => {

@@ -1,8 +1,10 @@
 import { InMemoryWebStorage, UserManager, WebStorageStateStore } from 'oidc-client-ts';
 import type { AuthConfig, OidcAuthConfig } from './AuthConfig.js';
+import type { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
 import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
-export type AuthClient = UserManager | UnauthenticatedAuthClient;
+/** `LocalApiKeyAuthClient` is built by the app itself: it needs a request only the app knows. */
+export type AuthClient = UserManager | UnauthenticatedAuthClient | LocalApiKeyAuthClient;
 
 /**
  * Every Authentik-specific decision lives here, so the rest of the app — and
@@ -41,8 +43,8 @@ export type AuthClient = UserManager | UnauthenticatedAuthClient;
  *   Authentik publishes no `check_session_iframe` to point it at.
  */
 export function createAuthClient(config: OidcAuthConfig): UserManager;
-export function createAuthClient(config: AuthConfig): AuthClient;
-export function createAuthClient(config: AuthConfig): AuthClient {
+export function createAuthClient(config: AuthConfig): UserManager | UnauthenticatedAuthClient;
+export function createAuthClient(config: AuthConfig): UserManager | UnauthenticatedAuthClient {
     if (config.type === 'unauthenticated') {
         return new UnauthenticatedAuthClient();
     }

@@ -65,6 +65,12 @@ describe('RuntimeConfigSchema', () => {
         expect(parsed.auth).toEqual({ type: 'unauthenticated' });
     });
 
+    it('accepts sign-in with an API key', () => {
+        const parsed = RuntimeConfigSchema.parse({ apiBaseURL: 'http://localhost:4003', auth: { type: 'local-api-key' } });
+
+        expect(parsed.auth).toEqual({ type: 'local-api-key' });
+    });
+
     it('rejects a config without the auth block', () => {
         expect(RuntimeConfigSchema.safeParse({ apiBaseURL: 'http://localhost:4003' }).success).toBe(false);
     });

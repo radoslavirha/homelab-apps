@@ -13,6 +13,14 @@ export class KnowledgeBaseApiClient {
         private readonly options: KnowledgeBaseApiClientOptions = {}
     ) {}
 
+    /**
+     * The answer to the first request of the app, as it is and reported to nobody. Sign-in reads from
+     * it whether a token is accepted: the route needs a caller, and nothing more than that.
+     */
+    public checkAccess(): Promise<Response> {
+        return this.send('/knowledge-bases', this.options.getAccessToken?.());
+    }
+
     public async getKnowledgeBases(): Promise<KnowledgeBasesGetResponseDTO> {
         const body = await this.get<KnowledgeBasesGetResponseDTO>('/knowledge-bases');
         if (!Array.isArray(body?.knowledgeBases)) {
@@ -69,24 +77,31 @@ export class KnowledgeBaseApiClient {
     }
 
     private async get<T>(path: string): Promise<T> {
-        const headers = new Headers();
         const token = this.options.getAccessToken?.();
-        if (token) {
-            headers.set('Authorization', `Bearer ${token}`);
-        }
 
         let response: Response;
         try {
-            response = await fetch(`${this.apiBaseURL}${path}`, { headers });
+            response = await this.send(path, token);
         } catch (error) {
             this.options.onOutcome?.(classifyError());
             throw error;
         }
         this.options.onOutcome?.(classifyResponse(response));
+        if (response.status === 401 && token) {
+            this.options.onTokenRefused?.(token);
+        }
 
         if (!response.ok) {
             throw new Error(`Request failed with ${response.status}: ${await response.text()}`);
         }
         return response.json() as Promise<T>;
+    }
+
+    private async send(path: string, token: string | undefined): Promise<Response> {
+        const headers = new Headers();
+        if (token) {
+            headers.set('Authorization', `Bearer ${token}`);
+        }
+        return fetch(`${this.apiBaseURL}${path}`, { headers });
     }
 }
