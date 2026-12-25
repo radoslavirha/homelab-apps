@@ -18,8 +18,8 @@ interface Props {
     config: RuntimeConfig;
 }
 
-const AuthControls = () => {
-    const { username, logout } = useAuth();
+const AuthControls = ({ onLogout }: { onLogout: () => void }) => {
+    const { username } = useAuth();
 
     // Only ever rendered inside <Protected>, so the user is authenticated by
     // construction — there is no anonymous or loading branch to handle.
@@ -31,7 +31,7 @@ const AuthControls = () => {
               flow ends the IdP session, so this signs you out of every app behind
               it rather than leaving a session that silently signs you back in.
             */}
-            <button className="app-nav-link" onClick={() => void logout()}>Log out</button>
+            <button className="app-nav-link" onClick={onLogout}>Log out</button>
         </>
     );
 };
@@ -59,10 +59,24 @@ const Protected = ({ children }: { children: ReactNode }) => {
 
 /** The nav is part of the application, so it stays hidden until sign-in too. */
 const HeaderNav = () => {
-    const { state } = useAuth();
+    const { state, logout } = useAuth();
+    // Held here and not in AuthControls: sign-out drops the local user before it redirects,
+    // so the controls can be gone by the time it fails.
+    const [logoutError, setLogoutError] = useState<string>();
+
+    const logOut = async () => {
+        setLogoutError(undefined);
+        try {
+            await logout();
+        } catch {
+            setLogoutError('Could not reach the sign-in service. You may still be signed in.');
+        }
+    };
+
+    const alert = logoutError && <p role="alert">{logoutError}</p>;
 
     if (state !== 'authenticated') {
-        return null;
+        return alert || null;
     }
 
     return (
@@ -73,7 +87,8 @@ const HeaderNav = () => {
             <NavLink to="/admin/new" className={({ isActive }) => `app-nav-link${isActive ? ' active' : ''}`}>
                 New
             </NavLink>
-            <AuthControls />
+            <AuthControls onLogout={() => void logOut()} />
+            {alert}
         </nav>
     );
 };

@@ -19,8 +19,8 @@ interface Props {
     config: RuntimeConfig;
 }
 
-const AuthControls = () => {
-    const { username, logout } = useAuth();
+const AuthControls = ({ onLogout }: { onLogout: () => void }) => {
+    const { username } = useAuth();
 
     // Only rendered once HeaderNav has seen a signed-in user.
     return (
@@ -31,7 +31,7 @@ const AuthControls = () => {
               flow ends the IdP session, so this signs you out of every app behind
               it rather than leaving a session that silently signs you back in.
             */}
-            <button className="btn btn--ghost btn--sm" onClick={() => void logout()}>Log out</button>
+            <button className="btn btn--ghost btn--sm" onClick={onLogout}>Log out</button>
         </>
     );
 };
@@ -60,15 +60,30 @@ const Protected = ({ client, children }: { client: AuthClient; children: ReactNo
 
 /** The identity control; the unauthenticated mode has no identity, so nothing shows. */
 const HeaderNav = () => {
-    const { state } = useAuth();
+    const { state, logout } = useAuth();
+    // Held here and not in AuthControls: sign-out drops the local user before it redirects,
+    // so the controls can be gone by the time it fails.
+    const [logoutError, setLogoutError] = useState<string>();
+
+    const logOut = async () => {
+        setLogoutError(undefined);
+        try {
+            await logout();
+        } catch {
+            setLogoutError('Could not reach the sign-in service. You may still be signed in.');
+        }
+    };
+
+    const alert = logoutError && <p role="alert">{logoutError}</p>;
 
     if (state !== 'authenticated') {
-        return null;
+        return alert || null;
     }
 
     return (
         <nav className="app-nav">
-            <AuthControls />
+            <AuthControls onLogout={() => void logOut()} />
+            {alert}
         </nav>
     );
 };

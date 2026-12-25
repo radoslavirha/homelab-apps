@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { App } from './App.js';
 import type { QrCode } from './api/types.js';
@@ -66,6 +67,53 @@ afterEach(() => {
 });
 
 describe('<App />', () => {
+    describe('when the sign-in service cannot be reached', () => {
+        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+
+        it('tells the user that Sign in failed', async () => {
+            const login = vi.fn(unreachable);
+            useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined, login });
+            Object.assign(globalThis, { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response('{"items":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }))) });
+            window.history.replaceState(null, '', '/admin');
+            render(<App config={config()} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /sign in/i }));
+
+            expect(login).toHaveBeenCalled();
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service');
+        });
+
+        it('tells the user that Log out failed', async () => {
+            const logout = vi.fn(unreachable);
+            useAuth.mockReturnValue({ ...authenticated, logout });
+            Object.assign(globalThis, { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response('{"items":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }))) });
+            window.history.replaceState(null, '', '/admin');
+            render(<App config={config()} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
+
+            expect(logout).toHaveBeenCalled();
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service');
+        });
+
+        it('keeps saying that Log out failed after the local user is gone', async () => {
+            // The real sign-out drops the local user before it builds the redirect.
+            const logout = vi.fn(() => {
+                useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined });
+                return unreachable();
+            });
+            useAuth.mockReturnValue({ ...authenticated, logout });
+            Object.assign(globalThis, { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response('{"items":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }))) });
+            window.history.replaceState(null, '', '/admin');
+            render(<App config={config()} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in');
+            expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
+        });
+    });
+
     it('renders the list page and shows fetched QR codes', async () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [sample] }), {
             status: 200,

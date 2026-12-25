@@ -147,6 +147,50 @@ afterEach(() => {
 });
 
 describe('<App />', () => {
+    describe('when the sign-in service cannot be reached', () => {
+        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+
+        it('tells the user that Sign in failed', async () => {
+            const login = vi.fn(unreachable);
+            useAuth.mockReturnValue({ ...session, state: 'anonymous', username: undefined, login });
+            Object.assign(globalThis, { fetch: vi.fn<typeof fetch>().mockImplementation(answer) });
+            render(<App config={config()} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /sign in/i }));
+
+            expect(login).toHaveBeenCalled();
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service');
+        });
+
+        it('tells the user that Log out failed', async () => {
+            const logout = vi.fn(unreachable);
+            useAuth.mockReturnValue({ ...session, logout });
+            Object.assign(globalThis, { fetch: vi.fn<typeof fetch>().mockImplementation(answer) });
+            render(<App config={config()} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
+
+            expect(logout).toHaveBeenCalled();
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service');
+        });
+
+        it('keeps saying that Log out failed after the local user is gone', async () => {
+            // The real sign-out drops the local user before it builds the redirect.
+            const logout = vi.fn(() => {
+                useAuth.mockReturnValue({ ...session, state: 'anonymous', username: undefined });
+                return unreachable();
+            });
+            useAuth.mockReturnValue({ ...session, logout });
+            Object.assign(globalThis, { fetch: vi.fn<typeof fetch>().mockImplementation(answer) });
+            render(<App config={config()} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in');
+            expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
+        });
+    });
+
     it('loads the graph with no sign-in and no token when unauthenticated', async () => {
         expect.assertions(4);
         useAuth.mockReturnValue({ ...session, state: 'unauthenticated', username: undefined, getAccessToken: () => undefined });
