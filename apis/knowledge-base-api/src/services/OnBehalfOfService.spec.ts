@@ -1,13 +1,14 @@
 import { LOCAL_API_KEY_ISSUER, UNAUTHENTICATED_ISSUER, type Principal } from '@radoslavirha/auth';
 import { PrincipalService } from '@radoslavirha/tsed-auth';
-import { BadRequest, Unauthorized } from '@tsed/exceptions';
+import { BadRequest, Forbidden, Unauthorized } from '@tsed/exceptions';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // registers the AuthenticationService override bound to this API's config
 import '../providers/AuthProvider.js';
 import { OnBehalfOfService } from './OnBehalfOfService.js';
 
-const verified: Principal = { subject: 'ak-development-kb-mcp-client_credentials', kind: 'service', roles: [], issuer: 'https://issuer.test/' };
+const service: Principal = { subject: 'ak-development-kb-mcp-client_credentials', kind: 'service', roles: [], issuer: 'https://issuer.test/' };
+const person: Principal = { subject: 'jdoe', kind: 'human', roles: [], issuer: 'https://issuer.test/' };
 const unauthenticated: Principal = { subject: 'developer', kind: 'human', roles: [], issuer: UNAUTHENTICATED_ISSUER };
 const localApiKeyUser: Principal = { subject: 'jdoe', kind: 'human', roles: [], issuer: LOCAL_API_KEY_ISSUER };
 
@@ -27,8 +28,8 @@ describe('OnBehalfOfService', () => {
     afterEach(PlatformTest.reset);
     afterEach(() => vi.restoreAllMocks());
 
-    describe('behind an IdP', () => {
-        beforeEach(() => callerIs(verified));
+    describe('for a service behind an IdP', () => {
+        beforeEach(() => callerIs(service));
 
         it('takes the header the caller sent', () => {
             expect(author.resolve('akadmin')).toBe('akadmin');
@@ -37,6 +38,40 @@ describe('OnBehalfOfService', () => {
         it('refuses an absent header: a service account\'s sub is nobody\'s username', () => {
             expect(() => author.resolve(undefined)).toThrow(BadRequest);
         });
+    });
+
+    describe('for a person behind an IdP', () => {
+        beforeEach(() => callerIs(person));
+
+        it('takes the person\'s own subject when the header is absent', () => {
+            expect(author.resolve(undefined)).toBe('jdoe');
+        });
+
+        it('accepts a header that names the person', () => {
+            expect(author.resolve('jdoe')).toBe('jdoe');
+        });
+
+        it('refuses a header that names somebody else', () => {
+            expect(() => author.resolve('akadmin')).toThrow(Forbidden);
+        });
+
+        it('refuses a malformed header as malformed', () => {
+            expect(() => author.resolve('a b')).toThrow(BadRequest);
+            expect(() => author.resolve('')).toThrow(BadRequest);
+        });
+
+        it('refuses a subject that is no username', () => {
+            callerIs({ ...person, subject: 'j doe' });
+
+            expect(() => author.resolve(undefined)).toThrow(BadRequest);
+        });
+    });
+
+    it('holds a device to its own subject, as a person', () => {
+        callerIs({ ...person, subject: 'sensor-1', kind: 'device' });
+
+        expect(author.resolve(undefined)).toBe('sensor-1');
+        expect(() => author.resolve('jdoe')).toThrow(Forbidden);
     });
 
     describe('under an unauthenticated auth entry', () => {

@@ -20,6 +20,9 @@ import { KnowledgeBaseTelemetry } from '../otel/KnowledgeBaseTelemetry.js';
 import { ConfigService } from './ConfigService.js';
 import { IndexerService } from './IndexerService.js';
 import { KnowledgeBaseSettingsService } from './KnowledgeBaseSettingsService.js';
+import { LinkExtractorService } from './LinkExtractorService.js';
+import { MarkdownChunkerService } from './MarkdownChunkerService.js';
+import { ParserProcessService } from './ParserProcessService.js';
 
 const NOTE = `---
 date: 2026-01-01
@@ -415,6 +418,47 @@ describe('IndexerService', () => {
         expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows).toEqual([{ external_id: 'raw/note.md' }]);
     });
 
+    describe('a document that takes too long to parse', () => {
+        const LONG = TestFakes.sourceDocument('raw/long.md', TestFakes.longDocument(8000));
+
+        beforeEach(async () => {
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, parser: { timeoutMs: 1_000, maxHeapMb: 512 } });
+        });
+
+        it('is logged and skipped, and the next one is indexed', async () => {
+            expect.assertions(3);
+
+            const { log } = indexer as unknown as { log: BaseLogger };
+            const error = vi.spyOn(log, 'error').mockReturnValue(undefined);
+
+            sources.adapter.next = { upserts: [LONG, TestFakes.sourceDocument('raw/note.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+
+            await expect(indexer.index(dev, MANUAL)).resolves.toMatchObject({ cursor: 'c1', upserted: 1 });
+            expect((await postgres.query<{ external_id: string }>('SELECT external_id FROM documents')).rows).toEqual([{ external_id: 'raw/note.md' }]);
+            expect(error).toHaveBeenCalledExactlyOnceWith('Document takes longer than 1 s to process; skipped.', {
+                event: 'INDEXER_DOCUMENT_SKIPPED',
+                knowledgeBase: 'development',
+                externalId: 'raw/long.md'
+            });
+        });
+
+        it('keeps the row it had, at the current links and chunks versions', async () => {
+            expect.assertions(2);
+
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/long.md', NOTE)], deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+            await postgres.query('UPDATE documents SET links_version = 0, chunks_version = 0');
+            sources.adapter.next = { upserts: [LONG], deletes: [], cursor: 'c2', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect((await postgres.query<{ content: string }>('SELECT content FROM documents')).rows).toEqual([{ content: NOTE }]);
+            expect(await count(`SELECT count(*) AS n FROM documents WHERE links_version = ${LinkExtractorService.VERSION} AND chunks_version = ${MarkdownChunkerService.VERSION}`)).toBe(1);
+        });
+    });
+
     describe('an OKF bundle as the content root', () => {
         /** The OKF repo's `acme_retail` example under `content/`, plus the cases it lacks. */
         const bundle = (): Record<string, string> => {
@@ -507,6 +551,26 @@ describe('IndexerService', () => {
                 { path: '.ok/config.yml', revision: 'c1' },
                 { path: '.ok/config.yml', revision: 'c1' }
             ]);
+        });
+
+        it('stops while a document is parsed, skipping nothing', async () => {
+            expect.assertions(4);
+
+            const stop = new AbortController();
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const { log } = indexer as unknown as { log: BaseLogger };
+            const error = vi.spyOn(log, 'error');
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, parser: { timeoutMs: 30_000, maxHeapMb: 512 } });
+            await PlatformTest.get<ParserProcessService>(ParserProcessService).scan('text');
+            sources.adapter.next = { upserts: [TestFakes.sourceDocument('raw/long.md', TestFakes.longDocument(20_000))], deletes: [], cursor: 'c1', complete: true };
+            setTimeout(() => stop.abort(SHUTDOWN), 500);
+
+            await expect(indexer.index(dev, { ...MANUAL, signal: stop.signal })).rejects.toBe(SHUTDOWN);
+            expect(error).not.toHaveBeenCalled();
+            expect(await count('SELECT count(*) AS n FROM documents')).toBe(0);
+            expect(await PlatformTest.get<KnowledgeBaseRepository>(KnowledgeBaseRepository).getCursor('development')).toBeNull();
         });
 
         it('stops embedding mid-way as an interruption, not an embedder failure, keeping what it stored', async () => {
@@ -709,15 +773,6 @@ describe('IndexerService', () => {
             await indexer.index(dev, MANUAL);
 
             expect(await links()).toEqual([['content/b.md', 'content/a.md', 'internal']]);
-        });
-    });
-
-    describe('chunk', () => {
-        it('cuts markdown at sections, skipping the frontmatter', () => {
-            const chunks = indexer.chunk(dev, TestFakes.settings(dev), TestFakes.sourceDocument('raw/note.md', NOTE));
-
-            expect(chunks.map((chunk) => chunk.heading)).toEqual(['Fact', 'How to apply']);
-            expect(chunks.some((chunk) => chunk.body.includes('type: gotcha'))).toBe(false);
         });
     });
 });

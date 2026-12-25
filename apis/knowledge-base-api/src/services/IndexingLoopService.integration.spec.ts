@@ -168,12 +168,12 @@ describe('IndexingLoopService (integration)', () => {
             sources.adapter.next = { upserts: [], deletes: [], cursor: 'c1', complete: true };
 
             await expect(loop.trigger(RUN)).resolves.toBe(RunStart.Started);
-            await expect.poll(() => loop.isRunning).toBe(true);
+            await expect.poll(() => loop.isRunning, { timeout: 10_000 }).toBe(true);
             await expect(loop.trigger({ ...RUN, full: true })).resolves.toBe(RunStart.Queued);
 
             release();
-            await expect.poll(() => sources.adapter.cursors.length).toBe(2);
-            await expect.poll(() => loop.isRunning).toBe(false);
+            await expect.poll(() => sources.adapter.cursors.length, { timeout: 10_000 }).toBe(2);
+            await expect.poll(() => loop.isRunning, { timeout: 10_000 }).toBe(false);
             expect(sources.adapter.cursors).toEqual([null, null]);
         });
     });

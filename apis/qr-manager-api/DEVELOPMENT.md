@@ -8,8 +8,7 @@ What the API does and how to call it: [README.md](./README.md). Every configurat
 Once per machine, pnpm needs the registry token: [Getting started](../../docs/README.md#getting-started).
 
 ```bash
-# 1. In the repository root. .env holds NODE_AUTH_TOKEN for GitHub Packages.
-set -a && . ./.env && set +a
+# 1. In the repository root.
 pnpm install
 
 # 2. The shared packages the API imports. Again after a change in packages/.

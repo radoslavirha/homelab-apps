@@ -28,7 +28,7 @@ ok()  { printf '  \033[32mPASS\033[0m %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf '  \033[31mFAIL\033[0m %s\n' "$1"; fail=$((fail + 1)); }
 
 cat > "$WORK/Dockerfile" <<'EOF'
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 RUN apk add --no-cache jq
 COPY healthz.conf /etc/nginx/snippets/healthz.conf
 COPY 05-validate-runtime-config.sh /docker-entrypoint.d/

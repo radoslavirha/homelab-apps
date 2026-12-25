@@ -35,7 +35,7 @@ Use case: print a QR code once; change the target URL at any time without reprin
 | GET | `/qr-codes/:id` | **Yes** | Get record by MongoDB id |
 | PUT | `/qr-codes/:id` | **Yes** | Update `targetURL`, `label`, `type`, `active`; `null` or wrong-typed fields → 400 |
 | DELETE | `/qr-codes/:id` | **Yes** | Delete record |
-| GET | `/qr-codes/:id/image` | — | Render QR image. Query: `format=svg\|png`, `size` (px, PNG only, default 512), `ecLevel=L\|M\|Q\|H`, `download=1` (send `Content-Disposition: attachment` named `<slug>.<format>`) |
+| GET | `/qr-codes/:id/image` | — | Render QR image. Query: `format=svg\|png`, `size` (px, PNG only, 64–1024, default 512), `ecLevel=L\|M\|Q\|H`, `download=1` (send `Content-Disposition: attachment` named `<slug>.<format>`) |
 
 ## Configuration
 
@@ -113,8 +113,7 @@ never the app's code (a lint rule enforces it); see
   "label": "human readable name",
   "type": "iot-device | plant | other",
   "active": true,
-  "qrURL": "{redirect.baseURL}/x7k2",
-  "imageURL": "{baseURL}/qr-codes/{id}/image"
+  "qrURL": "{redirect.baseURL}/x7k2"
 }
 ```
 

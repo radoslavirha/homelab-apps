@@ -191,22 +191,23 @@ describe('GitSourceAdapter', () => {
             ]);
         });
 
-        it('builds documents with metadata, computed fields, title, date, the blob SHA as version and a link to the indexed commit', async () => {
+        it('builds documents with metadata, computed fields, title, name, date, the blob SHA as version and a link to the indexed commit', async () => {
             expect.assertions(3);
 
             const { upserts } = await changes(null);
             const [note, spec, mirror] = upserts;
 
             expect(note).toMatchObject({
-                title: 'A note',
+                title: null,
+                name: '2026-01-09-note',
                 date: '2026-10-13',
                 url: 'https://github.test/someone/kb/blob/head/content/raw/2026-01-09-note.md',
                 version: 'sha-note',
                 metadata: { type: 'decision', repos: ['homelab'], date: '2026-10-13' },
                 computed: { area: 'raw' }
             });
-            expect(spec).toMatchObject({ title: 'A spec', date: '2026-10-14', metadata: { status: 'draft' }, computed: { area: 'work' } });
-            expect(mirror).toMatchObject({ title: 'Architecture', date: null, metadata: {}, computed: { area: 'homelab' } });
+            expect(spec).toMatchObject({ title: null, date: '2026-10-14', metadata: { status: 'draft' }, computed: { area: 'work' } });
+            expect(mirror).toMatchObject({ title: null, name: 'architecture', date: null, metadata: {}, computed: { area: 'homelab' } });
         });
 
         it('refuses a truncated tree rather than indexing part of it as complete', async () => {

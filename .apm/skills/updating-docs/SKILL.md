@@ -39,3 +39,4 @@ Name no deployment's hosts, clients or instances. Frontmatter: root `AGENTS.md`,
 
 Only when an app, a protocol or an external system is added or removed: then the diagram and the table of external
 dependencies both change. It holds nothing else. A new app or package is also a row in the root `README.md`.
+Deploying a new app is not part of this: ask the user to type `/onboarding-to-homelab`.
