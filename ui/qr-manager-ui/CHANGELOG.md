@@ -1,5 +1,18 @@
 # qr-manager-ui
 
+## 0.14.0
+
+### Minor Changes
+
+- [#602](https://github.com/radoslavirha/homelab-apps/pull/602) [`93a08c4`](https://github.com/radoslavirha/homelab-apps/commit/93a08c406ab011be21bb1ad40cddbf46dd0f4ef8) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A new look on top of Mantine. A cog in the header opens a menu with the theme (System, Light or Dark, remembered by the browser) and, where there is a login, who is signed in and Log out.
+
+### Patch Changes
+
+- [#601](https://github.com/radoslavirha/homelab-apps/pull/601) [`cbfbd90`](https://github.com/radoslavirha/homelab-apps/commit/cbfbd909c537c81058a83a4474a22451b850cd8f) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Sign in and Log out now show an error message when the sign-in service cannot be reached, instead of doing nothing.
+- Updated dependencies [[`cbfbd90`](https://github.com/radoslavirha/homelab-apps/commit/cbfbd909c537c81058a83a4474a22451b850cd8f), [`a1616f9`](https://github.com/radoslavirha/homelab-apps/commit/a1616f9e476feda830a056359fafd6c7764f7784), [`93a08c4`](https://github.com/radoslavirha/homelab-apps/commit/93a08c406ab011be21bb1ad40cddbf46dd0f4ef8)]:
+  - @radoslavirha/ui-kit@1.2.0
+  - @radoslavirha/ui-auth@0.4.0
+
 ## 0.13.16
 
 ### Patch Changes

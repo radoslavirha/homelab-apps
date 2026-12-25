@@ -1,5 +1,11 @@
 # @radoslavirha/resilience
 
+## 0.3.0
+
+### Minor Changes
+
+- [#600](https://github.com/radoslavirha/homelab-apps/pull/600) [`cc40a49`](https://github.com/radoslavirha/homelab-apps/commit/cc40a496d22b8b2946fe3b9a24698f63d6dce9be) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A circuit breaker can open at low call rates with the new `circuitBreaker.minimumCalls` key, so `/health` reports a ČHMÚ outage once the key is set.
+
 ## 0.2.7
 
 ### Patch Changes

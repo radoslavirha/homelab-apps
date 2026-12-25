@@ -1,5 +1,14 @@
 # knowledge-base
 
+## 2.1.1
+
+### Patch Changes
+
+- [#599](https://github.com/radoslavirha/homelab-apps/pull/599) [`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - `/health` reports an upstream as degraded while the circuit breaker of its token request is open.
+- Updated dependencies [[`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf), [`7023f47`](https://github.com/radoslavirha/homelab-apps/commit/7023f47fcd065127c341a762d5bbc26757aa5051)]:
+  - @radoslavirha/tsed-http-provider@0.3.0
+  - @radoslavirha/tsed-health@0.3.11
+
 ## 2.1.0
 
 ### Minor Changes

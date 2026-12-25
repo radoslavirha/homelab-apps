@@ -1,5 +1,11 @@
 # @radoslavirha/ui-auth
 
+## 0.4.0
+
+### Minor Changes
+
+- [#597](https://github.com/radoslavirha/homelab-apps/pull/597) [`a1616f9`](https://github.com/radoslavirha/homelab-apps/commit/a1616f9e476feda830a056359fafd6c7764f7784) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Add `LocalApiKeyAuthClient` and `LocalApiKeyAuthConfigSchema`: sign-in with an API key the browser remembers, for a UI that adds the variant to its own configuration. `useAuth()` gains `refuseAccessToken(token)`, for an app to report a `401`.
+
 ## 0.3.1
 
 ### Patch Changes
