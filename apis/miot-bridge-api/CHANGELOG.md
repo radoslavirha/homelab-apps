@@ -1,5 +1,13 @@
 # miot-bridge
 
+## 0.33.2
+
+### Patch Changes
+
+- [#603](https://github.com/radoslavirha/homelab-apps/pull/603) [`b9e1ddd`](https://github.com/radoslavirha/homelab-apps/commit/b9e1dddb5a137da26daa2df95c9a001fd94347cb) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Publish every property change. One seen in a poll tick without a trace never left the service, kept the shutdown waiting until its hard deadline, and stopped the service from subscribing again after a reconnect. The shutdown also finishes when the broker connection is gone.
+- Updated dependencies [[`b9e1ddd`](https://github.com/radoslavirha/homelab-apps/commit/b9e1dddb5a137da26daa2df95c9a001fd94347cb)]:
+  - @radoslavirha/otel@0.7.3
+
 ## 0.33.1
 
 ### Patch Changes
