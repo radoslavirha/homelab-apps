@@ -101,6 +101,20 @@ describe('KnowledgeBasesController (integration)', () => {
         expect(response.body.knowledgeBases.map((kb: { id: string }) => kb.id)).toEqual(['development']);
     });
 
+    it('lists a knowledge base without its git block when its source cannot name its repository', async () => {
+        expect.assertions(2);
+
+        // GitHub unreachable after an index run made the adapter forget the repository.
+        vi.spyOn(sources.adapter, 'repository').mockRejectedValue(new Error('connect ETIMEDOUT'));
+
+        const response = await get(await TestTokens.reader());
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+            knowledgeBases: [{ id: 'development', linkId: 'development', level: 'READER', source: 'GIT' }]
+        });
+    });
+
     it('answers 401 without a token and 403 to a caller that may read no knowledge base', async () => {
         expect.assertions(2);
 
