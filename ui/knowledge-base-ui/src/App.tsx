@@ -116,14 +116,14 @@ const useSessionApiStatus = (apiBaseURL: string) => {
             return;
         }
         const dropStatus = () => report({ kind: 'success' });
-        if (window.navigator.onLine) {
+        if (window.navigator.onLine || status !== 'unreachable') {
             dropStatus();
             return;
         }
-        // Offline, the status says so and stays. Coming back online restores the one before it, which goes then.
+        // The status says that the browser is offline, and stays until it is back. The one before it goes then too.
         window.addEventListener('online', dropStatus);
         return () => window.removeEventListener('online', dropStatus);
-    }, [signedOut, report]);
+    }, [signedOut, status, report]);
 
     // Tell the pages when the API comes back, so one whose load failed can retry.
     const [recoveryCount, setRecoveryCount] = useState(0);

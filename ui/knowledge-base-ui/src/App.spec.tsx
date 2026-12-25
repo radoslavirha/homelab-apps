@@ -562,6 +562,8 @@ describe('<App />', () => {
     describe('sign-in with an API key', () => {
         const STORAGE_KEY = 'knowledge-base-ui.api-key';
         const keyConfig = config({ auth: { type: 'local-api-key' } });
+        /** Whatever the status banner says. It has no role, unlike the message of the form. */
+        const BANNER = /^(Cannot reach Knowledge Base API|Knowledge Base API (is having problems|did not accept))/;
 
         /** The API of these tests accepts one key, until it is told to accept another one. */
         let acceptedKey = 'key-1';
@@ -623,7 +625,7 @@ describe('<App />', () => {
             expect(screen.getByLabelText('API key')).toHaveValue('key-2');
             expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
             // The form has said it; the banner speaks of a session, and there is none.
-            expect(screen.getAllByRole('alert')).toHaveLength(1);
+            expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
         });
 
         it('does not ask with a remembered key', async () => {
@@ -732,12 +734,15 @@ describe('<App />', () => {
             expect(screen.queryByText('Cannot reach Knowledge Base API.')).not.toBeInTheDocument();
         });
 
-        it('goes on saying that the browser is offline after Log out, and then drops what it knew about the API', async () => {
+        it.each([
+            { name: 'had problems', respond: () => Promise.resolve(new Response('boom', { status: 503 })) },
+            { name: 'could not be reached', respond: () => Promise.reject(new TypeError('Failed to fetch')) }
+        ])('goes on saying that the browser is offline after Log out, and then drops that the API $name', async ({ respond }) => {
             expect.assertions(2);
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
-            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+            keyCheckingFetch.mockImplementation(respond);
             render(<App config={keyConfig} />);
-            await screen.findByText(/having problems — retrying/);
+            await screen.findByText(BANNER);
             setOnline(false);
 
             await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
@@ -745,7 +750,21 @@ describe('<App />', () => {
             expect(screen.getByText('Cannot reach Knowledge Base API.')).toBeInTheDocument();
 
             setOnline(true);
-            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+        });
+
+        it('drops on Log out what an API that answers without a network said', async () => {
+            expect.assertions(1);
+            window.localStorage.setItem(STORAGE_KEY, 'key-1');
+            keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+            vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+            render(<App config={keyConfig} />);
+            await screen.findByText(/having problems — retrying/);
+
+            await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+            await screen.findByLabelText('API key');
+
+            expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
         });
     });
 });
