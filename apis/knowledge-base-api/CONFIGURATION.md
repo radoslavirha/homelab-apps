@@ -21,6 +21,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`embeddings`](#embeddings) |  | Embedding models served by Ollama. |
 | [`knowledgeBases`](#knowledgebases) | yes | Every knowledge base this service indexes and serves. |
 | [`indexer`](#indexer) |  | The background indexing loop. |
+| [`parser`](#parser) |  | The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped. |
 | [`search`](#search) |  | Hybrid search tuning. |
 | [`facets`](#facets) |  | The facets of the documents a knowledge base holds. |
 | [`health`](#health) |  | Health endpoint configuration. |
@@ -2021,6 +2022,17 @@ Optional. Default `{}`.
 | `indexer.initialDelayMs` | integer (≥ 0) |  | `5000` | Delay from startup to the first run of the background loop. |
 | `indexer.fetchConcurrency` | integer (≥ 1, ≤ 16) |  | `4` | Source documents fetched in parallel. |
 | `indexer.maxScheduledEmbeddings` | integer (≥ 0) |  | `300` | Largest embedding backlog a scheduled run takes on, per model. A bigger one — a new model, a first build, a large import — waits for `POST /reindex`: a full embed saturates the Ollama node for ~25 minutes and evicts its chat model, so it is started by hand. |
+
+## parser
+
+The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `parser.timeoutMs` | integer (≥ 1000) |  | `10000` | Longest time one document may take. Documents are processed one at a time, so this is also how long a write may wait for another document. |
+| `parser.maxHeapMb` | integer (≥ 64) |  | `128` | JavaScript heap of the process, in MB. Its whole memory is larger; leave room for it in the container's memory limit. |
 
 ## search
 

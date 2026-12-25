@@ -109,7 +109,8 @@ sequenceDiagram
     participant G as GitHub contents API
     participant I as Indexer
     C->>A: PUT /documents (kb, id, content, version) + On-Behalf-Of
-    A->>A: EDITOR level, path under contentRoot, frontmatter parses, no secret
+    A->>A: EDITOR level, path under contentRoot, frontmatter parses
+    A->>A: in the parser process: no secret, title, chunks and links within the limits
     A->>G: read .ok/config.yml + schemas at the branch tip
     A->>A: schemas in scope validate the frontmatter (finding = 400)
     A->>G: PUT the file, sha = version
@@ -133,6 +134,8 @@ Reason: <reason>            (deletes only)
 **Writes go only under the content root**, and there are no rights inside it: an `EDITOR` may create (`PUT` without `version`), rewrite (`PUT` with `version`) and delete any `.md` path under the content root, at any depth (`content/users/jdoe/a/b.md`). Refused with `400`: a path outside the content root, under the mirror root or `skillsPath`, with an empty, `.` or `..` segment, or not ending in `.md`. Every write gets the generic checks: a frontmatter, when there is one, must be closed and parse as a YAML 1.2 mapping with no key written twice. Then the knowledge base's own frontmatter schemas (*Rules*), read at the branch tip, validate it; a document that breaks them is refused with `400 { name: BAD_REQUEST, message, status, errors: [{ name: RULES_FINDING, file, path, message }] }`, one entry per finding (`file` the schema, `path` the key in the frontmatter, dot-separated, empty for the frontmatter as a whole), and the `message` lists them too. Nothing is committed.
 
 **Anything that looks like a secret is refused**, in the content, the message or the reason: private keys, provider token formats, JWTs, a credential in a URL, a secret word with a value (`password: …` holding a digit), a `kv/…` path, and long high-entropy strings mixing cases and digits. Every rule breaks with `400` and says what to change, never the secret.
+
+**A document that takes too long to parse is refused** with `400`, before anything is committed: the write runs the same parsing as an index run, under the same limits (*Parsing*).
 
 **`version` is the document's revision as the source checks it — for git, the file's blob SHA** — the same value `GET /documents` returns. A rewrite or delete sends it to GitHub as `sha`; GitHub refuses the commit when the file has another blob, and refuses a create of a file that exists. On a refusal the API reads the file on the branch and answers:
 
@@ -198,9 +201,10 @@ flowchart TD
     L -->|"taken"| KB["for each knowledge base"]
     KB --> CH["settings at the tip, then source.changes(cursor): compare or full tree"]
     CH --> RU["rules at the new commit: .ok/config.yml + schemas"]
-    RU --> PA["parse: metadata, computed, title, version"]
+    RU --> PA["parser process: title, chunks, links"]
+    PA -->|"over a limit"| SK["skip the document, logged"]
     PA --> VA["validate frontmatter: findings logged, document still indexed"]
-    VA --> UP["links + chunk + upsert documents, chunks and links"]
+    VA --> UP["upsert documents, chunks and links"]
     UP --> DE["delete what is gone"]
     DE --> CU["store cursor"]
     CU --> EM["embed pending chunks (Ollama)"]
@@ -215,12 +219,13 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
                                       comparison of ≥300 files (counted before roots and extensions
                                       filter them)
     rules at the new cursor           .ok/config.yml + its schema files, once per commit; never fails the run
-    validate frontmatter              by the schemas in scope; findings logged and counted, never skipped
+    title                             frontmatter title, else the first H1, else the file name
     links                             markdown links and frontmatter superseded_by, see below
     chunk                             markdown (parsed as mdast: setext headings count, a heading
                                       inside HTML, a list or a quote does not): H2/H3 sections,
                                       heading path on each, split at paragraphs over maxChars,
                                       never inside code or HTML (tables keep their header row)
+    validate frontmatter              by the schemas in scope; findings logged and counted, never skipped
     upsert documents + chunks + links chunks reconciled by hash — unchanged text keeps its vectors
     copy vectors to identical chunks  a renamed file is not embedded again
     delete what is gone               complete snapshot: everything not in it
@@ -230,17 +235,25 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 
 **First builds and big backlogs are started by hand** (`POST /reindex`): a full embed saturates the Ollama node for ~25 minutes and evicts its chat model. A scheduled run skips a knowledge base that was never indexed (no cursor and no successful run; a built one whose cursor a migration cleared is listed in full), and leaves a model's backlog above `indexer.maxScheduledEmbeddings` (300) pending — `/status` shows it. Requests pass a short `keep_alive` (1m) so a chat model gets its memory back.
 
-**A run stops when the pod does.** On shutdown (a deploy) the run is aborted: the indexer stops between documents and embedding batches and cancels the GitHub or Ollama call in flight, so the pod drains inside its deadline. The same happens when the connection holding the index lock is lost. The knowledge base it was on records `INTERRUPTED` (not `FAILURE`, and no `job.run.items` either way); every step is idempotent, so the next run carries on — after a deploy during a first build, `POST /reindex` again.
+**A run stops when the pod does.** On shutdown (a deploy) the run is aborted: the indexer stops between documents and embedding batches and cancels the GitHub or Ollama call in flight or the document being parsed, so the pod drains inside its deadline. The same happens when the connection holding the index lock is lost. The knowledge base it was on records `INTERRUPTED` (not `FAILURE`, and no `job.run.items` either way); every step is idempotent, so the next run carries on — after a deploy during a first build, `POST /reindex` again.
 
 **A file named `_history.md` is never indexed**, in any folder: a generated docs history is git data, not knowledge. It is not stored, so search, `read`, the list, links and the graph do not have it; it stays in the repository. The same holds for every file under `skillsPath` (*Skills*).
 
-**A document Postgres cannot store does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. Editing the file puts it back in the next diff. Any other storage error still fails the run, so the next run retries it.
+**A document that cannot be indexed does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file), which Postgres cannot store, or that exceeds a limit of the parser (*Parsing*) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. A version of it that was indexed before stays. Editing the file puts it back in the next diff. A storage error or a parser that does not start still fails the run, so the next run retries it.
 
 **Links** are taken from each document's markdown (inline, reference-style and autolinks; not images, not code) and from its frontmatter's `superseded_by`, then stored in `document_links`. They are resolved by path alone, as [Building a knowledge base](docs/building-a-knowledge-base.md#links) describes; a link to a heading of the same document is none. Whether a target exists is asked at query time (`GET /documents/links`), so the order knowledge bases are indexed in does not matter. A document's links are replaced whenever a run lists it, unchanged or not, and a document that matches `links.exclude` keeps none; a run lists the whole tree when any document's links come from an older version of the extractor. Its chunks likewise: a document chunked by an older version of the chunker is chunked again on the next run, which lists the knowledge base in full until none is left, and a chunk whose text did not change keeps its vectors.
 
 Git documents get `metadata` from their frontmatter, exactly as written, and `computed` from their path: `area` is the first folder inside the content root or the mirror root, whichever holds the file (none for a file directly in it), so each repository's folder under the mirror root is an area of its own. Nothing else comes from the path: the repository a mirrored doc came from is the `repos` key the mirror writes into its frontmatter. A filter key matches either column, so `repos:homelab` finds notes naming the repo and the docs mirrored from it. `title` is the frontmatter `title`, else the first H1, else the file name; `date` from `date` or `created`; `version` the file's blob SHA; `url` at the indexed commit.
 
 **An OKF knowledge base** (`layout: OKF` in `kb.yaml`, or `OKF_V0_3` in the API config) has an [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format) bundle as its content root. The indexer then leaves out what OKF says is no concept or no part of the bundle: `index.md` and `log.md` at any level (§3.1) and every file or folder whose name starts with `.` (§3.2); the mirror root is no bundle and is read as usual. A file without `type` is still indexed. Frontmatter is kept as written: a scalar where OKF expects a list (`tags: finance`) stays a scalar, and a filter matches it the same as a one-item list (§11.2). Everything else OKF asks for comes from the KB's own schemas. A layout set in `kb.yaml` drops an already indexed `index.md` or `log.md` in the run that indexes that commit; one set in the API config only at the next complete listing (`POST /reindex?full=true`).
+
+### Parsing
+
+The secret scan, title, chunks and links of a document are computed in a child process (`src/parserProcess.ts`), so that the server answers meanwhile, however long a document takes. It starts on first use and stays, gets none of the server's environment, and processes one document at a time.
+
+- **Two limits,** `parser.timeoutMs` and `parser.maxHeapMb`. A document that exceeds one ends the process, and the next document gets a new one. On half a CPU an 80 KB document takes 2 to 4 s of the default 10 s: raise the limit when documents get much larger.
+- **Memory:** the child counts towards the container's limit. At the default heap it needs up to about 180 MB.
+- **A process that does not start** is logged as `PARSER_START_FAILED` with what it printed. A write then answers `503`.
 
 ## Commands
 
@@ -271,6 +284,7 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 | `embeddings` | `batchSize`, `keepAlive` (default `1m`) |
 | `knowledgeBases[]` | `id`, `source` (`GIT`), `tsConfig` (Postgres text search configuration), `models` (first answers questions), `roles` (`READER`, `EDITOR`, `ADMIN`, each required: one IdP role or a list), `chunking` (`maxChars` default 3000, `overlapChars`), `git` (`branch`, `repository`, `github`: this knowledge base's own App or token, same shapes as the root `github`). Fallbacks for what the repository declares (*Settings the repository declares*): `contentType` (`MARKDOWN`), `conventionsPath` (the file in the source `GET /conventions` serves, e.g. `README.md`; no leading `/`), `skillsPath` (folder of the KB's skills, ending in `/`, served by `GET /skills`), `layout` (`OKF_V0_3`: the content follows the OKF v0.3 bundle layout, see Indexing), `links.exclude` (globs of documents whose links are not recorded), `git.contentRoot` (folder, e.g. `content/`: indexed and writable; only it and the mirror root are indexed, so generated HTML, `.ok/`, CI and README beside them are not), `git.mirrorRoot` (folder of read-only copies of other repositories' docs, e.g. `copies/`; neither root may lie inside the other; both end in `/`, no leading `/`), `git.exclude` (path prefixes skipped even under a root, e.g. `content/drafts/`), `git.extensions`. `git.repository` is `owner/name`, one of the repositories the App's installations cover, compared case-insensitively; a repository the App does not cover refuses. Unset, the App must cover exactly one repository. With a token it is required: a token has no installations to pick from. The name never appears in this repo or in deployment values: the deployment reads it from a secret |
 | `indexer` | `enabled`, `intervalMs`, `initialDelayMs`, `fetchConcurrency`, `maxScheduledEmbeddings` (default 300) |
+| `parser` | `timeoutMs` (default 10 s) and `maxHeapMb` (default 128) for one document (*Parsing*) |
 | `search` | `defaultLimit`, `candidates` per leg, `rrfK`, `weights` (`fullText` default 0, `vector` default 1), `fullTextMatch` (`ANY` ORs the question's lexemes; `ALL` is `websearch_to_tsquery`) |
 | `externalApis.OLLAMA` | Indexing: base URL, timeout, retry, circuit breaker. A batch of chunks on a CPU needs a long budget (60 s) |
 | `externalApis.OLLAMA_SEARCH` | The same Ollama for a question at search time: a short timeout (5 s), no retry. Past it, search answers from full-text. A timeout does not trip the circuit breaker, so a slow Ollama costs every search this timeout |
