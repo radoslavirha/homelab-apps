@@ -50,6 +50,18 @@ describe('<SettingsMenu />', () => {
         });
     });
 
+    it('closes on a press beside it, also on something that keeps its presses to itself', async () => {
+        render(<UiProvider env="test"><SettingsMenu /><p>Canvas</p></UiProvider>);
+        const canvas = screen.getByText('Canvas');
+        for (const type of ['mousedown', 'touchstart']) canvas.addEventListener(type, event => event.stopPropagation());
+        await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+
+        await userEvent.click(canvas);
+
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
     describe('theme', () => {
         it('follows the system until the reader chooses', async () => {
             await openMenu();

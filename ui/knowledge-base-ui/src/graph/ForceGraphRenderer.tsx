@@ -12,16 +12,13 @@ import type { GraphRenderer } from './GraphRenderer.js';
 
 /**
  * Draws the graph with react-force-graph-2d, in a React root of its own inside the container.
- * It follows the container's size and the system's light or dark scheme, as the ui-kit does.
+ * It follows the container's size.
  * Nodes keep their position across renders, so a filter change does not scatter the graph.
  */
 export class ForceGraphRenderer implements GraphRenderer {
-    private static readonly LIGHT_QUERY = '(prefers-color-scheme: light)';
-
     private readonly externalUrl = new ExternalUrl();
     private root?: Root;
     private observer?: ResizeObserver;
-    private media?: MediaQueryList;
     private data: ForceGraphData = { kbs: [], nodes: [], links: [] };
     private selectedId?: string;
     private matchedIds?: ReadonlySet<string>;
@@ -29,13 +26,8 @@ export class ForceGraphRenderer implements GraphRenderer {
     private viewRequest?: ViewRequest;
     private width?: number;
     private height?: number;
-    private dark = true;
+    private dark = false;
     private handler: (nodeId: string | undefined) => void = () => undefined;
-
-    private readonly onScheme = (event: MediaQueryListEvent): void => {
-        this.dark = !event.matches;
-        this.draw();
-    };
 
     public mount(container: HTMLElement): void {
         this.root = createRoot(container);
@@ -47,16 +39,16 @@ export class ForceGraphRenderer implements GraphRenderer {
             });
             this.observer.observe(container);
         }
-        if (typeof window.matchMedia === 'function') {
-            this.media = window.matchMedia(ForceGraphRenderer.LIGHT_QUERY);
-            this.dark = !this.media.matches;
-            this.media.addEventListener('change', this.onScheme);
-        }
         this.draw();
     }
 
     public onNodeTap(handler: (nodeId: string | undefined) => void): void {
         this.handler = handler;
+    }
+
+    public setDark(dark: boolean): void {
+        this.dark = dark;
+        this.draw();
     }
 
     public render(view: GraphView): void {
@@ -98,8 +90,6 @@ export class ForceGraphRenderer implements GraphRenderer {
     public destroy(): void {
         this.observer?.disconnect();
         this.observer = undefined;
-        this.media?.removeEventListener('change', this.onScheme);
-        this.media = undefined;
         const root = this.root;
         this.root = undefined;
         // Called from a React effect cleanup: unmounting a root while React commits is refused.

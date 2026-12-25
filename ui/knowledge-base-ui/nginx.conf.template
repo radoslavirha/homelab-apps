@@ -49,8 +49,9 @@ server {
 
     # Only this UI's own files run as script, never one written into the page: the browser may hold
     # a sign-in here that does not expire. Browsers enforce it together with the shared policy.
+    # The one exception is the script in index.html that sets the theme, named by its hash.
     # No connect-src: the address of the API is known only at runtime.
-    add_header Content-Security-Policy "script-src 'self'; object-src 'none'; base-uri 'self'" always;
+    add_header Content-Security-Policy "script-src 'self' 'sha256-OGmEEUKqFdi02Dnlq4EQapOydcPyNj++QtQtKqnNgjw='; object-src 'none'; base-uri 'self'" always;
 
     # config.json is mounted from a Kubernetes ConfigMap. Exact-match location
     # is evaluated before the SPA catch-all.

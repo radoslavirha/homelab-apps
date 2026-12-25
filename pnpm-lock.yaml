@@ -2325,6 +2325,12 @@ importers:
 
   ui/knowledge-base-ui:
     dependencies:
+      '@mantine/core':
+        specifier: catalog:react
+        version: 9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/hooks':
+        specifier: catalog:react
+        version: 9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radoslavirha/ui-auth':
         specifier: workspace:*
         version: link:../../packages/ui-auth

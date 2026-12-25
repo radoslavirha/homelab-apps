@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Alert, Button, PasswordInput, Stack } from '@mantine/core';
 
 interface Props {
     /** Why the last key was not taken. */
@@ -18,27 +19,28 @@ export const ApiKeyForm = ({ error, pending, onSubmit }: Props) => {
     const [key, setKey] = useState('');
 
     return (
-        <form
-            className="signin__form"
+        <Stack
+            component="form"
+            w="100%"
+            maw="20rem"
+            ta="left"
             onSubmit={event => {
                 event.preventDefault();
                 onSubmit(key);
             }}
         >
-            <input className="signin__username" type="text" name="username" autoComplete="username" value="knowledge-base" readOnly />
-            <label>
-                API key
-                <input
-                    type="password"
-                    name="password"
-                    autoComplete="current-password"
-                    required
-                    value={key}
-                    onChange={event => setKey(event.target.value)}
-                />
-            </label>
-            {error !== undefined && <p role="alert">{error}</p>}
-            <button className="btn" type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
-        </form>
+            <input type="text" name="username" autoComplete="username" value="knowledge-base" readOnly hidden />
+            <PasswordInput
+                label="API key"
+                name="password"
+                autoComplete="current-password"
+                required
+                withAsterisk={false}
+                value={key}
+                onChange={event => setKey(event.target.value)}
+            />
+            {error !== undefined && <Alert color="red">{error}</Alert>}
+            <Button type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</Button>
+        </Stack>
     );
 };

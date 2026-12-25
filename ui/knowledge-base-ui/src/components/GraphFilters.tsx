@@ -1,9 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { Button, Code, Fieldset, Group, Menu, NativeSelect, Stack } from '@mantine/core';
 import type { Facet } from '../model/Facet.js';
 import type { GraphFilterOptions } from '../model/GraphFilterOptions.js';
 import type { GraphFilterValue } from '../model/GraphFilterValue.js';
 import { GraphFilter } from '../services/GraphFilter.js';
-import { Dropdown } from './Dropdown.js';
 import { FacetPill } from './FacetPill.js';
 
 interface Props {
@@ -35,8 +35,9 @@ export const GraphFilters = ({ options, value, onChange, around, depth, onDepthC
     const [open, setOpen] = useState<string>();
     /** The facets given a pill here, whether or not a value is picked. */
     const [added, setAdded] = useState<readonly string[]>([]);
+    /** The facet picked last under "+ Filter"; its pill opens at once. */
+    const [latest, setLatest] = useState<string>();
     const addButton = useRef<HTMLButtonElement>(null);
-    const kbId = useId();
 
     const idOf = (facet: Facet) => `${facet.source}.${facet.key}`;
     const labelOf = (facet: Facet) =>
@@ -48,94 +49,96 @@ export const GraphFilters = ({ options, value, onChange, around, depth, onDepthC
     const used = options.facets.filter(isUsed);
     const unused = options.facets.filter(facet => !isUsed(facet));
 
-    const menu = (id: string) => ({
-        open: open === id,
-        onToggle: () => setOpen(current => current === id ? undefined : id),
-        // Another menu may have opened since.
-        onClose: () => setOpen(current => current === id ? undefined : current)
-    });
+    // When one closes, another menu may have opened since.
+    const toggle = (id: string) => (opened: boolean) => setOpen(current => opened ? id : current === id ? undefined : current);
     const pick = (facet: Facet, values: readonly string[]) =>
         onChange({ ...value, facets: graphFilter.select(value.facets, facet.source, facet.key, values) });
     const keep = (facet: Facet) => setAdded(current => [...current.filter(id => id !== idOf(facet)), idOf(facet)]);
 
     return (
-        <fieldset className="filters">
-            <legend>Filters</legend>
-            <div className="filters__row">
-                <div className="filters__field">
-                    <label htmlFor={kbId}>Knowledge base</label>
-                    <select
-                        id={kbId}
+        <Fieldset legend="Filters" miw={0} py="xs">
+            <Stack gap="xs">
+                <Group gap="xs" align="flex-end">
+                    <NativeSelect
+                        label="Knowledge base"
+                        size="xs"
+                        data={[{ value: '', label: 'All' }, ...options.kbs]}
                         value={value.kb ?? ''}
                         onChange={e => onChange({ ...value, kb: graphFilter.fieldValue(e.target.value) })}
-                    >
-                        <option value="">All</option>
-                        {options.kbs.map(kb => <option key={kb} value={kb}>{kb}</option>)}
-                    </select>
-                </div>
-                {unused.length > 0 && (
-                    <Dropdown label="+ Filter" panelLabel="Fields to filter by" buttonRef={addButton} {...menu(ADD)}>
-                        {unused.map(facet => (
-                            <button
+                    />
+                    {unused.length > 0 && (
+                        <Menu position="bottom-start" clickOutsideCapture opened={open === ADD} onChange={toggle(ADD)}>
+                            <Menu.Target>
+                                <Button ref={addButton} variant="default" size="xs">+ Filter</Button>
+                            </Menu.Target>
+                            <Menu.Dropdown className="menu-list">
+                                {unused.map(facet => (
+                                    <Menu.Item
+                                        key={idOf(facet)}
+                                        onClick={() => {
+                                            keep(facet);
+                                            setLatest(idOf(facet));
+                                        }}
+                                    >
+                                        {labelOf(facet)}
+                                    </Menu.Item>
+                                ))}
+                            </Menu.Dropdown>
+                        </Menu>
+                    )}
+                    {around !== undefined && (
+                        <>
+                            <NativeSelect
+                                label={<>Depth around <Code className="break-anywhere">{around}</Code></>}
+                                size="xs"
+                                data={DEPTHS.map(String)}
+                                value={String(depth)}
+                                onChange={e => onDepthChange(Number(e.target.value))}
+                            />
+                            <Button variant="default" size="xs" onClick={onClearAround}>Whole graph</Button>
+                        </>
+                    )}
+                </Group>
+                {used.length > 0 && (
+                    <Group gap="xs">
+                        {used.map(facet => (
+                            <FacetPill
                                 key={idOf(facet)}
-                                type="button"
-                                onClick={() => {
+                                facet={facet}
+                                label={labelOf(facet)}
+                                values={valuesOf(facet)}
+                                opened={open === idOf(facet)}
+                                onOpenedChange={toggle(idOf(facet))}
+                                startsOpen={latest === idOf(facet)}
+                                onChange={values => {
+                                    // Unticking the last value leaves the pill.
                                     keep(facet);
-                                    setOpen(idOf(facet));
+                                    pick(facet, values);
                                 }}
-                            >
-                                {labelOf(facet)}
-                            </button>
+                                onRemove={() => {
+                                    setOpen(undefined);
+                                    setLatest(undefined);
+                                    setAdded(current => current.filter(id => id !== idOf(facet)));
+                                    if (valuesOf(facet).length > 0) pick(facet, []);
+                                    addButton.current?.focus();
+                                }}
+                            />
                         ))}
-                    </Dropdown>
-                )}
-                {around !== undefined && (
-                    <>
-                        <label className="filters__field">
-                            Depth around <code>{around}</code>
-                            <select value={depth} onChange={e => onDepthChange(Number(e.target.value))}>
-                                {DEPTHS.map(d => <option key={d} value={d}>{d}</option>)}
-                            </select>
-                        </label>
-                        <button type="button" className="btn btn--ghost btn--sm" onClick={onClearAround}>Whole graph</button>
-                    </>
-                )}
-            </div>
-            {used.length > 0 && (
-                <div className="filters__row">
-                    {used.map(facet => (
-                        <FacetPill
-                            key={idOf(facet)}
-                            facet={facet}
-                            label={labelOf(facet)}
-                            values={valuesOf(facet)}
-                            {...menu(idOf(facet))}
-                            onChange={values => {
-                                // Unticking the last value leaves the pill.
-                                keep(facet);
-                                pick(facet, values);
-                            }}
-                            onRemove={() => {
-                                setOpen(undefined);
-                                setAdded(current => current.filter(id => id !== idOf(facet)));
-                                if (valuesOf(facet).length > 0) pick(facet, []);
+                        <Button
+                            variant="default"
+                            size="xs"
+                            onClick={() => {
+                                setLatest(undefined);
+                                setAdded([]);
+                                if (value.facets.length > 0) onChange({ ...value, facets: [] });
                                 addButton.current?.focus();
                             }}
-                        />
-                    ))}
-                    <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => {
-                            setAdded([]);
-                            if (value.facets.length > 0) onChange({ ...value, facets: [] });
-                            addButton.current?.focus();
-                        }}
-                    >
-                        Clear filters
-                    </button>
-                </div>
-            )}
-        </fieldset>
+                        >
+                            Clear filters
+                        </Button>
+                    </Group>
+                )}
+            </Stack>
+        </Fieldset>
     );
 };

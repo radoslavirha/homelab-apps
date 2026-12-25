@@ -1,6 +1,7 @@
 ---
 "@radoslavirha/ui-kit": minor
 "homelab-dashboard-ui": minor
+"knowledge-base-ui": minor
 "qr-manager-ui": minor
 ---
 

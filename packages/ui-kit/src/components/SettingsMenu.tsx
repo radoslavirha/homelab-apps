@@ -22,7 +22,8 @@ export const SettingsMenu = ({ session, settings }: SettingsMenuProps): React.JS
     const { colorScheme, setColorScheme } = useMantineColorScheme();
 
     return (
-        <Menu position="bottom-end" width={200}>
+        // Captured: a canvas or a map can keep a press from reaching the document, and the menu would stay open.
+        <Menu position="bottom-end" width={200} clickOutsideCapture>
             <Menu.Target>
                 <ActionIcon variant="default" size="lg" aria-label="Settings">
                     <CogIcon />
