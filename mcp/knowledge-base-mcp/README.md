@@ -83,7 +83,7 @@ All work on the endpoint's own knowledge base; none takes a `kb` (an extra `kb` 
 | Answer | When |
 |--------|------|
 | `isError`, `status_code: 409`, `current: { content, version }` | The document changed since `version`, or a document being created already exists. `write`: apply the change to `current.content` and retry with `current.version`. `delete`: show the user, and retry only if they still want it gone |
-| `isError` with the API's message | `400` (broken frontmatter, a secret, a path outside the content root), `404` (the document is gone), `501` (the knowledge base's source cannot be written), or a `409` without the current document |
+| `isError` with the API's message | `400` (broken frontmatter, a secret, a document that takes too long to parse, a path outside the content root), `404` (the document is gone), `501` (the knowledge base's source cannot be written), or a `409` without the current document |
 
 ## Configuration
 

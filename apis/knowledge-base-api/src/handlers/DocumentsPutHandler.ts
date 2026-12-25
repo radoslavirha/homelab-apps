@@ -33,9 +33,9 @@ export class DocumentsPutHandler {
         const onBehalfOf = this.author.resolve(header);
         const [kb] = await this.access.serving(request.kb, KnowledgeBaseRole.Editor);
         const settings = await this.settings.require(kb);
-        const title = this.validation.document(kb, settings, request.id, request.content);
+        const title = await this.validation.document(kb, settings, request.id, request.content);
 
-        this.validation.refuseSecrets(request.message ?? '', 'the message');
+        await this.validation.refuseSecrets(request.message ?? '', 'the message');
         await this.rules.check(kb, settings, request.id, this.frontmatter.parse(request.content).data);
 
         const result = await this.writes.write(kb, request.id, request.content, request.version ?? null, {

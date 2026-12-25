@@ -12,6 +12,7 @@ import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
+import { TestFakes } from '../test/TestFakes.js';
 import { TestSeed } from '../test/TestSeed.js';
 import { TestTokens } from '../test/TestTokens.js';
 import { DEVELOPMENT_ROLES } from '../test/roles.js';
@@ -768,6 +769,23 @@ describe('DocumentsController (integration)', () => {
             });
             expect(server.github.commits).toEqual([]);
             expect((await put({ content: SPEC.replace('status: draft', 'type: spec\nstatus: stable') })).status).toBe(200);
+        });
+
+        it('answers 400 to a document that takes too long to process, and commits nothing', async () => {
+            expect.assertions(4);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+
+            // Its process runs already, so that only the document's own time counts.
+            expect((await put({ content: SPEC })).status).toBe(200);
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, parser: { ...config.parser, timeoutMs: 100 } });
+
+            const response = await put({ id: 'content/long.md', content: TestFakes.longDocument(1500) });
+
+            expect(response.status).toBe(400);
+            expect(response.body.message).toBe('Refused: content/long.md takes longer than 0.1 s to process. Nothing was written. Shorten or simplify it, or split it.');
+            expect(server.github.commits).toHaveLength(1);
         });
 
         it('answers 409 with the document as it is now when the version is stale, and starts no run', async () => {

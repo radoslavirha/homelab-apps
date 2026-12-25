@@ -187,7 +187,7 @@ export class DocumentsController {
     }
 
     @Put('/')
-    @Description('Creates (no version) or rewrites (version) a whole document, one commit, then starts an indexing run. Any .md path under the knowledge base\'s content root, at any depth. 409 when the document changed since version, or a create finds it existing — the current document in errors (name CURRENT: content, version); 404 when a rewrite finds it gone. 400 for a path outside the content root, under the mirror root, with a .. segment or not .md, a frontmatter that is not a YAML mapping or repeats a key, or anything that looks like a secret. 501 when the source cannot be written.')
+    @Description('Creates (no version) or rewrites (version) a whole document, one commit, then starts an indexing run. Any .md path under the knowledge base\'s content root, at any depth. 409 when the document changed since version, or a create finds it existing — the current document in errors (name CURRENT: content, version); 404 when a rewrite finds it gone. 400 for a path outside the content root, under the mirror root, with a .. segment or not .md, a frontmatter that is not a YAML mapping or repeats a key, anything that looks like a secret, or a document that takes too long or needs too much memory to parse. 501 when the source cannot be written.')
     @Returns(200, DocumentsPutResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)

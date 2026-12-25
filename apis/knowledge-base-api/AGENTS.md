@@ -43,6 +43,11 @@ It is the only holder of the database login: an MCP adapter or a chat filter goe
   cursor, and an embedder that is down leaves chunks pending.
 - **A new step in a run takes the abort signal,** and hands it to each outgoing call. Without it a deploy during a run ends in
   the hard shutdown deadline.
+- **The body of a document is scanned and parsed in the child process only,** through `ParserProcessService`, because the
+  work grows with the text. The server itself parses only the frontmatter. `src/parserProcess.ts` imports no configuration,
+  logger or telemetry; `parserProcess.spec.ts` enforces it.
+- **Only a `DocumentParseError` skips a document.** An abort, a shutdown or a parser that does not start is not the
+  document's fault.
 - **Scheduled runs are incremental only.** A first build and a large backlog need `POST /reindex`, because a full embed
   takes the Ollama node for about 25 minutes and evicts its chat model.
 - One run at a time across pods, by a Postgres advisory lock. `POST /reindex` on a pod that finds it taken answers `409`,
