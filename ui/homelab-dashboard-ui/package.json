@@ -18,6 +18,8 @@
         "test:watch": "vitest"
     },
     "dependencies": {
+        "@mantine/core": "catalog:react",
+        "@mantine/hooks": "catalog:react",
         "@radoslavirha/ui-kit": "workspace:*",
         "@radoslavirha/ui-runtime": "workspace:*",
         "react": "catalog:react",

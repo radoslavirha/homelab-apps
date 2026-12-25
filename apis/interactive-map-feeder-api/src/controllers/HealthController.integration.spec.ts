@@ -1,11 +1,15 @@
+import { TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { HealthCheckService } from '@radoslavirha/tsed-health';
 import { CircuitState, HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { PlatformTest } from '@tsed/platform-http/testing';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UpstreamHealthCheck } from '../health/UpstreamHealthCheck.js';
 import { ExternalApi } from '../models/config/ExternalApi.enum.js';
 import { Server } from '../Server.js';
+import { ConfigService } from '../services/ConfigService.js';
 
 describe('HealthController (integration)', () => {
     let request: SuperTest.Agent;
@@ -93,6 +97,52 @@ describe('HealthController (integration)', () => {
             const response = await request.get('/health').expect(200);
 
             expect(response.body.checks['upstream-apis'].status).toBe('warn');
+        });
+
+        // Real breakers, at the call volume of one map: no call rate per second would ever open them.
+        it('Should warn once ČHMÚ is down for the few polls the map makes, with minimumCalls configured', async () => {
+            expect.assertions(2);
+            const upstream = createServer((_req, res) => {
+                res.statusCode = 503;
+                res.end();
+            });
+            await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
+            const config = PlatformTest.get<ConfigService>(ConfigService).config;
+            const opendata = {
+                ...config.externalApis.CHMI_OPENDATA,
+                baseURL: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
+                resilience: { timeout: { ms: 10000 }, retry: { count: 2, backoffMs: 500 }, circuitBreaker: { minimumCalls: 5 } }
+            };
+            vi.spyOn(ConfigService.prototype, 'config', 'get').mockReturnValue({
+                ...config,
+                externalApis: { ...config.externalApis, CHMI_OPENDATA: opendata }
+            } as ConfigService['config']);
+            await PlatformTest.reset();
+            await PlatformTest.bootstrap(Server)();
+            request = SuperTest(PlatformTest.callback());
+            const token = await TestTokenMinter.mint();
+
+            const statuses: number[] = [];
+            for (let poll = 0; poll < 3; poll++) {
+                statuses.push((await request.get('/data-sources/radar/cities/iot').set('Authorization', `Bearer ${token}`)).status);
+            }
+            const health = await request.get('/health');
+            await new Promise((resolve) => upstream.close(resolve));
+
+            expect(statuses.every((status) => status >= 500)).toBe(true);
+            expect(health.body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: CHMI_OPENDATA' });
+        }, 30_000);
+    });
+
+    describe('Token endpoint outage', () => {
+        it('Should name an upstream whose token breaker is open while its own is closed', async () => {
+            expect.assertions(1);
+            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Closed });
+            vi.spyOn(http, 'authBreakers').mockReturnValue(new Map([[ExternalApi.ChmiPortal, { state: CircuitState.Open }]]));
+
+            const response = await request.get('/health').expect(200);
+
+            expect(response.body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: CHMI_PORTAL' });
         });
     });
 

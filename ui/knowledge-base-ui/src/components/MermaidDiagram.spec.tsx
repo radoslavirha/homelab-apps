@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useMantineColorScheme } from '@mantine/core';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import { MermaidRenderer } from '../services/MermaidRenderer.js';
 import { DiagramLinkContext } from './DiagramLinkContext.js';
 import { MermaidDiagram } from './MermaidDiagram.js';
@@ -9,10 +11,18 @@ const svg = '<svg viewBox="0 0 1000 100"><a xlink:href="other.md"><text>Other</t
 
 const follow = vi.fn();
 
+const DarkButton = () => {
+    const { setColorScheme } = useMantineColorScheme();
+    return <button type="button" onClick={() => setColorScheme('dark')}>Dark</button>;
+};
+
 const setup = () => render(
-    <DiagramLinkContext.Provider value={{ kind: () => 'document', follow }}>
-        <MermaidDiagram source="flowchart LR" />
-    </DiagramLinkContext.Provider>
+    <UiProvider env="test">
+        <DiagramLinkContext.Provider value={{ kind: () => 'document', follow }}>
+            <MermaidDiagram source="flowchart LR" />
+        </DiagramLinkContext.Provider>
+        <DarkButton />
+    </UiProvider>
 );
 
 /** The column the diagram is fitted to; jsdom lays nothing out. */
@@ -20,13 +30,12 @@ const columnWidth = (width: number) => vi.spyOn(HTMLElement.prototype, 'clientWi
 
 describe('<MermaidDiagram />', () => {
     beforeEach(() => {
-        vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
         vi.spyOn(MermaidRenderer.prototype, 'render').mockResolvedValue({ svg, width: 1000 });
     });
 
     afterEach(() => {
         vi.restoreAllMocks();
-        vi.unstubAllGlobals();
+        window.localStorage.clear();
         follow.mockReset();
     });
 
@@ -37,6 +46,17 @@ describe('<MermaidDiagram />', () => {
         expect(screen.getByText('flowchart LR')).toBeInTheDocument();
         expect(await screen.findByRole('link')).toBeInTheDocument();
         expect(screen.queryByText('flowchart LR')).not.toBeInTheDocument();
+    });
+
+    it('is drawn again when the reader changes the theme', async () => {
+        expect.assertions(2);
+        setup();
+        await screen.findByRole('link');
+        expect(MermaidRenderer.prototype.render).toHaveBeenLastCalledWith('flowchart LR', true);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Dark' }));
+
+        expect(MermaidRenderer.prototype.render).toHaveBeenLastCalledWith('flowchart LR', false);
     });
 
     it('shows the reason and the source of a diagram that cannot be drawn', async () => {

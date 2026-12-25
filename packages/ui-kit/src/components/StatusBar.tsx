@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type React from 'react';
+import { Alert, Loader } from '@mantine/core';
 
 export type StatusVariant = 'loading' | 'ok' | 'error';
 
@@ -7,6 +8,12 @@ export interface StatusBarProps {
     readonly status: StatusVariant;
     readonly message: string;
 }
+
+const COLORS: Record<StatusVariant, string> = {
+    loading: 'indigo',
+    ok: 'green',
+    error: 'red'
+};
 
 export const StatusBar = ({ status, message }: StatusBarProps): React.JSX.Element | null => {
     const [visible, setVisible] = useState(true);
@@ -34,12 +41,15 @@ export const StatusBar = ({ status, message }: StatusBarProps): React.JSX.Elemen
     }
 
     return (
-        <div
-            className={`status-bar status-bar--${status}`}
+        <Alert
+            role={status === 'error' ? 'alert' : 'status'}
+            color={COLORS[status]}
+            icon={status === 'loading' ? <Loader size="xs" /> : undefined}
+            p="xs"
+            mb="md"
             style={{ opacity, transition: 'opacity 0.7s' }}
         >
-            <span className={`status-dot${status === 'loading' ? ' status-dot--pulse' : ''}`} />
-            <span>{message}</span>
-        </div>
+            {message}
+        </Alert>
     );
 };

@@ -445,7 +445,7 @@ package's README for the full option table and defaults.
 | `resilience.timeout.ms` | `5000` | Per-attempt budget. Aborts the request and rejects with `TaskCancelledError`. |
 | `resilience.retry.count` | `0` | Additional attempts after the first. **Retry is off by default.** |
 | `resilience.retry.backoffMs` | `250` | Constant delay between attempts. |
-| `resilience.circuitBreaker` | — | Omit to disable; `{}` enables it with defaults. |
+| `resilience.circuitBreaker` | — | Omit to disable; `{}` enables it with defaults. An upstream called less than once per second needs [`minimumCalls`](../resilience/README.md#configuration-resilienceconfigschema-zod), or it never opens. |
 | `retriableStatusCodes` | `[500, 502, 503, 504]` | Statuses treated as transient. **Replaces** the default list when set. |
 
 ### What counts as a transient failure
@@ -453,7 +453,7 @@ package's README for the full option table and defaults.
 Retry and the circuit breaker act on the same set of failures:
 
 - a response whose status is in `retriableStatusCodes`, or
-- a network error (no response received).
+- a network error: no response received, or a 2xx response cut off before its body was complete.
 
 Everything else — 4xx responses, non-axios errors thrown from an interceptor, and cancellations
 (`ERR_CANCELED`, i.e. our own timeout or an aborted caller signal) — is **not** retried and does
@@ -531,6 +531,13 @@ Methods resolve to the **response body** — no envelope unwrapping. Options are
 `raw` exists for integrations that must attach interceptors and for tests that mock the
 transport. Application code using it is coupled to the current transport; swapping transports
 means writing a sibling of `AxiosHttpClient` and nothing else.
+
+## Circuit breaker state
+
+`factory.breakers()` maps a provider key to the circuit breaker of its requests, and
+`factory.authBreakers()` to the breaker of its token requests (`token-exchange` only). Both hold
+only providers already built by `get` that configure `resilience.circuitBreaker`. A failing token
+endpoint opens only the second one, so a health check reads both.
 
 ## Extending instances — `onInstanceCreated`
 

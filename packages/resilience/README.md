@@ -40,7 +40,8 @@ const data = await policy.execute((signal) => fetch(url, { signal }));
 | `circuitBreaker` | `halfOpenAfterMs` | `10000` | Wait before a trial call after opening. |
 | `circuitBreaker` | `threshold` | `0.5` | Error ratio (0..1) that opens the circuit. |
 | `circuitBreaker` | `samplingDurationMs` | `10000` | Trailing window for the ratio (must be `>= 1`). |
-| `circuitBreaker` | `minimumThroughput` | `5` | Min calls/sec before the breaker can open. |
+| `circuitBreaker` | `minimumThroughput` | `5` | Min calls/sec before the breaker can open. Ignored when `minimumCalls` is set. |
+| `circuitBreaker` | `minimumCalls` | — | Min calls in the window before the breaker can open. |
 
 Every section is **optional — omitting one disables that policy entirely**. Pass `{}` for a
 section to enable it with all defaults (`{ circuitBreaker: {} }`). Note that `retry` defaults to
@@ -48,6 +49,12 @@ section to enable it with all defaults (`{ circuitBreaker: {} }`). Note that `re
 explicitly.
 
 `samplingDurationMs` is validated as a positive integer; `0` is rejected at config load.
+
+`minimumThroughput` cannot go below one call per second, so with the default window a breaker needs
+10 calls within 10 s at the very least. A dependency called less often needs `minimumCalls`, such as
+`{ circuitBreaker: { minimumCalls: 5 } }`. An old call leaves the window only as newer calls push it
+out, so with rare calls the window reaches back further than `samplingDurationMs`. Keep the default
+window then: a long one holds many old successes, which an outage must first outnumber.
 
 `createResiliencePolicy` parses its input, so config may be written in the schema's *input*
 shape (defaulted fields omitted). Parsing is idempotent — config already parsed at load time by

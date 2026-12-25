@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import type { ReactNode } from 'react';
 import { App } from './App.js';
 import type { QrCode } from './api/types.js';
@@ -57,6 +58,11 @@ const config = (overrides: Partial<RuntimeConfig> = {}): RuntimeConfig => ({
     ...overrides
 });
 
+const renderApp = (runtimeConfig = config()) =>
+    render(<UiProvider env="test"><App config={runtimeConfig} /></UiProvider>);
+
+const openSettings = () => userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+
 beforeEach(() => {
     useAuth.mockReturnValue(authenticated as unknown as ReturnType<typeof useAuth>);
 });
@@ -67,53 +73,6 @@ afterEach(() => {
 });
 
 describe('<App />', () => {
-    describe('when the sign-in service cannot be reached', () => {
-        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
-
-        it('tells the user that Sign in failed', async () => {
-            const login = vi.fn(unreachable);
-            useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined, login });
-            Object.assign(globalThis, { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response('{"items":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }))) });
-            window.history.replaceState(null, '', '/admin');
-            render(<App config={config()} />);
-
-            await userEvent.click(await screen.findByRole('button', { name: /sign in/i }));
-
-            expect(login).toHaveBeenCalled();
-            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service');
-        });
-
-        it('tells the user that Log out failed', async () => {
-            const logout = vi.fn(unreachable);
-            useAuth.mockReturnValue({ ...authenticated, logout });
-            Object.assign(globalThis, { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response('{"items":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }))) });
-            window.history.replaceState(null, '', '/admin');
-            render(<App config={config()} />);
-
-            await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
-
-            expect(logout).toHaveBeenCalled();
-            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service');
-        });
-
-        it('keeps saying that Log out failed after the local user is gone', async () => {
-            // The real sign-out drops the local user before it builds the redirect.
-            const logout = vi.fn(() => {
-                useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined });
-                return unreachable();
-            });
-            useAuth.mockReturnValue({ ...authenticated, logout });
-            Object.assign(globalThis, { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response('{"items":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } }))) });
-            window.history.replaceState(null, '', '/admin');
-            render(<App config={config()} />);
-
-            await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
-
-            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in');
-            expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
-        });
-    });
-
     it('renders the list page and shows fetched QR codes', async () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [sample] }), {
             status: 200,
@@ -122,7 +81,7 @@ describe('<App />', () => {
         Object.assign(globalThis, { fetch: fetchMock });
 
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText('Shelf 1')).toBeInTheDocument());
         // Asserted through the real App wiring rather than the client alone:
@@ -142,7 +101,7 @@ describe('<App />', () => {
         }));
         Object.assign(globalThis, { fetch: fetchMock });
 
-        render(<App config={config()} />);
+        renderApp();
         await waitFor(() => expect(screen.getByRole('heading', { name: 'QR codes' })).toBeInTheDocument());
         expect(window.location.pathname).toBe('/admin');
     });
@@ -155,7 +114,7 @@ describe('<App />', () => {
         Object.assign(globalThis, { fetch: fetchMock });
 
         window.history.replaceState(null, '', '/qr-manager/admin');
-        render(<App config={config({ basePath: '/qr-manager' })} />);
+        renderApp(config({ basePath: '/qr-manager' }));
         await waitFor(() => expect(screen.getByRole('heading', { name: 'QR codes' })).toBeInTheDocument());
     });
 
@@ -163,7 +122,7 @@ describe('<App />', () => {
         Object.assign(globalThis, { fetch: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) });
 
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText('Cannot reach QR Manager API.')).toBeInTheDocument());
     });
@@ -172,7 +131,7 @@ describe('<App />', () => {
         Object.assign(globalThis, { fetch: vi.fn().mockResolvedValue(new Response('boom', { status: 503 })) });
 
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         await waitFor(() =>
             expect(screen.getByText(/QR Manager API is having problems/)).toBeInTheDocument());
@@ -189,7 +148,7 @@ describe('<App />', () => {
         Object.assign(globalThis, { fetch: fetchMock });
 
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText(/having problems — retrying/)).toBeInTheDocument());
         const callsAtBanner = fetchMock.mock.calls.length;
@@ -213,7 +172,7 @@ describe('<App />', () => {
         Object.assign(globalThis, { fetch: fetchMock });
 
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         await waitFor(() => expect(screen.getByText(/having problems — retrying/)).toBeInTheDocument());
 
@@ -230,7 +189,7 @@ describe('<App />', () => {
         });
 
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         // The page still renders its own error; only the global banner stays away.
         await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
@@ -249,20 +208,48 @@ describe('the gate', () => {
     it('shows the app and the identity controls to a signed-in user', async () => {
         okFetch();
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByRole('heading', { name: 'QR codes' })).toBeInTheDocument();
+        await openSettings();
         expect(screen.getByText('radoslav')).toBeInTheDocument();
-        // One logout control, not two: it ends the SSO session outright.
-        expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /everywhere/i })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+        expect(authenticated.logout).toHaveBeenCalledOnce();
+    });
+
+    describe('when the sign-in service cannot be reached', () => {
+        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+
+        it('says that Sign in failed', async () => {
+            useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined, login: unreachable } as never);
+            okFetch();
+            window.history.replaceState(null, '', '/admin');
+            renderApp();
+
+            await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service. Try again.');
+        });
+
+        it('says that Log out failed', async () => {
+            useAuth.mockReturnValue({ ...authenticated, logout: unreachable } as never);
+            okFetch();
+            window.history.replaceState(null, '', '/admin');
+            renderApp();
+            await screen.findByRole('heading', { name: 'QR codes' });
+
+            await openSettings();
+            await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in.');
+        });
     });
 
     it('redirects an unknown route to the list instead of a blank page', async () => {
         expect.assertions(1);
         okFetch();
         window.history.replaceState(null, '', '/qr-codes');
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByRole('heading', { name: 'QR codes' })).toBeInTheDocument();
     });
@@ -271,13 +258,16 @@ describe('the gate', () => {
         useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined } as never);
         okFetch();
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         expect(await screen.findByRole('button', { name: /sign in/i })).toBeInTheDocument();
         // The admin UI must not be reachable, and neither must its navigation.
         expect(screen.queryByRole('heading', { name: 'QR codes' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'List' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'New' })).not.toBeInTheDocument();
+        await openSettings();
+        expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument();
     });
 
     it('renders neither the app nor the sign-in page while the answer is unknown', () => {
@@ -286,7 +276,7 @@ describe('the gate', () => {
         useAuth.mockReturnValue({ ...authenticated, state: 'loading', username: undefined } as never);
         okFetch();
         window.history.replaceState(null, '', '/admin');
-        render(<App config={config()} />);
+        renderApp();
 
         expect(screen.queryByRole('button', { name: /sign in/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'QR codes' })).not.toBeInTheDocument();

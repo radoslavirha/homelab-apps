@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Anchor, Text } from '@mantine/core';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell, ApiStatusBanner } from '@radoslavirha/ui-kit';
 import { useApiStatus } from '@radoslavirha/ui-runtime';
@@ -19,23 +20,6 @@ interface Props {
     config: RuntimeConfig;
 }
 
-const AuthControls = ({ onLogout }: { onLogout: () => void }) => {
-    const { username } = useAuth();
-
-    // Only rendered once HeaderNav has seen a signed-in user.
-    return (
-        <>
-            {username !== undefined && <span className="app-nav-link">{username}</span>}
-            {/*
-              One button, and it really logs you out: the provider's invalidation
-              flow ends the IdP session, so this signs you out of every app behind
-              it rather than leaving a session that silently signs you back in.
-            */}
-            <button className="btn btn--ghost btn--sm" onClick={onLogout}>Log out</button>
-        </>
-    );
-};
-
 /**
  * Nothing of the application renders until the user is known to be signed in, or the config says
  * there is no sign-in (`unauthenticated`).
@@ -48,7 +32,7 @@ const Protected = ({ client, children }: { client: AuthClient; children: ReactNo
     const { state } = useAuth();
 
     if (state === 'loading') {
-        return <p className="app-loading">Loading…</p>;
+        return <Text role="status" ta="center" py="xl">Loading…</Text>;
     }
 
     if (state === 'anonymous') {
@@ -56,36 +40,6 @@ const Protected = ({ client, children }: { client: AuthClient; children: ReactNo
     }
 
     return <>{children}</>;
-};
-
-/** The identity control; the unauthenticated mode has no identity, so nothing shows. */
-const HeaderNav = () => {
-    const { state, logout } = useAuth();
-    // Held here and not in AuthControls: sign-out drops the local user before it redirects,
-    // so the controls can be gone by the time it fails.
-    const [logoutError, setLogoutError] = useState<string>();
-
-    const logOut = async () => {
-        setLogoutError(undefined);
-        try {
-            await logout();
-        } catch {
-            setLogoutError('Could not reach the sign-in service. You may still be signed in.');
-        }
-    };
-
-    const alert = logoutError && <p role="alert">{logoutError}</p>;
-
-    if (state !== 'authenticated') {
-        return alert || null;
-    }
-
-    return (
-        <nav className="app-nav">
-            <AuthControls onLogout={() => void logOut()} />
-            {alert}
-        </nav>
-    );
 };
 
 /**
@@ -153,16 +107,24 @@ const useSessionApiStatus = (apiBaseURL: string) => {
     return { status, report: reportOutcome, recoveryCount };
 };
 
+/**
+ * The page frame and its routes, inside `AuthProvider` because the menu of the header shows who is signed in.
+ *
+ * "Log out" really logs out: the provider's invalidation flow ends the IdP session, so this signs the user out of every
+ * app behind it rather than leaving a session that silently signs them back in.
+ */
 const AppContent = ({ config, client }: { config: RuntimeConfig; client: AuthClient }) => {
+    const { state, username, logout } = useAuth();
     const { status, report, recoveryCount } = useSessionApiStatus(config.apiBaseURL);
 
     return (
         <ApiStatusProvider report={report} recoveryCount={recoveryCount}>
             <AppShell
+                layout="fill"
                 headerLeft={
-                    <Link to="/" className="app-logo">Knowledge Base</Link>
+                    <Anchor component={Link} to="/" c="bright" fw={700} underline="never">Knowledge Base</Anchor>
                 }
-                headerRight={<HeaderNav />}
+                session={state === 'authenticated' ? { userName: username, onLogout: logout } : undefined}
             >
                 <ApiStatusBanner status={status} serviceName="Knowledge Base API" />
                 <Routes>

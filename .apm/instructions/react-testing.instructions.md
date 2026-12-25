@@ -26,6 +26,7 @@ The setup file imports `@testing-library/jest-dom/vitest` to extend `expect` wit
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 ```
 
 ## Mock lifecycle
@@ -65,7 +66,8 @@ const okJson = (body: unknown, status = 200): Response =>
 
 ## Rendering components
 
-Pass the minimum required props; use factory functions for shared fixtures:
+Render inside ui-kit's `UiProvider` with `env="test"`: a Mantine component throws without it. Pass the minimum required
+props; use factory functions for shared fixtures:
 
 ```ts
 const config = (overrides: Partial<RuntimeConfig> = {}): RuntimeConfig => ({
@@ -74,7 +76,7 @@ const config = (overrides: Partial<RuntimeConfig> = {}): RuntimeConfig => ({
     ...overrides
 });
 
-render(<App config={config()} />);
+render(<UiProvider env="test"><App config={config()} /></UiProvider>);
 ```
 
 ## Querying the DOM
@@ -113,7 +115,7 @@ Use `@testing-library/user-event` for realistic user events:
 
 ```ts
 const onChange = vi.fn();
-render(<Filters value={{}} onChange={onChange} />);
+render(<UiProvider env="test"><Filters value={{}} onChange={onChange} /></UiProvider>);
 
 await userEvent.selectOptions(screen.getByLabelText('Type'), 'iot-device');
 expect(onChange).toHaveBeenCalledWith({ type: 'iot-device' });

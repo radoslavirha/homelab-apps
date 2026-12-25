@@ -213,12 +213,17 @@ export function createResiliencePolicy(
     });
     if (cfg.circuitBreaker) {
         const cb = cfg.circuitBreaker;
+        // cockatiel takes calls per second and opens once `total >= duration * rate`. Half a call
+        // below `minimumCalls` keeps floating-point error from asking for one call more.
+        const minimumRps = cb.minimumCalls
+            ? (cb.minimumCalls - 0.5) / (cb.samplingDurationMs / 1000)
+            : cb.minimumThroughput;
         breaker = circuitBreaker(filter, {
             halfOpenAfter: cb.halfOpenAfterMs,
             breaker: new SamplingBreaker({
                 threshold: cb.threshold,
                 duration: cb.samplingDurationMs,
-                minimumRps: cb.minimumThroughput
+                minimumRps
             })
         });
 

@@ -1,6 +1,15 @@
 export { AppShell } from './components/AppShell.js';
 export { StatusBar } from './components/StatusBar.js';
 export { ApiStatusBanner } from './components/ApiStatusBanner.js';
+export { ConfigError } from './components/ConfigError.js';
+export { SignIn } from './components/SignIn.js';
+export { SignInButton } from './components/SignInButton.js';
+export { UiProvider } from './components/UiProvider.js';
 export type { AppShellProps } from './components/AppShell.js';
 export type { StatusBarProps, StatusVariant } from './components/StatusBar.js';
 export type { ApiStatusBannerProps } from './components/ApiStatusBanner.js';
+export type { ConfigErrorProps } from './components/ConfigError.js';
+export type { AppSession } from './components/SettingsMenu.js';
+export type { SignInProps } from './components/SignIn.js';
+export type { SignInButtonProps } from './components/SignInButton.js';
+export type { UiProviderProps } from './components/UiProvider.js';

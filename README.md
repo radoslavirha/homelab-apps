@@ -44,5 +44,5 @@ Where a package and its `tsed-` twin both exist, the first knows no framework an
 | [tsed-migrations](packages/tsed-migrations/README.md) | Database migrations for MongoDB and PostgreSQL |
 | [tsed-resilience](packages/tsed-resilience/README.md) | Cancels work when the HTTP request ends |
 | [ui-auth](packages/ui-auth/README.md) | Login for the UIs |
-| [ui-kit](packages/ui-kit/README.md) | Components and styles for the UIs |
+| [ui-kit](packages/ui-kit/README.md) | Page shell, theme and shared components for the UIs |
 | [ui-runtime](packages/ui-runtime/README.md) | Loads `config.json`, tracks whether the API answers |

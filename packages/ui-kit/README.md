@@ -1,44 +1,62 @@
 ---
 type: component
 component: "@radoslavirha/ui-kit"
-description: "Look of the browser apps: the page shell, status messages and the shared stylesheet."
+description: "Look of the browser apps on top of Mantine: theme, page shell with the settings menu, sign-in and error pages, status messages."
 tags: [ui]
 ---
 
 # @radoslavirha/ui-kit
 
-What the browser apps look like: page shell, status messages, stylesheet. It holds no logic; loading the
+What the browser apps share on top of [Mantine](https://mantine.dev): the theme, and how a page is put together. Buttons,
+fields and dialogs are not here: an app imports them from `@mantine/core`. It holds no logic either; loading the
 configuration and deciding whether an API answers is [`@radoslavirha/ui-runtime`](../ui-runtime/README.md).
 
 The package has no build output. It exports its TypeScript source, and the app's Vite compiles it.
 
-## Styles
-
-```ts
-import '@radoslavirha/ui-kit/styles.css';
-import './styles.css';
-```
-
-- **Import it before the app's own stylesheet,** so that the app can override it.
-- **It is global:** it removes the margin and padding of every element and styles `body` and `a`. Rendered
-  content, such as markdown, needs its spacing back from the app.
-- **It loads its fonts from Google.** Without internet access the system fonts are used.
-- **Dark is the default,** light applies when the system asks for it. Take colours from the CSS variables, or
-  they are wrong in one of the two.
-
-## Components
+## Usage
 
 ```tsx
-import { ApiStatusBanner, AppShell } from '@radoslavirha/ui-kit';
+import { ApiStatusBanner, AppShell, UiProvider } from '@radoslavirha/ui-kit';
 
-<AppShell headerLeft={<span className="app-logo">My app</span>}>
-    <ApiStatusBanner status={status} serviceName="My API" />
-    {children}
-</AppShell>
+<UiProvider>
+    <AppShell
+        headerLeft="My app"
+        session={signedIn ? { userName, onLogout } : undefined}
+    >
+        <ApiStatusBanner status={status} serviceName="My API" />
+        {children}
+    </AppShell>
+</UiProvider>
 ```
 
+- **`UiProvider`** goes around everything, `ConfigError` included. It brings Mantine's stylesheet: import the app's own
+  stylesheet after it.
+- **`AppShell`** draws the header, with one cog at its right end: who is signed in, the app's own settings, the theme and
+  **Log out**. Name and Log out depend on `session` alone, so leave it out on a sign-in page and in an app without a login.
+  Without a `userName` the menu says "Signed in". When `onLogout` rejects, the shell says above the page that the sign-in
+  service could not be reached.
+- **`SignIn`** is the page for a visitor who is not signed in. Put a **`SignInButton`** into it: it calls `onSignIn` and
+  shows a message when that rejects. An app with a form of its own puts the form there instead.
+- **`layout="fill"`** makes the page as tall as the window and lays it out in a column, for a canvas or a map.
 - **`ApiStatusBanner`** takes the `status` of `useApiStatus()` and shows nothing while it is `ok`. It never
   shows a URL, a status code or a response, because the screen may be a wall display or end up in a photo.
   Log those instead.
 - **`StatusBar`** shows one message. With `ok` it fades out by itself after a few seconds and comes back
   when the message or the status changes.
+
+## Theme
+
+- **The reader chooses** System, Light or Dark, and the browser remembers it under the key `ui.theme`. UIs under one host
+  share the choice.
+- **Each `index.html` repeats the key** in an inline script that sets the theme before the first paint. The app renders only
+  after it has loaded `config.json`, which is too late. Change both together.
+- **Where the colours differ from Mantine's defaults, it is for a contrast of 4.5.** Mantine's grey text, placeholders, filled
+  buttons and error red stay below that.
+
+## In specs
+
+Render inside the provider with `env="test"`. It switches off Mantine's transitions and portals, which do not work in jsdom:
+
+```tsx
+render(<UiProvider env="test"><App /></UiProvider>);
+```

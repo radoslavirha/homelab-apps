@@ -257,7 +257,7 @@ per API.
 | Export | Purpose |
 |---|---|
 | `InjectHttpClient(key)` | Property decorator injecting the `HttpClient` for one configured API. |
-| `HttpProviderService<K>` | Injectable factory wrapper. `get(key)` returns the cached `HttpClient`; throws for an unconfigured key. |
+| `HttpProviderService<K>` | Injectable factory wrapper. `get(key)` returns the cached `HttpClient`; throws for an unconfigured key. `breakers()` and `authBreakers()` return the circuit breaker states, for health checks. |
 | `attachErrorTranslation` | The failure-translation interceptor, for wiring outside the service. |
 | `createExternalApisSchema(keys)` | Zod schema for the `externalApis` config block: listed enum keys are required; unknown extra keys are tolerated/stripped for rollout compatibility. |
 | `ExternalApiEntrySchema` | One entry: core provider fields plus `logging`. |

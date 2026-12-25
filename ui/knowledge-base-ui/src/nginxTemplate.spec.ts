@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,6 +14,19 @@ let base = '';
 // stderr is piped, not inherited, so `docker run` pulling the image does not print its progress
 // into the test output. A failing command still reports it, in the thrown error's message.
 const docker = (...args: string[]): string => execFileSync('docker', args, { stdio: 'pipe' }).toString().trim();
+
+/** How a script policy names the one script that is written into the page. */
+const themeScriptHash = (): string => {
+    const [, script] = /<script>([^]*?)<\/script>/.exec(readFileSync(join(root, 'index.html'), 'utf8')) ?? [];
+    if (script === undefined) throw new Error('index.html has no script written into the page');
+    return `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
+};
+
+describe('the script policy', () => {
+    it.each(['nginx.conf', 'nginx.conf.template'])('lets the theme script of index.html run in %s', file => {
+        expect(readFileSync(join(root, file), 'utf8')).toContain(`"script-src 'self' ${themeScriptHash()}; `);
+    });
+});
 
 describe('nginx.conf.template with the image default NGINX_BASE_PATH=/', () => {
     beforeAll(async () => {
@@ -109,7 +123,7 @@ describe('nginx.conf.template with the image default NGINX_BASE_PATH=/', () => {
         expect(response.headers.get('x-content-type-options')).toBe('nosniff');
         // Two headers, which fetch joins with a comma: the shared policy and the one of this UI.
         expect(response.headers.get('content-security-policy'))
-            .toBe("frame-ancestors 'none', script-src 'self'; object-src 'none'; base-uri 'self'");
+            .toBe(`frame-ancestors 'none', script-src 'self' ${themeScriptHash()}; object-src 'none'; base-uri 'self'`);
         expect(response.headers.get('referrer-policy')).toBe('same-origin');
         // The location's own header is still there.
         expect(response.headers.get('cache-control')).toBe(cacheControl);

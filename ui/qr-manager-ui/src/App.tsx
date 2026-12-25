@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BrowserRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Anchor, Container, Group, Text } from '@mantine/core';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell, ApiStatusBanner } from '@radoslavirha/ui-kit';
 import { useApiStatus } from '@radoslavirha/ui-runtime';
 import { AuthProvider, createAuthClient, useAuth } from '@radoslavirha/ui-auth';
+import { HeaderLink } from './components/HeaderLink.js';
 import { QrCodeListPage } from './pages/QrCodeListPage.js';
 import { QrCodeDetailPage } from './pages/QrCodeDetailPage.js';
 import { QrCodeCreatePage } from './pages/QrCodeCreatePage.js';
@@ -18,24 +20,6 @@ interface Props {
     config: RuntimeConfig;
 }
 
-const AuthControls = ({ onLogout }: { onLogout: () => void }) => {
-    const { username } = useAuth();
-
-    // Only ever rendered inside <Protected>, so the user is authenticated by
-    // construction — there is no anonymous or loading branch to handle.
-    return (
-        <>
-            <span className="app-nav-link">{username}</span>
-            {/*
-              One button, and it really logs you out: the provider's invalidation
-              flow ends the IdP session, so this signs you out of every app behind
-              it rather than leaving a session that silently signs you back in.
-            */}
-            <button className="app-nav-link" onClick={onLogout}>Log out</button>
-        </>
-    );
-};
-
 /**
  * Nothing of the application renders until the user is known to be signed in.
  *
@@ -47,7 +31,7 @@ const Protected = ({ children }: { children: ReactNode }) => {
     const { state } = useAuth();
 
     if (state === 'loading') {
-        return <p className="app-loading">Loading…</p>;
+        return <Text role="status" ta="center" py="xl">Loading…</Text>;
     }
 
     if (state === 'anonymous') {
@@ -59,37 +43,39 @@ const Protected = ({ children }: { children: ReactNode }) => {
 
 /** The nav is part of the application, so it stays hidden until sign-in too. */
 const HeaderNav = () => {
-    const { state, logout } = useAuth();
-    // Held here and not in AuthControls: sign-out drops the local user before it redirects,
-    // so the controls can be gone by the time it fails.
-    const [logoutError, setLogoutError] = useState<string>();
-
-    const logOut = async () => {
-        setLogoutError(undefined);
-        try {
-            await logout();
-        } catch {
-            setLogoutError('Could not reach the sign-in service. You may still be signed in.');
-        }
-    };
-
-    const alert = logoutError && <p role="alert">{logoutError}</p>;
+    const { state } = useAuth();
 
     if (state !== 'authenticated') {
-        return alert || null;
+        return null;
     }
 
     return (
-        <nav className="app-nav">
-            <NavLink to="/admin" end className={({ isActive }) => `app-nav-link${isActive ? ' active' : ''}`}>
-                List
-            </NavLink>
-            <NavLink to="/admin/new" className={({ isActive }) => `app-nav-link${isActive ? ' active' : ''}`}>
-                New
-            </NavLink>
-            <AuthControls onLogout={() => void logOut()} />
-            {alert}
-        </nav>
+        <Group component="nav" gap="xs" wrap="nowrap">
+            <HeaderLink to="/admin" end>List</HeaderLink>
+            <HeaderLink to="/admin/new">New</HeaderLink>
+        </Group>
+    );
+};
+
+/**
+ * The page frame, inside `AuthProvider` because the menu of the header shows who is signed in.
+ *
+ * "Log out" really logs out: the provider's invalidation flow ends the IdP session, so this signs the user out of every
+ * app behind it rather than leaving a session that silently signs them back in.
+ */
+const Shell = ({ children }: { children: ReactNode }) => {
+    const { state, username, logout } = useAuth();
+
+    return (
+        <AppShell
+            headerLeft={
+                <Anchor component={Link} to="/admin" c="bright" fw={700} underline="never">QR Manager</Anchor>
+            }
+            headerRight={<HeaderNav />}
+            session={state === 'authenticated' ? { userName: username, onLogout: logout } : undefined}
+        >
+            <Container size="sm" p={0}>{children}</Container>
+        </AppShell>
     );
 };
 
@@ -144,12 +130,7 @@ export const App = ({ config }: Props) => {
             {/* Inside BrowserRouter: CallbackPage navigates once the exchange lands. */}
             <AuthProvider client={authClient}>
             <TokenBridge target={tokenRef} />
-            <AppShell
-                headerLeft={
-                    <Link to="/admin" className="app-logo">QR Manager</Link>
-                }
-                headerRight={<HeaderNav />}
-            >
+            <Shell>
                 <ApiStatusBanner status={status} serviceName="QR Manager API" />
                 <Routes>
                     {/*
@@ -172,7 +153,7 @@ export const App = ({ config }: Props) => {
                         }
                     />
                 </Routes>
-            </AppShell>
+            </Shell>
             </AuthProvider>
         </BrowserRouter>
         </ApiStatusProvider>

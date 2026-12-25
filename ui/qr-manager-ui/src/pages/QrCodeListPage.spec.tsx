@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { UiProvider } from '@radoslavirha/ui-kit';
 import { MemoryRouter } from 'react-router-dom';
 import { QrCodeListPage } from './QrCodeListPage.js';
 import { RuntimeConfigProvider } from '../runtime/RuntimeConfigContext.js';
@@ -17,11 +18,13 @@ const json = (body: unknown, status = 200) =>
 const active = { id: 'a1', slug: 'aaaa', label: 'Active one', type: 'plant', active: true };
 
 const renderPage = () => render(
-    <MemoryRouter>
-        <RuntimeConfigProvider value={config}>
-            <ApiStatusProvider report={vi.fn()}><QrCodeListPage /></ApiStatusProvider>
-        </RuntimeConfigProvider>
-    </MemoryRouter>
+    <UiProvider env="test">
+        <MemoryRouter>
+            <RuntimeConfigProvider value={config}>
+                <ApiStatusProvider report={vi.fn()}><QrCodeListPage /></ApiStatusProvider>
+            </RuntimeConfigProvider>
+        </MemoryRouter>
+    </UiProvider>
 );
 
 afterEach(() => {

@@ -49,6 +49,9 @@ Every key with its type, default and meaning: [CONFIGURATION.md](./CONFIGURATION
 The API reads ČHMÚ hosts from `externalApis` (no hardcoded base URLs in services/endpoints).
 Update the ConfigMap first, then roll image updates.
 
+Keep `minimumCalls` on both entries. The map calls ČHMÚ far less than once per second, so without it
+no breaker ever opens and `/health` reports `pass` throughout an outage.
+
 ```json
 {
   "externalApis": {
@@ -57,7 +60,7 @@ Update the ConfigMap first, then roll image updates.
       "resilience": {
         "timeout": { "ms": 10000 },
         "retry": { "count": 2, "backoffMs": 500 },
-        "circuitBreaker": {}
+        "circuitBreaker": { "minimumCalls": 5 }
       },
       "logging": {
         "enabled": true,
@@ -70,7 +73,7 @@ Update the ConfigMap first, then roll image updates.
       "resilience": {
         "timeout": { "ms": 10000 },
         "retry": { "count": 2, "backoffMs": 500 },
-        "circuitBreaker": {}
+        "circuitBreaker": { "minimumCalls": 5 }
       },
       "logging": {
         "enabled": true,
@@ -104,7 +107,7 @@ Update the ConfigMap first, then roll image updates.
 Checks: `upstream-apis` (**non-critical**). Readiness deliberately does not depend on the
 third-party ČHMÚ APIs — failing it during an outage nobody here can fix would remove
 this pod from Endpoints for no benefit. State is read passively from the circuit breakers
-already guarding real traffic, so `/health` degrades to `warn` while `/health/ready`
+already guarding real traffic, those of token requests included, so `/health` degrades to `warn` while `/health/ready`
 stays `200`.
 
 Hidden from Swagger, excluded from traces and request logs. See

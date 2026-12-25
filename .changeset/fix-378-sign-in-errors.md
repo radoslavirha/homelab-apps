@@ -1,4 +1,5 @@
 ---
+"@radoslavirha/ui-kit": minor
 "qr-manager-ui": patch
 "knowledge-base-ui": patch
 ---

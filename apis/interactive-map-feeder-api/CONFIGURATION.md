@@ -771,7 +771,8 @@ Give exactly one of the shapes below.
 | `externalApis.CHMI_PORTAL.resilience.circuitBreaker.halfOpenAfterMs` | integer (≥ 0) |  | `10000` | How long the circuit stays open, in ms, before one trial call is let through (half-open). |
 | `externalApis.CHMI_PORTAL.resilience.circuitBreaker.threshold` | number (> 0, < 1) |  | `0.5` | Error ratio over the sampling window above which the circuit opens. |
 | `externalApis.CHMI_PORTAL.resilience.circuitBreaker.samplingDurationMs` | integer (≥ 1) |  | `10000` | Length of the trailing window the error ratio is measured over, in ms. |
-| `externalApis.CHMI_PORTAL.resilience.circuitBreaker.minimumThroughput` | integer (≥ 1) |  | `5` | Calls per second the window must average before the circuit may open at all. |
+| `externalApis.CHMI_PORTAL.resilience.circuitBreaker.minimumThroughput` | integer (≥ 1) |  | `5` | Calls per second the window must average before the circuit may open at all. Ignored when `minimumCalls` is set. |
+| `externalApis.CHMI_PORTAL.resilience.circuitBreaker.minimumCalls` | integer (≥ 1) |  |  | Calls the window must hold before the circuit may open at all; replaces `minimumThroughput`. For a dependency called less than once per second. An old call leaves the window only as newer calls push it out, so with rare calls the window reaches back further than `samplingDurationMs`. |
 
 </blockquote>
 </details>
@@ -1515,7 +1516,8 @@ Give exactly one of the shapes below.
 | `externalApis.CHMI_OPENDATA.resilience.circuitBreaker.halfOpenAfterMs` | integer (≥ 0) |  | `10000` | How long the circuit stays open, in ms, before one trial call is let through (half-open). |
 | `externalApis.CHMI_OPENDATA.resilience.circuitBreaker.threshold` | number (> 0, < 1) |  | `0.5` | Error ratio over the sampling window above which the circuit opens. |
 | `externalApis.CHMI_OPENDATA.resilience.circuitBreaker.samplingDurationMs` | integer (≥ 1) |  | `10000` | Length of the trailing window the error ratio is measured over, in ms. |
-| `externalApis.CHMI_OPENDATA.resilience.circuitBreaker.minimumThroughput` | integer (≥ 1) |  | `5` | Calls per second the window must average before the circuit may open at all. |
+| `externalApis.CHMI_OPENDATA.resilience.circuitBreaker.minimumThroughput` | integer (≥ 1) |  | `5` | Calls per second the window must average before the circuit may open at all. Ignored when `minimumCalls` is set. |
+| `externalApis.CHMI_OPENDATA.resilience.circuitBreaker.minimumCalls` | integer (≥ 1) |  |  | Calls the window must hold before the circuit may open at all; replaces `minimumThroughput`. For a dependency called less than once per second. An old call leaves the window only as newer calls push it out, so with rare calls the window reaches back further than `samplingDurationMs`. |
 
 </blockquote>
 </details>

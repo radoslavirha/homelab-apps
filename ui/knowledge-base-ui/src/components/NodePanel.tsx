@@ -1,10 +1,10 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
+import { Button, CloseButton, Code, DataList, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import type { GraphNode } from '../model/GraphNode.js';
 import type { KnowledgeBase } from '../model/KnowledgeBase.js';
 import { ExternalUrl } from '../services/ExternalUrl.js';
 import { NodeFields } from '../services/NodeFields.js';
 import { OpenKnowledgeLinks } from '../services/OpenKnowledgeLinks.js';
-import { CloseButton } from './CloseButton.js';
 
 interface Props {
     node: GraphNode;
@@ -34,57 +34,72 @@ export const NodePanel = ({ node, knowledgeBase, folder, onFolderChange, onShowA
         : external ? externalUrl.label(node.id)
             : node.title ?? node.docId ?? node.id;
 
+    const fields = [
+        external ? { name: 'URL', value: <Code>{node.id}</Code> } : { name: 'Knowledge base', value: node.kb },
+        node.kind === 'missing' && {
+            name: 'Missing',
+            value: node.reason === undefined ? node.docId ?? node.id : `${node.docId ?? node.id} (${node.reason})`
+        },
+        node.kind === 'doc' && node.docId !== undefined && { name: 'Id', value: <Code>{node.docId}</Code> },
+        ...nodeFields.entries(node),
+        node.in !== undefined && { name: 'Linked from', value: node.in },
+        node.out !== undefined && { name: 'Links to', value: node.out }
+    ].filter(field => field !== false);
+
     return (
-        <aside className="node-panel" aria-label="Selected node">
-            <CloseButton onClick={onClose} />
-            <h2>{title}</h2>
-            <p className="node-panel__actions">
+        <Paper component="aside" className="side-panel" withBorder p="sm" aria-label="Selected node">
+            <Stack gap="sm">
+                <Group justify="space-between" align="flex-start" wrap="nowrap">
+                    <Title order={2} size="h4" miw={0}>{title}</Title>
+                    <CloseButton aria-label="Close" onClick={onClose} />
+                </Group>
                 {node.kind === 'doc' && node.docId !== undefined && knowledgeBase !== undefined && (
-                    <button type="button" className="btn btn--ghost btn--sm" onClick={onPreview}>Preview</button>
+                    <Button variant="default" size="xs" onClick={onPreview}>Preview</Button>
                 )}
-                {open !== undefined && <a className="btn btn--ghost btn--sm" href={open}>Open in OpenKnowledge</a>}
-                {github !== undefined && <a className="btn btn--ghost btn--sm" href={github} target="_blank" rel="noreferrer">Open on GitHub</a>}
-                {external && externalUrl.openable(node.id) && <a className="btn btn--ghost btn--sm" href={node.id} target="_blank" rel="noreferrer">{externalUrl.action(node.id)}</a>}
-                {node.kind === 'doc' && <button type="button" className="btn btn--ghost btn--sm" onClick={onShowAround}>Show neighbourhood</button>}
-            </p>
-            <dl>
-                {external
-                    ? (<><dt>URL</dt><dd><code>{node.id}</code></dd></>)
-                    : (<><dt>Knowledge base</dt><dd>{node.kb}</dd></>)}
-                {node.kind === 'hidden' && <dd>You may not read this knowledge base.</dd>}
-                {node.kind === 'missing' && (
-                    <>
-                        <dt>Missing</dt>
-                        <dd>{node.docId ?? node.id}{node.reason !== undefined && ` (${node.reason})`}</dd>
-                    </>
+                {open !== undefined && <Button component="a" variant="default" size="xs" href={open}>Open in OpenKnowledge</Button>}
+                {github !== undefined && (
+                    <Button component="a" variant="default" size="xs" href={github} target="_blank" rel="noreferrer">Open on GitHub</Button>
                 )}
-                {node.kind === 'doc' && node.docId !== undefined && (<><dt>Id</dt><dd><code>{node.docId}</code></dd></>)}
-                {nodeFields.entries(node).map(field => (<Fragment key={field.name}><dt>{field.name}</dt><dd>{field.value}</dd></Fragment>))}
-                {node.in !== undefined && (<><dt>Linked from</dt><dd>{node.in}</dd></>)}
-                {node.out !== undefined && (<><dt>Links to</dt><dd>{node.out}</dd></>)}
-            </dl>
-            {knowledgeBase?.git !== undefined && (
-                <form
-                    className="node-panel__folder"
-                    onSubmit={e => {
-                        e.preventDefault();
-                        onFolderChange(draft.trim().length === 0 ? undefined : draft.trim());
-                    }}
-                >
-                    <label>
-                        Local folder of {knowledgeBase.linkId}
-                        <input
-                            value={draft}
-                            placeholder="/Users/you/src/knowledge-base"
-                            onChange={e => setDraft(e.target.value)}
-                        />
-                    </label>
-                    <button type="submit" className="btn btn--ghost btn--sm">Save</button>
-                    {folder !== undefined && (
-                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => onFolderChange(undefined)}>Forget</button>
-                    )}
-                </form>
-            )}
-        </aside>
+                {external && externalUrl.openable(node.id) && (
+                    <Button component="a" variant="default" size="xs" href={node.id} target="_blank" rel="noreferrer">
+                        {externalUrl.action(node.id)}
+                    </Button>
+                )}
+                {node.kind === 'doc' && <Button variant="default" size="xs" onClick={onShowAround}>Show neighbourhood</Button>}
+                {node.kind === 'hidden' && <Text size="sm">You may not read this knowledge base.</Text>}
+                <DataList orientation="vertical">
+                    {fields.map(({ name, value }) => (
+                        <DataList.Item key={name}>
+                            <DataList.ItemLabel>{name}</DataList.ItemLabel>
+                            <DataList.ItemValue>{value}</DataList.ItemValue>
+                        </DataList.Item>
+                    ))}
+                </DataList>
+                {knowledgeBase?.git !== undefined && (
+                    <form
+                        onSubmit={e => {
+                            e.preventDefault();
+                            onFolderChange(draft.trim().length === 0 ? undefined : draft.trim());
+                        }}
+                    >
+                        <Stack gap="xs">
+                            <TextInput
+                                label={`Local folder of ${knowledgeBase.linkId}`}
+                                size="xs"
+                                value={draft}
+                                placeholder="/Users/you/src/knowledge-base"
+                                onChange={e => setDraft(e.target.value)}
+                            />
+                            <Group gap="xs">
+                                <Button type="submit" variant="default" size="xs">Save</Button>
+                                {folder !== undefined && (
+                                    <Button variant="default" size="xs" onClick={() => onFolderChange(undefined)}>Forget</Button>
+                                )}
+                            </Group>
+                        </Stack>
+                    </form>
+                )}
+            </Stack>
+        </Paper>
     );
 };

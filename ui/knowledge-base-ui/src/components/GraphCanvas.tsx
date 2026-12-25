@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useComputedColorScheme } from '@mantine/core';
 import type { GraphRenderer } from '../graph/GraphRenderer.js';
 import { ForceGraphRenderer } from '../graph/ForceGraphRenderer.js';
 import type { FocusRequest } from '../model/FocusRequest.js';
@@ -18,6 +19,7 @@ interface Props {
 
 /** The drawn graph with the buttons that move its view. The renderer lives as long as the component; a new view redraws it. */
 export const GraphCanvas = ({ view, selectedId, matchedIds, focus, onSelect, createRenderer = () => new ForceGraphRenderer() }: Props) => {
+    const dark = useComputedColorScheme('light', { getInitialValueInEffect: false }) === 'dark';
     const container = useRef<HTMLDivElement>(null);
     const renderer = useRef<GraphRenderer>(undefined);
     const latestSelect = useRef(onSelect);
@@ -38,6 +40,10 @@ export const GraphCanvas = ({ view, selectedId, matchedIds, focus, onSelect, cre
             renderer.current = undefined;
         };
     }, []);
+
+    useEffect(() => {
+        renderer.current?.setDark(dark);
+    }, [dark]);
 
     useEffect(() => {
         renderer.current?.render(view);
