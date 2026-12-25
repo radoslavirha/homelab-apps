@@ -82,10 +82,6 @@ if ! apm install; then
     base=https://raw.githubusercontent.com/radoslavirha/toolkit-hub/main
     for path in \
         apm-plugins/adoption/.apm/skills/adopting-toolkit-hub \
-        apm-plugins/tsed-service/.apm/skills/building-a-tsed-service \
-        config/config-eslint/.apm/skills/using-config-eslint \
-        config/config-tsdown/.apm/skills/using-config-tsdown \
-        config/config-typescript/.apm/skills/using-config-typescript \
         config/config-vitest/.apm/skills/using-config-vitest \
         packages/redaction/.apm/skills/using-redaction \
         packages/utils/.apm/skills/using-utils \

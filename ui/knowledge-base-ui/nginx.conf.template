@@ -12,8 +12,8 @@
 # also fails for sub-paths because it doesn't start with the location prefix.
 
 server {
-    # Port 8080, not 80: this image is nginxinc/nginx-unprivileged and nginx runs as
-    # UID 101, which cannot bind a port below 1024. The Service's targetPort in
+    # Port 8080, not 80: the image runs nginx as UID 101 (the `nginx-base` stage of
+    # the root Dockerfile), which cannot bind a port below 1024. The Service's targetPort in
     # homelab:gitops/helm-values must match — the two move together or the pod serves
     # nothing.
     listen 8080 default_server;
@@ -44,10 +44,13 @@ server {
     # Shared with every other UI image — see packages/nginx-runtime.
     include /etc/nginx/snippets/healthz.conf;
 
-    # The API proxy of a deployment with no IdP, written by docker-entrypoint.d/11-api-proxy.sh
-    # when API_UPSTREAM and API_KEY_FILE are set. A glob: with neither set there is no file and
-    # nginx includes nothing.
-    include /tmp/knowledge-base-ui/*.conf;
+    # Security headers of every response, shared with every other UI image.
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Only this UI's own files run as script, never one written into the page: the browser may hold
+    # a sign-in here that does not expire. Browsers enforce it together with the shared policy.
+    # No connect-src: the address of the API is known only at runtime.
+    add_header Content-Security-Policy "script-src 'self'; object-src 'none'; base-uri 'self'" always;
 
     # config.json is mounted from a Kubernetes ConfigMap. Exact-match location
     # is evaluated before the SPA catch-all.

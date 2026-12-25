@@ -1,5 +1,25 @@
 # qr-manager-ui
 
+## 0.13.16
+
+### Patch Changes
+
+- [#595](https://github.com/radoslavirha/homelab-apps/pull/595) [`81d3e13`](https://github.com/radoslavirha/homelab-apps/commit/81d3e13ad8c8562a559b3c2ade956e47b40ac2a7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every answer of the UI images carries `X-Content-Type-Options`, `Referrer-Policy` and a `frame-ancestors` policy. The UIs cannot be shown in a frame.
+
+## 0.13.15
+
+### Patch Changes
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on the official `nginx:1.31-alpine` instead of `nginxinc/nginx-unprivileged`, so nginx releases arrive as soon as the official image has them. It still runs as UID 101 on port 8080, so a deployment needs no change.
+
+## 0.13.14
+
+### Patch Changes
+
+- [#571](https://github.com/radoslavirha/homelab-apps/pull/571) [`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every key of the UIs' `config.json` is described in the schema, and each UI has a generated `CONFIGURATION.md`. What the schemas accept is unchanged.
+- Updated dependencies [[`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5)]:
+  - @radoslavirha/ui-auth@0.3.1
+
 ## 0.13.13
 
 ### Patch Changes

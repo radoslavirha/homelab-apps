@@ -12,8 +12,8 @@
 # also fails for sub-paths because it doesn't start with the location prefix.
 
 server {
-    # Port 8080, not 80: this image is nginxinc/nginx-unprivileged and nginx runs as
-    # UID 101, which cannot bind a port below 1024. The Service's targetPort in
+    # Port 8080, not 80: the image runs nginx as UID 101 (the `nginx-base` stage of
+    # the root Dockerfile), which cannot bind a port below 1024. The Service's targetPort in
     # homelab:gitops/helm-values must match — the two move together or the pod serves
     # nothing.
     listen 8080 default_server;
@@ -43,6 +43,9 @@ server {
     # Kubernetes probe endpoint. Absolute path, independent of NGINX_BASE_PATH.
     # Shared with every other UI image — see packages/nginx-runtime.
     include /etc/nginx/snippets/healthz.conf;
+
+    # Security headers of every response, shared with every other UI image.
+    include /etc/nginx/snippets/security-headers.conf;
 
     # config.json is mounted from a Kubernetes ConfigMap. Exact-match location
     # is evaluated before the SPA catch-all.

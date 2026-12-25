@@ -6,9 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OllamaEndpoint } from './endpoints/ollama/OllamaEndpoint.js';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
 import { Server } from './Server.js';
+import { ConfigService } from './services/ConfigService.js';
+import { IndexingLoopService } from './services/IndexingLoopService.js';
+import { ParserProcessService } from './services/ParserProcessService.js';
 import { PostgresService } from './storage/postgres/PostgresService.js';
 import { LocalApiKeyAuth } from './test/LocalApiKeyAuth.js';
 import { API_ROLES } from './test/roles.js';
+import { TestFakes } from './test/TestFakes.js';
 import { TestServers, type WritableServer } from './test/TestServers.js';
 import { FakeOllamaEndpoint } from './test/FakeOllamaEndpoint.js';
 import { UNAUTHENTICATED_SUBJECT, UNAUTHENTICATED_SUBJECT_HEADER, UnauthenticatedAuth } from './test/UnauthenticatedAuth.js';
@@ -283,5 +287,42 @@ describe('Server — under a local-api-key IDP entry', () => {
 
         expect(response.status).toBe(200);
         expect(server.github.commits[0].message).toContain('On-behalf-of: akadmin');
+    });
+});
+
+describe('Server while a document is parsed', () => {
+    afterEach(PlatformTest.reset);
+    afterEach(vi.restoreAllMocks);
+
+    it('answers other requests', async () => {
+        expect.assertions(3);
+
+        const { request, sources } = await TestServers.indexed();
+        const configService = PlatformTest.get<ConfigService>(ConfigService);
+        const { config } = configService;
+
+        vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, parser: { ...config.parser, timeoutMs: 2_000, maxHeapMb: 512 } });
+        sources.adapter.next = { upserts: [TestFakes.sourceDocument('content/long.md', TestFakes.longDocument(20_000))], deletes: [], cursor: 'c2', complete: false };
+
+        // Asked while the document is still being parsed.
+        const parse = vi.spyOn(PlatformTest.get<ParserProcessService>(ParserProcessService), 'parse');
+        let finished = false;
+        const run = PlatformTest.get<IndexingLoopService>(IndexingLoopService)
+            .run({ knowledgeBases: ['development'], full: false, manual: true })
+            .finally(() => {
+                finished = true;
+            });
+
+        await vi.waitFor(() => {
+            if (parse.mock.calls.length === 0) {
+                throw new Error('The run has not reached the document yet.');
+            }
+        });
+
+        expect((await request.get('/health/live')).status).toBe(200);
+        expect((await request.get('/health/ready')).status).toBe(200);
+        expect(finished).toBe(false);
+
+        await run;
     });
 });

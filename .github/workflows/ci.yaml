@@ -4,6 +4,11 @@ name: CI
 # yamllint disable-line rule:truthy
 on:
   push:
+    # changesets/action commits through this branch and deletes it. Its commit becomes
+    # the release branch's head, so a run broken by the deletion would count there.
+    # A branch filter alone also leaves out tags: a release needs no CI per tag.
+    branches-ignore:
+      - 'changesets-ghcommit-temp/**'
   workflow_dispatch:
 
 jobs:
@@ -13,25 +18,38 @@ jobs:
     runs-on: ubuntu-latest
     # Required permissions
     permissions:
+      actions: read
+      contents: read
       pull-requests: read
     outputs:
-      apps: ${{ steps.filter-apps.outputs.changes }}
-      packages: ${{ steps.filter-packages.outputs.changes }}
+      apps: ${{ steps.filter-apps.outputs.changes || '[]' }}
+      packages: ${{ steps.filter-packages.outputs.changes || '[]' }}
       deps: ${{ steps.filter-deps.outputs.deps }}
+      tested: ${{ steps.already.outputs.should_skip }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      # A merged pull request ran all of this on the same files. A direct push did not.
+      - name: Check whether a pull request already tested this
+        if: ${{ github.ref == 'refs/heads/main' }}
+        # An error of this step only means that the checks run.
+        continue-on-error: true
+        uses: fkirc/skip-duplicate-actions@v5.3.3
+        id: already
       - name: 📂 Detect changed apps
+        if: ${{ steps.already.outputs.should_skip != 'true' }}
         uses: dorny/paths-filter@v4
         id: filter-apps
         with:
           filters: .github/paths-filter-apps.yaml
       - name: 📂 Detect changed packages
+        if: ${{ steps.already.outputs.should_skip != 'true' }}
         uses: dorny/paths-filter@v4
         id: filter-packages
         with:
           filters: .github/paths-filter-packages.yaml
       - name: 📂 Detect changed root dependencies
+        if: ${{ steps.already.outputs.should_skip != 'true' }}
         uses: dorny/paths-filter@v4
         id: filter-deps
         with:
@@ -68,8 +86,9 @@ jobs:
   #       with:
   #         strict: true
 
-  lint-app-code:
-    name: Code lint => ${{ matrix.app }}
+  # One job for all three: preparing the repository takes most of the time.
+  check-app-code:
+    name: Code check => ${{ matrix.app }}
     needs: changes
     runs-on: ubuntu-latest
     if: ${{ needs.changes.outputs.apps != '[]' }}
@@ -80,55 +99,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Prepare repository
+        id: prepare
         uses: ./.github/actions/prepare
         with:
           TARGET_APP: ${{ matrix.app }}
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
       - name: Run lint
         run: pnpm --filter ./${{ matrix.app }} lint
-
-  build-app-code:
-    name: Code build => ${{ matrix.app }}
-    needs: changes
-    runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.apps != '[]' }}
-    strategy:
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Prepare repository
-        uses: ./.github/actions/prepare
-        with:
-          TARGET_APP: ${{ matrix.app }}
-          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      # Build and tests also run after an error before them, so that one run shows all.
       - name: Run build
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: pnpm --filter ./${{ matrix.app }} build
-
-  test-app-code:
-    name: Code test => ${{ matrix.app }}
-    needs: changes
-    runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.apps != '[]' }}
-    strategy:
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Prepare repository
-        uses: ./.github/actions/prepare
-        with:
-          TARGET_APP: ${{ matrix.app }}
-          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
       - name: Run tests
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: pnpm --filter ./${{ matrix.app }} test
 
   lint-dockerfile:
     name: Dockerfile lint
     needs: changes
     runs-on: ubuntu-latest
+    if: ${{ needs.changes.outputs.tested != 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -137,8 +127,9 @@ jobs:
         with:
           dockerfile: ./Dockerfile
 
-  lint-package-code:
-    name: Code lint => ${{ matrix.package }}
+  # One job for all three: preparing the repository takes most of the time.
+  check-package-code:
+    name: Code check => ${{ matrix.package }}
     needs: changes
     runs-on: ubuntu-latest
     if: ${{ needs.changes.outputs.packages != '[]' }}
@@ -149,44 +140,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Prepare repository
+        id: prepare
         uses: ./.github/actions/prepare
         with:
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
       - name: Run lint
         run: pnpm --filter ./packages/${{ matrix.package }} lint
-
-  build-package-code:
-    name: Code build => ${{ matrix.package }}
-    needs: changes
-    runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.packages != '[]' }}
-    strategy:
-      matrix:
-        package: ${{ fromJSON(needs.changes.outputs.packages) }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Prepare repository
-        uses: ./.github/actions/prepare
-        with:
-          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      # Build and tests also run after an error before them, so that one run shows all.
       - name: Run build
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: pnpm --filter ./packages/${{ matrix.package }} build
-
-  test-package-code:
-    name: Code test => ${{ matrix.package }}
-    needs: changes
-    runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.packages != '[]' }}
-    strategy:
-      matrix:
-        package: ${{ fromJSON(needs.changes.outputs.packages) }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Prepare repository
-        uses: ./.github/actions/prepare
-        with:
-          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
       - name: Run tests
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: pnpm --filter ./packages/${{ matrix.package }} test
+
+  # The one check branch protection requires. The jobs above carry the member in
+  # their name and skip when nothing of theirs changed, so none of them can be
+  # required on its own. A skipped job counts as passed here.
+  ci-passed:
+    name: CI passed
+    needs:
+      - changes
+      - verify-workspace
+      - check-app-code
+      - lint-dockerfile
+      - check-package-code
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1

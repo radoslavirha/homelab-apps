@@ -1,3 +1,4 @@
+import './runtime/zodWithoutEval.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RuntimeConfigError } from '@radoslavirha/ui-runtime';

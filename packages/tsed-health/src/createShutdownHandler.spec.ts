@@ -150,8 +150,9 @@ describe('createShutdownHandler', () => {
         await createShutdownHandler(platform, { drainDelayMs: 0, hardDeadlineMs: 20, onHardDeadline })();
 
         expect(onHardDeadline).toHaveBeenCalledOnce();
-        // The elapsed time it reports is what makes the log line worth reading.
-        expect(onHardDeadline.mock.calls[0][0]).toBeGreaterThanOrEqual(20);
+        // The elapsed time it reports is what makes the log line worth reading. One millisecond
+        // short of the deadline is right too: the timer and `Date.now()` round differently.
+        expect(onHardDeadline.mock.calls[0][0]).toBeGreaterThanOrEqual(19);
     });
 
     it('Should NOT call onHardDeadline when shutdown finishes in time', async () => {

@@ -48,7 +48,7 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `unifi.site` | string (non-empty) |  | `"default"` | Name of the UniFi site whose DNS records are shown. A path segment of the controller's API, not a secret. |
+| `unifi.site` | string (non-empty) |  | `"default"` | Name of the UniFi site whose DNS records are shown. Letters, digits, `-` and `_` only: the proxy answers 404 for any other name. A path segment of the controller's API, not a secret. |
 
 ## serverPattern
 

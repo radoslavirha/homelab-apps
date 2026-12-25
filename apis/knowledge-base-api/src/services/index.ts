@@ -1,6 +1,7 @@
 export * from './ConfigService.js';
 export * from './ConventionsService.js';
 export * from './DocumentListService.js';
+export * from './DocumentParseError.js';
 export * from './DocumentValidationService.js';
 export * from './DocumentWriteService.js';
 export * from './EmbeddingService.js';
@@ -21,6 +22,7 @@ export * from './MarkdownChunkerService.js';
 export * from './MarkdownParserService.js';
 export * from './MetadataFilterService.js';
 export * from './OnBehalfOfService.js';
+export * from './ParserProcessService.js';
 export * from './PostgresMigrationsService.js';
 export * from './RankFusionService.js';
 export * from './SearchService.js';

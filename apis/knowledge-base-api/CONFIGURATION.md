@@ -11,6 +11,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | Section | Required | Description |
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
+| [`errorDetails`](#errordetails) |  | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
 | [`publicURL`](#publicurl) |  | Public URL of the service, with protocol, host and path, when it is served behind a reverse proxy. |
 | [`externalApis`](#externalapis) | yes | External APIs this service calls — base URL, auth, resilience and logging per API. |
@@ -20,6 +21,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | [`embeddings`](#embeddings) |  | Embedding models served by Ollama. |
 | [`knowledgeBases`](#knowledgebases) | yes | Every knowledge base this service indexes and serves. |
 | [`indexer`](#indexer) |  | The background indexing loop. |
+| [`parser`](#parser) |  | The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped. |
 | [`search`](#search) |  | Hybrid search tuning. |
 | [`facets`](#facets) |  | The facets of the documents a knowledge base holds. |
 | [`health`](#health) |  | Health endpoint configuration. |
@@ -96,6 +98,16 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `server.httpPort` | number | yes |  | HTTP port the server listens on. A numeric string (from an environment variable) is accepted. |
+
+## errorDetails
+
+Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack.
+
+Optional. Default `false`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `errorDetails` | boolean |  | `false` | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 
 ## serviceName
 
@@ -2010,6 +2022,17 @@ Optional. Default `{}`.
 | `indexer.initialDelayMs` | integer (≥ 0) |  | `5000` | Delay from startup to the first run of the background loop. |
 | `indexer.fetchConcurrency` | integer (≥ 1, ≤ 16) |  | `4` | Source documents fetched in parallel. |
 | `indexer.maxScheduledEmbeddings` | integer (≥ 0) |  | `300` | Largest embedding backlog a scheduled run takes on, per model. A bigger one — a new model, a first build, a large import — waits for `POST /reindex`: a full embed saturates the Ollama node for ~25 minutes and evicts its chat model, so it is started by hand. |
+
+## parser
+
+The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped.
+
+Optional. Default `{}`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `parser.timeoutMs` | integer (≥ 1000) |  | `10000` | Longest time one document may take. Documents are processed one at a time, so this is also how long a write may wait for another document. |
+| `parser.maxHeapMb` | integer (≥ 64) |  | `128` | JavaScript heap of the process, in MB. Its whole memory is larger; leave room for it in the container's memory limit. |
 
 ## search
 

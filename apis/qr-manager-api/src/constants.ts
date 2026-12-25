@@ -40,12 +40,13 @@ export const MONGO_DUPLICATE_KEY = 11000;
  * `PRINT_PNG_SIZE` — pixel width used when no explicit `?size=` is provided to
  * the PNG image endpoint.
  *
- * `MIN_PNG_SIZE` / `MAX_PNG_SIZE` — bounds enforced server-side to prevent
- * absurd sizes blowing up memory or producing unscannable images.
+ * `MIN_PNG_SIZE` / `MAX_PNG_SIZE` — bounds enforced server-side. Memory per render
+ * grows with the square of the size, so the maximum is the size the UI downloads. SVG
+ * covers anything larger.
  */
 export const PRINT_PNG_SIZE = 512;
 export const MIN_PNG_SIZE = 64;
-export const MAX_PNG_SIZE = 4096;
+export const MAX_PNG_SIZE = 1024;
 
 /**
  * Default error correction level when the caller does not specify one. `M`

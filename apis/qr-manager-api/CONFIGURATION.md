@@ -11,6 +11,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | Section | Required | Description |
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
+| [`errorDetails`](#errordetails) |  | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
 | [`publicURL`](#publicurl) |  | Public URL of the service, with protocol, host and path, when it is served behind a reverse proxy. |
 | [`mongodb`](#mongodb) | yes | MongoDB configuration. The QR Manager always persists records to MongoDB. |
@@ -31,6 +32,7 @@ Only the required keys, with placeholder values. Everything else falls back to i
     "httpPort": 0
   },
   "mongodb": {
+    "enabled": true,
     "url": "<string>"
   },
   "redirect": {
@@ -65,6 +67,16 @@ Required.
 | --- | --- | --- | --- | --- |
 | `server.httpPort` | number | yes |  | HTTP port the server listens on. A numeric string (from an environment variable) is accepted. |
 
+## errorDetails
+
+Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack.
+
+Optional. Default `false`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `errorDetails` | boolean |  | `false` | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
+
 ## serviceName
 
 Service name. Defaults to the name in package.json.
@@ -93,7 +105,7 @@ Required.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mongodb.enabled` | boolean |  |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
+| `mongodb.enabled` | boolean | yes |  | Set to `false` to disable. Keys marked required are required only when this is `true`. |
 | `mongodb.url` | string | yes |  | MongoDB connection URL. |
 | `mongodb.connectionOptions` | object |  |  | Additional MongoDB connection options. |
 

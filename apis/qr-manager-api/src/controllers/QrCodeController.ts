@@ -90,7 +90,7 @@ export class QrCodeController {
 
     @Get('/:id/image')
     @Anonymous()
-    @Description('Returns the rendered QR image.\n\n- `format`: `svg` (default, vector) or `png` (raster).\n- `size`: PNG width in px (ignored for SVG). Range 64–4096, default 512.\n- `ecLevel`: error correction. `M` default (~15% damage tolerance, smallest). `L`/`Q`/`H` for less/more redundancy. Lower level = fewer modules = smaller print.\n- `download`: `1` or `true` sends `Content-Disposition: attachment; filename="<slug>.<format>"` so a cross-origin link saves the file instead of navigating to it. Omitted = inline.')
+    @Description('Returns the rendered QR image.\n\n- `format`: `svg` (default, vector) or `png` (raster).\n- `size`: PNG width in px (ignored for SVG). Range 64–1024, default 512. Use `svg` for larger prints.\n- `ecLevel`: error correction. `M` default (~15% damage tolerance, smallest). `L`/`Q`/`H` for less/more redundancy. Lower level = fewer modules = smaller print.\n- `download`: `1` or `true` sends `Content-Disposition: attachment; filename="<slug>.<format>"` so a cross-origin link saves the file instead of navigating to it. Omitted = inline.')
     @(Returns(200).ContentType('image/png'))
     @(Returns(200).ContentType('image/svg+xml'))
     @Returns(NotFound.STATUS, NotFound)
