@@ -194,5 +194,23 @@ describe('<App />', () => {
 
             expect(screen.getByText('app1')).toBeInTheDocument();
         });
+
+        it('loads the records once the rejected API key is fixed', async () => {
+            vi.useFakeTimers();
+            // Key rotated in UniFi -> 401; the proxy answers 200 after the restart.
+            const fetchMock = vi.fn()
+                .mockResolvedValueOnce(new Response('', { status: 401 }))
+                .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(dnsRecords), { status: 200 })));
+            Object.assign(globalThis, { fetch: fetchMock });
+
+            render(<App config={config} />);
+            await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+            expect(screen.getByText(/API key rejected/i)).toBeInTheDocument();
+
+            await act(async () => { await vi.advanceTimersByTimeAsync(60 * 60_000); });
+
+            expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+            expect(screen.getByText('app1')).toBeInTheDocument();
+        });
     });
 });
