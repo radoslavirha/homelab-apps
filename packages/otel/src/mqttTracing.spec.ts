@@ -1,4 +1,5 @@
 import { context, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
+import { suppressTracing } from '@opentelemetry/core';
 import {
     InMemorySpanExporter,
     type ReadableSpan
@@ -76,7 +77,7 @@ describe('mqttTracing', () => {
         });
 
         it('Should hand the callback user properties carrying this span as the parent', () => {
-            let carrier: Record<string, string> = {};
+            let carrier: Record<string, string> | undefined;
 
             withMqttPublishSpan(OPTIONS, (userProperties) => {
                 carrier = userProperties;
@@ -87,6 +88,15 @@ describe('mqttTracing', () => {
 
             expect(extracted?.traceId).toBe(span.spanContext().traceId);
             expect(extracted?.spanId).toBe(span.spanContext().spanId);
+        });
+
+        // MQTT.js never sends a packet with an empty `userProperties` map, and reports no error.
+        it('Should hand the callback no user properties when tracing is suppressed', () => {
+            const received = context.with(suppressTracing(context.active()), () =>
+                withMqttPublishSpan(OPTIONS, (userProperties) => ({ userProperties }))
+            );
+
+            expect(received).toStrictEqual({ userProperties: undefined });
         });
 
         it('Should keep the span open until an async callback settles', async () => {

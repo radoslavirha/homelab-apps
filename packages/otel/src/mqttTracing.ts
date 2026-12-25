@@ -66,6 +66,10 @@ export interface MqttConsumeSpanOptions extends MqttSpanOptions {
  * broker acknowledgement for QoS 1 and 2, so passing an async callback measures the real
  * round trip, while a synchronous one measures only the handoff to the client.
  *
+ * With nothing to propagate (tracing suppressed or switched off) the callback gets `undefined`,
+ * never an empty map: MQTT.js drops a packet with empty `userProperties` without an error, so the
+ * message never leaves and its acknowledgement is awaited forever.
+ *
  * @example
  * withMqttPublishSpan({ topic, topicTemplate, qos: 1 }, (userProperties) =>
  *     client.publishAsync(topic, body, { qos: 1, properties: { userProperties } })
@@ -73,7 +77,7 @@ export interface MqttConsumeSpanOptions extends MqttSpanOptions {
  */
 export function withMqttPublishSpan<T>(
     options: MqttSpanOptions,
-    fn: (userProperties: Record<string, string>, span: Span) => T
+    fn: (userProperties: Record<string, string> | undefined, span: Span) => T
 ): T {
     return withSpan(
         {
@@ -89,7 +93,7 @@ export function withMqttPublishSpan<T>(
             // already made this span current, so the carrier names it as the parent.
             propagation.inject(context.active(), userProperties);
 
-            return fn(userProperties, span);
+            return fn(CommonUtils.isEmpty(userProperties) ? undefined : userProperties, span);
         }
     );
 }
