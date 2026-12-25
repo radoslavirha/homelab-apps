@@ -1,5 +1,12 @@
 # qr-manager-api
 
+## 0.14.2
+
+### Patch Changes
+
+- Updated dependencies [[`b9e1ddd`](https://github.com/radoslavirha/homelab-apps/commit/b9e1dddb5a137da26daa2df95c9a001fd94347cb)]:
+  - @radoslavirha/otel@0.7.3
+
 ## 0.14.1
 
 ### Patch Changes
