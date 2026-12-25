@@ -19,7 +19,7 @@ export interface ReadableKnowledgeBase {
     readonly roots: SourceRootPrefixes;
     /** The rule set applied to the content; absent for none. */
     readonly layout?: KnowledgeBaseLayout;
-    /** `null` for a source that is not a repository. */
+    /** `null` for a source that is not a repository, or when it could not be looked up. */
     readonly repository: SourceRepository | null;
 }
 

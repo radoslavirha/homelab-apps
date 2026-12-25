@@ -5,7 +5,6 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import picomatch from 'picomatch';
 import { DocumentMapper } from '../mappers/DocumentMapper.js';
-import { ContentType } from '../models/config/ContentType.enum.js';
 import type { EmbeddingModelConfig } from '../models/config/EmbeddingsConfig.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import type { KnowledgeBaseSettings } from '../models/config/KnowledgeBaseSettings.js';
@@ -41,13 +40,15 @@ import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 import { EmbeddingRepository } from '../storage/postgres/EmbeddingRepository.js';
 import { KnowledgeBaseRepository } from '../storage/postgres/KnowledgeBaseRepository.js';
 import { ConfigService } from './ConfigService.js';
+import { DocumentParseError } from './DocumentParseError.js';
+import type { ParsedDocument } from './DocumentParserService.js';
 import { EmbeddingService } from './EmbeddingService.js';
 import { FrontmatterRulesService } from './FrontmatterRulesService.js';
-import { FrontmatterService } from './FrontmatterService.js';
 import { KnowledgeBaseRulesService } from './KnowledgeBaseRulesService.js';
 import { KnowledgeBaseSettingsService } from './KnowledgeBaseSettingsService.js';
-import { type LinkEdge, LinkExtractorService } from './LinkExtractorService.js';
+import { LinkExtractorService } from './LinkExtractorService.js';
 import { MarkdownChunkerService } from './MarkdownChunkerService.js';
+import { ParserProcessService } from './ParserProcessService.js';
 
 export interface IndexResult {
     readonly cursor: string;
@@ -69,8 +70,8 @@ export interface IndexOptions {
     /** Started by hand (`POST /reindex`): no limit on the embedding backlog. */
     readonly manual: boolean;
     /**
-     * Stops the run between documents and embedding batches, and cancels the source and embedder
-     * call in flight. The run then throws the signal's reason.
+     * Stops the run between documents and embedding batches, and cancels the source or embedder
+     * call in flight or the document being parsed. The run then throws the signal's reason.
      */
     readonly signal?: AbortSignal;
 }
@@ -101,12 +102,10 @@ export class IndexerService {
         private readonly documents: DocumentRepository,
         private readonly embeddingRepository: EmbeddingRepository,
         private readonly embeddings: EmbeddingService,
-        private readonly frontmatter: FrontmatterService,
-        private readonly chunker: MarkdownChunkerService,
+        private readonly parser: ParserProcessService,
         private readonly documentMapper: DocumentMapper,
         private readonly rules: KnowledgeBaseRulesService,
         private readonly frontmatterRules: FrontmatterRulesService,
-        private readonly linkExtractor: LinkExtractorService,
         private readonly settings: KnowledgeBaseSettingsService,
         @Inject(Logger) logger: Logger
     ) {
@@ -162,17 +161,23 @@ export class IndexerService {
                 // Postgres refuses a NUL byte in text and jsonb on every run, so one such file (a
                 // UTF-16 markdown file, say) would fail the knowledge base forever. Skip only that:
                 // any other storage error is worth a retry and still fails the run, cursor untouched.
-                // Its id stays in `upsertedIds`, so a complete snapshot does not delete it either.
                 if (this.holdsNul(document)) {
-                    this.log.error('Document holds a NUL byte, which Postgres cannot store; skipped.', {
-                        event: 'INDEXER_DOCUMENT_SKIPPED',
-                        knowledgeBase: kb.id,
-                        externalId: document.externalId
-                    });
-                    // A row it had before keeps its old content; at an older links or chunks
-                    // version it would make every later run list the whole tree again.
-                    await this.documents.markLinksVersion(kb.id, document.externalId, LinkExtractorService.VERSION);
-                    await this.documents.markChunksVersion(kb.id, document.externalId, MarkdownChunkerService.VERSION);
+                    await this.skip(kb, document, 'holds a NUL byte, which Postgres cannot store');
+                    continue;
+                }
+
+                let parsed: ParsedDocument;
+
+                try {
+                    parsed = await this.parse(kb, settings, document, options.signal);
+                } catch (error) {
+                    // Only what is the document's own fault: an abort ends the run, and a parser
+                    // that does not start fails it, cursor untouched.
+                    if (!(error instanceof DocumentParseError)) {
+                        throw error;
+                    }
+
+                    await this.skip(kb, document, error.message);
                     continue;
                 }
 
@@ -180,10 +185,10 @@ export class IndexerService {
                 findings += this.report(kb, settings, rules, document);
 
                 const change = await this.documents.upsert(
-                    this.documentMapper.sourceToStorage(kb.id, document),
+                    this.documentMapper.sourceToStorage(kb.id, { ...document, title: parsed.title }),
                     kb.tsConfig,
-                    this.chunk(kb, settings, document),
-                    this.documentMapper.linksToStorage(this.links(settings, document)),
+                    parsed.chunks.map((chunk) => CommonUtils.buildModelStrict(ChunkDTO, { ...chunk })),
+                    this.documentMapper.linksToStorage(parsed.links),
                     LinkExtractorService.VERSION,
                     MarkdownChunkerService.VERSION
                 );
@@ -295,38 +300,35 @@ export class IndexerService {
         return location?.root === SourceRoot.Content && LayoutRules.excludes(settings.layout, location.relative);
     }
 
-    /** Chunks one document the way its KB's content type says. */
-    public chunk(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, document: SourceDocument): ChunkDTO[] {
-        switch (settings.contentType) {
-            case ContentType.Markdown:
-                return this.chunker.chunk(this.frontmatter.parse(document.content).body, {
-                    externalId: document.externalId,
-                    title: document.title,
-                    maxChars: kb.chunking.maxChars,
-                    overlapChars: kb.chunking.overlapChars
-                }).map((chunk) => CommonUtils.buildModelStrict(ChunkDTO, {
-                    ord: chunk.ord,
-                    heading: chunk.heading,
-                    anchor: chunk.anchor,
-                    body: chunk.body,
-                    hash: chunk.hash
-                }));
-        }
+    /** The document's title, chunks and links; no links under `linksExclude`. */
+    private parse(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, document: SourceDocument, signal?: AbortSignal): Promise<ParsedDocument> {
+        return this.parser.parse({
+            externalId: document.externalId,
+            content: document.content,
+            contentType: settings.contentType,
+            title: document.title,
+            name: document.name,
+            roots: { contentRoot: settings.contentRoot, mirrorRoot: settings.mirrorRoot },
+            maxChars: kb.chunking.maxChars,
+            overlapChars: kb.chunking.overlapChars,
+            withLinks: !picomatch.isMatch(document.externalId, settings.linksExclude, { dot: true })
+        }, signal);
     }
 
-    /** The document's outgoing links, found the way its KB's content type says; none under `linksExclude`. */
-    public links(settings: KnowledgeBaseSettings, document: SourceDocument): LinkEdge[] {
-        if (picomatch.isMatch(document.externalId, settings.linksExclude, { dot: true })) {
-            return [];
-        }
-
-        switch (settings.contentType) {
-            case ContentType.Markdown: {
-                const { data, body } = this.frontmatter.parse(document.content);
-
-                return this.linkExtractor.extract({ id: document.externalId, body, frontmatter: data, roots: settings });
-            }
-        }
+    /**
+     * Leaves out a document that fails the same way on every run, so that it does not stop the
+     * others. A row it had before keeps its old content; at an older links or chunks version it
+     * would make every later run list the whole tree again. Its id stays among the listed ones, so
+     * a complete snapshot does not delete it either.
+     */
+    private async skip(kb: KnowledgeBaseConfig, document: SourceDocument, reason: string): Promise<void> {
+        this.log.error(`Document ${reason}; skipped.`, {
+            event: 'INDEXER_DOCUMENT_SKIPPED',
+            knowledgeBase: kb.id,
+            externalId: document.externalId
+        });
+        await this.documents.markLinksVersion(kb.id, document.externalId, LinkExtractorService.VERSION);
+        await this.documents.markChunksVersion(kb.id, document.externalId, MarkdownChunkerService.VERSION);
     }
 
     /**

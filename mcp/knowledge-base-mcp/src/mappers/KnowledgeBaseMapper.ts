@@ -2,8 +2,10 @@ import { CommonUtils, DefaultsUtil, MappingUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import { Conflict } from '@tsed/exceptions';
 import type { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
+import type { DocumentBacklinkDTO } from '../endpoints/knowledge-base-api/dto/DocumentBacklinkDTO.js';
 import type { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
+import type { DocumentForwardLinkDTO } from '../endpoints/knowledge-base-api/dto/DocumentForwardLinkDTO.js';
 import type { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import type { DocumentListItemDTO } from '../endpoints/knowledge-base-api/dto/DocumentListItemDTO.js';
 import type { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
@@ -79,7 +81,12 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
-    public toLinks(response: DocumentLinksResponseDTO): LinksOutput {
+    /**
+     * The links of a document. knowledge-base-api answers this server's own client, which reads every
+     * knowledge base, so it fills in the linked document's fields whatever the caller may read. They
+     * are kept only for a link into a knowledge base of `readable` (link ids).
+     */
+    public toLinks(response: DocumentLinksResponseDTO, readable: ReadonlySet<string>): LinksOutput {
         return CommonUtils.buildModelStrict(LinksOutput, {
             forward: response.forward.map((link) => CommonUtils.buildModelStrict(ForwardLink, {
                 kb: link.kb,
@@ -89,18 +96,14 @@ export class KnowledgeBaseMapper extends MappingUtils {
                 origin: link.origin,
                 exists: link.exists,
                 reason: link.reason,
-                title: link.title,
-                metadata: link.metadata,
-                computed: link.computed
+                ...this.linkedDocument(link, readable)
             })),
             backlinks: response.backlinks.map((link) => CommonUtils.buildModelStrict(Backlink, {
                 kb: link.kb,
                 id: link.id,
                 anchor: link.anchor,
                 origin: link.origin,
-                title: link.title,
-                metadata: link.metadata,
-                computed: link.computed
+                ...this.linkedDocument(link, readable)
             }))
         });
     }
@@ -153,6 +156,25 @@ export class KnowledgeBaseMapper extends MappingUtils {
             message,
             current: CommonUtils.buildModelStrict(CurrentDocument, { content, version })
         });
+    }
+
+    /**
+     * The fields of the document behind a link, as the API answers a caller who may not read it: null,
+     * and `metadata` and `computed` still left out when they were not asked for.
+     */
+    private linkedDocument(
+        link: DocumentForwardLinkDTO | DocumentBacklinkDTO,
+        readable: ReadonlySet<string>
+    ): Pick<ForwardLink, 'title' | 'metadata' | 'computed'> {
+        if (CommonUtils.notNil(link.kb) && readable.has(link.kb)) {
+            return { title: link.title, metadata: link.metadata, computed: link.computed };
+        }
+
+        return {
+            title: null,
+            metadata: CommonUtils.isUndefined(link.metadata) ? undefined : null,
+            computed: CommonUtils.isUndefined(link.computed) ? undefined : null
+        };
     }
 
     private orNull(value: string | null | undefined): string | null {

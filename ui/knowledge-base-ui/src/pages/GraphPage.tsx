@@ -2,20 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
 import { DeadLinksPanel } from '../components/DeadLinksPanel.js';
 import { DocumentPreview } from '../components/DocumentPreview.js';
+import { DisplayMenu } from '../components/DisplayMenu.js';
 import { GraphCanvas } from '../components/GraphCanvas.js';
 import { GraphFilters } from '../components/GraphFilters.js';
 import { NodePanel } from '../components/NodePanel.js';
 import { SearchBox } from '../components/SearchBox.js';
 import { GraphModelMapper } from '../mappers/GraphModelMapper.js';
 import type { Facet } from '../model/Facet.js';
+import type { FacetSelection } from '../model/FacetSelection.js';
 import type { FocusRequest } from '../model/FocusRequest.js';
-import type { GraphFilterValue } from '../model/GraphFilterValue.js';
 import type { GraphModel } from '../model/GraphModel.js';
 import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
 import { DeadLinkList } from '../services/DeadLinkList.js';
 import { DocumentSearch } from '../services/DocumentSearch.js';
 import { GraphFilter } from '../services/GraphFilter.js';
 import { LocalFolderStore } from '../services/LocalFolderStore.js';
+import { useGraphFilter } from './useGraphFilter.js';
 
 const mapper = new GraphModelMapper();
 const graphFilter = new GraphFilter();
@@ -37,7 +39,7 @@ export const GraphPage = () => {
     const [whole, setWhole] = useState<GraphModel>();
     const [facets, setFacets] = useState<Facet[]>([]);
     const [error, setError] = useState<string>();
-    const [filter, setFilter] = useState<GraphFilterValue>({ facets: [], showHidden: true, showExternal: false });
+    const [requested, setFilter] = useGraphFilter();
     const [around, setAround] = useState<string>();
     const [depth, setDepth] = useState(DEFAULT_DEPTH);
     const [selectedId, setSelectedId] = useState<string>();
@@ -62,29 +64,29 @@ export const GraphPage = () => {
     }, [recoveryCount]);
 
     // The facet picks are the API's filter: a change loads the graph again.
-    const filterKey = JSON.stringify(graphFilter.filterParams(filter.facets));
-    const filterParams = useMemo(() => JSON.parse(filterKey) as string[], [filterKey]);
+    const filterKey = JSON.stringify(requested.facets);
+    const picked = useMemo(() => JSON.parse(filterKey) as FacetSelection[], [filterKey]);
 
     useEffect(() => {
         let cancelled = false;
         // External nodes are always asked for: showing them is a filter, like hidden nodes.
         const include = ['metadata', 'computed', 'external'] as const;
-        const query = around === undefined ? { include, filter: filterParams } : { include, around, depth, filter: filterParams };
         // One after the other, the graph last: if the two ran in parallel, a knowledge-bases answer
         // arriving after a graph failure would read as an API recovery and reload at once, in a loop.
         // Now a failed graph is the last outcome, and only the recovery probe retries it.
         const load = async () => {
             const knowledgeBases = await client.getKnowledgeBases();
-            const facetsResponse = await client.getFacets();
-            return [knowledgeBases, facetsResponse, await client.getGraph(query)] as const;
+            const offered = mapper.toFacets(await client.getFacets());
+            const filter = graphFilter.filterParams(graphFilter.offeredFacets(picked, offered));
+            const query = around === undefined ? { include, filter } : { include, around, depth, filter };
+            return { offered, filter, next: mapper.toModel(knowledgeBases, await client.getGraph(query)) };
         };
         load()
-            .then(([knowledgeBases, facetsResponse, graph]) => {
+            .then(({ offered, filter, next }) => {
                 if (!cancelled) {
-                    setFacets(mapper.toFacets(facetsResponse));
-                    const next = mapper.toModel(knowledgeBases, graph);
+                    setFacets(offered);
                     setModel(next);
-                    if (around === undefined && filterParams.length === 0) setWhole(next);
+                    if (around === undefined && filter.length === 0) setWhole(next);
                     setError(undefined);
                 }
             })
@@ -96,10 +98,32 @@ export const GraphPage = () => {
         return () => {
             cancelled = true;
         };
-    }, [client, reloadKey, around, depth, filterParams]);
+    }, [client, reloadKey, around, depth, picked]);
 
-    const view = useMemo(() => model === undefined ? undefined : graphFilter.apply(model, filter), [model, filter]);
+    // A page opened with facets picked has not loaded the whole graph, which a preview's links need.
+    const needsWhole = previewId !== undefined && whole === undefined;
+    useEffect(() => {
+        if (!needsWhole) return;
+        let cancelled = false;
+        const load = async () => mapper.toModel(
+            await client.getKnowledgeBases(),
+            await client.getGraph({ include: ['metadata', 'computed', 'external'] })
+        );
+        load()
+            .then(next => {
+                if (!cancelled) setWhole(next);
+            })
+            .catch(() => {
+                // The preview keeps the graph shown: a link that leads out of it is plain text.
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [client, needsWhole]);
+
     const options = useMemo(() => model === undefined ? undefined : graphFilter.options(model, facets), [model, facets]);
+    const filter = useMemo(() => options === undefined ? requested : graphFilter.offered(requested, options), [requested, options]);
+    const view = useMemo(() => model === undefined ? undefined : graphFilter.apply(model, filter), [model, filter]);
     // The search runs over what the filters leave drawn.
     const matches = useMemo(() => view === undefined ? [] : documentSearch.find(view.nodes, query), [view, query]);
     const matchedIds = useMemo(
@@ -136,7 +160,7 @@ export const GraphPage = () => {
     // A dead link's source may be filtered out or outside the neighbourhood: show everything then.
     const goToSource = (nodeId: string) => {
         if (!view.nodes.some(node => node.id === nodeId)) {
-            setFilter(previous => ({ facets: [], showHidden: previous.showHidden, showExternal: previous.showExternal }));
+            setFilter({ ...GraphFilter.NONE, showHidden: filter.showHidden, showExternal: filter.showExternal });
             setAround(undefined);
             setError(undefined);
         }
@@ -156,6 +180,7 @@ export const GraphPage = () => {
                 >
                     Dead links ({deadLinks.length})
                 </button>
+                <DisplayMenu value={filter} onChange={setFilter} />
             </div>
             <GraphFilters
                 options={options}

@@ -13,7 +13,7 @@ import { McpServersSchema } from './McpServerConfig.js';
 export const ConfigSchema = BaseConfig.extend({
     // Required here, optional in BaseConfig: each endpoint's resource identifier is this plus its
     // `path`, and platform-mcp never derives it from the request's Host header.
-    publicURL: z.url().describe('Public base URL of the app: scheme, host and the route prefix, no endpoint path — `https://mcp.irha.cz/kb` deployed, `http://localhost:4004` locally. An endpoint\'s resource identifier is this plus its `path`.'),
+    publicURL: z.url().describe('Public base URL of the app: scheme, host and the route prefix, no endpoint path — e.g. `https://mcp.example.com/kb` deployed, `http://localhost:4004` locally. An endpoint\'s resource identifier is this plus its `path`.'),
     externalApis: createExternalApisSchema(Object.values(ExternalApi))
         .describe('APIs this server calls — base URL, auth, resilience and logging per API.'),
     mcpServers: McpServersSchema

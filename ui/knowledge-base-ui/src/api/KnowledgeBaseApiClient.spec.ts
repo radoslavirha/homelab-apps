@@ -41,6 +41,43 @@ describe('KnowledgeBaseApiClient', () => {
         expect(headersOf(fetchMock.mock.calls[0]).has('Authorization')).toBe(false);
     });
 
+    it('hands out the answer to the access check as it is, and reports it to nobody', async () => {
+        expect.assertions(5);
+        const fetchMock = mockFetch(() => new Response('no', { status: 401 }));
+        const onOutcome = vi.fn();
+        const onTokenRefused = vi.fn();
+        const client = new KnowledgeBaseApiClient('http://api.test', { getAccessToken: () => 'key-1', onOutcome, onTokenRefused });
+
+        await expect(client.checkAccess()).resolves.toMatchObject({ status: 401 });
+
+        expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/knowledge-bases');
+        expect(headersOf(fetchMock.mock.calls[0]).get('Authorization')).toBe('Bearer key-1');
+        expect(onOutcome).not.toHaveBeenCalled();
+        expect(onTokenRefused).not.toHaveBeenCalled();
+    });
+
+    it('names the token a 401 answered', async () => {
+        expect.assertions(2);
+        mockFetch(() => new Response('no', { status: 401 }));
+        const onTokenRefused = vi.fn();
+        const client = new KnowledgeBaseApiClient('http://api.test', { getAccessToken: () => 'key-1', onTokenRefused });
+
+        await expect(client.getGraph()).rejects.toThrow('Request failed with 401');
+
+        expect(onTokenRefused).toHaveBeenCalledExactlyOnceWith('key-1');
+    });
+
+    it.each([403, 500])('does not take a %i for a refused token', async status => {
+        expect.assertions(2);
+        mockFetch(() => new Response('no', { status }));
+        const onTokenRefused = vi.fn();
+        const client = new KnowledgeBaseApiClient('http://api.test', { getAccessToken: () => 'key-1', onTokenRefused });
+
+        await expect(client.getGraph()).rejects.toThrow(`Request failed with ${status}`);
+
+        expect(onTokenRefused).not.toHaveBeenCalled();
+    });
+
     it('asks for the whole graph without a query', async () => {
         expect.assertions(1);
         const fetchMock = mockFetch(() => okJson(emptyGraph));

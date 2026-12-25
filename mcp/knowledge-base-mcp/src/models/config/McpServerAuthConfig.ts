@@ -42,10 +42,10 @@ export const DEFAULT_UNAUTHENTICATED_ROLES: Record<KnowledgeBaseRole, RoleList> 
  */
 export const McpServerOAuthConfigSchema = z.object({
     type: z.literal(McpAuthType.OAuth).default(McpAuthType.OAuth).describe('`oauth`, the default.'),
-    issuer: z.url().describe('The authorization server clients log in at: the shared client registration\'s Authentik issuer, e.g. `https://auth.irha.cz/application/o/knowledge-base-mcp-clients/`. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included.'),
-    audience: z.string().min(1).describe('The `aud` a token must carry: the endpoint\'s Authentik application for this environment, e.g. `knowledge-base-mcp-development-server1-production`.'),
+    issuer: z.url().describe('The authorization server clients log in at: the shared client registration\'s Authentik issuer, e.g. `https://auth.example.com/application/o/<client>/`. Advertised in the Protected Resource Metadata, and the only `iss` a token may carry — compared exactly, trailing slash included.'),
+    audience: z.string().min(1).describe('The `aud` a token must carry: the endpoint\'s Authentik application for this environment, e.g. `knowledge-base-<kb>-<cluster>-<namespace>`.'),
     key: KeySchema.describe('Where the signing keys come from: the issuer\'s JWKS (`source: jwks`), or an inline key in tests.'),
-    roles: RolesSchema.describe('The endpoint\'s IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-development.reader, EDITOR: [knowledge-base-development.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level.'),
+    roles: RolesSchema.describe('The endpoint\'s IdP roles for each level, one string or a list, e.g. `{ READER: knowledge-base-<kb>.reader, EDITOR: [knowledge-base-<kb>.editor, knowledge-base-api.editor] }`. A token holding none of them is refused with 403; each tool then requires its own level.'),
     scopes: z.array(z.string().min(1)).default(DEFAULT_SCOPES)
         .refine((scopes) => REQUIRED_SCOPES.every((scope) => scopes.includes(scope)), {
             message: `must include ${REQUIRED_SCOPES.join(' and ')}: without profile the token's aud is the bare client id, without roles it carries no role`

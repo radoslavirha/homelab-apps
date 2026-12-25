@@ -7,15 +7,17 @@ import { ON_BEHALF_OF_HEADER, ON_BEHALF_OF_PATTERN } from '../models/OnBehalfOf.
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { SourceRoot } from '../sources/SourceRoot.enum.js';
 import { FrontmatterService } from './FrontmatterService.js';
-import { MarkdownChunkerService } from './MarkdownChunkerService.js';
-import { SecretScanService } from './SecretScanService.js';
+import { DocumentParseError } from './DocumentParseError.js';
+import { ParserProcessService } from './ParserProcessService.js';
+import type { SecretFinding } from './SecretScanService.js';
 
 /** A line of `---` opening a YAML header. */
 const FRONTMATTER_OPENING = /^﻿?---[ \t]*\r?\n/;
 
 /**
  * What may be written where, and in which shape. Every refusal is a `400` that says what to
- * change. Secrets are refused, not flagged.
+ * change. Secrets are refused, not flagged. So is a document that cannot be processed within the
+ * limits of `parser`: an index run would skip it.
  *
  * An `EDITOR` may create, rewrite and delete any `.md` path under the content root of the KB's
  * source, at any depth; nothing under the mirror root, under `skillsPath` or outside the content
@@ -27,8 +29,7 @@ const FRONTMATTER_OPENING = /^﻿?---[ \t]*\r?\n/;
 export class DocumentValidationService {
     public constructor(
         private readonly frontmatter: FrontmatterService,
-        private readonly chunker: MarkdownChunkerService,
-        private readonly secrets: SecretScanService,
+        private readonly parser: ParserProcessService,
         private readonly sources: SourceAdapterFactory
     ) {}
 
@@ -48,7 +49,7 @@ export class DocumentValidationService {
      * A whole document for `PUT /documents`. Returns the commit subject: its frontmatter `title`,
      * else its first H1, else its path.
      */
-    public document(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string, content: string): string {
+    public async document(kb: KnowledgeBaseConfig, settings: KnowledgeBaseSettings, id: string, content: string): Promise<string> {
         this.contentPath(kb, settings, id);
 
         const { data, body, error } = this.frontmatter.parse(content);
@@ -61,12 +62,23 @@ export class DocumentValidationService {
             throw new BadRequest(`${id} has a frontmatter that is not a YAML mapping without duplicate keys: ${error}`);
         }
 
-        this.refuseSecrets(content, id);
-
         // Typed loosely so the guard can narrow it; a non-string title fails the guard.
-        const title = data.title as string | undefined;
+        const own = data.title as string | undefined;
+        const { secret, title } = await this.processed(id, this.parser.check({
+            externalId: id,
+            content,
+            contentType: settings.contentType,
+            title: StringUtils.isNotEmpty(own) ? own.trim() : null,
+            name: id,
+            roots: { contentRoot: settings.contentRoot, mirrorRoot: settings.mirrorRoot },
+            maxChars: kb.chunking.maxChars,
+            overlapChars: kb.chunking.overlapChars,
+            withLinks: true
+        }));
 
-        return StringUtils.isNotEmpty(title) ? title.trim() : this.chunker.extractTitle(body) ?? id;
+        this.refuse(secret, id);
+
+        return title ?? id;
     }
 
     /** What `DELETE /documents` may delete: any `.md` path under the content root. */
@@ -101,9 +113,24 @@ export class DocumentValidationService {
     }
 
     /** Refuses text that looks like it holds a secret, saying what and where — never the value. */
-    public refuseSecrets(text: string, what: string): void {
-        const finding = this.secrets.scan(text);
+    public async refuseSecrets(text: string, what: string): Promise<void> {
+        this.refuse(await this.processed(what, this.parser.scan(text)), what);
+    }
 
+    /** The result for the text called `what`, or a refusal when the text cannot be processed. */
+    private async processed<T>(what: string, result: Promise<T>): Promise<T> {
+        try {
+            return await result;
+        } catch (error) {
+            if (error instanceof DocumentParseError) {
+                throw new BadRequest(`Refused: ${what} ${error.message}. Nothing was written. Shorten or simplify it, or split it.`);
+            }
+
+            throw error;
+        }
+    }
+
+    private refuse(finding: SecretFinding | null, what: string): void {
         if (CommonUtils.notNull(finding)) {
             throw new BadRequest(
                 `Refused: ${what} looks like it holds ${finding.kind} (line ${finding.line}). The knowledge base is written as if it were public — remove it.`

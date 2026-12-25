@@ -1,5 +1,44 @@
 # knowledge-base-api
 
+## 1.13.0
+
+### Minor Changes
+
+- [#593](https://github.com/radoslavirha/homelab-apps/pull/593) [`8be941e`](https://github.com/radoslavirha/homelab-apps/commit/8be941e0bbd2aefc0e8c2c7607875cffebb863d0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Documents are parsed in a child process with a time and a memory limit (`parser.timeoutMs`, `parser.maxHeapMb`). A write of a document that takes too long to parse is refused with `400`, an index run skips it and goes on.
+
+- [#591](https://github.com/radoslavirha/homelab-apps/pull/591) [`6c7619e`](https://github.com/radoslavirha/homelab-apps/commit/6c7619e5694e1f416971a12b3b29ea55cd2f9dfe) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update the toolkit-hub packages, among them `@radoslavirha/tsed-platform` 7.0.0 and `@radoslavirha/tsed-mongoose` 6.0.0, and axios 1.23.0. The new configuration key `errorDetails` (default `false`) puts message and stack into every error answer. Without it an unexpected error answers only `InternalServerError`, in local runs too. An error named `MongooseError` or `MongoError` answers 500 instead of 400, validation errors no longer repeat the rejected value, and an error in a log line gives name, message and stack only. `mongodb.enabled` is now required where MongoDB is configured.
+
+- [#594](https://github.com/radoslavirha/homelab-apps/pull/594) [`af584c4`](https://github.com/radoslavirha/homelab-apps/commit/af584c47e277e18c9d60d98d37b1a7771448b3ea) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A person can write and delete documents without the `On-Behalf-Of` header: the commit names the `sub` of their token. A service (`subjectKind: "service"` on its trusted issuer) still sends the header. A person who sends another name than their own gets `403`.
+
+### Patch Changes
+
+- [#595](https://github.com/radoslavirha/homelab-apps/pull/595) [`81d3e13`](https://github.com/radoslavirha/homelab-apps/commit/81d3e13ad8c8562a559b3c2ade956e47b40ac2a7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The headers configured for an HTTP provider belong to its own origin: a redirect to another origin is followed without them.
+- Updated dependencies [[`81d3e13`](https://github.com/radoslavirha/homelab-apps/commit/81d3e13ad8c8562a559b3c2ade956e47b40ac2a7), [`6c7619e`](https://github.com/radoslavirha/homelab-apps/commit/6c7619e5694e1f416971a12b3b29ea55cd2f9dfe)]:
+  - @radoslavirha/tsed-http-provider@0.2.19
+  - @radoslavirha/auth@0.6.2
+  - @radoslavirha/otel@0.7.2
+  - @radoslavirha/tsed-auth@0.5.4
+  - @radoslavirha/tsed-migrations@0.4.4
+
+## 1.12.2
+
+### Patch Changes
+
+- [#564](https://github.com/radoslavirha/homelab-apps/pull/564) [`6856fa9`](https://github.com/radoslavirha/homelab-apps/commit/6856fa9988899964e0b6372f30ba39dfc5b24412) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on `gcr.io/distroless/nodejs24-debian13:nonroot`. The Debian 12 tag no longer gets updates.
+
+## 1.12.1
+
+### Patch Changes
+
+- [#557](https://github.com/radoslavirha/homelab-apps/pull/557) [`37515c0`](https://github.com/radoslavirha/homelab-apps/commit/37515c0542daba84c3bea92463966ead77b1b76c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update dependencies: the latest toolkit-hub packages, Ts.ED 8.53.2, mongoose 9.13.6 (security), OpenTelemetry JS 3.2 / 0.303, axios 1.22.0, jose 6.3.1, mqtt 5.18.1, `@modelcontextprotocol/server` 2.6.0, react-router-dom 7.18.8, vite 8.4.5 and other patch and minor releases. The refreshed lockfile also brings the fixed versions of hono, ws, cross-spawn and glob.
+- Updated dependencies [[`37515c0`](https://github.com/radoslavirha/homelab-apps/commit/37515c0542daba84c3bea92463966ead77b1b76c)]:
+  - @radoslavirha/auth@0.6.1
+  - @radoslavirha/otel@0.7.1
+  - @radoslavirha/tsed-auth@0.5.3
+  - @radoslavirha/tsed-health@0.3.10
+  - @radoslavirha/tsed-http-provider@0.2.18
+  - @radoslavirha/tsed-migrations@0.4.3
+
 ## 1.12.0
 
 ### Minor Changes

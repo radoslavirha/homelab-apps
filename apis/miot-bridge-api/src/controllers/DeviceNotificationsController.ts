@@ -4,8 +4,9 @@ import { Delete, Description, Get, Post, Required, Returns } from '@tsed/schema'
 import { Docs } from '@tsed/swagger';
 import { BadRequest, Forbidden, NotFound } from '@tsed/exceptions';
 import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';
-import { Authenticate } from '@radoslavirha/tsed-auth';
+import { Authenticate, RequireRoles } from '@radoslavirha/tsed-auth';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
+import { AuthRole } from '../models/config/AuthRole.enum.js';
 import { NotificationDeleteAllHandler } from '../handlers/notifications/NotificationDeleteAllHandler.js';
 import { NotificationDeleteHandler } from '../handlers/notifications/NotificationDeleteHandler.js';
 import { NotificationGetAllHandler } from '../handlers/notifications/NotificationGetAllHandler.js';
@@ -27,6 +28,7 @@ export class DeviceNotificationsController {
     ) {}
 
     @Post('/')
+    @RequireRoles(AuthRole.Admin)
     @Description('Creates notification subscriptions for specified device properties. Each property gets its own subscription record.')
     @Returns(201, DeviceNotificationsResponse)
     @Returns(BadRequest.STATUS, BadRequest)
@@ -48,6 +50,7 @@ export class DeviceNotificationsController {
     }
 
     @Delete('/')
+    @RequireRoles(AuthRole.Admin)
     @Description('Deletes all notification subscriptions for a device.')
     @Returns(204)
     async deleteAll(
@@ -57,6 +60,7 @@ export class DeviceNotificationsController {
     }
 
     @Delete('/:notificationId')
+    @RequireRoles(AuthRole.Admin)
     @Description('Deletes a specific notification subscription.')
     @Returns(204)
     @Returns(NotFound.STATUS, NotFound)

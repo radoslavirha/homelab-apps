@@ -35,10 +35,10 @@ describe('<QrImage />', () => {
     });
 
     it('honours custom displaySize and downloadSize props', () => {
-        render(<QrImage qrCode={sample} apiBaseURL={API_BASE} displaySize={512} downloadSize={2048} />);
+        render(<QrImage qrCode={sample} apiBaseURL={API_BASE} displaySize={512} downloadSize={256} />);
         const img = screen.getByRole('img', { name: /Shelf 1/i });
         expect(img).toHaveAttribute('width', '512');
         const png = screen.getByText(/Download PNG/).closest('a');
-        expect(png).toHaveAttribute('href', `${IMAGE_BASE}?format=png&size=2048&download=1`);
+        expect(png).toHaveAttribute('href', `${IMAGE_BASE}?format=png&size=256&download=1`);
     });
 });

@@ -1,5 +1,39 @@
 # knowledge-base-ui
 
+## 0.8.1
+
+### Patch Changes
+
+- [#595](https://github.com/radoslavirha/homelab-apps/pull/595) [`81d3e13`](https://github.com/radoslavirha/homelab-apps/commit/81d3e13ad8c8562a559b3c2ade956e47b40ac2a7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every answer of the UI images carries `X-Content-Type-Options`, `Referrer-Policy` and a `frame-ancestors` policy. The UIs cannot be shown in a frame.
+
+## 0.8.0
+
+### Minor Changes
+
+- [#584](https://github.com/radoslavirha/homelab-apps/pull/584) [`2e2c312`](https://github.com/radoslavirha/homelab-apps/commit/2e2c3128af90d9c09e68e16977fb0d02d6dd5f9a) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The graph has buttons to zoom out, zoom in and bring everything drawn back into view (**Fit**), and zooming out ends at half the scale the graph fits at, or at its natural size if that is smaller, so the nodes cannot shrink out of sight.
+
+### Patch Changes
+
+- [#586](https://github.com/radoslavirha/homelab-apps/pull/586) [`e6f7d8e`](https://github.com/radoslavirha/homelab-apps/commit/e6f7d8e011f4c584be0a0171f849fb6d2ebf9d41) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build the image on the official `nginx:1.31-alpine` instead of `nginxinc/nginx-unprivileged`, so nginx releases arrive as soon as the official image has them. It still runs as UID 101 on port 8080, so a deployment needs no change.
+
+## 0.7.0
+
+### Minor Changes
+
+- [#581](https://github.com/radoslavirha/homelab-apps/pull/581) [`e140214`](https://github.com/radoslavirha/homelab-apps/commit/e1402147c942e468983206f4180884a766091d0c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Only the knowledge base filter is always shown: **+ Filter** adds a filter on any other field, as a pill that takes several values and can be removed. The filters are kept in the page's address, so a link shares the view, and in the browser, which restores the last ones. The switches for hidden knowledge bases and external links moved into a **Display** menu.
+
+### Patch Changes
+
+- [#571](https://github.com/radoslavirha/homelab-apps/pull/571) [`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every key of the UIs' `config.json` is described in the schema, and each UI has a generated `CONFIGURATION.md`. What the schemas accept is unchanged.
+- Updated dependencies [[`0f05300`](https://github.com/radoslavirha/homelab-apps/commit/0f053007501d6307c582d737352f67f59a45baf5)]:
+  - @radoslavirha/ui-auth@0.3.1
+
+## 0.6.1
+
+### Patch Changes
+
+- [#557](https://github.com/radoslavirha/homelab-apps/pull/557) [`37515c0`](https://github.com/radoslavirha/homelab-apps/commit/37515c0542daba84c3bea92463966ead77b1b76c) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update dependencies: the latest toolkit-hub packages, Ts.ED 8.53.2, mongoose 9.13.6 (security), OpenTelemetry JS 3.2 / 0.303, axios 1.22.0, jose 6.3.1, mqtt 5.18.1, `@modelcontextprotocol/server` 2.6.0, react-router-dom 7.18.8, vite 8.4.5 and other patch and minor releases. The refreshed lockfile also brings the fixed versions of hono, ws, cross-spawn and glob.
+
 ## 0.6.0
 
 ### Minor Changes

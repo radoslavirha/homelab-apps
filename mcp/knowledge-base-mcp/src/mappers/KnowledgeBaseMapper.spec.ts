@@ -102,7 +102,7 @@ describe('KnowledgeBaseMapper', () => {
                 { kb: 'dev-kb', id: 'notes/gone.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', exists: false, reason: 'missing', title: null }
             ],
             backlinks: [{ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'Note B', metadata: { status: 'final' }, computed: { area: 'notes' } }]
-        }, DocumentLinksResponseDTO));
+        }, DocumentLinksResponseDTO), new Set(['dev-kb', 'other-kb']));
 
         expect(output).toBeInstanceOf(LinksOutput);
         expect(output.forward).toHaveLength(3);
@@ -114,6 +114,29 @@ describe('KnowledgeBaseMapper', () => {
         ]);
         expect(output.backlinks[0]).toBeInstanceOf(Backlink);
         expect(output.backlinks).toEqual([expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'Note B', metadata: { status: 'final' }, computed: { area: 'notes' } })]);
+    });
+
+    it('blanks the title, metadata and computed of a link into a knowledge base the caller may not read', () => {
+        const output = mapper.toLinks(Serializer.deserialize({
+            forward: [{ kb: 'secret-kb', id: 'notes/a.md', url: null, anchor: null, origin: 'body', exists: true, reason: null, title: 'A', metadata: { owner: 'x' }, computed: { area: 'notes' } }],
+            backlinks: [{ kb: 'secret-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'B', metadata: { owner: 'y' }, computed: { area: 'notes' } }]
+        }, DocumentLinksResponseDTO), new Set(['dev-kb']));
+
+        expect(output.forward[0]).toEqual(expect.objectContaining({ kb: 'secret-kb', id: 'notes/a.md', exists: true, title: null, metadata: null, computed: null }));
+        expect(output.backlinks[0]).toEqual(expect.objectContaining({ kb: 'secret-kb', id: 'notes/b.md', title: null, metadata: null, computed: null }));
+    });
+
+    it('leaves metadata and computed out of such a link when they were not asked for', () => {
+        const output = mapper.toLinks(Serializer.deserialize({
+            forward: [{ kb: 'secret-kb', id: 'notes/a.md', url: null, anchor: null, origin: 'body', exists: true, reason: null, title: 'A' }],
+            backlinks: [{ kb: 'secret-kb', id: 'notes/b.md', anchor: null, origin: 'body', title: 'B' }]
+        }, DocumentLinksResponseDTO), new Set(['dev-kb']));
+
+        for (const link of [...output.forward, ...output.backlinks]) {
+            expect(link.title).toBeNull();
+            expect(link.metadata).toBeUndefined();
+            expect(link.computed).toBeUndefined();
+        }
     });
 
     describe('toLinkAudit', () => {

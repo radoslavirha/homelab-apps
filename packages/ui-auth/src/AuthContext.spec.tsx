@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { User, UserManager } from 'oidc-client-ts';
 import { AuthProvider, useAuth } from './AuthContext.js';
+import { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
 import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
 const IN_30_MINUTES = () => Math.floor(Date.now() / 1000) + 30 * 60;
@@ -320,6 +321,20 @@ describe('AuthProvider — getAccessToken', () => {
         await waitFor(() => expect(token).toBeUndefined());
     });
 
+    it('keeps the session when the API refuses the token, because renewal has its own schedule', async () => {
+        const client = fakeClient({ getUser: vi.fn().mockResolvedValue(liveUser()) });
+        const Refuser = () => {
+            const { refuseAccessToken } = useAuth();
+            return <><Probe /><button onClick={() => refuseAccessToken('token-abc')}>refuse</button></>;
+        };
+        render(<AuthProvider client={client}><Refuser /></AuthProvider>);
+        await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('authenticated'));
+
+        await userEvent.click(screen.getByText('refuse'));
+
+        expect(screen.getByTestId('state')).toHaveTextContent('authenticated');
+    });
+
     it('still hands out a live token', async () => {
         const read = await readToken(liveUser());
 
@@ -346,5 +361,68 @@ describe('AuthProvider — unauthenticated mode', () => {
 
         expect(screen.getByTestId('state')).toHaveTextContent('unauthenticated');
         expect(window.sessionStorage.length).toBe(0);
+    });
+});
+
+describe('AuthProvider — API key', () => {
+    const STORAGE_KEY = 'test.api-key';
+    const newClient = () => new LocalApiKeyAuthClient({
+        storageKey: STORAGE_KEY,
+        verify: () => Promise.resolve(new Response('{}'))
+    });
+
+    let auth: ReturnType<typeof useAuth>;
+    const Reader = () => {
+        auth = useAuth();
+        return <Probe />;
+    };
+
+    afterEach(() => {
+        window.localStorage.clear();
+    });
+
+    it('is anonymous without a key, and signed in with it as the token once the client accepted one', async () => {
+        const client = newClient();
+        render(<AuthProvider client={client}><Reader /></AuthProvider>);
+        expect(screen.getByTestId('state')).toHaveTextContent('anonymous');
+        expect(auth.getAccessToken()).toBeUndefined();
+
+        await act(async () => {
+            await client.signIn('key-1');
+        });
+
+        expect(screen.getByTestId('state')).toHaveTextContent('authenticated');
+        expect(screen.getByTestId('username')).toHaveTextContent('-');
+        expect(auth.getAccessToken()).toBe('key-1');
+    });
+
+    it('is signed in at once with a remembered key', () => {
+        window.localStorage.setItem(STORAGE_KEY, 'key-1');
+        render(<AuthProvider client={newClient()}><Reader /></AuthProvider>);
+
+        expect(screen.getByTestId('state')).toHaveTextContent('authenticated');
+        expect(auth.getAccessToken()).toBe('key-1');
+    });
+
+    it('forgets the key on log out, and login() alone changes nothing', async () => {
+        window.localStorage.setItem(STORAGE_KEY, 'key-1');
+        render(<AuthProvider client={newClient()}><Reader /></AuthProvider>);
+
+        await userEvent.click(screen.getByText('logout'));
+        expect(screen.getByTestId('state')).toHaveTextContent('anonymous');
+        expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+        await userEvent.click(screen.getByText('login'));
+        expect(screen.getByTestId('state')).toHaveTextContent('anonymous');
+    });
+
+    it('forgets the key the API refused', () => {
+        window.localStorage.setItem(STORAGE_KEY, 'key-1');
+        render(<AuthProvider client={newClient()}><Reader /></AuthProvider>);
+
+        act(() => auth.refuseAccessToken('key-1'));
+
+        expect(screen.getByTestId('state')).toHaveTextContent('anonymous');
+        expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     });
 });

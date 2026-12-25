@@ -28,8 +28,8 @@ Debugging a running pod: there is no shell and `node` is not on `PATH` —
 Copy the four `qr-manager-ui` stages (`build-<name>`, `<name>`, `build-<name>-validator`,
 `<name>-config-validator`) and change the name. Keep what they encode:
 
-- `nginxinc/nginx-unprivileged` base, port 8080, numeric `USER 101` (Kubernetes cannot verify `runAsNonRoot` against a user name).
-- The `nginx-runtime` healthz snippet and `05-validate-runtime-config.sh` entrypoint.
+- `FROM nginx-base`: the official `nginx` image set up for port 8080 and numeric `USER 101` (Kubernetes cannot verify `runAsNonRoot` against a user name), with `jq` and the `nginx-runtime` snippets (healthz, security headers) and `05-validate-runtime-config.sh`. An app stage repeats none of these.
+- The app's own entrypoint hooks with `COPY --chmod=755`: the stage runs as UID 101, so `RUN chmod` fails, and the entrypoint skips a hook that is not executable.
 - No `config.json` in `dist/` — `vite.config.ts` sets `copyPublicDir: false`.
 - The validator stage is named exactly `<name>-config-validator`: `docker-build-app.yaml` detects it by that name and publishes the second image the chart's initContainer runs.
 
@@ -43,7 +43,7 @@ Spot-check an API image by hand when you touch any rule above. The image has no 
 its filesystem with `docker export` instead of running commands in it:
 
 ```bash
-docker build --target <name> --secret id=npmrc,src=$HOME/.npmrc -t <name>:check .
+docker build --target <name> --secret id=npmrc,src=.npmrc.docker -t <name>:check .   # .npmrc.docker: docs/README.md
 docker inspect <name>:check --format '{{.Config.User}}'                      # 65532 (UI images: 101)
 id=$(docker create <name>:check)
 docker export "$id" | tar -t \

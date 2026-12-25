@@ -9,4 +9,6 @@ export interface KnowledgeBaseApiClientOptions {
      * minted for knowledge-base-api, so it is given to this client and never put on global `fetch`.
      */
     readonly getAccessToken?: () => string | undefined;
+    /** Called with the token of a request that was answered `401`. */
+    readonly onTokenRefused?: (token: string) => void;
 }

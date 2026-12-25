@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell, ApiStatusBanner } from '@radoslavirha/ui-kit';
 import { useApiStatus } from '@radoslavirha/ui-runtime';
-import { AuthProvider, createAuthClient, useAuth } from '@radoslavirha/ui-auth';
+import type { RequestOutcome } from '@radoslavirha/ui-runtime';
+import { AuthProvider, createAuthClient, LocalApiKeyAuthClient, useAuth } from '@radoslavirha/ui-auth';
+import type { AuthClient } from '@radoslavirha/ui-auth';
 import { GraphPage } from './pages/GraphPage.js';
 import { CallbackPage } from './pages/CallbackPage.js';
 import { SignInPage } from './pages/SignInPage.js';
+import { ApiKeySignInPage } from './pages/ApiKeySignInPage.js';
 import { KnowledgeBaseApiClient } from './api/KnowledgeBaseApiClient.js';
 import { RuntimeConfigProvider } from './runtime/RuntimeConfigContext.js';
 import { ApiStatusProvider } from './runtime/ApiStatusContext.js';
@@ -22,7 +25,7 @@ const AuthControls = () => {
     // Only rendered once HeaderNav has seen a signed-in user.
     return (
         <>
-            <span className="app-nav-link">{username}</span>
+            {username !== undefined && <span className="app-nav-link">{username}</span>}
             {/*
               One button, and it really logs you out: the provider's invalidation
               flow ends the IdP session, so this signs you out of every app behind
@@ -41,7 +44,7 @@ const AuthControls = () => {
  * page to the IdP to pick up an existing SSO session. Rendering the app, or the
  * sign-in page, during that window would flash the wrong thing every time.
  */
-const Protected = ({ children }: { children: ReactNode }) => {
+const Protected = ({ client, children }: { client: AuthClient; children: ReactNode }) => {
     const { state } = useAuth();
 
     if (state === 'loading') {
@@ -49,7 +52,7 @@ const Protected = ({ children }: { children: ReactNode }) => {
     }
 
     if (state === 'anonymous') {
-        return <SignInPage />;
+        return client instanceof LocalApiKeyAuthClient ? <ApiKeySignInPage client={client} /> : <SignInPage />;
     }
 
     return <>{children}</>;
@@ -71,30 +74,27 @@ const HeaderNav = () => {
 };
 
 /**
- * `App` sits above `AuthProvider`, but the recovery probe needs the bearer
- * token. This hands the provider's getter up through a ref; it renders nothing.
+ * How the app rates its API, for the banner and for a page that waits to load again.
+ *
+ * Signed out, the app knows nothing about the API: what the last session found is dropped, an answer
+ * still on its way is ignored, and nothing is asked. The banner then only says that the browser is offline.
  */
-const TokenBridge = ({ target }: { target: { current: () => string | undefined } }) => {
-    const { getAccessToken } = useAuth();
-
-    useEffect(() => {
-        target.current = getAccessToken;
-    }, [target, getAccessToken]);
-
-    return null;
-};
-
-export const App = ({ config }: Props) => {
-    const tokenRef = useRef<() => string | undefined>(() => undefined);
+const useSessionApiStatus = (apiBaseURL: string) => {
+    const { state, getAccessToken, refuseAccessToken } = useAuth();
+    const signedOut = state === 'anonymous';
     // The banner says "retrying" while the API is degraded, so something must
     // actually retry. The probe is an authenticated read: an anonymous one
     // would answer 401 and never read as recovered.
     const { status, report } = useApiStatus({
         recoveryProbe: {
             probe: async () => {
+                if (signedOut) {
+                    return false;
+                }
                 try {
-                    await new KnowledgeBaseApiClient(config.apiBaseURL, {
-                        getAccessToken: () => tokenRef.current()
+                    await new KnowledgeBaseApiClient(apiBaseURL, {
+                        getAccessToken,
+                        onTokenRefused: refuseAccessToken
                     }).getKnowledgeBases();
                     return true;
                 } catch {
@@ -103,6 +103,28 @@ export const App = ({ config }: Props) => {
             }
         }
     });
+
+    const signedOutRef = useRef(signedOut);
+    signedOutRef.current = signedOut;
+    const reportOutcome = useCallback((outcome: RequestOutcome) => {
+        if (!signedOutRef.current) {
+            report(outcome);
+        }
+    }, [report]);
+    useEffect(() => {
+        if (!signedOut) {
+            return;
+        }
+        const dropStatus = () => report({ kind: 'success' });
+        if (window.navigator.onLine || status !== 'unreachable') {
+            dropStatus();
+            return;
+        }
+        // The status says that the browser is offline, and stays until it is back. The one before it goes then too.
+        window.addEventListener('online', dropStatus);
+        return () => window.removeEventListener('online', dropStatus);
+    }, [signedOut, status, report]);
+
     // Tell the pages when the API comes back, so one whose load failed can retry.
     const [recoveryCount, setRecoveryCount] = useState(0);
     const prevStatus = useRef(status);
@@ -112,15 +134,15 @@ export const App = ({ config }: Props) => {
         }
         prevStatus.current = status;
     }, [status]);
-    const authClient = useMemo(() => createAuthClient(config.auth), [config.auth]);
+
+    return { status, report: reportOutcome, recoveryCount };
+};
+
+const AppContent = ({ config, client }: { config: RuntimeConfig; client: AuthClient }) => {
+    const { status, report, recoveryCount } = useSessionApiStatus(config.apiBaseURL);
 
     return (
-    <RuntimeConfigProvider value={config}>
         <ApiStatusProvider report={report} recoveryCount={recoveryCount}>
-        <BrowserRouter basename={config.basePath}>
-            {/* Inside BrowserRouter: CallbackPage navigates once the exchange lands. */}
-            <AuthProvider client={authClient}>
-            <TokenBridge target={tokenRef} />
             <AppShell
                 headerLeft={
                     <Link to="/" className="app-logo">Knowledge Base</Link>
@@ -133,11 +155,11 @@ export const App = ({ config }: Props) => {
                       /callback is outside the gate on purpose: it is how a user
                       BECOMES authenticated, so gating it would deadlock the login.
                     */}
-                    <Route path="/callback" element={<CallbackPage client={authClient} />} />
+                    <Route path="/callback" element={<CallbackPage client={client} />} />
                     <Route
                         path="*"
                         element={
-                            <Protected>
+                            <Protected client={client}>
                                 <Routes>
                                     <Route path="/" element={<GraphPage />} />
                                     <Route path="*" element={<Navigate to="/" replace />} />
@@ -147,9 +169,28 @@ export const App = ({ config }: Props) => {
                     />
                 </Routes>
             </AppShell>
-            </AuthProvider>
-        </BrowserRouter>
         </ApiStatusProvider>
-    </RuntimeConfigProvider>
+    );
+};
+
+export const App = ({ config }: Props) => {
+    const { auth, apiBaseURL } = config;
+    // An API key is tried with a request only this app knows, so its client is built here.
+    const authClient = useMemo<AuthClient>(() => auth.type === 'local-api-key'
+        ? new LocalApiKeyAuthClient({
+            storageKey: 'knowledge-base-ui.api-key',
+            verify: key => new KnowledgeBaseApiClient(apiBaseURL, { getAccessToken: () => key }).checkAccess()
+        })
+        : createAuthClient(auth), [auth, apiBaseURL]);
+
+    return (
+        <RuntimeConfigProvider value={config}>
+            {/* No transitions: the filters live in the address, and a click must see the one before it. */}
+            <BrowserRouter basename={config.basePath} useTransitions={false}>
+                <AuthProvider client={authClient}>
+                    <AppContent config={config} client={authClient} />
+                </AuthProvider>
+            </BrowserRouter>
+        </RuntimeConfigProvider>
     );
 };

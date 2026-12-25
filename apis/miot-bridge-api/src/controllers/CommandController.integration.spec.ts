@@ -1,4 +1,4 @@
-import { describe, beforeEach, afterEach, expect, it } from 'vitest';
+import { describe, beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
@@ -7,6 +7,12 @@ import { Server } from '../Server.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
 import { getSpec } from '@tsed/schema';
 import { CommandController } from './CommandController.js';
+import { CommonUtils } from '@radoslavirha/utils';
+import type { MiotDevice } from '@radoslavirha/miot-device';
+import { DeviceCache } from '../models/DeviceCache.js';
+import { MiotSpecV2, MiotSpecV2PropertyAccess, MiotSpecV2PropertyFormat } from '../models/miot-spec-v2/index.js';
+import { DeviceStorageService } from '../services/DeviceStorageService.js';
+import { MiotDeviceRegistry } from '../services/MiotDeviceRegistry.js';
 
 /**
  * The command surface, which is the one that actuates a device.
@@ -77,10 +83,10 @@ describe('CommandController (integration)', () => {
 
             it('does not answer 401 for a valid token', async () => {
                 // Deliberately not asserting a success status. Past the guard these
-                // routes want a body or a device the empty test database does not
-                // have — what matters is that authentication stopped being
+                // routes want a complete body or a device the empty test database
+                // does not have — what matters is that authentication stopped being
                 // the reason for the refusal.
-                const response = await call(api);
+                const response = await call(api).send({});
 
                 expect(response.status).not.toBe(401);
             });
@@ -155,6 +161,68 @@ describe('CommandController (integration)', () => {
 
                 expect(JSON.stringify(response.body)).not.toContain('some-other-api');
             });
+        });
+    });
+
+    describe('SET_PROPERTY answer', () => {
+        const setProperty = vi.fn();
+
+        beforeEach(() => {
+            setProperty.mockReset().mockResolvedValue(undefined);
+            const device = CommonUtils.buildModelStrict(DeviceCache, {
+                id: 'storage-1',
+                deviceId: 442,
+                address: '192.168.1.10',
+                token: 'a'.repeat(32),
+                model: 'xiaomi.vacuum.c102gl',
+                specURL: 'u',
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                rawSpec: CommonUtils.buildModelCore(MiotSpecV2, {
+                    type: 't',
+                    description: 'd',
+                    services: [{
+                        iid: 2,
+                        type: 'urn:miot-spec-v2:service:vacuum:00007810:xiaomi-c102gl:1',
+                        description: 's',
+                        properties: [{
+                            iid: 4,
+                            type: 'urn:miot-spec-v2:property:mode:00000008:xiaomi-c102gl:1',
+                            description: 'm',
+                            format: MiotSpecV2PropertyFormat.UInt8,
+                            access: [MiotSpecV2PropertyAccess.Read, MiotSpecV2PropertyAccess.Write],
+                            valueList: [{ value: 0, description: 'silent' }, { value: 1, description: 'basic' }]
+                        }]
+                    }]
+                })
+            });
+            vi.spyOn(PlatformTest.get<DeviceStorageService>(DeviceStorageService), 'getByDeviceId').mockResolvedValue(device);
+            vi.spyOn(PlatformTest.get<MiotDeviceRegistry>(MiotDeviceRegistry), 'getOrCreate')
+                .mockReturnValue({ setProperty } as unknown as MiotDevice);
+        });
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        const routes: ReadonlyArray<readonly [string, object]> = [
+            ['/command', { deviceId: 442, command: 'vacuum:mode', operation: 'SET_PROPERTY', value: 1 }],
+            ['/command/raw', { deviceId: 442, siid: 2, piid: 4, operation: 'SET_PROPERTY', value: 1 }]
+        ];
+
+        it.each(routes)('POST %s answers with the value that was set, as JSON', async (path, body) => {
+            expect.assertions(2);
+            const response = await api.post(path).set('Accept', 'application/json').send(body).expect(200);
+
+            expect(setProperty).toHaveBeenCalledWith(2, 4, 1);
+            expect(response.body).toEqual({ value: 1 });
+        });
+
+        it.each(routes)('POST %s answers with the bare value that was set, as text', async (path, body) => {
+            expect.assertions(2);
+            const response = await api.post(path).set('Accept', 'text/plain').send(body).expect(200);
+
+            expect(setProperty).toHaveBeenCalledWith(2, 4, 1);
+            expect(response.text).toBe('1');
         });
     });
 

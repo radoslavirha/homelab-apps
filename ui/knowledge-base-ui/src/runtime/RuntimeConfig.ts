@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AuthConfigSchema } from '@radoslavirha/ui-auth';
+import { AuthConfigSchema, LocalApiKeyAuthConfigSchema } from '@radoslavirha/ui-auth';
 import { absolutePath, httpUrl, loadRuntimeConfig, stripTrailingSlash } from '@radoslavirha/ui-runtime';
 
 /**
@@ -11,32 +11,13 @@ import { absolutePath, httpUrl, loadRuntimeConfig, stripTrailingSlash } from '@r
  * browser has already been accepted by these exact rules.
  */
 export const RuntimeConfigSchema = z.object({
-    /**
-     * Base URL of knowledge-base-api.
-     *
-     * `httpUrl()` rather than `z.url()`: the latter accepts "localhost:4002",
-     * parsing it as protocol `localhost:`.
-     */
-    apiBaseURL: httpUrl().transform(stripTrailingSlash),
-    /**
-     * Public sub-path the app is mounted at (e.g. `/knowledge-base`).
-     * Passed to <BrowserRouter basename> so <Link to="/"> generates the
-     * correct public URL regardless of where the app is served.
-     *
-     * Set to "/" when the app has its own host.
-     * Set to "/knowledge-base" when served under a path prefix.
-     *
-     * nginx reads NGINX_BASE_PATH, injects <base href>, AND serves static files
-     * under the correct location — all without rebuilding the image.
-     */
-    basePath: absolutePath().default('/'),
-    /**
-     * IdP settings, or `{ "type": "unauthenticated" }` for an API with the
-     * verifier of that name. REQUIRED — the validating initContainer rejects a
-     * config without it, so a UI can never quietly ship with login switched off.
-     * Nothing here is secret; a public client has no secret to hide.
-     */
-    auth: AuthConfigSchema
+    apiBaseURL: httpUrl().transform(stripTrailingSlash)
+        .describe('Base URL of `knowledge-base-api`, `http` or `https`. Trailing slashes are dropped.'),
+    basePath: absolutePath().default('/')
+        .describe('Public path the app is served under, starting with `/`: `/` on a host of its own, `/knowledge-base` behind a path prefix. The same value as the `NGINX_BASE_PATH` environment variable of the server.'),
+    /** Required, so a UI can never quietly ship with login switched off. */
+    auth: z.discriminatedUnion('type', [...AuthConfigSchema.options, LocalApiKeyAuthConfigSchema])
+        .describe('How users sign in. Required, so an app without sign-in cannot be deployed by leaving the block out.')
 });
 
 export type RuntimeConfig = z.infer<typeof RuntimeConfigSchema>;

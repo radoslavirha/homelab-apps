@@ -1,3 +1,4 @@
+import { ConfigDocs } from '@radoslavirha/tsed-configuration';
 import { describe, expect, it } from 'vitest';
 import { RuntimeConfigSchema } from './RuntimeConfig.js';
 
@@ -9,7 +10,22 @@ const auth = {
     postLogoutRedirectUri: 'https://apps.server1.homelab.irha.cz/knowledge-base/'
 };
 
+const intro = [
+    'The browser loads `config.json` from the server that serves the app, before the app starts. The',
+    'validating container reads the same file with the same schema when the pod starts, and an invalid file',
+    'stops the pod there.',
+    '',
+    'Everyone who can open the app can read the file, so it never holds a secret.'
+].join('\n');
+
 describe('RuntimeConfigSchema', () => {
+    it('is documented by CONFIGURATION.md', async () => {
+        expect.assertions(1);
+
+        await expect(ConfigDocs.render(RuntimeConfigSchema, { title: 'knowledge-base-ui', intro }))
+            .toMatchFileSnapshot('../../CONFIGURATION.md');
+    });
+
     it('accepts a minimal config and defaults basePath', () => {
         const result = RuntimeConfigSchema.parse({ apiBaseURL: 'https://api.server.home/kb', auth });
 
@@ -47,6 +63,12 @@ describe('RuntimeConfigSchema', () => {
         const parsed = RuntimeConfigSchema.parse({ apiBaseURL: 'http://localhost:4003', auth: { type: 'unauthenticated' } });
 
         expect(parsed.auth).toEqual({ type: 'unauthenticated' });
+    });
+
+    it('accepts sign-in with an API key', () => {
+        const parsed = RuntimeConfigSchema.parse({ apiBaseURL: 'http://localhost:4003', auth: { type: 'local-api-key' } });
+
+        expect(parsed.auth).toEqual({ type: 'local-api-key' });
     });
 
     it('rejects a config without the auth block', () => {

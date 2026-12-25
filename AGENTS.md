@@ -1,417 +1,161 @@
 ---
 type: agent-guide
-description: "Rules for agents working in this repository: layout, coding conventions, testing, auth, health checks, telemetry, configuration and releases."
+description: "Rules for agents that hold for any task in this repository: where agent files live, checks, auth, health, telemetry, configuration and releases."
 tags: [agent-guidance, tsed, testing, auth, health, observability, config, deployment, dependencies]
 ---
 
 # AGENTS.md — AI Agent Instructions
 
-All agentic tools (skills, instructions, agents, …) authored **in this repository** live in `.apm/`:
+pnpm monorepo of independent Ts.ED APIs (`apis/`), MCP servers (`mcp/`), React UIs (`ui/`) and the packages they
+share (`packages/`). TypeScript as ESM on Node.js 24, React 19 with Vite, Vitest, Changesets.
 
-```
-repository/
-+-- apm.yml            // APM manifest - edit only via the `apm` CLI
-+-- apm.lock.yaml      // resolved commits - generated, committed
-+-- .apm/              // repo-authored sources - tracked in git
-|   +-- skills/<name>/SKILL.md (+ reference/, scripts/, evals/)
-|   +-- instructions/<name>.instructions.md   // path-scoped via `applyTo`
-```
+## Where agent files live
 
-`apm install` deploys those sources, plus every installed toolkit-hub plugin, into
-`.agents/`, `.claude/` and `.github/instructions/`. **Those three directories are generated
-and gitignored — never edit a file in them.** APM refuses to manage a file it did not write,
-so the edit is lost on the next `apm install`/`apm update` and never reaches anyone else.
-Change the source under `.apm/` (or the upstream toolkit-hub plugin) and redeploy instead.
-Run `apm install` after cloning to materialise them.
+Skills and rules written in this repository live in `.apm/`: `skills/<name>/SKILL.md` and
+`instructions/<name>.instructions.md`. `apm install` copies them, together with the toolkit-hub skills of `apm.yml`,
+into `.claude/`. For another target than `claude` it writes `.agents/` and `.github/instructions/`. Run it after cloning.
 
-Each `CLAUDE.md` in this repo is one line, `@AGENTS.md`, so Claude Code loads the `AGENTS.md`
-beside it. A new app gets both files (`adding-a-workspace-member` skill).
+- **Never edit a file in those three folders.** They are generated and ignored by git, so the edit is lost with the
+  next install. Change the source and run `apm install`.
+- `apm.yml` is changed through the `apm` command only (`apm install <name>@toolkit-hub --target claude,copilot`,
+  `apm uninstall`). Its dependencies are not pinned on purpose: `apm install` warns about that, and `apm.lock.yaml` holds
+  the commits.
+- A skill names under *Prerequisites* only the command-line tools that the table below lacks.
+- **The conventions for code are path-scoped rules.** Claude Code loads them with the first matching file, in subagents
+  too. Nothing loaded, because `.claude/rules/` is missing or you use another tool: read the matching file in
+  `.apm/instructions/` before you write code.
 
-## Repository Overview
+| Rule | For |
+| --- | --- |
+| `typescript` | Source of every member |
+| `tsed-api` | Source of APIs and MCP servers |
+| `react-ui` | Source of UIs |
+| `tsed-testing` | Specs of APIs, MCP servers and packages without React |
+| `react-testing` | Specs of UIs and `packages/ui-*` |
 
-This is a **pnpm monorepo** of small independent Node.js APIs built with **Ts.ED**, React UIs, and
-the shared packages they use.
-
-## Tech Stack
-
-- **Runtime**: Node.js 24+
-- **Package manager**: pnpm 11 (`engines.pnpm` is `>= 11.26`; CI pins 11)
-- **Language**: TypeScript with `@radoslavirha/config-typescript` (ESM, `.js` extensions in imports)
-- **Framework**: Ts.ED with `@radoslavirha/tsed-*`; React 19 + Vite for UIs
-- **Testing**: Vitest with `@radoslavirha/config-vitest`
-- **Linting**: ESLint with `@radoslavirha/config-eslint`
-- **Versioning**: Changesets
+Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds only what is special there.
 
 ## Prerequisites
 
-CLI tools the workflows here assume. Check before starting work that needs them:
-
 | Tool | Needed for | Check |
 | --- | --- | --- |
-| `pnpm` 11 + Node 24 | everything | `pnpm -v && node -v` |
-| `NODE_AUTH_TOKEN` | `pnpm install` (GitHub Packages) — it is in `.env` | `grep -q '^NODE_AUTH_TOKEN=.' .env` |
-| Docker, running | Mongo- and Postgres-backed tests (testcontainers) | `docker info >/dev/null` |
-| `apm` | deploying skills and rules after clone / after editing `.apm/` | `apm --version` |
-| `gh`, authenticated | anything touching GitHub (issues, PRs, the `homelab` repo) | `gh auth status` |
+| `pnpm` 11 and Node 24 | everything | `pnpm -v && node -v` |
+| GitHub Packages token in pnpm's global config | `pnpm install`: `@radoslavirha/*` comes from there. Set up once per machine: [Getting started](docs/README.md#getting-started) | `pnpm view @radoslavirha/utils version` |
+| Docker, running | tests with MongoDB or Postgres | `docker info >/dev/null` |
+| `apm` | installing skills and rules | `apm --version` |
+| `gh`, signed in | GitHub, and the `homelab` repository | `gh auth status` |
 
-npm dependencies come from `pnpm install`; skills do not list them. A skill names any extra CLI
-tool it needs in its own *Prerequisites*.
+**Never bump `@radoslavirha/*` in the `pnpm-workspace.yaml` catalog by hand.** Renovate does it, and merges minor and
+patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose. Packages in
+`packages/` have the same scope but are used as `workspace:*`.
 
-## Package Registry
+## Checks
 
-All `@radoslavirha/*` packages are hosted on **GitHub Packages** (`npm.pkg.github.com`), not the public npm registry. The root `.npmrc` configures this scope.
+`<member>` is a path such as `apis/qr-manager-api`.
 
-- `NODE_AUTH_TOKEN` must be set in the environment before running `pnpm install`, it's in `.env`
+| For | Command |
+| --- | --- |
+| Types | `pnpm --filter ./<member> exec tsc --noEmit` |
+| Lint | `pnpm --filter ./<member> lint` |
+| Tests of one member | `pnpm --filter ./<member> test` |
+| One test file | `pnpm --filter ./<member> exec vitest run src/<file>.spec.ts --coverage.enabled=false` |
+| Before a pull request | `pnpm verify`: lint, build and all tests. Needs Docker |
 
-Always use [toolkit-hub](https://github.com/radoslavirha/toolkit-hub) where possible and avoid creating own logic if already exist in toolkit-hub. All `@radoslavirha/*` libraries are provided there.
-
-### Catalog updates are automated
-
-`renovate.json` keeps the `@radoslavirha/*` entries in the `pnpm-workspace.yaml` catalog
-moving on their own — **do not hand-bump them**. Renovate opens one grouped `toolkit-hub` PR,
-and patch/minor merge themselves once the `Verify workspace` CI job is green. Majors wait for
-a review. Every other dependency in this repo is still a deliberate manual bump.
-
-Two things there are load-bearing and easy to break:
-
-- The rule carries an explicit `registryUrls`. Renovate attaches a package file's `.npmrc` to
-  `package.json` files only, so without it the catalog entries get looked up on
-  `registry.npmjs.org` and every one of them 404s — silently, as "no updates found".
-- `rangeStrategy` is `bump`, so a release inside the existing range (`^0.5.7` -> `0.5.8`) still
-  moves the catalog entry. The default `replace` would touch only `pnpm-lock.yaml`.
-
-Local `packages/*` are also named `@radoslavirha/*`, but they are consumed as `workspace:*`
-and Renovate skips them.
+- Members import each other's `dist/`. In a new clone or worktree run `pnpm install` and `pnpm build` once, and after a
+  change in `packages/*` build that package first.
+- Without `--coverage.enabled=false` a single file fails on the coverage threshold although its tests pass.
+- **A bug fix needs a test that fails without it.** Prove it with `bash scripts/check-regression-test.sh`.
+- **A test run prints nothing but the reporter.** `silent: 'passed-only'` in each `vitest.config.ts` hides the log lines
+  of passing tests. Any other warning (React `act()`, a library's notice) is fixed at its source. Vitest hides more when
+  an agent runs it; to see everything: `env -u CLAUDECODE -u AI_AGENT pnpm vitest run --silent=false`.
 
 ## Skills
 
-**Toolkit-hub skills.** Every `@radoslavirha/*` toolkit package this repo depends on ships its own
-skill (`using-*`, `building-a-tsed-service`, `adopting-toolkit-hub`), installed from the
-`toolkit-hub` APM marketplace. **Invoke the matching skill before writing code against a
-package** — they document the current API, including renames the old shapes leave traps behind
-for. Their descriptions in the skill list say when each applies.
-
-**Repo-local skills** (sources in `.apm/skills/`):
-
 | Task | Skill |
 | --- | --- |
-| Adding an API, UI or shared package; editing the root `Dockerfile` | `adding-a-workspace-member` |
-| Deploying a new app to the homelab cluster | `onboarding-to-homelab` |
-| Regenerating an app `README.md` or `docs/KNOWLEDGE.md` | `updating-docs` |
-| Adding a timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
-| Any change to auth in a UI, `packages/ui-auth` or an Authentik blueprint | `verifying-auth-in-browser` |
+| Adding an API, MCP server, UI or package; editing the root `Dockerfile` | `adding-a-workspace-member` |
+| Deploying a new app to the homelab | `onboarding-to-homelab`. **Only the user starts it:** ask them to type `/onboarding-to-homelab` |
+| An app's `README.md`, `CONFIGURATION.md`, the diagram in `docs/KNOWLEDGE.md` | `updating-docs` |
+| A timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
+| Auth in a UI, `packages/ui-auth`, an Authentik blueprint | `verifying-auth-in-browser` |
+| Seeing a change in the QR manager's API or UI work locally | `run-qr-manager` |
 
-**Design history.** Specs, past decisions and the reasons behind non-obvious code live in a private
-knowledge base, not in this repo. Use the global `knowledge-base` skill before changing anything that
-looks odd or re-proposing a design.
+**Before writing code against a `@radoslavirha/*` toolkit package, load its skill** (`using-*`, `adopting-toolkit-hub`):
+it documents the current API and the traps left by renames.
 
-Managing them:
+**Reasons and past decisions** live in a private knowledge base, not here. Use the global `knowledge-base` skill before
+you change something that looks odd or propose a design again.
 
-```bash
-apm install                                    # deploy everything in apm.yml
-apm marketplace browse toolkit-hub             # see the full plugin catalog
-apm install <name>@toolkit-hub --target claude,copilot
-apm update                                     # move unpinned deps forward
-```
+## Generic apps
 
-Dependencies are intentionally unpinned, so `apm install` warns about drift — `apm.lock.yaml`
-pins the resolved commit, and guidance should not lag the code it describes.
-
-## Monorepo Structure
-
-```text
-apis/<api-name>/
-  src/
-    controllers/          # Ts.ED HTTP controllers — one file per resource. SINGLETON scoped when possible.
-    endpoints/            # External API/data source wrappers (not HTTP controllers).
-      <API group>/
-        dto/              # DTO models for endpoints.
-        *Endpoint.ts      # Endpoint service that accepts/returns only DTOs. SINGLETON scoped when possible.
-    handlers/             # Per-endpoint business logic. Orchestrate services/mappers. SINGLETON scoped when possible.
-    mappers/              # Bi-directional mapper services (DTO ↔ model). Never use services or endpoints. SINGLETON scoped when possible.
-    models/               # Ts.ED schema models, enums, request/response types. Use sub-folders to group (`config/`, etc.).
-    services/             # Reusable, stateless business logic. Includes ConfigService, storage facades, etc. SINGLETON scoped when possible.
-    storage/
-      <storage group>/    # Per backend + entity (e.g. `qr-mongo/`, `device-mongo/`).
-        dto/              # DTO models for storage repositories.
-        *Repository.ts    # Repository service that accepts/returns only DTOs. SINGLETON scoped when possible.
-    otel/                 # OpenTelemetry bootstrap (`instrument.ts`), per-API OTel config, and `telemetry.ts` — the span names, tracer scopes, `job.name` values and app attribute keys this API emits.
-    providers/            # Overrides that hand a toolkit service its config (`LoggerProvider`, `HealthProvider`, `AuthProvider`). Each subclasses the package's service and re-declares its token; the override is mandatory, since a plain config object has no DI token to resolve.
-    ModelGroups.ts        # Groups used in `@Groups()` decorator. Groups belong on Controller endpoints (request/response models) and Models. If `@Groups()` is used in a child model, the parent model must use `@ForwardGroups()` on that property.
-    Server.ts
-    index.ts
-```
-
-There is no `v1/` folder and no API version prefix in routes — all controllers mount at `/`. Versioning is handled at the package level via Changesets, not inside route paths.
-
-`mcp/<mcp-name>/` holds MCP servers: the same Ts.ED layout as `apis/`, without Swagger. CI, the
-Dockerfile, the release workflow and `check-member.sh` treat them like apps; an MCP server that is
-not deployable yet has `deploy.json` `{}`: released (image published) but deployed nowhere.
-
-```text
-ui/<ui-name>/
-  src/
-    api/                  # Typed REST clients consumed by pages/components.
-    components/           # Presentational React components.
-    pages/                # Route components — orchestrate api/ clients and components/.
-    runtime/
-      RuntimeConfig.ts    # Zod schema for config.json + loadConfig() via @radoslavirha/ui-runtime.
-      validate-config.ts  # Same schema bundled (esbuild) into the <ui>-config-validator image.
-    App.tsx               # Root component with router definitions.
-    main.tsx              # Awaits loadConfig(), then mounts <App />.
-    styles.css
-  public/
-    config.json           # Dev config only — never copied to dist/ (copyPublicDir: false).
-  docker-entrypoint.d/    # nginx entrypoint hooks (base-path normalisation, required env).
-  nginx.conf              # nginx main config.
-  nginx.conf.template     # Server block, rendered by envsubst at start (NGINX_BASE_PATH).
-  deploy.json             # Helm values file + yamlPath of the image tag per env (release.yaml needs it).
-```
-
-## Coding Conventions
-
-### General
-
-- Always use **ESM** imports with explicit `.js` extensions (e.g. `import { Foo } from './Foo.js'`)
-- Avoid constructing DTOs and calling endpoints/repositories from handlers. Delegate DTO construction to services.
-- Use `@radoslavirha/*` packages from [toolkit-hub](https://github.com/radoslavirha/toolkit-hub)
-- always use class member visibility modifiers
-- **Object-oriented, not functional.** Logic lives in classes: a Ts.ED provider (`@Service`,
-  `@Injectable`, …), or a plain class with methods where DI does not reach (a `packages/*` library,
-  config preprocessing, per-call state such as `GithubSlugger`). No exported functions holding logic,
-  no arrow-function modules, no free helpers beside a class. The only exceptions, kept few and small:
-  - decorator factories (`@RequireRole(level)`), which TypeScript requires to be functions;
-  - Zod schema constants, and the callbacks passed inline to `z.preprocess` / `.refine` /
-    `.transform`, which delegate to a class method when they hold more than one expression;
-  - `index.ts` and other entry points' bootstrap code;
-  - exports a framework requires to be functions: a migration's `up` / `down`, Vitest's
-    `globalSetup` `setup` / `teardown`;
-  - short local helpers inside a spec file, never exported from it. Shared test helpers are classes
-    too (`TestTokens`).
-
-  `packages/auth`, `packages/tsed-auth`, `knowledge-base-api` and `knowledge-base-mcp` follow it.
-  Older code elsewhere that predates it (other `packages/*` such as `otel`, `resilience`,
-  `http-provider`; `miot-bridge-api`'s `otel/`; helpers in the UIs) is migrated when touched.
-- **One class per file**, the file named after the class — DTOs, response models and test doubles
-  included. An interface or type used only by that class may sit beside it; a second class may not.
-- **Guards and helpers come from `@radoslavirha/utils`, never raw checks**: `CommonUtils.isNil` /
-  `notNil` / `isNull` / `isUndefined` / `isEmpty`, `StringUtils.isNotEmpty`, `DefaultsUtil` (the
-  `using-utils` skill has the table). API `lint` runs with `--max-warnings 0`, so a `PreferUtils`
-  warning fails it. Checks the linter cannot see — `x === ''`, the truthiness of a nullable,
-  `.length === 0` — fall under the same rule.
-
-### Dependency Injection (Ts.ED)
-
-- **Controllers**: `@Controller`, `@Scope(ProviderScope.SINGLETON)`
-- **Handlers**: `@Injectable`, `@Scope(ProviderScope.SINGLETON)`
-- **Services**: `@Service`, `@Scope(ProviderScope.SINGLETON)`
-- Inject dependencies via constructor parameters.
-
-### Models
-
-- Decorate all properties with `@tsed/schema` decorators: `@Property(String)`, `@Required`, `@Description`, `@Example`
-- Use `@AdditionalProperties(false)` on all model classes
-- Export all models from `models/index.ts`
-- DTO models do not need `@Description` decorator, use JSDoc.
-- Endpoint request/response models follow CamelCase `{Resource}{HTTP Method}{Request/Response}` convention
-- always build models using `CommonUtils.buildModelStrict` / `CommonUtils.buildModelPartial` / `CommonUtils.buildModelCore` from `@radoslavirha/utils` (`buildModelStrict` for fully-defined models, `buildModelPartial` for partial/patch-like data, `buildModelCore` only for shared low-level model-building helpers)
-
-### Endpoints & DTOs
-
-- An endpoint accepts and returns **DTOs only**. A DTO is a `@tsed/schema`-decorated class that
-  mirrors the wire format — `@Name('wire_name')` where the wire spells a field differently,
-  `@AdditionalProperties(false)` — one per file under `endpoints/<group>/dto/` (storage:
-  `storage/<group>/dto/`).
-- **Responses are deserialized, requests serialized**, with `Serializer` from
-  `@radoslavirha/tsed-common`: `Serializer.deserialize(body, ResponseDTO)` (`deserializeArray` for a
-  list) and `Serializer.serialize(request, RequestDTO)`. Never return a client's raw body, an object
-  literal typed as a DTO, or an SDK's own types — an Octokit response is deserialized like any other.
-  Storage repositories deserialize their rows the same way.
-- No logic in an endpoint: filtering, decoding and mapping belong to its caller.
-- Details and examples: `.apm/instructions/tsed-api.instructions.md`.
-
-### Enums
-
-- Enum **values are always `UPPER_SNAKE_CASE`**. Members and the type stay `PascalCase`:
-
-  ```ts
-  export enum ExternalApi {
-      ChmiPortal = 'CHMI_PORTAL',
-      ChmiOpendata = 'CHMI_OPENDATA'
-  }
-  ```
-
-- One enum per file, named `<Name>.enum.ts`.
-- **Exception — DTO enums.** Enums under `endpoints/*/dto/` and `storage/*/dto/` mirror an
-  external wire format, so their values must match that format exactly, whatever its casing
-  (e.g. `MiotSpecV2PropertyAccessDTO.Read = 'read'`, because miot-spec.org sends `read`).
-  The internal model enum it maps to still uses `UPPER_SNAKE_CASE`
-  (`MiotSpecV2PropertyAccess.Read = 'READ'`).
-- A few older enums still carry lowercase values (e.g. `DataSources.Radar = 'radar'`,
-  `SwaggerDocs.API = 'api'`); they predate this rule and are migrated opportunistically, not in
-  bulk, since values are part of the external contract (routes, config keys, stored data).
-
-### Mappers
-
-- Always do bi-directional mapping between DTO <-> Model.
-- Extend `MappingUtils` from `@radoslavirha/utils`
-- Export all from `mappers/index.ts`
-
-### Services & Handlers
-
-- Services contain reusable, stateless logic
-- Handlers orchestrate services for a specific use case and map to controller actions
-- Export all from `services/index.ts` and `handlers/index.ts`
-- avoid constructing models, delegate to mappers
-
-### Controllers
-
-- One controller file per resource
-- Use `@Docs(version)` for Swagger grouping
-- Use `@Returns(...)` with proper content types
-- Declare each error a route raises with its exception class — `@Returns(NotFound.STATUS, NotFound)`, never a
-  bare `@Returns(404)`. The response model's `@Description` describes a success response; no `.Description()` on `@Returns`.
-- Export from `controllers/index.ts`
-
-## Testing
-
-- Framework: **Vitest**. Unit specs `*.spec.ts` co-located with source; integration specs `*.integration.spec.ts` with `PlatformTest` from `@tsed/platform-http/testing`.
-- Run: `pnpm --filter ./<member-path> test` (or `pnpm test` inside the member).
-- Conventions are path-scoped rules in `.apm/instructions/` (`tsed-testing`, `react-testing`); they load when you open a spec. A bug fix's test must fail without the fix — prove it with `bash scripts/check-regression-test.sh`.
-- **A path-scoped rule loads when a matching file is *read*, not when a new one is written** — so in
-  a new member, read `.apm/instructions/tsed-testing.instructions.md` before the first spec. The
-  rules that get missed: every service, repository, mapper and endpoint has its own spec (handlers
-  are covered by controller integration tests); resolve providers through DI (`PlatformTest.create` +
-  `PlatformTest.get`, `vi.spyOn` on collaborators, `vi.spyOn(configService, 'config', 'get')` for
-  config) and never `new` one; `expect.assertions(n)` at the top of every async test; no tests of
-  decorators.
-- **A test run prints nothing but the reporter.** Every `vitest.config.ts` sets
-  `silent: 'passed-only'`, so the logger lines a passing test produces stay out of the output and a
-  failing test still shows its own. A warning that is not a log line (React `act()`, a library's
-  console notice) gets fixed at its source rather than left to that filter. Vitest switches to its
-  agent reporter under `CLAUDECODE` / `AI_AGENT`, which also hides passing tests' console output; to
-  see what a run would print, use `env -u CLAUDECODE -u AI_AGENT pnpm vitest run --silent=false`.
-
-## Adding a workspace member
-
-New `apis/*`, `ui/*` and `packages/*` members are auto-discovered by `pnpm-workspace.yaml`, but
-each needs Dockerfile stages, a CI paths filter entry, `deploy.json` and docs. Use the
-`adding-a-workspace-member` skill; it also carries the Dockerfile rules (distroless runtime,
-UID 65532, the `--import` preload, build-only deps) and why each one matters.
+Docs and config descriptions of an app never name a deployment's instances, clients or hosts: use placeholders.
+Deployment facts live in the `homelab` repository.
 
 ## Authentication
 
-Inbound auth is `@radoslavirha/auth` (decides) plus `@radoslavirha/tsed-auth` (guards the request).
-Full guidance: [`packages/tsed-auth/README.md`](./packages/tsed-auth/README.md). The rules that
-matter in every change:
+`@radoslavirha/auth` decides, `@radoslavirha/tsed-auth` guards the request; [its README](./packages/tsed-auth/README.md)
+has the rest.
 
-- **`@Authenticate` goes on the controller class, not on each method**, so a route added later is
-  protected the moment it is written. `@Anonymous()` is the per-route opt-out, and **every use of
-  it needs a reason in a comment next to it.**
-- **Declare `AuthMethod` in the app** and feed it to the config schema:
-  `auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))`. It names *trust domains* (where a
-  caller's credential comes from), not caller classes or mechanisms.
-- **There is no way to switch auth off** — no mode, no `enabled` flag, no permissive verifier.
-  Local development uses the sandbox IdP's real JWKS (`config/localhost.json`); tests use an
-  inline HS256 key (`config/test.json`).
-- **A misconfiguration must fail at boot** (`AuthConfigSchemaFactory.create` makes it a parse error).
-- **A service that decides by the caller injects `PrincipalService`** and calls `require()` (or
-  `current()` where there may be none). Do not read `@CurrentPrincipal()` in a controller only to
-  pass it down through a handler; that parameter stays for a controller that uses the principal itself.
+- `@Authenticate` goes on the controller class, so that a route added later is protected from its first line.
+- There is no way to switch auth off: no mode, no flag, no permissive verifier. Local runs use the sandbox identity
+  provider, tests an inline key in `config/test.json`.
+- A wrong auth configuration must fail at boot: the schema comes from `AuthConfigSchemaFactory.create`, fed with the
+  app's own `AuthMethod` enum. That enum names where a credential comes from, not kinds of callers or mechanisms.
 
 ## Health checks
 
-Every API exposes `/health/live`, `/health/ready` and `/health` via `HealthController` from
-`@radoslavirha/tsed-health`. Full guidance: [its README](./packages/tsed-health/README.md) —
-start at *Quick Reference for AI Agents*. The rules that bite:
-
-- **Do not write your own MongoDB check** — re-export `MongoHealthCheck` from
-  `@radoslavirha/tsed-health/mongoose` in the app's `src/health/index.ts`.
-- **Tag every app-local check `@Injectable({ type: HEALTH_CHECKS })`** and import the
-  `src/health/index.ts` barrel from `Server.ts`. A bare `@Injectable()` check is silently skipped;
-  assert the expected check names in an integration test.
-- **Mount `HealthController` at `/`**, and **never mount a single-segment catch-all at the root**
-  (`@Get('/:slug')` on `@Controller('/')` swallows `/health`). `qr-manager-api` puts its redirect
-  under `/r` for this reason.
-- **`critical: true` only for dependencies without which this pod can do nothing** (its own
-  database or broker); third-party APIs are always `false`. A dependency disabled by config
-  reports `pass`.
-- **Never put a URL, hostname, credential or stack trace in `detail`** — `/health` is readable by
-  anything that can reach the pod.
-- **Drain on SIGTERM** with `createShutdownHandler(platform)` in `index.ts`, not on `beforeExit`.
+Every API and MCP server serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Read
+[its README](./packages/tsed-health/README.md) before touching a check: a check without
+`@Injectable({ type: HEALTH_CHECKS })` is skipped silently, `critical: true` is only for what the pod cannot work without
+(never a third party), and `detail` never holds a URL, host, credential or stack trace.
 
 ## Instrumenting entry points
 
-HTTP and MQTT already root their own traces. **Anything else that starts work must root one
-itself** — a timer, poller, listener, queue consumer or `$onInit` task — or every call underneath
-becomes a parentless trace and every log line loses `trace_id`. Scheduled work uses `runJob`
-(span *and* `job.*` metrics); miot device calls use `withMiotCallSpan`. Identifier span attributes
-are strings, quantities are numbers. Details, metric design and test assertions: the
-`instrumenting-entry-points` skill.
+HTTP and MQTT open their own traces. **Anything else that starts work must open one itself** (timer, poller, listener,
+queue consumer, `$onInit` task), or its calls become traces without a parent and its log lines lose `trace_id`. The
+`instrumenting-entry-points` skill says how. `packages/otel` takes no new dependencies:
+[why](./packages/otel/README.md#dependency-policy--do-not-add-dependencies-to-this-package).
 
-**`packages/otel` takes no new dependencies** — see
-[its README](./packages/otel/README.md#dependency-policy--do-not-add-dependencies-to-this-package).
-Pass extra instrumentations in from the app via `init`'s `extraInstrumentations`.
+## Configuration
 
-## Server configuration
+APIs and MCP servers read `config/<NODE_ENV>.json` (`localhost`, `test`) with the [config](https://www.npmjs.com/package/config) library, validated by a Zod
+schema (`using-tsed-configuration` skill). `config/custom-environment-variables.json` is optional and maps environment
+variables onto keys. UIs read `config.json` at start.
 
-- uses [config](https://www.npmjs.com/package/config) library
-  - `config/` directory structure comes from this library, files may differ except `custom-environment-variables.json`
-  - `NODE_ENV` value when running server from `package.json` should match filename. `NODE_ENV=localhost {command to start server}` will require `config/localhost.json` file.
-  - `config/test.json` exists for tests as testing frameworks usually set `NODE_ENV=test`
-  - `config/custom-environment-variables.json` is not mandatory, it's only for advanced usage when [config](https://www.npmjs.com/package/config) can use/replace environment variable in json file during runtime.
-- uses `@radoslavirha/tsed-configuration` for loading server configuration.
+### Configuration backward compatibility
 
-### Configuration backward compatibility (repository-wide rule)
+Configuration is a versioned contract. During a rollout a new ConfigMap can arrive before the old pods are gone, so old
+and new versions read the same file.
 
-- Treat configuration as a versioned contract across all apps and packages.
-- All config changes must be backward compatible for rolling deployments.
-- Assume a new ConfigMap can be applied before all old pods are replaced.
-- During rollout, old and new versions may run concurrently.
-- Prefer additive config changes; remove legacy keys only after all workloads run a compatible version.
-- Do not enforce runtime strict rejection of unknown future keys when it can block older running versions.
+- Add keys; remove an old one only after every workload runs a version that no longer needs it.
+- Never reject unknown keys at runtime: that stops older versions.
 
-### Environment-specific values come from configuration (repository-wide rule)
+### Environment-specific values come from configuration
 
-Write every app as if it ran in several environments on shared infrastructure, **even when it is
-deployed to one**. `production` and `sandbox` share one MongoDB, one Postgres, one MQTT broker and
-one Ollama, each environment with its own database, role and topics. Adding an environment later
-must then be deploy work only (values, a database, secrets), never a code change.
+Write every app as if several environments shared one MongoDB, Postgres, MQTT broker and Ollama, **even when it is
+deployed to one**. Another environment is then deploy work only, never a code change.
 
-- **Configurable, never a literal:** everything that would collide or differ between two
-  environments on one instance. That means connection details (host, port, credentials, TLS), the
-  **database name and user**, the MQTT topic prefix and client id, external base URLs, and auth
-  issuers and audience. Examples: `mongodb` in qr-manager-api (database per environment),
-  `mqtt.topicPrefix` in miot-bridge-api, `database.database` / `database.user` in
-  knowledge-base-api (deployed to `production` only).
-- **Fixed is fine** for names scoped inside the app's own database: collections, tables, the
-  migrations table, advisory lock keys. Two environments never share one database (sandbox would
-  run its migrations on production's schema).
-- **Role names are fixed** (`<app>.reader`, …): they are the Authentik contract. Environments are
-  told apart by the token's audience, which is configurable.
+- **Configurable, never a literal:** whatever would collide or differ between two environments. Connection details, the
+  **database name and user**, MQTT topic prefix and client id, external base URLs, auth issuers and audience.
+- **Fixed is fine** inside the app's own database: collections, tables, the migrations table, advisory lock keys. Two
+  environments never share one database.
+- **Role names are fixed** (`<app>.reader`): they are the contract with Authentik. The token's audience tells
+  environments apart.
 
 ## Doc frontmatter
 
-`README.md`, `AGENTS.md`, `docs/*.md` and every app and package `README.md` start with YAML
-frontmatter. Keep it true when you change the doc, and add it to a new one:
+`README.md`, `AGENTS.md`, `docs/*.md` and the `README.md` of every member start with YAML frontmatter; a member's
+`AGENTS.md` needs none. Keep it true when the doc changes.
 
-- `type`: one of `repository` (root README), `agent-guide` (AGENTS.md), `component` (an app or
-  package README), `reference`, `guide`, `proposal`.
-- `description`: one sentence saying what the doc covers today.
-- `tags`: lowercase kebab-case list of what the doc covers: capabilities (`auth`, `observability`)
-  and systems it talks to (`miot`, `authentik`, `postgres`, `mqtt`). Reuse a tag another doc uses.
-- `component`: the package or app name (`miot-bridge-api`, `"@radoslavirha/otel"`), only with
-  `type: component`.
+- `type`: `repository` (root README), `agent-guide` (AGENTS.md), `component` (a member's README), `reference`, `guide` or
+  `proposal`
+- `description`: one sentence on what the doc covers today
+- `tags`: lowercase kebab-case, capabilities (`auth`) and systems it talks to (`postgres`). Reuse a tag another doc has
+- `component`: the package or app name, only with `type: component`
 
-## Versioning & Changesets
+## Versioning and release
 
-- Uses `@changesets/cli` for versioning; follows [Semantic Versioning](http://semver.org/).
-- Create a changeset with `pnpm changeset`. It is interactive — in a non-interactive session write
-  `.changeset/<slug>.md` by hand (frontmatter `"<package name>": patch|minor|major`, then one line).
-
-## Deploy
-
-A release (`.github/workflows/release.yaml`) builds every app that carries a changeset into
-`ghcr.io/radoslavirha/<name>` and bumps its image tag in the `homelab` repo at the path its
-`deploy.json` names. A new app is deployed with the `onboarding-to-homelab` skill. The
-`externalApis` ConfigMap shapes are in [docs/Deployment.md](./docs/Deployment.md).
+- A change that ships gets a changeset. `pnpm changeset` is interactive; otherwise write `.changeset/<slug>.md`
+  by hand: frontmatter `"<package name>": patch|minor|major`, then one line.
+- `.github/workflows/release.yaml` builds each app with a changeset into `ghcr.io/radoslavirha/<name>` and writes its image
+  tag to the place in the `homelab` repository that the app's `deploy.json` names.

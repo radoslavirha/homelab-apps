@@ -4,7 +4,6 @@ import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import type { GitHubRepositoryDTO } from '../../endpoints/github/dto/GitHubRepositoryDTO.js';
 import { GitRoots, type GitRootsConfig } from '../../models/config/GitRoots.js';
 import { FrontmatterService } from '../../services/FrontmatterService.js';
-import { MarkdownChunkerService } from '../../services/MarkdownChunkerService.js';
 import type { SourceDocument } from '../SourceDocument.js';
 
 /**
@@ -17,7 +16,8 @@ import type { SourceDocument } from '../SourceDocument.js';
  *   `mirrorRoot` each mirrored repository's folder is an area. What a document is about, the
  *   repository a mirrored doc came from included, is frontmatter: the mirror writes `repos` into
  *   each copied doc, and `repos` is never derived from the path.
- * - `title` is the frontmatter `title`, else the first H1, else the file name.
+ * - `title` is the frontmatter `title`, and `name` the file name. The first H1, which comes between
+ *   them, is found when the document is parsed (`ParserProcessService`), not here.
  * - `date` is the frontmatter `date` (notes) or `created` (specs), when it is a real date.
  * - `version` is the file's blob SHA: it changes exactly when the file does, and it is what
  *   GitHub's contents API compares on a write, so a version from `GET /documents` can be sent
@@ -31,7 +31,6 @@ export class GitDocumentParser {
 
     public constructor(
         private readonly frontmatter: FrontmatterService,
-        private readonly chunker: MarkdownChunkerService,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('GIT_SOURCE');
@@ -39,7 +38,7 @@ export class GitDocumentParser {
 
     /** `git` gives the KB's roots, from which `computed` is derived. */
     public parse(path: string, text: string, blob: string, commit: string, repository: GitHubRepositoryDTO, git: GitRootsConfig): SourceDocument {
-        const { data, body, error } = this.frontmatter.parse(text);
+        const { data, error } = this.frontmatter.parse(text);
 
         if (CommonUtils.notUndefined(error)) {
             this.log.warn('Frontmatter ignored.', { event: 'GIT_SOURCE_FRONTMATTER', path, error });
@@ -49,7 +48,8 @@ export class GitDocumentParser {
 
         return {
             externalId: path,
-            title: GitDocumentParser.stringField(data.title) ?? this.chunker.extractTitle(body) ?? GitDocumentParser.baseName(path),
+            title: GitDocumentParser.stringField(data.title),
+            name: GitDocumentParser.baseName(path),
             date: GitDocumentParser.dateField(data.date) ?? GitDocumentParser.dateField(data.created),
             url: `${repository.htmlUrl}/blob/${commit}/${path.split('/').map(encodeURIComponent).join('/')}`,
             content: text,

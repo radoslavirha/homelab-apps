@@ -22,6 +22,7 @@ import { IndexerConfigSchema } from './IndexerConfig.js';
 import { KnowledgeBaseConfigSchema } from './KnowledgeBaseConfig.js';
 import { KnowledgeBaseSourceCapabilities } from './KnowledgeBaseSourceCapabilities.js';
 import { KnowledgeBaseSource } from './KnowledgeBaseSource.enum.js';
+import { ParserConfigSchema } from './ParserConfig.js';
 import { SearchConfigSchema } from './SearchConfig.js';
 
 /**
@@ -39,6 +40,8 @@ export const ConfigSchema = z.preprocess((value) => UnauthenticatedRoles.fill(va
     embeddings: EmbeddingsConfigSchema.describe('Embedding models served by Ollama.'),
     knowledgeBases: z.array(KnowledgeBaseConfigSchema).min(1).describe('Every knowledge base this service indexes and serves.'),
     indexer: IndexerConfigSchema.describe('The background indexing loop.'),
+    // Defaulted, so a ConfigMap without it stays valid.
+    parser: ParserConfigSchema.describe('The limits of the separate process that parses documents. A write that exceeds one is refused, an indexed document is skipped.'),
     search: SearchConfigSchema.describe('Hybrid search tuning.'),
     facets: FacetsConfigSchema.describe('The facets of the documents a knowledge base holds.'),
     // Every field is defaulted, so omitting `health` entirely is valid — additive, and
