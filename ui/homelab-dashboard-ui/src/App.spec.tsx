@@ -249,7 +249,7 @@ describe('<App />', () => {
                 .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(dnsRecords), { status: 200 })));
             Object.assign(globalThis, { fetch: fetchMock });
 
-            render(<App config={config} />);
+            renderApp();
             await act(async () => { await vi.advanceTimersByTimeAsync(0); });
             expect(screen.getByText(/API key rejected/i)).toBeInTheDocument();
 
