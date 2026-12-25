@@ -1,5 +1,18 @@
 # knowledge-base-api
 
+## 1.13.1
+
+### Patch Changes
+
+- [#406](https://github.com/radoslavirha/homelab-apps/pull/406) [`9464df6`](https://github.com/radoslavirha/homelab-apps/commit/9464df6681a81be66ba524afac3e7be290e9449e) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - A GitHub contents write that committed but answered 5xx or timed out is no longer replayed and reported as a 409/404.
+
+- [#599](https://github.com/radoslavirha/homelab-apps/pull/599) [`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - `/health` reports an upstream as degraded while the circuit breaker of its token request is open.
+
+- [#577](https://github.com/radoslavirha/homelab-apps/pull/577) [`c84daf1`](https://github.com/radoslavirha/homelab-apps/commit/c84daf1ae78efe92348c100a9908317af2eeac2c) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - List knowledge bases without their `git` block, instead of answering `500`, while a repository cannot be looked up on GitHub.
+- Updated dependencies [[`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf), [`7023f47`](https://github.com/radoslavirha/homelab-apps/commit/7023f47fcd065127c341a762d5bbc26757aa5051)]:
+  - @radoslavirha/tsed-http-provider@0.3.0
+  - @radoslavirha/tsed-health@0.3.11
+
 ## 1.13.0
 
 ### Minor Changes

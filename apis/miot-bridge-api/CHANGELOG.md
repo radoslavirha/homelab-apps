@@ -1,5 +1,14 @@
 # miot-bridge
 
+## 0.33.1
+
+### Patch Changes
+
+- [#578](https://github.com/radoslavirha/homelab-apps/pull/578) [`2b4ef40`](https://github.com/radoslavirha/homelab-apps/commit/2b4ef40a880e7fb8c8c1af9dbcd5b6ad7a3629a7) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - `POST /command` and `POST /command/raw` answer a successful `SET_PROPERTY` with the value that was set, instead of an empty body.
+- Updated dependencies [[`e323180`](https://github.com/radoslavirha/homelab-apps/commit/e323180e678a80f76e9b7267f12f409b68182edf), [`7023f47`](https://github.com/radoslavirha/homelab-apps/commit/7023f47fcd065127c341a762d5bbc26757aa5051)]:
+  - @radoslavirha/tsed-http-provider@0.3.0
+  - @radoslavirha/tsed-health@0.3.11
+
 ## 0.33.0
 
 ### Minor Changes

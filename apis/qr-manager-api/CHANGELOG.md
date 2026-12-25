@@ -1,5 +1,13 @@
 # qr-manager-api
 
+## 0.14.1
+
+### Patch Changes
+
+- Updated dependencies [[`cc40a49`](https://github.com/radoslavirha/homelab-apps/commit/cc40a496d22b8b2946fe3b9a24698f63d6dce9be)]:
+  - @radoslavirha/resilience@0.3.0
+  - @radoslavirha/tsed-health@0.3.11
+
 ## 0.14.0
 
 ### Minor Changes

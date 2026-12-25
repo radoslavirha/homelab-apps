@@ -1,5 +1,17 @@
 # homelab-dashboard-ui
 
+## 0.9.0
+
+### Minor Changes
+
+- [#602](https://github.com/radoslavirha/homelab-apps/pull/602) [`93a08c4`](https://github.com/radoslavirha/homelab-apps/commit/93a08c406ab011be21bb1ad40cddbf46dd0f4ef8) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A new look on top of Mantine. A cog in the header opens a menu with the theme (System, Light or Dark, remembered by the browser) and, where there is a login, who is signed in and Log out.
+
+### Patch Changes
+
+- [#551](https://github.com/radoslavirha/homelab-apps/pull/551) [`81ea457`](https://github.com/radoslavirha/homelab-apps/commit/81ea4579cce446bfcaade57059d9790adbbc1327) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - The dashboard keeps retrying with backoff after a rejected UniFi API key, so it recovers by itself once the key is fixed.
+- Updated dependencies [[`cbfbd90`](https://github.com/radoslavirha/homelab-apps/commit/cbfbd909c537c81058a83a4474a22451b850cd8f), [`93a08c4`](https://github.com/radoslavirha/homelab-apps/commit/93a08c406ab011be21bb1ad40cddbf46dd0f4ef8)]:
+  - @radoslavirha/ui-kit@1.2.0
+
 ## 0.8.13
 
 ### Patch Changes
