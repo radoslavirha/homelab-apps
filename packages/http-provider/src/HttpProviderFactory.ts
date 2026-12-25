@@ -46,18 +46,18 @@ function mayRetry(config: PolicyRequestConfig): boolean {
 
 /**
  * A transient HTTP failure that retry/circuit-breaker policies should act on:
- * a configured 5xx-style status, or a network error (no response received).
- * Cancellations (our own timeout / an aborted caller signal) are excluded.
+ * a configured 5xx-style status, or a network error (no response, or a 2xx whose body never
+ * arrived in full — a complete 2xx does not reject). Cancellations (our own timeout / an aborted caller signal) are excluded.
  */
 function isRetriableHttpError(error: unknown, statusCodes: number[]): boolean {
-    if (!axios.isAxiosError(error)) {
+    if (!axios.isAxiosError(error) || error.code === 'ERR_CANCELED') {
         return false;
     }
     const status = error.response?.status;
-    if (CommonUtils.notUndefined(status)) {
+    if (CommonUtils.notUndefined(status) && (status < 200 || status >= 300)) {
         return statusCodes.includes(status);
     }
-    return error.code !== 'ERR_CANCELED';
+    return true;
 }
 
 /** Which client an {@link HttpProviderFactoryOptions.onInstanceCreated} call refers to. */
