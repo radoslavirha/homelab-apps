@@ -9,10 +9,6 @@
             "types": "./src/index.ts",
             "default": "./src/index.ts"
         },
-        "./jsdom": {
-            "types": "./src/jsdom.ts",
-            "default": "./src/jsdom.ts"
-        },
         "./styles.css": "./src/styles.css"
     },
     "files": [

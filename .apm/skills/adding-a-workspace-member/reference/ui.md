@@ -9,12 +9,12 @@ The template's files, and what to adapt in each:
 | `vite.config.ts` | `base: './'`, `build.copyPublicDir: false`, a dev `server.port` unique across UIs (5173, 5174 are taken), and an `/api` proxy to the API's local port if it calls one. |
 | `vitest.config.ts` | jsdom environment, `setupFiles: ['./src/test-setup.ts']`, coverage thresholds 70%. |
 | `eslint.config.mjs` | Re-exports `@radoslavirha/config-eslint`. |
-| `index.html` | Plain Vite entry: `<div id="root">` + `<script type="module" src="/src/main.tsx">`. |
+| `index.html` | `<title>`. Keep the inline script: it sets the theme before the first paint. |
 | `public/config.json` | Dev config only. Never copied into `dist/`. |
 | `src/runtime/RuntimeConfig.ts` | The app's Zod schema + `loadConfig()` via `loadRuntimeConfig` from `@radoslavirha/ui-runtime`. Use `httpUrl()`, not `z.url()`. |
 | `src/runtime/validate-config.ts` | `runConfigValidatorCli(<Schema>, process.argv[2], '<name>')` — bundled into the validator image. |
-| `src/main.tsx` | Awaits `loadConfig()`, then mounts `<App />`; renders a hint for each `RuntimeConfigError` reason. |
-| `src/App.tsx`, `src/test-setup.ts`, `src/vite-env.d.ts`, `src/styles.css` | Root component; `import '@testing-library/jest-dom/vitest';`; Vite types; styles. |
+| `src/main.tsx` | Nothing. Awaits `loadConfig()`, then mounts `<App />`, or `<ConfigError />`, inside `UiProvider`. |
+| `src/App.tsx`, `src/test-setup.ts`, `src/vite-env.d.ts`, `src/styles.css` | Root component; `import '@testing-library/jest-dom/vitest';`; Vite types; only the styles that Mantine's props cannot say. |
 | `nginx.conf`, `nginx.conf.template` | SPA fallback to `index.html`, `/config.json` with `Cache-Control: no-store`, `<base href>` from `${NGINX_BASE_PATH}`. |
 | `docker-entrypoint.d/` | Keep `10-normalize-base-path.envsh` if the app is served under a sub-path. |
 | `deploy.json` | `gitops/helm-values/server1/apps/<name>/values-<env>.yaml` with `yamlPath: .image.tag`, for `sandbox` and `production`. `onboarding-to-homelab` creates those files. |
