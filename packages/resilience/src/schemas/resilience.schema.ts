@@ -23,7 +23,8 @@ export const RetryConfigSchema = z.object({
 /**
  * Circuit breaker policy. Uses a sampling breaker: the circuit opens when the
  * error ratio exceeds `threshold` over the trailing `samplingDurationMs`
- * window, provided there were at least `minimumThroughput` calls per second.
+ * window, provided the window holds at least `minimumCalls` calls or, without that
+ * key, `minimumThroughput` calls per second.
  */
 export const CircuitBreakerConfigSchema = z.object({
     halfOpenAfterMs: z.number().int().min(0).default(10000)
@@ -33,7 +34,9 @@ export const CircuitBreakerConfigSchema = z.object({
     samplingDurationMs: z.number().int().min(1).default(10000)
         .describe('Length of the trailing window the error ratio is measured over, in ms.'),
     minimumThroughput: z.number().int().min(1).default(5)
-        .describe('Calls per second the window must average before the circuit may open at all.')
+        .describe('Calls per second the window must average before the circuit may open at all. Ignored when `minimumCalls` is set.'),
+    minimumCalls: z.number().int().min(1).optional()
+        .describe('Calls the window must hold before the circuit may open at all; replaces `minimumThroughput`. For a dependency called less than once per second. An old call leaves the window only as newer calls push it out, so with rare calls the window reaches back further than `samplingDurationMs`.')
 });
 
 /**

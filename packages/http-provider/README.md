@@ -445,7 +445,7 @@ package's README for the full option table and defaults.
 | `resilience.timeout.ms` | `5000` | Per-attempt budget. Aborts the request and rejects with `TaskCancelledError`. |
 | `resilience.retry.count` | `0` | Additional attempts after the first. **Retry is off by default.** |
 | `resilience.retry.backoffMs` | `250` | Constant delay between attempts. |
-| `resilience.circuitBreaker` | — | Omit to disable; `{}` enables it with defaults. |
+| `resilience.circuitBreaker` | — | Omit to disable; `{}` enables it with defaults. An upstream called less than once per second needs [`minimumCalls`](../resilience/README.md#configuration-resilienceconfigschema-zod), or it never opens. |
 | `retriableStatusCodes` | `[500, 502, 503, 504]` | Statuses treated as transient. **Replaces** the default list when set. |
 
 ### What counts as a transient failure

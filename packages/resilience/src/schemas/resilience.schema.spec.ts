@@ -24,6 +24,11 @@ describe('resilience.schema', () => {
         });
     });
 
+    it('rejects a minimumCalls that is not a positive integer', () => {
+        expect(() => CircuitBreakerConfigSchema.parse({ minimumCalls: 0 })).toThrow();
+        expect(() => CircuitBreakerConfigSchema.parse({ minimumCalls: 1.5 })).toThrow();
+    });
+
     it('leaves all resilience sections optional', () => {
         expect(ResilienceConfigSchema.parse({})).toEqual({});
     });
