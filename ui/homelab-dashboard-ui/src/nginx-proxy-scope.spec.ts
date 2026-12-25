@@ -87,6 +87,7 @@ describe('nginx.conf.template Unifi proxy scope', () => {
                 '-v', `${join(root, 'docker-entrypoint.d/09-normalize-unifi-host.envsh')}:/docker-entrypoint.d/09-normalize-unifi-host.envsh:ro`,
                 '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
                 '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+                '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
                 '-v', `${html}:/usr/share/nginx/html:ro`,
                 IMAGE
             );
@@ -131,6 +132,22 @@ describe('nginx.conf.template Unifi proxy scope', () => {
             const response = await fetch(`${base}/`);
             expect(response.headers.get('cache-control') ?? '').toMatch(/no-cache|no-store/);
         });
+
+        it.each([
+            { name: 'the page', path: '/', status: 200, cacheControl: 'no-cache' },
+            { name: 'a client-side route', path: '/some/route', status: 200, cacheControl: 'no-cache' },
+            { name: 'an asset', path: '/assets/index-n3w.js', status: 200, cacheControl: 'public, max-age=31536000, immutable' },
+            { name: 'a missing asset', path: '/assets/index-0ld4a5h.js', status: 404, cacheControl: null }
+        ])('sends the security headers with $name', async ({ path, status, cacheControl }) => {
+            expect.assertions(5);
+            const response = await fetch(`${base}${path}`);
+            expect(response.status).toBe(status);
+            expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+            expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+            expect(response.headers.get('referrer-policy')).toBe('same-origin');
+            // The location's own header is still there.
+            expect(response.headers.get('cache-control')).toBe(cacheControl);
+        });
     });
 });
 
@@ -152,6 +169,7 @@ describe('nginx.conf.template redirects', () => {
             '-v', `${join(root, 'docker-entrypoint.d/09-normalize-unifi-host.envsh')}:/docker-entrypoint.d/09-normalize-unifi-host.envsh:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
             '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
             IMAGE
         );
@@ -210,6 +228,7 @@ describe('nginx.conf.template Unifi upstream request', () => {
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
             '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${join(files, 'upstream.conf')}:/etc/nginx/conf.d/upstream.conf:ro`,
             IMAGE
         );
