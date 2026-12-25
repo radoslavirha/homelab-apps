@@ -16,9 +16,9 @@ export interface Principal {
     /** Stable identifier for the caller. `sub` for a JWT. */
     readonly subject: string;
     /**
-     * Which caller class this is. Drives nothing on its own — it exists so that
-     * audit records and metrics can tell a human apart from a service without
-     * parsing the subject.
+     * Which caller class this is, as the trust source's configuration says. It grants
+     * nothing here. Audit records and metrics tell a human apart from a service by it
+     * without parsing the subject, and an app may let only a service speak for others.
      */
     readonly kind: PrincipalKind;
     /** Human-friendly name, when the credential carries one. Never an identifier. */

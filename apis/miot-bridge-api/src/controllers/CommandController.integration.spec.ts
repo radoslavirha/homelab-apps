@@ -83,10 +83,10 @@ describe('CommandController (integration)', () => {
 
             it('does not answer 401 for a valid token', async () => {
                 // Deliberately not asserting a success status. Past the guard these
-                // routes want a body or a device the empty test database does not
-                // have — what matters is that authentication stopped being
+                // routes want a complete body or a device the empty test database
+                // does not have — what matters is that authentication stopped being
                 // the reason for the refusal.
-                const response = await call(api);
+                const response = await call(api).send({});
 
                 expect(response.status).not.toBe(401);
             });

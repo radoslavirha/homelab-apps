@@ -20,7 +20,6 @@ mcp/**/config/*.json
 *.pem
 *.key
 .vscode
-.husky
 
 # APM dependencies
 apm_modules/

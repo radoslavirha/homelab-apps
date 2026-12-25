@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const IMAGE = 'nginxinc/nginx-unprivileged:1.31-alpine';
+const IMAGE = 'nginx:1.31-alpine';
 const root = resolve(__dirname, '..');
 let container = '';
 let base = '';
@@ -28,6 +28,7 @@ describe('nginx.conf.template with the image default NGINX_BASE_PATH=/', () => {
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
             '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
             IMAGE
         );
@@ -94,6 +95,23 @@ describe('nginx.conf.template with the image default NGINX_BASE_PATH=/', () => {
         const response = await fetch(`${base}/graph`);
         expect(response.headers.get('cache-control')).toMatch(/no-cache|no-store/);
     });
+
+    it.each([
+        { name: 'the page', path: '/', status: 200, cacheControl: 'no-cache' },
+        { name: 'a client-side route', path: '/graph', status: 200, cacheControl: 'no-cache' },
+        { name: 'config.json', path: '/config.json', status: 200, cacheControl: 'no-store, no-cache, must-revalidate' },
+        { name: 'an asset', path: '/assets/index-n3w.js', status: 200, cacheControl: 'public, max-age=31536000, immutable' },
+        { name: 'a missing asset', path: '/assets/index-0ld4a5h.js', status: 404, cacheControl: null }
+    ])('sends the security headers with $name', async ({ path, status, cacheControl }) => {
+        expect.assertions(5);
+        const response = await fetch(`${base}${path}`);
+        expect(response.status).toBe(status);
+        expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+        expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+        expect(response.headers.get('referrer-policy')).toBe('same-origin');
+        // The location's own header is still there.
+        expect(response.headers.get('cache-control')).toBe(cacheControl);
+    });
 });
 
 describe('nginx.conf.template with a sub-path NGINX_BASE_PATH', () => {
@@ -110,6 +128,7 @@ describe('nginx.conf.template with a sub-path NGINX_BASE_PATH', () => {
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
             '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
             IMAGE
         );
@@ -147,6 +166,7 @@ describe('the API proxy of API_UPSTREAM and API_KEY_FILE', () => {
         '-v', `${join(root, 'docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
         '-v', `${join(root, 'docker-entrypoint.d/11-api-proxy.sh')}:/docker-entrypoint.d/11-api-proxy.sh:ro`,
         '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+        '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
         '-v', `${join(files, 'html')}:/usr/share/nginx/html:ro`,
         '-v', `${join(files, 'upstream.conf')}:/etc/nginx/conf.d/upstream.conf:ro`,
         '-v', `${join(files, 'kb_ui')}:/run/secrets/kb_ui:ro`,

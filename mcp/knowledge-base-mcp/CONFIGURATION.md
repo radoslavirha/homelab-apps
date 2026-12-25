@@ -11,6 +11,7 @@ The service reads one JSON document (the `config` library: `config/<NODE_ENV>.js
 | Section | Required | Description |
 | --- | --- | --- |
 | [`server`](#server) | yes | Ts.ED server settings. Keys other than httpPort are passed to the Ts.ED server configuration unchanged. |
+| [`errorDetails`](#errordetails) |  | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 | [`serviceName`](#servicename) |  | Service name. Defaults to the name in package.json. |
 | [`publicURL`](#publicurl) | yes | Public base URL of the app: scheme, host and the route prefix, no endpoint path — e.g. `https://mcp.example.com/kb` deployed, `http://localhost:4004` locally. An endpoint's resource identifier is this plus its `path`. |
 | [`externalApis`](#externalapis) | yes | APIs this server calls — base URL, auth, resilience and logging per API. |
@@ -70,6 +71,16 @@ Required.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `server.httpPort` | number | yes |  | HTTP port the server listens on. A numeric string (from an environment variable) is accepted. |
+
+## errorDetails
+
+Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack.
+
+Optional. Default `false`.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `errorDetails` | boolean |  | `false` | Put the message and the stack of an error into the answer. When false, an unexpected error answers only InternalServerError, and an HTTP exception answers without its stack. |
 
 ## serviceName
 

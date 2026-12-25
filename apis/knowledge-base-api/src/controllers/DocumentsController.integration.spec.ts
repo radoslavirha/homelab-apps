@@ -12,9 +12,10 @@ import type { FakeSourceAdapterFactory } from '../test/FakeSourceAdapterFactory.
 import { TestServers, type WritableServer } from '../test/TestServers.js';
 import { CORPUS } from '../test/corpus.js';
 import { FakeGitHubEndpoint } from '../test/FakeGitHubEndpoint.js';
+import { TestFakes } from '../test/TestFakes.js';
 import { TestSeed } from '../test/TestSeed.js';
 import { TestTokens } from '../test/TestTokens.js';
-import { DEVELOPMENT_ROLES } from '../test/roles.js';
+import { API_ROLES, DEVELOPMENT_ROLES } from '../test/roles.js';
 
 describe('DocumentsController (integration)', () => {
     describe('GET /documents', () => {
@@ -713,13 +714,13 @@ describe('DocumentsController (integration)', () => {
 
         const put = async (body: object, token?: string): Promise<SuperTest.Response> => server.request
             .put('/documents')
-            .set('Authorization', `Bearer ${token ?? await TestTokens.editor()}`)
+            .set('Authorization', `Bearer ${token ?? await TestTokens.service(API_ROLES.READER, API_ROLES.EDITOR)}`)
             .set('On-Behalf-Of', 'akadmin')
             .send({ kb: 'development', id: ID, ...body });
 
         const remove = async (body: object, token?: string): Promise<SuperTest.Response> => server.request
             .delete('/documents')
-            .set('Authorization', `Bearer ${token ?? await TestTokens.editor()}`)
+            .set('Authorization', `Bearer ${token ?? await TestTokens.service(API_ROLES.READER, API_ROLES.EDITOR)}`)
             .set('On-Behalf-Of', 'akadmin')
             .send({ kb: 'development', id: ID, reason: 'Merged into another spec.', ...body });
 
@@ -768,6 +769,23 @@ describe('DocumentsController (integration)', () => {
             });
             expect(server.github.commits).toEqual([]);
             expect((await put({ content: SPEC.replace('status: draft', 'type: spec\nstatus: stable') })).status).toBe(200);
+        });
+
+        it('answers 400 to a document that takes too long to process, and commits nothing', async () => {
+            expect.assertions(4);
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+
+            // Its process runs already, so that only the document's own time counts.
+            expect((await put({ content: SPEC })).status).toBe(200);
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...config, parser: { ...config.parser, timeoutMs: 100 } });
+
+            const response = await put({ id: 'content/long.md', content: TestFakes.longDocument(1500) });
+
+            expect(response.status).toBe(400);
+            expect(response.body.message).toBe('Refused: content/long.md takes longer than 0.1 s to process. Nothing was written. Shorten or simplify it, or split it.');
+            expect(server.github.commits).toHaveLength(1);
         });
 
         it('answers 409 with the document as it is now when the version is stale, and starts no run', async () => {
@@ -940,7 +958,7 @@ describe('DocumentsController (integration)', () => {
             expect.assertions(3);
 
             const version = server.github.seed(ID, SPEC);
-            const token = await TestTokens.reader();
+            const token = await TestTokens.service(API_ROLES.READER);
 
             expect((await put({ content: SPEC, version }, token)).status).toBe(403);
             expect((await remove({ version }, token)).status).toBe(403);
@@ -969,7 +987,7 @@ describe('DocumentsController (integration)', () => {
         it('lets a caller holding only this knowledge base\'s editor role write and delete', async () => {
             expect.assertions(3);
 
-            const token = await TestTokens.with(DEVELOPMENT_ROLES.EDITOR);
+            const token = await TestTokens.service(DEVELOPMENT_ROLES.EDITOR);
             const written = await put({ content: SPEC }, token);
 
             expect(written.status).toBe(200);
@@ -982,8 +1000,47 @@ describe('DocumentsController (integration)', () => {
 
             const version = server.github.seed(ID, SPEC);
 
-            expect((await put({ content: SPEC, version }, await TestTokens.with(DEVELOPMENT_ROLES.READER))).status).toBe(403);
-            expect((await remove({ version }, await TestTokens.with(DEVELOPMENT_ROLES.ADMIN))).status).toBe(403);
+            expect((await put({ content: SPEC, version }, await TestTokens.service(DEVELOPMENT_ROLES.READER))).status).toBe(403);
+            expect((await remove({ version }, await TestTokens.service(DEVELOPMENT_ROLES.ADMIN))).status).toBe(403);
+            expect(server.github.commits).toEqual([]);
+        });
+
+        it('writes and deletes for the person whose token it is, who sends no On-Behalf-Of', async () => {
+            expect.assertions(4);
+
+            const authorization = `Bearer ${await TestTokens.editor('jdoe')}`;
+            const written = await server.request.put('/documents').set('Authorization', authorization)
+                .send({ kb: 'development', id: ID, content: SPEC });
+            const deleted = await server.request.delete('/documents').set('Authorization', authorization)
+                .send({ kb: 'development', id: ID, version: written.body.version, reason: 'Merged into another spec.' });
+
+            expect(written.status).toBe(200);
+            expect(server.github.commits[0].message).toContain('On-behalf-of: jdoe');
+            expect(deleted.status).toBe(200);
+            expect(server.github.commits[1].message).toContain('On-behalf-of: jdoe');
+        });
+
+        it('answers 403 to a person who names somebody else, and commits nothing', async () => {
+            expect.assertions(4);
+
+            const version = server.github.seed(ID, SPEC);
+            const token = await TestTokens.editor('jdoe');
+            const written = await put({ content: `${SPEC}More.\n`, version }, token);
+
+            expect(written.status).toBe(403);
+            expect(written.body.message).toContain('On-Behalf-Of');
+            expect((await remove({ version }, token)).status).toBe(403);
+            expect(server.github.commits).toEqual([]);
+        });
+
+        it('answers 400 to a service that names nobody', async () => {
+            expect.assertions(2);
+
+            const response = await server.request.put('/documents')
+                .set('Authorization', `Bearer ${await TestTokens.service(API_ROLES.READER, API_ROLES.EDITOR)}`)
+                .send({ kb: 'development', id: ID, content: SPEC });
+
+            expect(response.status).toBe(400);
             expect(server.github.commits).toEqual([]);
         });
 
@@ -1008,7 +1065,7 @@ describe('DocumentsController (integration)', () => {
 
             const response = await request
                 .put('/documents')
-                .set('Authorization', `Bearer ${await TestTokens.editor()}`)
+                .set('Authorization', `Bearer ${await TestTokens.service(API_ROLES.READER, API_ROLES.EDITOR)}`)
                 .set('On-Behalf-Of', 'akadmin')
                 .send({ kb: 'development', id: 'content/x.md', content: '---\nstatus: draft\nrepos: []\ncreated: 2026-10-20\n---\n# X\n' });
 

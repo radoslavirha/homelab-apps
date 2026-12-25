@@ -11,18 +11,23 @@ tags: [local-dev, deployment]
 ### Prerequisites
 
 - Node.js 24 or newer
-- pnpm 11.26 or newer. CI runs 11; the `Dockerfile` installs 12
+- pnpm 11.26 or newer. CI and the `Dockerfile` install 11
 - Docker, for the tests that start a database
 
 ### Getting started
 
-Create `.env` in the root with a GitHub token that may read packages, as `NODE_AUTH_TOKEN=…`: every
-`@radoslavirha/*` dependency comes from GitHub Packages. The `.npmrc` in the root names the registry only,
-so pnpm has to be told the token once per machine.
+Every `@radoslavirha/*` dependency comes from GitHub Packages, which needs a GitHub token with
+`read:packages`. The `.npmrc` in the root names the registry only, so store the token in pnpm's global
+config, once per machine. `read` keeps it out of the shell history:
 
 ```sh
-set -a && . ./.env && set +a
-pnpm config set //npm.pkg.github.com/:_authToken '${NODE_AUTH_TOKEN}'
+read -rs NODE_AUTH_TOKEN    # paste the token, then Enter
+pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
+```
+
+Then, in the root:
+
+```sh
 pnpm install
 pnpm build
 ```
@@ -34,8 +39,8 @@ one app is in its own `DEVELOPMENT.md` or `README.md`.
 
 ### Local build
 
-The build gets the registry credentials as a secret file. Create it in the root once; it holds the token,
-and git ignores it:
+The build gets the registry credentials as a secret file. Put the token into `.env` in the root as
+`NODE_AUTH_TOKEN=…`, then create the secret file from it once. Git ignores both:
 
 ```sh
 set -a && . ./.env && set +a

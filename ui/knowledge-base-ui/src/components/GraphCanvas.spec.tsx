@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { GraphRenderer } from '../graph/GraphRenderer.js';
 import type { GraphView } from '../model/GraphView.js';
 import { GraphCanvas } from './GraphCanvas.js';
@@ -13,6 +14,9 @@ const fakeRenderer = () => {
         select: vi.fn(),
         highlight: vi.fn(),
         focus: vi.fn(),
+        fit: vi.fn(),
+        zoomIn: vi.fn(),
+        zoomOut: vi.fn(),
         destroy: vi.fn()
     } satisfies GraphRenderer;
     return { renderer, tap: (nodeId: string | undefined) => tap(nodeId), create: () => renderer };
@@ -71,6 +75,27 @@ describe('<GraphCanvas />', () => {
 
         expect(first).not.toHaveBeenCalled();
         expect(latest).toHaveBeenCalledWith('a');
+    });
+
+    it('moves the view with its buttons', async () => {
+        const { renderer, create } = fakeRenderer();
+        const calls = () => [renderer.fit, renderer.zoomIn, renderer.zoomOut].map(spy => spy.mock.calls.length);
+        render(<GraphCanvas view={view} onSelect={vi.fn()} createRenderer={create} />);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Fit' }));
+        expect(calls()).toEqual([1, 0, 0]);
+        await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+        expect(calls()).toEqual([1, 1, 0]);
+        await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+        expect(calls()).toEqual([1, 1, 1]);
+    });
+
+    it('has no buttons when nothing is drawn', () => {
+        const { create } = fakeRenderer();
+
+        render(<GraphCanvas view={{ kbs: [], nodes: [], edges: [] }} onSelect={vi.fn()} createRenderer={create} />);
+
+        expect(screen.queryByRole('group', { name: 'Graph view' })).not.toBeInTheDocument();
     });
 
     it('destroys the renderer on unmount', () => {

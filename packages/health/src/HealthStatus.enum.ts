@@ -9,7 +9,8 @@
  *
  * Values are lowercase rather than the repository's usual `UPPER_SNAKE_CASE` because they
  * are an external wire format — the IETF draft specifies these exact strings, and they go
- * out in the `/health` body. This is the same exception AGENTS.md carves out for DTO enums.
+ * out in the `/health` body. The enum rule in
+ * `.apm/instructions/typescript.instructions.md` makes this exception for external formats.
  */
 export enum HealthStatus {
     Pass = 'pass',

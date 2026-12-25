@@ -17,6 +17,7 @@ Deliberately has **no logging** — see [`@radoslavirha/tsed-http-provider`](../
 - **Get/set separation**: auth strategy _gets_ credentials; transport config _sets_ them on requests
 - **Credential-to-header mapping**: a transport entry names the `credential` it carries, with optional `prefix`/`suffix` — no templating syntax, so no config renderer can eat it
 - **Static values**: API keys, bearer tokens, or any fixed header/query param go directly in `transport`
+- **Redirects**: the headers of `transport`, and of a token request, are not sent on when a redirect leads to another origin
 - **Resilience policy** integration (timeout, retry, circuit breaker) with configurable retriable statuses
 - **No replayed writes** — `POST` and `PATCH` are not retried unless the call says `retry: true`; any call can opt out with `retry: false`
 - **401 retry** — on a 401 response, credentials are invalidated and one retry is attempted automatically

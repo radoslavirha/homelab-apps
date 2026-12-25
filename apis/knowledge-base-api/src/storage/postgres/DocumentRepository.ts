@@ -159,8 +159,8 @@ export class DocumentRepository {
 
     /**
      * Raises one stored document's links version to `linksVersion` without touching its links or
-     * content. For a row the indexer cannot rewrite (its new content holds a NUL byte): left at
-     * an older version, it would keep `hasLinksOlderThan` true and the knowledge base relisted in
+     * content. For a row the indexer cannot rewrite (its new content holds a NUL byte or
+     * cannot be parsed): left at an older version, it would keep `hasLinksOlderThan` true and the knowledge base relisted in
      * full on every run. Its links stay those of the content it still holds.
      */
     public async markLinksVersion(kb: string, externalId: string, linksVersion: number): Promise<void> {

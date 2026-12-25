@@ -11,7 +11,7 @@ fails silently: no CI job, no image, no release. `scripts/check-member.sh` check
 
 ## Prerequisites
 
-- `NODE_AUTH_TOKEN` exported (it is in `.env`) — `pnpm install` reads GitHub Packages.
+- pnpm can read GitHub Packages: `pnpm view @radoslavirha/utils version` prints a version.
 - Docker running — Mongo-backed API tests start a testcontainer.
 
 ## Inputs
@@ -33,7 +33,7 @@ Member: <type>/<name>   Template: <template path>
 - [ ] 4. Agent docs: AGENTS.md + CLAUDE.md (apps only)
 - [ ] 5. Install, then lint (zero warnings)/build/test until green
 - [ ] 6. check-member.sh passes
-- [ ] 7. Row in the root README; README and diagram via updating-docs (apps); onboarding-to-homelab (apps); changeset when it should ship
+- [ ] 7. Row in the root README; README and diagram via updating-docs (apps); the user runs /onboarding-to-homelab (apps); changeset when it should ship
 ```
 
 ### 1. Pick the template member
@@ -80,7 +80,7 @@ Apps also add Dockerfile stages: follow [reference/dockerfile.md](reference/dock
 
 ### 4. Agent docs (apps only)
 
-- `<member>/AGENTS.md` — what the app does and only what differs from the root conventions (see `apis/interactive-map-feeder-api/AGENTS.md`). No file-by-file tree: it goes stale.
+- `<member>/AGENTS.md` — only what surprises in this app, and why (see `apis/interactive-map-feeder-api/AGENTS.md`). What it does is in its README. Repeat neither that, nor the root file, nor a rule.
 - `<member>/CLAUDE.md` — exactly one line, `@AGENTS.md`, so Claude Code loads it.
 
 ### 5. Install and verify
@@ -107,5 +107,5 @@ required files, port uniqueness, `CLAUDE.md`, and leftovers of the template's na
 ### 7. Finish
 
 - **README.md**: a row in the root `README.md` for every member. For an app also its own README, `CONFIGURATION.md` and the diagram in `docs/KNOWLEDGE.md`: the `updating-docs` skill says what each holds.
-- **Deploy** (apps): the `onboarding-to-homelab` skill writes the homelab files and the real `deploy.json` paths.
+- **Deploy** (apps): the `onboarding-to-homelab` skill writes the homelab files and the real `deploy.json` paths. Only the user starts it: ask them to type `/onboarding-to-homelab`.
 - **Changeset**: the first release happens with the first changeset. Add one (`minor`) when the member should ship; write `.changeset/<slug>.md` by hand in a non-interactive session.

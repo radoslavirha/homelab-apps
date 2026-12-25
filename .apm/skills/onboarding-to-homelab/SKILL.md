@@ -1,6 +1,7 @@
 ---
 name: onboarding-to-homelab
 description: Onboards a homelab-apps API or UI to the server1 `apps` ArgoCD stage of the radoslavirha/homelab repo — ApplicationSet, Helm values per environment (production + sandbox, or production only), egress NetworkPolicies, MongoDB/EMQX provisioner entries or a Postgres role, Authentik roles, docs rows — validates them with a script, and opens one PR after the user confirms. Use when the user says "onboard", "add to homelab", "create homelab deployment", "deploy new app", or describes a new app they want running in the homelab.
+disable-model-invocation: true
 ---
 
 # Onboarding an app to the homelab

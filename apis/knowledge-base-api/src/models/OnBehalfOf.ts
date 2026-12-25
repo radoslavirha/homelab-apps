@@ -1,7 +1,7 @@
 /**
- * The write routes' caller is a service (the MCP server, with its own token), not the person it
- * writes for. It names that person in this header; the commit's `On-behalf-of:` trailer and a
- * note's `author:` carry it. A username only — no newline can reach the commit message.
+ * A service that writes for a person (the MCP server, with its own token) names that person in this
+ * header; the commit's `On-behalf-of:` trailer carries it. Only a service may name somebody else, see
+ * `OnBehalfOfService`. A username only — no newline can reach the commit message.
  */
 export const ON_BEHALF_OF_HEADER = 'On-Behalf-Of';
 

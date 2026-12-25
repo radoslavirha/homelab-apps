@@ -32,9 +32,12 @@ else
   echo "::warning::Sign-in to the knowledge bases failed. The agent runs without them."
 fi
 
-# Threads are read with agent-thread, which leaves out what strangers wrote. These rules block
-# the usual ways around it, not every one: the prompt forbids the rest.
-denied='Bash(gh issue view *),Bash(gh pr view *),Bash(gh api search/*),Bash(gh api --paginate *)'
+# Issues and pull requests are found with agent-search and read with agent-thread, which leave
+# out what strangers wrote. These rules block the usual ways around them, not every one: the
+# prompt forbids the rest.
+denied='Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr diff *),'
+denied+='Bash(gh issue list *),Bash(gh pr list *),Bash(gh search issues *),Bash(gh search prs *),'
+denied+='Bash(gh api search/*),Bash(gh api --paginate *)'
 for path in repos /repos; do
   for thread in issues pulls; do denied+=",Bash(gh api $path/*/$thread*)"; done
 done

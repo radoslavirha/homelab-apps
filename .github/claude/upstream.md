@@ -4,7 +4,7 @@ Use this when a bug's root cause is in a toolkit-hub package — an
 so the fix belongs in radoslavirha/toolkit-hub. `gh` can write there.
 
 1. Deduplicate in toolkit-hub first: search its issues and PRs, open and closed,
-   by file path and symptom (`gh search issues --repo radoslavirha/toolkit-hub ...`).
+   by file path and symptom (`agent-search -R radoslavirha/toolkit-hub ...`).
    If one covers it, link that instead of filing, and skip to step 5.
 2. Read toolkit-hub's finder prompt for its issue format:
      gh api repos/radoslavirha/toolkit-hub/contents/.github/claude/bug-finder.md --jq .content | base64 -d
