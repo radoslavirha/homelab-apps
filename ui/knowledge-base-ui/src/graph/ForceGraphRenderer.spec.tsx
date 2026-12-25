@@ -335,6 +335,26 @@ describe('ForceGraphRenderer', () => {
         expect(zoomToFit.mock.calls).toEqual([[400, 44], [0, 44]]);
     });
 
+    it('leaves the view alone when a new graph comes in the middle of a pan', () => {
+        const container = document.createElement('div');
+        const renderer = mounted(container);
+        const zoomToFit = vi.fn();
+        graph.zoomToFit = zoomToFit;
+        const pointerMoves = (buttons: number) => act(() => {
+            container.querySelector('canvas')!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, buttons }));
+        });
+        act(() => renderer.render(view));
+
+        // The pointer only passes over the canvas.
+        pointerMoves(0);
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[0, 44]]);
+
+        pointerMoves(1);
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[0, 44]]);
+    });
+
     it('does not follow the layout a drag sets off, unless a fit is asked for', () => {
         vi.useFakeTimers();
         const renderer = mounted();

@@ -183,7 +183,12 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
                 ))}
             </ul>
             {/* On the way down: the library lets no wheel event on the canvas come back up. */}
-            <div onWheelCapture={leaveView} onPointerDownCapture={leaveView}>
+            <div
+                onWheelCapture={leaveView}
+                onPointerDownCapture={leaveView}
+                // A new graph may come in the middle of a pan.
+                onPointerMoveCapture={event => event.buttons > 0 && leaveView()}
+            >
                 <ForceGraph2D<ForceNode, ForceLink>
                     ref={graph}
                     graphData={data}
