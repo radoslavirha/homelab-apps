@@ -75,6 +75,17 @@
                         "algorithm": "HS256",
                         "value": "test-secret-not-a-real-key-000000"
                     }
+                },
+                {
+                    "name": "test-service",
+                    "issuer": "https://service.issuer.test/",
+                    "audience": "test-audience",
+                    "subjectKind": "service",
+                    "key": {
+                        "source": "value",
+                        "algorithm": "HS256",
+                        "value": "test-secret-not-a-real-key-000000"
+                    }
                 }
             ]
         }
