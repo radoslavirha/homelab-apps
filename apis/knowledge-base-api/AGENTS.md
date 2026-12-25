@@ -69,6 +69,8 @@ It is the only holder of the database login: an MCP adapter or a chat filter goe
 - Mappers go one way, source to storage to response, unlike in the other APIs: nothing maps a response or a request back.
 - `On-Behalf-Of` is checked in code, because Ts.ED does not validate header parameters by `@Pattern`. It reaches the commit
   message, so it must never hold a newline.
+- **Only a service may name somebody else in it.** A person writes as their token's `sub`, so that nobody signs a commit
+  with another name. A new caller that writes for others needs `subjectKind: "service"` on its trusted issuer.
 
 ## Logs
 

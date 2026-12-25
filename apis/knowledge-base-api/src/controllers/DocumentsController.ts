@@ -196,8 +196,7 @@ export class DocumentsController {
     @Returns(NotImplemented.STATUS, NotImplemented)
     @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public put(
-        @Description('The username of the person the document is written for: the commit\'s On-behalf-of trailer.')
-        @Required()
+        @Description('The username of the person the document is written for: the commit\'s On-behalf-of trailer. A service must send it; a person leaves it out and writes as themselves.')
         @Pattern(ON_BEHALF_OF_PATTERN)
         @Example('akadmin')
         @HeaderParams(ON_BEHALF_OF_HEADER)
@@ -220,8 +219,7 @@ export class DocumentsController {
     @Returns(NotImplemented.STATUS, NotImplemented)
     @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public delete(
-        @Description('The username of the person the delete is for: the commit\'s On-behalf-of trailer.')
-        @Required()
+        @Description('The username of the person the delete is for: the commit\'s On-behalf-of trailer. A service must send it; a person leaves it out and writes as themselves.')
         @Pattern(ON_BEHALF_OF_PATTERN)
         @Example('akadmin')
         @HeaderParams(ON_BEHALF_OF_HEADER)
