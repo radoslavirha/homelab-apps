@@ -24,7 +24,7 @@ interface Props {
 const markdown = new MarkdownDocument();
 const links = new PreviewLinks();
 
-/** The whole document in a modal dialog, loaded when it opens; closed by its X or Escape. */
+/** The whole document in a modal dialog, loaded when it opens; closed by its X, Escape or a press beside it. */
 export const DocumentPreview = ({ client, node: opened, graph, onClose }: Props) => {
     const rendered = useRef<HTMLDivElement>(null);
     // The documents its links led through, for back and forward; gone when the preview closes.

@@ -39,6 +39,12 @@ describe('<StatusBar />', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Message');
     });
 
+    it('never cuts its text off, neither a long word nor in a column without room', () => {
+        renderBar('error', 'Message');
+
+        expect(screen.getByRole('alert')).toHaveStyle({ overflowWrap: 'anywhere', minHeight: 'min-content' });
+    });
+
     it('fades out and hides after ok status', async () => {
         vi.useFakeTimers();
         renderBar('ok', 'Done');

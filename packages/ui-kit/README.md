@@ -47,7 +47,7 @@ import { ApiStatusBanner, AppShell, UiProvider } from '@radoslavirha/ui-kit';
   share the choice.
 - **Each `index.html` repeats the key** in an inline script that sets the theme before the first paint. The app renders only
   after it has loaded `config.json`, which is too late. Change both together.
-- **Where the theme differs from Mantine's defaults, it is for a contrast of 4.5.** Mantine's grey text, placeholders, filled
+- **Where the colours differ from Mantine's defaults, it is for a contrast of 4.5.** Mantine's grey text, placeholders, filled
   buttons and error red stay below that.
 
 ## In specs

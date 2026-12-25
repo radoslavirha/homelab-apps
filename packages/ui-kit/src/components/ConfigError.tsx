@@ -23,7 +23,7 @@ const HINTS: Record<RuntimeConfigErrorReason, string> = {
 export const ConfigError = ({ error }: ConfigErrorProps): React.JSX.Element => (
     <Container size="sm" py="xl">
         <Alert color="red" title="Configuration Error">
-            <Stack gap="sm" style={{ overflowWrap: 'anywhere' }}>
+            <Stack gap="sm">
                 <Code block style={{ whiteSpace: 'pre-wrap' }}>{error instanceof Error ? error.message : String(error)}</Code>
                 <Text size="sm">
                     {error instanceof RuntimeConfigError ? HINTS[error.reason] : 'Unexpected error while starting the app.'}

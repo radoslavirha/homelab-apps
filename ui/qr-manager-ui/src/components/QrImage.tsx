@@ -24,7 +24,7 @@ export const QrImage = ({ qrCode, apiBaseURL, displaySize = 320, downloadSize = 
                 height={displaySize}
             />
             <figcaption>
-                <Anchor href={qrCode.qrURL} className="break-anywhere">{qrCode.qrURL}</Anchor>
+                <Anchor href={qrCode.qrURL} style={{ overflowWrap: 'anywhere' }}>{qrCode.qrURL}</Anchor>
             </figcaption>
             <Group justify="center" gap="xs">
                 <Button

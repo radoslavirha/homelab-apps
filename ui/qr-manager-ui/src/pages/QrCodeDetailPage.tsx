@@ -110,7 +110,7 @@ export const QrCodeDetailPage = () => {
         <Stack component="section">
             <div>
                 <Anchor component={Link} to="/admin" size="sm">← Back to list</Anchor>
-                <Title order={1} size="h2" className="break-anywhere">{qrCode.label}</Title>
+                <Title order={1} size="h2" style={{ overflowWrap: 'anywhere' }}>{qrCode.label}</Title>
             </div>
             <QrImage qrCode={qrCode} apiBaseURL={config.apiBaseURL} />
             <Table variant="vertical" withTableBorder>

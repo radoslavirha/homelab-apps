@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-25T14:09:18.470483+00:00'
+generated_at: '2026-12-25T16:02:06.102504+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -176,7 +176,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:85d38b57081dbc6819b9bf099b6fe79be3236420e69bdbd012e4b6c0f80e684f
+  content_hash: sha256:cb4716a95c93acc24c4d8903e20fb78582e70294d0299f358a65e4fc09f6c286
 - kind: project-relative
   target: claude
   value: .claude/rules/react-ui.md
@@ -783,7 +783,7 @@ local_deployed_file_hashes:
   .agents/skills/onboard-to-homelab/SKILL.md: sha256:a63e5f55956b4be8111c7afe109b5f453a96ad662add3ccaaf9b2c31cdbe5a8e
   .agents/skills/update-docs/SKILL.md: sha256:7a1d94bcdfecfdb6dbabde23c41994664a6a343ddc04ed755b847ec60cdcd43e
   .agents/skills/verify-auth-in-browser/SKILL.md: sha256:d4f05055a8381ab1b04bad9d2fd19836269fc907a2d7fb97d07562b4b0b54f75
-  .claude/rules/react-testing.md: sha256:85d38b57081dbc6819b9bf099b6fe79be3236420e69bdbd012e4b6c0f80e684f
+  .claude/rules/react-testing.md: sha256:cb4716a95c93acc24c4d8903e20fb78582e70294d0299f358a65e4fc09f6c286
   .claude/rules/react-ui.md: sha256:8739e657733567aee4fa94725f1dec4f7249d35e35da76eef39ded2393f3c9dc
   .claude/rules/tsed-api.md: sha256:2f3e0a0100ce3969046f720dd70eeacdb63b65bf8677bb0c361c2edc6a13cb7c
   .claude/rules/tsed-testing.md: sha256:0b4e797338c39934f9128ae4cf7595a5250d20435c104179d5305917b8fe6521

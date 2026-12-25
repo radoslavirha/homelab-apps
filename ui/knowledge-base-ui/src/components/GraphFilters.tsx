@@ -89,7 +89,7 @@ export const GraphFilters = ({ options, value, onChange, around, depth, onDepthC
                     {around !== undefined && (
                         <>
                             <NativeSelect
-                                label={<>Depth around <Code className="break-anywhere">{around}</Code></>}
+                                label={<>Depth around <Code style={{ overflowWrap: 'anywhere' }}>{around}</Code></>}
                                 size="xs"
                                 data={DEPTHS.map(String)}
                                 value={String(depth)}

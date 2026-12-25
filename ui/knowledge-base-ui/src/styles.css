@@ -1,9 +1,5 @@
 /* Only what Mantine's props cannot say. Colours come from Mantine's variables, which follow the theme. */
 
-.break-anywhere {
-    overflow-wrap: anywhere;
-}
-
 /* Filters on top; under them the drawn graph, with a panel on either side. */
 .graph-page {
     flex: 1;

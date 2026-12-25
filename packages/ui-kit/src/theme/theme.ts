@@ -1,4 +1,4 @@
-import { createTheme } from '@mantine/core';
+import { Alert, createTheme } from '@mantine/core';
 import type { CSSVariablesResolver } from '@mantine/core';
 
 /**
@@ -7,7 +7,11 @@ import type { CSSVariablesResolver } from '@mantine/core';
  */
 export const theme = createTheme({
     primaryColor: 'indigo',
-    primaryShade: 8
+    primaryShade: 8,
+    components: {
+        // Mantine's alert hides what does not fit into it: a long word, or its text in a column that has no room left.
+        Alert: Alert.extend({ styles: { root: { overflowWrap: 'anywhere', minHeight: 'min-content' } } })
+    }
 });
 
 /** Grey text, placeholders and the red of a field: other shades than Mantine's, for the same contrast of 4.5. */

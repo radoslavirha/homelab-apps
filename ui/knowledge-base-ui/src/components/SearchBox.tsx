@@ -16,7 +16,8 @@ const LISTED = 10;
 const search = new DocumentSearch();
 
 /**
- * The search field and, under it, its matches. A pick, Escape or leaving the field closes the list, typing opens it.
+ * The search field and, under it, its matches. A pick, Escape or leaving the field closes the list, typing or a click
+ * into the field opens it.
  * Enter picks the match the arrow keys are on, else the first one.
  */
 export const SearchBox = ({ query, onQueryChange, matches, onPick }: Props) => {
@@ -51,6 +52,8 @@ export const SearchBox = ({ query, onQueryChange, matches, onPick }: Props) => {
                             onQueryChange(e.target.value);
                         }}
                         onFocus={() => list.openDropdown()}
+                        // The field keeps the focus after a pick, so a click into it brings no focus event.
+                        onClick={() => list.openDropdown()}
                         onBlur={() => list.closeDropdown()}
                     />
                 </Combobox.Target>
