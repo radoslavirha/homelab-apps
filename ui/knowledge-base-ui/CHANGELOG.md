@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.9.1
+
+### Patch Changes
+
+- [#605](https://github.com/radoslavirha/homelab-apps/pull/605) [`783474b`](https://github.com/radoslavirha/homelab-apps/commit/783474b8e6463fda465f7878463af6443f14deae) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The graph stays fitted to its canvas while its nodes move into place, so a filter change shows the whole graph at once instead of after a few seconds. Zooming or pressing on the graph meanwhile stops that until they have.
+
 ## 0.9.0
 
 ### Minor Changes
