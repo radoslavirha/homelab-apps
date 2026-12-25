@@ -64,7 +64,7 @@ Required.
 | `auth` | one of (see below) | yes |  | How users sign in. Required, so an app without sign-in cannot be deployed by leaving the block out. |
 
 <details>
-<summary><code>auth</code>: one of 2</summary>
+<summary><code>auth</code>: one of 3</summary>
 <blockquote>
 
 Pick the variant with `type`.
@@ -92,6 +92,17 @@ Pick the variant with `type`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `auth.type` | `"unauthenticated"` | yes |  | No sign-in and no token, for an API that runs its verifier of the same name. |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>auth</code> — <code>type: "local-api-key"</code></summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `auth.type` | `"local-api-key"` | yes |  | Users sign in with their own API key, which the browser remembers until they log out. For an API that runs its verifier of the same name. A workaround for when there is no IdP. |
 
 </blockquote>
 </details>

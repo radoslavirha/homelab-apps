@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import type { User, UserManager } from 'oidc-client-ts';
 import type { AuthClient } from './createAuthClient.js';
+import { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
 import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
 /**
@@ -40,6 +41,13 @@ export interface AuthContextValue {
      */
     resolveAnonymous(): void;
     getAccessToken(): string | undefined;
+    /**
+     * Report that the API answered `401` to a request with this token.
+     *
+     * An API key is then forgotten and the user is `anonymous`. With OIDC nothing happens here:
+     * the token is renewed on its own schedule, and the app's status banner tells the user.
+     */
+    refuseAccessToken(token: string): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -315,7 +323,8 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
             login,
             logout,
             resolveAnonymous,
-            getAccessToken
+            getAccessToken,
+            refuseAccessToken: () => {}
         }),
         [state, user, login, logout, resolveAnonymous, getAccessToken]
     );
@@ -330,13 +339,44 @@ const UNAUTHENTICATED: AuthContextValue = {
     login: () => Promise.resolve(),
     logout: () => Promise.resolve(),
     resolveAnonymous: () => {},
-    getAccessToken: () => undefined
+    getAccessToken: () => undefined,
+    refuseAccessToken: () => {}
 };
 
-export const AuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) =>
-    client instanceof UnauthenticatedAuthClient
-        ? <AuthContext.Provider value={UNAUTHENTICATED}>{children}</AuthContext.Provider>
-        : <OidcAuthProvider client={client}>{children}</OidcAuthProvider>;
+/** The app's own form signs in, through `LocalApiKeyAuthClient.signIn`: it needs the key and an answer. */
+const LocalApiKeyAuthProvider = ({ client, children }: { client: LocalApiKeyAuthClient; children: ReactNode }) => {
+    const subscribe = useCallback((listener: () => void) => client.subscribe(listener), [client]);
+    const key = useSyncExternalStore(subscribe, () => client.getKey());
+    const signedIn = key !== undefined;
+
+    const value = useMemo<AuthContextValue>(
+        () => ({
+            state: signedIn ? 'authenticated' : 'anonymous',
+            roles: [],
+            login: () => Promise.resolve(),
+            logout: () => {
+                client.signOut();
+                return Promise.resolve();
+            },
+            resolveAnonymous: () => {},
+            getAccessToken: () => client.getKey(),
+            refuseAccessToken: token => client.refuse(token)
+        }),
+        [client, signedIn]
+    );
+
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export const AuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) => {
+    if (client instanceof UnauthenticatedAuthClient) {
+        return <AuthContext.Provider value={UNAUTHENTICATED}>{children}</AuthContext.Provider>;
+    }
+    if (client instanceof LocalApiKeyAuthClient) {
+        return <LocalApiKeyAuthProvider client={client}>{children}</LocalApiKeyAuthProvider>;
+    }
+    return <OidcAuthProvider client={client}>{children}</OidcAuthProvider>;
+};
 
 export const useAuth = (): AuthContextValue => {
     const value = useContext(AuthContext);

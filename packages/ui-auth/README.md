@@ -42,5 +42,5 @@ be said.
   it carries no `Authorization` header.
 - An app that gates on the state renders itself for `unauthenticated`, as for `authenticated`, and
   shows no identity controls. `anonymous` is the state that has something to sign in to.
-- `createAuthClient` returns an `UnauthenticatedAuthClient` instead of a `UserManager`
-  (`AuthClient` is either), and `handleCallback` answers `no-session`.
+- `createAuthClient` returns an `UnauthenticatedAuthClient` instead of a `UserManager`, and
+  `handleCallback` answers `no-session`.

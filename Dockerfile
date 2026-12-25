@@ -248,8 +248,6 @@ COPY --from=build-knowledge-base-ui /usr/src/app/ui/knowledge-base-ui/dist /usr/
 COPY ui/knowledge-base-ui/nginx.conf.template /etc/nginx/templates/default.conf.template
 # Strips a trailing slash from NGINX_BASE_PATH before envsubst, so "/" means root.
 COPY --chmod=755 ui/knowledge-base-ui/docker-entrypoint.d/10-normalize-base-path.envsh /docker-entrypoint.d/
-# The API proxy of a deployment with no IdP; does nothing unless API_UPSTREAM and API_KEY_FILE are set.
-COPY --chmod=755 ui/knowledge-base-ui/docker-entrypoint.d/11-api-proxy.sh /docker-entrypoint.d/
 ENV NGINX_BASE_PATH=/
 
 # ─── knowledge-base-ui-config-validator ────────────────────────────────────────
