@@ -23,7 +23,7 @@ const { graph } = vi.hoisted(() => ({
     }
 }));
 vi.mock('react-force-graph-2d', async () => {
-    const { useEffect, useImperativeHandle } = await import('react');
+    const { createElement, useEffect, useImperativeHandle } = await import('react');
     return {
         default: (props: Props & { ref: unknown }) => {
             graph.props = props;
@@ -40,7 +40,7 @@ vi.mock('react-force-graph-2d', async () => {
                     graph.mounted = false;
                 };
             }, []);
-            return null;
+            return createElement('canvas');
         }
     };
 });
@@ -97,9 +97,9 @@ const view: GraphView = {
 
 const theme = new GraphTheme();
 
-const mounted = () => {
+const mounted = (container = document.createElement('div')) => {
     const renderer = new ForceGraphRenderer();
-    act(() => renderer.mount(document.createElement('div')));
+    act(() => renderer.mount(container));
     return renderer;
 };
 
@@ -294,6 +294,73 @@ describe('ForceGraphRenderer', () => {
         expect(zoomToFit.mock.calls).toEqual([[400, 44]]);
     });
 
+    it('keeps a new graph fitted at every step of its layout, without an animation', () => {
+        const renderer = mounted();
+        const zoomToFit = vi.fn();
+        graph.zoomToFit = zoomToFit;
+        act(() => renderer.render(view));
+        act(() => props().onEngineTick?.());
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[0, 44], [0, 44]]);
+        act(() => props().onEngineStop?.());
+        zoomToFit.mockClear();
+
+        // As after a filter change: some of the nodes are left.
+        act(() => renderer.render({ kbs: view.kbs, nodes: [view.nodes[0]], edges: [] }));
+        act(() => props().onEngineTick?.());
+
+        expect(zoomToFit.mock.calls).toEqual([[0, 44]]);
+    });
+
+    it.each<[string, (renderer: ForceGraphRenderer, canvas: Element) => void]>([
+        ['a turn of the wheel', (_, canvas) => canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))],
+        ['a press on the canvas', (_, canvas) => canvas.dispatchEvent(new Event('pointerdown', { bubbles: true }))],
+        ['Zoom in', renderer => renderer.zoomIn()],
+        ['Zoom out', renderer => renderer.zoomOut()]
+    ])('leaves the view alone after %s, until the layout ends or a new graph comes', (_, move) => {
+        const container = document.createElement('div');
+        const renderer = mounted(container);
+        const zoomToFit = vi.fn();
+        graph.zoomToFit = zoomToFit;
+        act(() => renderer.render(view));
+
+        act(() => move(renderer, container.querySelector('canvas')!));
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit).not.toHaveBeenCalled();
+        act(() => props().onEngineStop?.());
+        expect(zoomToFit.mock.calls).toEqual([[400, 44]]);
+
+        act(() => renderer.render({ ...view }));
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[400, 44], [0, 44]]);
+    });
+
+    it('does not follow the layout a drag sets off, unless a fit is asked for', () => {
+        vi.useFakeTimers();
+        const renderer = mounted();
+        const zoomToFit = vi.fn();
+        act(() => renderer.render(view));
+        graph.box = { x: [0, 1], y: [0, 2 * (window.innerHeight - 88)] };
+        act(() => props().onEngineStop?.());
+        act(() => vi.advanceTimersByTime(400));
+        graph.zoomToFit = zoomToFit;
+
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit).not.toHaveBeenCalled();
+        expect(props().minZoom).toBeCloseTo(0.25);
+
+        act(() => renderer.fit());
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[0, 44]]);
+        // The dragged node may have widened the graph past the limit.
+        expect(props().minZoom).toBe(0.01);
+        act(() => props().onEngineStop?.());
+
+        // The next drag is again only a drag.
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[0, 44], [400, 44]]);
+    });
+
     it('rings the nodes a search found, dims the others and labels only the found ones at any zoom', () => {
         const renderer = mounted();
         act(() => renderer.render(view));
@@ -323,12 +390,25 @@ describe('ForceGraphRenderer', () => {
         at(100, 50);
 
         act(() => renderer.focus({ nodeId: 'b', request: 1 }));
+        props().onEngineTick?.();
         expect(centerAt).not.toHaveBeenCalled();
         props().onEngineStop?.();
 
         expect(centerAt.mock.calls).toEqual([[200, 50, 400]]);
         expect(zoom.mock.calls).toEqual([[3, 400]]);
         expect(zoomToFit).not.toHaveBeenCalled();
+    });
+
+    it('follows the layout while the focused node is not in the graph', () => {
+        const renderer = mounted();
+        const zoomToFit = vi.fn();
+        graph.zoomToFit = zoomToFit;
+        act(() => renderer.render(view));
+
+        act(() => renderer.focus({ nodeId: 'elsewhere', request: 1 }));
+        act(() => props().onEngineTick?.());
+
+        expect(zoomToFit.mock.calls).toEqual([[0, 44]]);
     });
 
     it('moves at once to a node focused in a settled view', () => {
@@ -345,25 +425,23 @@ describe('ForceGraphRenderer', () => {
         expect(centerAt.mock.calls).toEqual([[100, 50, 400], [100, 50, 400]]);
     });
 
-    it('fits on request, also while the layout runs, and drops a jump that is still waiting', () => {
+    it('fits on request, in a running layout from its next step on, and drops a jump that is still waiting', () => {
         const renderer = mounted();
         const zoomToFit = vi.fn();
         const centerAt = vi.fn();
         Object.assign(graph, { zoomToFit, centerAt });
         act(() => renderer.render(view));
-
-        // Nothing has a position yet: the end of the layout fits.
-        act(() => renderer.fit());
-        expect(zoomToFit).not.toHaveBeenCalled();
-
         at(100, 50);
+        act(() => renderer.zoomIn());
         act(() => renderer.focus({ nodeId: 'b', request: 1 }));
+
         act(() => renderer.fit());
-        expect(zoomToFit.mock.calls).toEqual([[400, 44]]);
+        act(() => props().onEngineTick?.());
+        expect(zoomToFit.mock.calls).toEqual([[0, 44]]);
         act(() => props().onEngineStop?.());
         act(() => renderer.fit());
 
-        expect(zoomToFit.mock.calls).toEqual([[400, 44], [400, 44], [400, 44]]);
+        expect(zoomToFit.mock.calls).toEqual([[0, 44], [400, 44], [400, 44]]);
         expect(centerAt).not.toHaveBeenCalled();
     });
 
