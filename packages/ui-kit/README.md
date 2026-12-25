@@ -33,7 +33,10 @@ import { ApiStatusBanner, AppShell, UiProvider } from '@radoslavirha/ui-kit';
   stylesheet after it.
 - **`AppShell`** draws the header, with one cog at its right end: who is signed in, the app's own settings, the theme and
   **Log out**. Name and Log out depend on `session` alone, so leave it out on a sign-in page and in an app without a login.
-  Without a `userName` the menu says "Signed in".
+  Without a `userName` the menu says "Signed in". When `onLogout` rejects, the shell says above the page that the sign-in
+  service could not be reached.
+- **`SignIn`** is the page for a visitor who is not signed in. Put a **`SignInButton`** into it: it calls `onSignIn` and
+  shows a message when that rejects. An app with a form of its own puts the form there instead.
 - **`layout="fill"`** makes the page as tall as the window and lays it out in a column, for a canvas or a map.
 - **`ApiStatusBanner`** takes the `status` of `useApiStatus()` and shows nothing while it is `ok`. It never
   shows a URL, a status code or a response, because the screen may be a wall display or end up in a photo.

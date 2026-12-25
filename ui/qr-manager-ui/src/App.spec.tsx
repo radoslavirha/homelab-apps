@@ -217,6 +217,34 @@ describe('the gate', () => {
         expect(authenticated.logout).toHaveBeenCalledOnce();
     });
 
+    describe('when the sign-in service cannot be reached', () => {
+        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+
+        it('says that Sign in failed', async () => {
+            useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined, login: unreachable } as never);
+            okFetch();
+            window.history.replaceState(null, '', '/admin');
+            renderApp();
+
+            await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service. Try again.');
+        });
+
+        it('says that Log out failed', async () => {
+            useAuth.mockReturnValue({ ...authenticated, logout: unreachable } as never);
+            okFetch();
+            window.history.replaceState(null, '', '/admin');
+            renderApp();
+            await screen.findByRole('heading', { name: 'QR codes' });
+
+            await openSettings();
+            await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in.');
+        });
+    });
+
     it('redirects an unknown route to the list instead of a blank page', async () => {
         expect.assertions(1);
         okFetch();

@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Menu } from '@mantine/core';
 import { AppShell } from './AppShell.js';
@@ -42,5 +43,62 @@ describe('<AppShell />', () => {
 
         expect(screen.getByText('jdoe')).toBeInTheDocument();
         expect(screen.getByRole('menuitem', { name: 'Units' })).toBeInTheDocument();
+    });
+
+    describe('Log out', () => {
+        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+
+        const logOut = async () => {
+            await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+            await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+        };
+
+        it('says nothing when it works', async () => {
+            const onLogout = vi.fn(() => Promise.resolve());
+            renderShell({ session: { onLogout } });
+
+            await logOut();
+
+            expect(onLogout).toHaveBeenCalledOnce();
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        });
+
+        it('says above the page that the sign-in service cannot be reached', async () => {
+            renderShell({ session: { onLogout: unreachable } });
+
+            await logOut();
+
+            expect(await within(screen.getByRole('main')).findByRole('alert'))
+                .toHaveTextContent('Could not reach the sign-in service. You may still be signed in.');
+        });
+
+        it('goes on saying so when the session is gone', async () => {
+            const Shell = () => {
+                const [signedIn, setSignedIn] = useState(true);
+                const onLogout = () => {
+                    setSignedIn(false);
+                    return unreachable();
+                };
+
+                return <AppShell headerLeft="My app" session={signedIn ? { onLogout } : undefined}>page content</AppShell>;
+            };
+            render(<UiProvider env="test"><Shell /></UiProvider>);
+
+            await logOut();
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in');
+            await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+            expect(screen.queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument();
+        });
+
+        it('drops the message with the next try', async () => {
+            renderShell({ session: { onLogout: vi.fn(() => Promise.resolve()).mockImplementationOnce(unreachable) } });
+            await logOut();
+            expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+            await logOut();
+
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        });
     });
 });

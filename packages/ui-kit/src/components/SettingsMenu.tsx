@@ -7,7 +7,8 @@ import { CogIcon } from './CogIcon.js';
 export interface AppSession {
     /** Left out when the app does not know who is signed in; the menu then says "Signed in". */
     readonly userName?: string | undefined;
-    readonly onLogout: () => void;
+    /** It rejects when the sign-in service cannot be reached; `AppShell` then says so. */
+    readonly onLogout: () => Promise<void>;
 }
 
 export interface SettingsMenuProps {
@@ -54,7 +55,7 @@ export const SettingsMenu = ({ session, settings }: SettingsMenuProps): React.JS
                 {session !== undefined && (
                     <>
                         <Menu.Divider />
-                        <Menu.Item onClick={session.onLogout}>Log out</Menu.Item>
+                        <Menu.Item onClick={() => void session.onLogout()}>Log out</Menu.Item>
                     </>
                 )}
             </Menu.Dropdown>

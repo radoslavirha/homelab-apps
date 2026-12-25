@@ -124,7 +124,7 @@ const AppContent = ({ config, client }: { config: RuntimeConfig; client: AuthCli
                 headerLeft={
                     <Anchor component={Link} to="/" c="bright" fw={700} underline="never">Knowledge Base</Anchor>
                 }
-                session={state === 'authenticated' ? { userName: username, onLogout: () => void logout() } : undefined}
+                session={state === 'authenticated' ? { userName: username, onLogout: logout } : undefined}
             >
                 <ApiStatusBanner status={status} serviceName="Knowledge Base API" />
                 <Routes>

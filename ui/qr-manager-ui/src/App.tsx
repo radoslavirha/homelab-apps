@@ -72,7 +72,7 @@ const Shell = ({ children }: { children: ReactNode }) => {
                 <Anchor component={Link} to="/admin" c="bright" fw={700} underline="never">QR Manager</Anchor>
             }
             headerRight={<HeaderNav />}
-            session={state === 'authenticated' ? { userName: username, onLogout: () => void logout() } : undefined}
+            session={state === 'authenticated' ? { userName: username, onLogout: logout } : undefined}
         >
             <Container size="sm" p={0}>{children}</Container>
         </AppShell>

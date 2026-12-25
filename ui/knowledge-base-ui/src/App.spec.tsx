@@ -157,6 +157,31 @@ afterEach(() => {
 });
 
 describe('<App />', () => {
+    describe('when the sign-in service cannot be reached', () => {
+        const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+
+        it('says that Sign in failed', async () => {
+            useAuth.mockReturnValue({ ...session, state: 'anonymous', username: undefined, login: unreachable });
+            mockFetch();
+            renderApp();
+
+            await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the sign-in service. Try again.');
+        });
+
+        it('says that Log out failed', async () => {
+            useAuth.mockReturnValue({ ...session, logout: unreachable });
+            mockFetch();
+            renderApp();
+            await screen.findByText(summary);
+
+            await logOut();
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('You may still be signed in.');
+        });
+    });
+
     it('loads the graph with no sign-in and no token when unauthenticated', async () => {
         expect.assertions(4);
         useAuth.mockReturnValue({ ...session, state: 'unauthenticated', username: undefined, getAccessToken: () => undefined });

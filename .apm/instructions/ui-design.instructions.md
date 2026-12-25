@@ -9,7 +9,7 @@ The UIs look like one family because they take their parts from the same two pla
 
 1. **[Mantine](https://mantine.dev) (`@mantine/core`)** for buttons, fields, menus, dialogs, badges and spacing. Look for
    the component there before you write one, and read its current docs. Import it directly, never through a wrapper.
-2. **`@radoslavirha/ui-kit`** for how a page is put together: `UiProvider`, `AppShell`, `SignIn`, `ConfigError`,
+2. **`@radoslavirha/ui-kit`** for how a page is put together: `UiProvider`, `AppShell`, `SignIn`, `SignInButton`, `ConfigError`,
    `ApiStatusBanner`, `StatusBar`. What a second UI needs moves there, never a copy.
 
 ## Rules
