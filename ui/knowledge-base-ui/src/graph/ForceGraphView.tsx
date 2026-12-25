@@ -33,10 +33,9 @@ const zoomLimit = new ZoomLimit();
 const ALPHA_DECAY = 0.0228;
 const VELOCITY_DECAY = 0.4;
 const COOLDOWN_TICKS = 150;
-/** Zoom to fit, as OpenKnowledge does: 400 ms, 44 px padding, at most once per 650 ms. */
+/** Zoom to fit, as OpenKnowledge does: 400 ms, 44 px padding. */
 const FIT_MS = 400;
 const FIT_PADDING = 44;
-const FIT_THROTTLE_MS = 650;
 /** The zoom a focused node is shown at: past the one labels start from. */
 const FOCUS_ZOOM = 3;
 /** A step of the zoom buttons, as in a diagram of the document preview. */
@@ -45,14 +44,19 @@ const ZOOM_STEP = 1.5;
 const ARROW_LENGTH = 5;
 
 /**
- * The live force graph: d3 physics, draggable nodes, zoom and pan. A new `data` object is
- * zoomed to fit once the simulation settles; a drag only lets it settle again.
+ * The live force graph: d3 physics, draggable nodes, zoom and pan. A new `data` object is kept
+ * zoomed to fit while it is laid out, until the user moves the view, and is fitted once more when
+ * the simulation settles; a drag only lets it settle again.
  */
 export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewRequest, dark, width, height, onTap }: Props) => {
     const graph = useRef<ForceGraphMethods<ForceNode, ForceLink>>(undefined);
     const [hoveredId, setHoveredId] = useState<string>();
+    /** The simulation runs: for new data, or after a drag. */
+    const running = useRef(true);
+    /** Its end fits the view. */
     const pendingFit = useRef(true);
-    const lastFit = useRef(0);
+    /** Its steps fit the view too. */
+    const following = useRef(true);
     const pendingFocus = useRef<string>(undefined);
     const [minZoom, setMinZoom] = useState(ZoomLimit.NONE);
     const limitTimer = useRef<number>(undefined);
@@ -73,11 +77,21 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
         }, FIT_MS);
     };
 
-    useEffect(() => {
+    // No limit until the layout has ended: the graph may fit only at a scale the present one forbids.
+    const followLayout = () => {
         pendingFit.current = true;
-        setHoveredId(undefined);
-        // The new graph may fit only at a scale the last one's limit forbids.
+        following.current = true;
         liftLimit();
+    };
+
+    const leaveView = () => {
+        following.current = false;
+    };
+
+    useEffect(() => {
+        running.current = true;
+        setHoveredId(undefined);
+        followLayout();
     }, [data]);
 
     useEffect(() => () => window.clearTimeout(limitTimer.current), []);
@@ -87,6 +101,8 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
         graph.current?.zoomToFit(FIT_MS, FIT_PADDING);
         limitAfterMove();
     };
+
+    const focusWaits = () => pendingFocus.current !== undefined && data.nodes.some(node => node.id === pendingFocus.current);
 
     const applyFocus = () => {
         const target = data.nodes.find(node => node.id === pendingFocus.current);
@@ -108,12 +124,14 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
         const methods = graph.current;
         if (viewRequest === undefined || methods === undefined) return;
         if (viewRequest.action !== 'fit') {
+            leaveView();
             methods.zoom(viewRequest.action === 'in' ? methods.zoom() * ZOOM_STEP : methods.zoom() / ZOOM_STEP, FIT_MS);
             return;
         }
         pendingFocus.current = undefined;
-        // A node without a position has no place in the fit yet; the layout ends with one.
-        if (data.nodes.every(node => node.x !== undefined && node.y !== undefined)) fit();
+        // The next step of a running layout fits.
+        if (running.current) followLayout();
+        else fit();
         // Only a press moves the view, not a new graph.
     }, [viewRequest]);
 
@@ -132,22 +150,26 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
     const palette = theme.palette(dark);
     const state: PaintState = { palette, selectedId, matchedIds, highlight, hoveredId };
 
+    // Not animated: an animation would trail behind the nodes.
+    const stepped = () => {
+        running.current = true;
+        if (following.current && !focusWaits()) graph.current?.zoomToFit(0, FIT_PADDING);
+    };
+
     const settled = () => {
-        if (data.nodes.some(node => node.id === pendingFocus.current)) {
+        const fits = pendingFit.current;
+        running.current = false;
+        pendingFit.current = false;
+        following.current = false;
+        if (focusWaits()) {
             // The focused node takes the place of the fit.
-            pendingFit.current = false;
             applyFocus();
             limitAfterMove();
-            return;
-        }
-        const now = Date.now();
-        if (!pendingFit.current || now - lastFit.current < FIT_THROTTLE_MS) {
+        } else if (fits) {
+            fit();
+        } else {
             limitAfterMove();
-            return;
         }
-        pendingFit.current = false;
-        lastFit.current = now;
-        fit();
     };
 
     return (
@@ -160,43 +182,52 @@ export const ForceGraphView = ({ data, selectedId, matchedIds, focus, viewReques
                     </li>
                 ))}
             </ul>
-            <ForceGraph2D<ForceNode, ForceLink>
-                ref={graph}
-                graphData={data}
-                width={width}
-                height={height}
-                minZoom={minZoom}
-                backgroundColor={palette.background}
-                nodeId="id"
-                // The arrows stop at the radius these two give, so it has to be the one the node is drawn with.
-                nodeRelSize={GraphPainter.RADIUS}
-                nodeVal={node => (painter.radius(node, state) / GraphPainter.RADIUS) ** 2}
-                nodeLabel={node => painter.tooltip(node)}
-                cooldownTicks={COOLDOWN_TICKS}
-                d3AlphaDecay={ALPHA_DECAY}
-                d3VelocityDecay={VELOCITY_DECAY}
-                onEngineStop={settled}
-                nodeCanvasObjectMode={() => 'replace'}
-                nodeCanvasObject={(node, ctx, scale) => painter.paintNode(node, ctx, scale, state)}
-                nodePointerAreaPaint={(node, colour, ctx, scale) => painter.paintPointerArea(node, colour, ctx, scale, state)}
-                onRenderFramePost={(ctx, scale) => {
-                    const methods = graph.current;
-                    if (methods === undefined) return;
-                    const canvas = ctx.canvas as HTMLCanvasElement | undefined;
-                    const ratio = window.devicePixelRatio || 1;
-                    const viewport = { width: width ?? (canvas?.width ?? 0) / ratio, height: height ?? (canvas?.height ?? 0) / ratio };
-                    painter.paintLabels(ctx, data.nodes, scale, viewport, (x, y) => methods.graph2ScreenCoords(x, y), state);
-                }}
-                linkColor={link => painter.linkColour(link, state)}
-                linkWidth={1}
-                linkDirectionalArrowLength={ARROW_LENGTH}
-                linkDirectionalArrowRelPos={1}
-                linkDirectionalArrowColor={link => painter.arrowColour(link, state)}
-                onNodeHover={node => setHoveredId(node?.id)}
-                onNodeClick={node => onTap(node.id)}
-                onLinkClick={() => onTap(undefined)}
-                onBackgroundClick={() => onTap(undefined)}
-            />
+            {/* On the way down: the library lets no wheel event on the canvas come back up. */}
+            <div
+                onWheelCapture={leaveView}
+                onPointerDownCapture={leaveView}
+                // A new graph may come in the middle of a pan.
+                onPointerMoveCapture={event => event.buttons > 0 && leaveView()}
+            >
+                <ForceGraph2D<ForceNode, ForceLink>
+                    ref={graph}
+                    graphData={data}
+                    width={width}
+                    height={height}
+                    minZoom={minZoom}
+                    backgroundColor={palette.background}
+                    nodeId="id"
+                    // The arrows stop at the radius these two give, so it has to be the one the node is drawn with.
+                    nodeRelSize={GraphPainter.RADIUS}
+                    nodeVal={node => (painter.radius(node, state) / GraphPainter.RADIUS) ** 2}
+                    nodeLabel={node => painter.tooltip(node)}
+                    cooldownTicks={COOLDOWN_TICKS}
+                    d3AlphaDecay={ALPHA_DECAY}
+                    d3VelocityDecay={VELOCITY_DECAY}
+                    onEngineTick={stepped}
+                    onEngineStop={settled}
+                    nodeCanvasObjectMode={() => 'replace'}
+                    nodeCanvasObject={(node, ctx, scale) => painter.paintNode(node, ctx, scale, state)}
+                    nodePointerAreaPaint={(node, colour, ctx, scale) => painter.paintPointerArea(node, colour, ctx, scale, state)}
+                    onRenderFramePost={(ctx, scale) => {
+                        const methods = graph.current;
+                        if (methods === undefined) return;
+                        const canvas = ctx.canvas as HTMLCanvasElement | undefined;
+                        const ratio = window.devicePixelRatio || 1;
+                        const viewport = { width: width ?? (canvas?.width ?? 0) / ratio, height: height ?? (canvas?.height ?? 0) / ratio };
+                        painter.paintLabels(ctx, data.nodes, scale, viewport, (x, y) => methods.graph2ScreenCoords(x, y), state);
+                    }}
+                    linkColor={link => painter.linkColour(link, state)}
+                    linkWidth={1}
+                    linkDirectionalArrowLength={ARROW_LENGTH}
+                    linkDirectionalArrowRelPos={1}
+                    linkDirectionalArrowColor={link => painter.arrowColour(link, state)}
+                    onNodeHover={node => setHoveredId(node?.id)}
+                    onNodeClick={node => onTap(node.id)}
+                    onLinkClick={() => onTap(undefined)}
+                    onBackgroundClick={() => onTap(undefined)}
+                />
+            </div>
         </>
     );
 };
