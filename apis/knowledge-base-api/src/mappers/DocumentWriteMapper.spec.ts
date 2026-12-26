@@ -1,5 +1,7 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CurrentDocument } from '../models/CurrentDocument.js';
+import { DocumentConflictData } from '../models/DocumentConflictData.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentsPutResponse } from '../models/DocumentsPutResponse.js';
 import { DocumentWriteMapper } from './DocumentWriteMapper.js';
@@ -25,5 +27,17 @@ describe('DocumentWriteMapper', () => {
 
         expect(response).toBeInstanceOf(DocumentsDeleteResponse);
         expect(response).toEqual({ id: 'raw/2026-10-20-a.md', commit: 'c1' });
+    });
+
+    it('answers a refused write with the document the source holds, also when it is empty', () => {
+        const data = mapper.toDocumentConflictData({ content: '', version: 'b1' });
+
+        expect(data).toBeInstanceOf(DocumentConflictData);
+        expect(data.current).toBeInstanceOf(CurrentDocument);
+        expect(data).toEqual({ current: { content: '', version: 'b1' } });
+    });
+
+    it('answers a refused write with null when the source holds no document', () => {
+        expect(mapper.toDocumentConflictData(null)).toEqual({ current: null });
     });
 });

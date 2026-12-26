@@ -2,10 +2,9 @@ import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { NotFound, NotImplemented } from '@tsed/exceptions';
+import { DocumentWriteMapper } from '../mappers/DocumentWriteMapper.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
-import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DocumentConflict } from '../models/DocumentConflict.js';
-import { DocumentConflictData } from '../models/DocumentConflictData.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { SourceWriteRefusedError } from '../sources/SourceWriteRefusedError.js';
 import type { SourceWriteNote } from '../sources/SourceWriteNote.js';
@@ -57,6 +56,7 @@ export class DocumentWriteService {
     public constructor(
         private readonly sources: SourceAdapterFactory,
         private readonly loop: IndexingLoopService,
+        private readonly mapper: DocumentWriteMapper,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('DOCUMENT_WRITE');
@@ -153,11 +153,11 @@ export class DocumentWriteService {
 
         if (CommonUtils.isNull(version)) {
             if (CommonUtils.notNull(current)) {
-                throw DocumentWriteService.conflict(`${id} already exists. ${REWRITE_ADVICE}`, current);
+                throw new DocumentConflict(`${id} already exists. ${REWRITE_ADVICE}`, this.mapper.toDocumentConflictData(current));
             }
 
             if (!retry) {
-                throw DocumentWriteService.conflict(`The source refused to create ${id} twice, though it does not exist. Try again.`, null);
+                throw new DocumentConflict(`The source refused to create ${id} twice, though it does not exist. Try again.`, this.mapper.toDocumentConflictData(null));
             }
 
             return;
@@ -168,7 +168,7 @@ export class DocumentWriteService {
         }
 
         if (current.version !== version || !retry) {
-            throw DocumentWriteService.conflict(`${id} has changed since version ${version}. ${advice}`, current);
+            throw new DocumentConflict(`${id} has changed since version ${version}. ${advice}`, this.mapper.toDocumentConflictData(current));
         }
     }
 
@@ -181,14 +181,5 @@ export class DocumentWriteService {
                 error: error instanceof Error ? error.message : String(error)
             });
         });
-    }
-
-    /** A `409` with the document as the source has it, so the caller can apply its change to that and retry. */
-    private static conflict(message: string, current: SourceFile | null): DocumentConflict {
-        return new DocumentConflict(message, CommonUtils.buildModelStrict(DocumentConflictData, {
-            current: CommonUtils.isNull(current)
-                ? null
-                : CommonUtils.buildModelStrict(CurrentDocument, { content: current.content, version: current.version })
-        }));
     }
 }

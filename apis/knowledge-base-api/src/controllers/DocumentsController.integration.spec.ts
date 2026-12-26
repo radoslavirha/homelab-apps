@@ -826,7 +826,10 @@ describe('DocumentsController (integration)', () => {
             expect(paths['/documents'][method].responses['409'].content['application/json'].schema).toEqual({ $ref: '#/components/schemas/DocumentConflict' });
             expect(components.schemas).toMatchObject({
                 DocumentConflict: { properties: { data: { $ref: '#/components/schemas/DocumentConflictData' } }, required: expect.arrayContaining(['data']) },
-                DocumentConflictData: { required: ['current'] },
+                DocumentConflictData: {
+                    properties: { current: { allOf: [{ $ref: '#/components/schemas/CurrentDocument' }], nullable: true } },
+                    required: ['current']
+                },
                 CurrentDocument: { properties: { content: { type: 'string' }, version: { type: 'string' } }, required: ['content', 'version'] }
             });
         });
