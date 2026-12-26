@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { HttpLogConfigSchema } from './logging.schema.js';
 
 /**
- * Bracket-notation selector for a name taken from configuration. `fast-redact`
- * rejects bare hyphenated paths, and the spelling must match what is sent.
+ * Bracket-notation selector for a name taken from configuration: a bare name
+ * with a hyphen is no valid selector, and the spelling must match what is sent.
  */
 function toSelector(name: string): string {
     return `[${JSON.stringify(name)}]`;

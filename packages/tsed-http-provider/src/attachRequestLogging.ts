@@ -45,8 +45,8 @@ interface LoggedError {
  *
  * Values are sanitised through a {@link RedactionProfile} **before** reaching the
  * logger, which stays a pure transport. The profile is built once here — per
- * provider — because `fast-redact` compiles its redactors and doing that per
- * request would dominate the cost of logging.
+ * provider — because building a redactor checks and prepares its selectors, which
+ * must not happen per request.
  *
  * Headers, query and payload are captured in the **request** interceptor rather
  * than read back off the response: axios runs `transformRequest` after the

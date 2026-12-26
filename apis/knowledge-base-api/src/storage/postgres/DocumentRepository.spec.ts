@@ -402,7 +402,11 @@ describe('DocumentRepository', () => {
             const items = await documents.list(['development', 'home'], new Map(), null, null, 10);
 
             expect(paths(items)).toEqual([
-                'development:raw/a.md', 'development:raw/b.md', 'development:work/a/spec.md', 'development:work/b/spec.md', 'home:notes/x.md'
+                'development:raw/a.md',
+                'development:raw/b.md',
+                'development:work/a/spec.md',
+                'development:work/b/spec.md',
+                'home:notes/x.md'
             ]);
             expect(items[0]).toBeInstanceOf(DocumentListItemDTO);
             expect(items[0]).toEqual(expect.objectContaining({ kb: 'development', externalId: 'raw/a.md', title: 'A', url: 'https://git.test/raw/a.md', version: 'c1', metadata: { area: 'raw', type: 'gotcha' } }));

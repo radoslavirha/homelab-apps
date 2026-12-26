@@ -9,12 +9,13 @@ const upstream = (status: number, data?: unknown): BadGateway => new BadGateway(
     Object.assign(new Error(`Request failed with status code ${status}`), { response: { status, data } })
 );
 
-/** Ts.ED's exception body, as knowledge-base-api answers a stale version. */
+/** The error body knowledge-base-api answers a stale version with. */
 const STALE = {
     name: 'CONFLICT',
     message: 'work/2026-10-20-x/spec.md has changed since version b1. Apply your change to the current document and write it with its version.',
     status: 409,
-    errors: [{ name: 'CURRENT', message: 'The document as the source holds it now.', content: '# Now', version: 'b2' }]
+    errors: [],
+    data: { current: { content: '# Now', version: 'b2' } }
 };
 
 describe('UpstreamErrorService', () => {
@@ -56,13 +57,22 @@ describe('UpstreamErrorService', () => {
         });
 
         it('keeps a current document that is empty: it is still the document', () => {
-            const result = errors.refusal(upstream(409, { ...STALE, errors: [{ ...STALE.errors[0], content: '' }] }));
+            const result = errors.refusal(upstream(409, { ...STALE, data: { current: { ...STALE.data.current, content: '' } } }));
 
             expect(result.structuredContent).toEqual(expect.objectContaining({ current: { content: '', version: 'b2' } }));
         });
 
-        it('throws a 409 without the current document as a conflict, with the API\'s message', () => {
-            const body = { name: 'CONFLICT', message: 'The source refused to create work/x/spec.md twice, though it does not exist. Try again.', status: 409, errors: [] };
+        it.each([
+            ['null', { data: { current: null } }],
+            ['missing', {}]
+        ])('throws a 409 whose current document is %s as a conflict, with the API\'s message', (_case, data) => {
+            const body = {
+                name: 'CONFLICT',
+                message: 'The source refused to create work/x/spec.md twice, though it does not exist. Try again.',
+                status: 409,
+                errors: [],
+                ...data
+            };
 
             expect(() => errors.refusal(upstream(409, body))).toThrow(new Conflict(body.message));
         });

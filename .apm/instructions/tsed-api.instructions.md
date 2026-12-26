@@ -94,6 +94,10 @@ leak them into our responses or our database.
   `@Returns(Conflict.STATUS, Conflict)` from `@tsed/exceptions` — never a bare `@Returns(404)`, which
   documents a status without the body the API actually sends. `401`, `403` and `503` from the auth
   guard are declared by `@Authenticate` / `@RequireRoles` themselves; do not repeat them.
+- **An error with data the client needs to go on** (the document as it is now, on a write conflict) is a subclass of the
+  exception in `models/`, with `@Required() public data: <Model>`. The route declares the subclass:
+  `@Returns(DocumentConflict.STATUS, DocumentConflict)`. `data` always reaches the client. `errors` is only for a list of
+  related errors, such as the findings of a validation, never for data the client looks up by name.
 - **A success response is described by its model**, `@Description` on the response class — not by
   `.Description('…')` chained on `@Returns`. `@Returns(202, ReindexPostResponse)` is the whole line.
 - A status with no body (`204`, `302`) stays `@Returns(204)`.

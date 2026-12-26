@@ -204,7 +204,11 @@ describe('KnowledgeBaseApiEndpoint', () => {
         put.mockResolvedValue({ id: 'work/2026-10-20-x/spec.md', version: 'b2', commit: 'c2' });
 
         const response = await endpoint.writeDocument(CommonUtils.buildModelStrict(DocumentWriteRequestDTO, {
-            kb: 'development', id: 'work/2026-10-20-x/spec.md', content: '# X', version: 'b1', message: 'why'
+            kb: 'development',
+            id: 'work/2026-10-20-x/spec.md',
+            content: '# X',
+            version: 'b1',
+            message: 'why'
         }), 'radoslav');
 
         expect(put).toHaveBeenCalledWith(
@@ -222,7 +226,10 @@ describe('KnowledgeBaseApiEndpoint', () => {
         request.mockResolvedValue({ id: 'raw/a.md', commit: 'c3' });
 
         const response = await endpoint.deleteDocument(CommonUtils.buildModelStrict(DocumentDeleteRequestDTO, {
-            kb: 'development', id: 'raw/a.md', version: 'b1', reason: 'mistake'
+            kb: 'development',
+            id: 'raw/a.md',
+            version: 'b1',
+            reason: 'mistake'
         }), 'radoslav');
 
         expect(request).toHaveBeenCalledWith({

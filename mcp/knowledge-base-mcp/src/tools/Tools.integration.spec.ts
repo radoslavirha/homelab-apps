@@ -41,8 +41,15 @@ const upstream = (status: number, data: object): BadGateway => new BadGateway(
 );
 
 const DOCUMENT = {
-    kb: 'development', externalId: 'notes/2026-01-01-a-note.md', title: 'A note', date: '2026-01-01', url: null, version: 'c1',
-    metadata: { type: 'gotcha' }, computed: { area: 'notes' }, content: '# A note\n\nBody.'
+    kb: 'development',
+    externalId: 'notes/2026-01-01-a-note.md',
+    title: 'A note',
+    date: '2026-01-01',
+    url: null,
+    version: 'c1',
+    metadata: { type: 'gotcha' },
+    computed: { area: 'notes' },
+    content: '# A note\n\nBody.'
 };
 
 describe('Tools (integration, through MCP)', () => {
@@ -223,7 +230,8 @@ describe('Tools (integration, through MCP)', () => {
                 name: 'CONFLICT',
                 message: 'users/jdoe/a/b.md has changed since version b1. Apply your change to the current document and write it with its version.',
                 status: 409,
-                errors: [{ name: 'CURRENT', message: 'The document as the source holds it now.', content: '# X, edited elsewhere', version: 'b7' }]
+                errors: [],
+                data: { current: { content: '# X, edited elsewhere', version: 'b7' } }
             };
 
             vi.spyOn(api, 'writeDocument').mockRejectedValue(upstream(409, body));
@@ -232,7 +240,10 @@ describe('Tools (integration, through MCP)', () => {
 
             expect(result.isError).toBe(true);
             expect(JSON.parse((result.content as { text: string }[])[0].text)).toEqual({
-                status_code: 409, code: 'E_MCP_TOOL_CONFLICT', message: body.message, current: { content: '# X, edited elsewhere', version: 'b7' }
+                status_code: 409,
+                code: 'E_MCP_TOOL_CONFLICT',
+                message: body.message,
+                current: { content: '# X, edited elsewhere', version: 'b7' }
             });
         });
 
@@ -244,7 +255,8 @@ describe('Tools (integration, through MCP)', () => {
                 name: 'CONFLICT',
                 message: 'users/jdoe/a/b.md already exists. Apply your change to the current document and write it with its version.',
                 status: 409,
-                errors: [{ name: 'CURRENT', message: 'The document as the source holds it now.', content: '---\ntype: gotcha\n---\n# A gotcha', version: 'b1' }]
+                errors: [],
+                data: { current: { content: '---\ntype: gotcha\n---\n# A gotcha', version: 'b1' } }
             };
 
             vi.spyOn(api, 'writeDocument').mockRejectedValue(upstream(409, body));
@@ -252,7 +264,7 @@ describe('Tools (integration, through MCP)', () => {
             const result = await callTool('write', { id: 'users/jdoe/a/b.md', content: '# A gotcha' });
 
             expect(result.isError).toBe(true);
-            expect(JSON.parse((result.content as { text: string }[])[0].text)).toEqual(expect.objectContaining({ current: { content: body.errors[0].content, version: 'b1' } }));
+            expect(JSON.parse((result.content as { text: string }[])[0].text)).toEqual(expect.objectContaining({ current: body.data.current }));
         });
 
         it('delete: a document that is gone says so', async () => {
@@ -274,8 +286,17 @@ describe('Tools (integration, through MCP)', () => {
             mode: 'VECTOR',
             models: [],
             results: [{
-                kb: 'development', externalId: DOCUMENT.externalId, anchor: `${DOCUMENT.externalId}#body`, title: 'A note', heading: 'Body', snippet: 'Body.',
-                score: 0.5, date: '2026-01-01', url: null, metadata: DOCUMENT.metadata, computed: DOCUMENT.computed
+                kb: 'development',
+                externalId: DOCUMENT.externalId,
+                anchor: `${DOCUMENT.externalId}#body`,
+                title: 'A note',
+                heading: 'Body',
+                snippet: 'Body.',
+                score: 0.5,
+                date: '2026-01-01',
+                url: null,
+                metadata: DOCUMENT.metadata,
+                computed: DOCUMENT.computed
             }]
         }, SearchResponseDTO));
 
@@ -395,7 +416,11 @@ describe('Tools (integration, through MCP)', () => {
         expect.assertions(3);
 
         const conventions = vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({
-            kb: 'development', id: 'dev-kb', path: 'README.md', markdown: '# House rules\n', version: 'b1'
+            kb: 'development',
+            id: 'dev-kb',
+            path: 'README.md',
+            markdown: '# House rules\n',
+            version: 'b1'
         }, ConventionsResponseDTO));
 
         const result = await callTool('conventions', { kb: 'home' });
@@ -427,7 +452,13 @@ describe('Tools (integration, through MCP)', () => {
         expect(result.isError).toBeUndefined();
         expect(document).toHaveBeenCalledWith(expect.objectContaining({ id: DOCUMENT.externalId, kb: 'development' }));
         expect(result.structuredContent).toEqual({
-            id: DOCUMENT.externalId, title: 'A note', date: '2026-01-01', metadata: { type: 'gotcha' }, computed: { area: 'notes' }, version: 'c1', markdown: '# A note\n\nBody.'
+            id: DOCUMENT.externalId,
+            title: 'A note',
+            date: '2026-01-01',
+            metadata: { type: 'gotcha' },
+            computed: { area: 'notes' },
+            version: 'c1',
+            markdown: '# A note\n\nBody.'
         });
     });
 

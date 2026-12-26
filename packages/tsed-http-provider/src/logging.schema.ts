@@ -6,8 +6,8 @@ import { z } from 'zod';
  * carries credentials **this package itself injected** via the auth strategy, so
  * the safe default is to censor them rather than start from an empty list.
  *
- * `fast-redact` rejects hyphens in bare paths — hyphenated header names must use
- * bracket notation.
+ * A bare selector takes no hyphen — hyphenated header names must use bracket
+ * notation.
  */
 export const DEFAULT_HEADER_REDACT_PATHS = [
     'authorization',
@@ -28,7 +28,7 @@ export const DEFAULT_HEADER_REDACT_PATHS = [
 const section = (redactPaths: string[], description: string) => RedactionFieldOptionsSchema.extend({
     enabled: z.boolean().default(false).describe('Log this section. Off unless switched on.'),
     redactPaths: z.array(RedactionSelectorSchema).default(() => [...redactPaths])
-        .describe('Paths whose values are censored before logging (`fast-redact` syntax; hyphenated names in bracket notation, e.g. `["x-api-key"]`).')
+        .describe('Selectors of the values to censor before logging: `token` (root key), `user.password` (nested path), `items.*.token` (wildcard), `["x-api-key"]` (bracket form, required for a name with a hyphen).')
 }).default(() => ({ enabled: false, redactPaths: [...redactPaths] })).describe(description);
 
 const HttpLogSectionsSchema = z.object({

@@ -10,9 +10,11 @@ on:
   pull_request_review:
     types: [submitted]
 
-# One run per issue or PR at a time; later comments queue behind it.
+# One run per issue or PR at a time; later comments queue behind it. Without
+# `queue: max` only one run waits, and a newer comment cancels it.
 concurrency:
   group: agent-feedback-${{ github.event.issue.number || github.event.pull_request.number }}
+  queue: max
 
 permissions:
   contents: read

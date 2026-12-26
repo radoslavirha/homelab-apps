@@ -6,19 +6,19 @@ packages:
 
 catalog:
   '@modelcontextprotocol/server': ^2.6.0
-  '@radoslavirha/config-eslint': ^0.5.4
-  '@radoslavirha/config-tsdown': 0.2.9
-  '@radoslavirha/config-typescript': ^1.2.1
-  '@radoslavirha/config-vitest': ^0.6.1
-  '@radoslavirha/knowledge-base-links': ^0.2.1
-  '@radoslavirha/redaction': ^0.4.0
-  '@radoslavirha/tsed-common': ^0.7.7
-  '@radoslavirha/tsed-configuration': ^0.12.0
-  '@radoslavirha/tsed-logger': ^0.8.5
-  '@radoslavirha/tsed-platform': ^7.0.0
-  '@radoslavirha/tsed-swagger': ^9.2.0
-  '@radoslavirha/utils': ^0.11.1
-  '@radoslavirha/tsed-mongoose': ^6.0.0
+  '@radoslavirha/config-eslint': ^0.6.0
+  '@radoslavirha/config-tsdown': 0.2.10
+  '@radoslavirha/config-typescript': ^1.2.2
+  '@radoslavirha/config-vitest': ^0.6.2
+  '@radoslavirha/knowledge-base-links': ^0.2.2
+  '@radoslavirha/redaction': ^0.5.0
+  '@radoslavirha/tsed-common': ^0.7.8
+  '@radoslavirha/tsed-configuration': ^0.12.1
+  '@radoslavirha/tsed-logger': ^0.8.6
+  '@radoslavirha/tsed-platform': ^8.0.0
+  '@radoslavirha/tsed-swagger': ^9.2.1
+  '@radoslavirha/utils': ^0.12.0
+  '@radoslavirha/tsed-mongoose': ^6.0.1
   '@types/node': ^26.6.12
   '@types/supertest': ^7.2.1
   '@vitest/coverage-v8': ^5.1.2
@@ -31,7 +31,7 @@ catalog:
   mongoose: 9.13.6
   nodemon: ^3.1.14
   supertest: ^7.3.2
-  tsdown: 0.23.11
+  tsdown: 0.23.12
   tslib: ^2.9.1
   typescript: ^6.0.3
   typescript-eslint: ^8.77.0
@@ -93,26 +93,26 @@ catalogs:
     '@swc/core': ^1.16.32
     '@swc/helpers': ^0.5.24
   tsed:
-    '@tsed/ajv': ^8.53.2
-    '@tsed/core': ^8.53.2
-    '@tsed/di': ^8.53.2
-    '@tsed/engines': ^8.53.2
-    '@tsed/exceptions': ^8.53.2
-    '@tsed/json-mapper': ^8.53.2
-    '@tsed/mongoose': ^8.53.2
-    '@tsed/openspec': ^8.53.2
-    '@tsed/platform-cache': ^8.53.2
-    '@tsed/platform-exceptions': ^8.53.2
-    '@tsed/platform-express': ^8.53.2
-    '@tsed/platform-http': ^8.53.2
-    '@tsed/platform-mcp': ^8.53.2
-    '@tsed/platform-middlewares': ^8.53.2
-    '@tsed/platform-params': ^8.53.2
-    '@tsed/platform-response-filter': ^8.53.2
-    '@tsed/platform-views': ^8.53.2
-    '@tsed/schema': ^8.53.2
-    '@tsed/swagger': ^8.53.2
-    '@tsed/testcontainers-mongo': ^8.53.2
+    '@tsed/ajv': ^8.53.5
+    '@tsed/core': ^8.53.5
+    '@tsed/di': ^8.53.5
+    '@tsed/engines': ^8.53.5
+    '@tsed/exceptions': ^8.53.5
+    '@tsed/json-mapper': ^8.53.5
+    '@tsed/mongoose': ^8.53.5
+    '@tsed/openspec': ^8.53.5
+    '@tsed/platform-cache': ^8.53.5
+    '@tsed/platform-exceptions': ^8.53.5
+    '@tsed/platform-express': ^8.53.5
+    '@tsed/platform-http': ^8.53.5
+    '@tsed/platform-mcp': ^8.53.5
+    '@tsed/platform-middlewares': ^8.53.5
+    '@tsed/platform-params': ^8.53.5
+    '@tsed/platform-response-filter': ^8.53.5
+    '@tsed/platform-views': ^8.53.5
+    '@tsed/schema': ^8.53.5
+    '@tsed/swagger': ^8.53.5
+    '@tsed/testcontainers-mongo': ^8.53.5
     ajv: ^8.20.0
 
 injectWorkspacePackages: true
@@ -130,30 +130,3 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@radoslavirha/*'
-  - '@tsed/ajv@8.53.2'
-  - '@tsed/core@8.53.2'
-  - '@tsed/di@8.53.2'
-  - '@tsed/engines@8.53.2'
-  - '@tsed/exceptions@8.53.2'
-  - '@tsed/hooks@8.53.2'
-  - '@tsed/json-mapper@8.53.2'
-  - '@tsed/mongoose@8.53.2'
-  - '@tsed/normalize-path@8.53.2'
-  - '@tsed/openapi-utils@8.53.2'
-  - '@tsed/openspec@8.53.2'
-  - '@tsed/platform-accept-mimes@8.53.2'
-  - '@tsed/platform-cache@8.53.2'
-  - '@tsed/platform-exceptions@8.53.2'
-  - '@tsed/platform-express@8.53.2'
-  - '@tsed/platform-http@8.53.2'
-  - '@tsed/platform-log-request@8.53.2'
-  - '@tsed/platform-mcp@8.53.2'
-  - '@tsed/platform-middlewares@8.53.2'
-  - '@tsed/platform-multer@8.53.2'
-  - '@tsed/platform-params@8.53.2'
-  - '@tsed/platform-response-filter@8.53.2'
-  - '@tsed/platform-router@8.53.2'
-  - '@tsed/platform-views@8.53.2'
-  - '@tsed/schema@8.53.2'
-  - '@tsed/swagger@8.53.2'
-  - '@tsed/testcontainers-mongo@8.53.2'

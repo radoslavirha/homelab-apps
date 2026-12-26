@@ -8,9 +8,6 @@ import { ErrorResponseDTO } from '../endpoints/knowledge-base-api/dto/ErrorRespo
 import { KnowledgeBaseMapper } from '../mappers/KnowledgeBaseMapper.js';
 import { WriteRefusal } from '../models/WriteRefusal.js';
 
-/** The `errors` entry of a refused write that carries the document as its source holds it now. */
-const CURRENT_ERROR_NAME = 'CURRENT';
-
 /** What http-provider keeps of the upstream's answer, as the translated error's `origin`. */
 interface UpstreamOrigin {
     readonly response?: { readonly status?: number; readonly data?: unknown };
@@ -73,7 +70,7 @@ export class UpstreamErrorService {
 
         const body = UpstreamErrorService.bodyOf(error);
         const message = StringUtils.isNotEmpty(body?.message) ? body.message : (error as Error).message;
-        const current = body?.errors?.find((entry) => entry.name === CURRENT_ERROR_NAME);
+        const current = body?.data?.current;
 
         if (status === Conflict.STATUS && StringUtils.isString(current?.content) && StringUtils.isNotEmpty(current.version)) {
             const refusal = Serializer.serialize(this.mapper.toRefusal(message, current.content, current.version), WriteRefusal) as Record<string, unknown>;

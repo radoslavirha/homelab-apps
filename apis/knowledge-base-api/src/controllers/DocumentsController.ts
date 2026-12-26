@@ -12,6 +12,7 @@ import { DocumentsLinksGetHandler } from '../handlers/DocumentsLinksGetHandler.j
 import { DocumentsListGetHandler } from '../handlers/DocumentsListGetHandler.js';
 import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';
+import { DocumentConflict } from '../models/DocumentConflict.js';
 import { DocumentsDeleteRequest } from '../models/DocumentsDeleteRequest.js';
 import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentsFacetsGetResponse } from '../models/DocumentsFacetsGetResponse.js';
@@ -187,12 +188,12 @@ export class DocumentsController {
     }
 
     @Put('/')
-    @Description('Creates (no version) or rewrites (version) a whole document, one commit, then starts an indexing run. Any .md path under the knowledge base\'s content root, at any depth. 409 when the document changed since version, or a create finds it existing — the current document in errors (name CURRENT: content, version); 404 when a rewrite finds it gone. 400 for a path outside the content root, under the mirror root, with a .. segment or not .md, a frontmatter that is not a YAML mapping or repeats a key, anything that looks like a secret, or a document that takes too long or needs too much memory to parse. 501 when the source cannot be written.')
+    @Description('Creates (no version) or rewrites (version) a whole document, one commit, then starts an indexing run. Any .md path under the knowledge base\'s content root, at any depth. 409 when the document changed since version, or a create finds it existing — the document as the source holds it now in data.current; 404 when a rewrite finds it gone. 400 for a path outside the content root, under the mirror root, with a .. segment or not .md, a frontmatter that is not a YAML mapping or repeats a key, anything that looks like a secret, or a document that takes too long or needs too much memory to parse. 501 when the source cannot be written.')
     @Returns(200, DocumentsPutResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
     @Returns(NotFound.STATUS, NotFound)
-    @Returns(Conflict.STATUS, Conflict)
+    @Returns(DocumentConflict.STATUS, DocumentConflict)
     @Returns(NotImplemented.STATUS, NotImplemented)
     @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public put(
@@ -210,12 +211,12 @@ export class DocumentsController {
     }
 
     @Delete('/')
-    @Description('Deletes a document at version, one commit with the reason in it, then starts an indexing run: any .md path under the content root. 409 when it changed since version, the current document in errors (name CURRENT: content, version); 404 when it is gone. 400 for the mirror root or any path outside the content root. 501 when the source cannot be written.')
+    @Description('Deletes a document at version, one commit with the reason in it, then starts an indexing run: any .md path under the content root. 409 when it changed since version, the document as the source holds it now in data.current; 404 when it is gone. 400 for the mirror root or any path outside the content root. 501 when the source cannot be written.')
     @Returns(200, DocumentsDeleteResponse)
     @Returns(Forbidden.STATUS, Forbidden)
     @Returns(BadRequest.STATUS, BadRequest)
     @Returns(NotFound.STATUS, NotFound)
-    @Returns(Conflict.STATUS, Conflict)
+    @Returns(DocumentConflict.STATUS, DocumentConflict)
     @Returns(NotImplemented.STATUS, NotImplemented)
     @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
     public delete(

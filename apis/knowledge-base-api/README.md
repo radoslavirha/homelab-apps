@@ -145,12 +145,12 @@ Reason: <reason>            (deletes only)
 
 | Case | Answer |
 |------|--------|
-| The file's blob is not `version` | `409 { name: CONFLICT, message, status, errors: [{ name: CURRENT, message, content, version }] }` — the document as it is now |
+| The file's blob is not `version` | `409 { name: CONFLICT, message, status, errors: [], data: { current: { content, version } } }` — the document as it is now |
 | The blob is still `version` — the branch moved under the write | retried once; refused again → `409` with the document |
 | The file is gone | `404` |
 | A create, and the file exists | `409` with the document — a retried create whose first try landed sees its own content |
 
-Apply the change to the `CURRENT` entry's `content` and write it with its `version`. (A create refused twice while the file does not exist is a plain `409`, no `CURRENT`.) The `version` a write answers is valid at once for the next write of that document.
+Apply the change to `data.current.content` and write it with `data.current.version`. (`data.current` is `null` when a create is refused twice while the file does not exist.) The `version` a write answers is valid at once for the next write of that document.
 
 A write goes to GitHub once. A `5xx` or a timeout from it may come after GitHub committed the write, so the API does not replay it: read the document before trying again. (Reads keep `github.retries`.)
 
@@ -328,7 +328,7 @@ A knowledge base in its own repository, its content under its content root. What
 
 Spans: `index knowledge bases` (root) › `index knowledge base` › `embed chunks`; Postgres queries (`@opentelemetry/instrumentation-pg`, parameters never recorded) and GitHub calls (`@opentelemetry/instrumentation-undici`) underneath.
 
-Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, or `Request failed` at `error` for `≥ 400`) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
+Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, `Request failed` at `error` for `≥ 400`, or `Request aborted` at `warn` when the client disconnects before the answer is finished) with `reqId`, `method`, `url`, `status`, `duration`, `query` (the question is in `q`) and the request headers, credential headers (`authorization`, `cookie`, `x-api-key`, …) redacted. **No request or response body** — a response is knowledge-base content, and one `GET /search` line used to carry every snippet. Every line written while a request is handled names the verified caller: `principalSubject` (the token's `sub`, e.g. `ak-development-kb-mcp-client_credentials`), `principalKind` and `principalIssuer`. A `403` line has them, a `401` line does not; no token or other claim is logged. Indexing runs log without a caller, `POST /reindex` ones and those a write starts included. A write logs `DOCUMENT_WRITTEN` (`knowledgeBase`, `id`, `commit`, `attempt`) or `DOCUMENT_WRITE_REFUSED` (`exists`), never the content. Reading a knowledge base's rules logs `KB_RULES_LOADED` (`knowledgeBase`, `commit`, `config`, `mappings`) or, at `warn`, `KB_RULES_INVALID` (`errors`), once per commit. An index run logs, at `warn`, `INDEXER_RULES_FINDINGS` (`knowledgeBase`, `externalId`, `commit`, `findings`: one `<schema file> <key>: <message>` string each) per document that breaks them.
 
 ## Health
 
