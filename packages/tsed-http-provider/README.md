@@ -163,6 +163,12 @@ try {
 }
 ```
 
+The message of the original error stays out of the new one, because an HTTP exception's message reaches
+your own client, and the original can name an internal host and port. Do the same in your own code:
+Ts.ED appends the message of an error passed as second argument (`new BadGateway('…', error)`). The
+original message is `error_message` in the log line of the call; with `logging.enabled: false` this
+package logs it nowhere.
+
 Translation is attached **after** the auth interceptor, not through the `onInstanceCreated`
 seam — that seam runs first, so a `401` would become a `BadGateway` before the auth retry ever
 saw it.

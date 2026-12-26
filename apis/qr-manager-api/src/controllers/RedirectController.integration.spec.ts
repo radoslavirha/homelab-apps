@@ -1,9 +1,11 @@
 import { describe, beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
+import { Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { BrokenCircuitError, TaskCancelledError } from '@radoslavirha/resilience';
 import { Server } from '../Server.js';
+import { RedirectHandler } from '../handlers/RedirectHandler.js';
 import { QrCodeService } from '../services/QrCodeService.js';
 import { QrCode } from '../models/QrCode.js';
 import { QrType } from '../models/QrType.enum.js';
@@ -76,6 +78,23 @@ describe('RedirectController (integration)', () => {
         it('answers 504 when the lookup times out', async () => {
             vi.spyOn(repository, 'findBySlug').mockRejectedValue(new TaskCancelledError('Operation timed out'));
             await request.get('/r/x7k2').expect(504);
+        });
+
+        it.each([
+            [503, new BrokenCircuitError('inner detail'), 'SERVICE_UNAVAILABLE', 'QR code lookup is unavailable (circuit open).'],
+            [504, new TaskCancelledError('inner detail'), 'GATEWAY_TIMEOUT', 'QR code lookup did not respond in time.']
+        ])('logs the cause of a %i and keeps it out of the answer', async (status, cause, name, message) => {
+            expect.assertions(2);
+
+            const { log } = PlatformTest.get<RedirectHandler>(RedirectHandler) as unknown as { log: Logger };
+            const warn = vi.spyOn(log, 'warn');
+
+            vi.spyOn(repository, 'findBySlug').mockRejectedValue(cause);
+
+            const response = await request.get('/r/x7k2').expect(status);
+
+            expect(response.body).toEqual({ name, message, status, errors: [] });
+            expect(warn).toHaveBeenCalledWith('QR code lookup failed.', { event: 'QR_LOOKUP_FAILED', slug: 'x7k2', error: 'inner detail' });
         });
     });
 

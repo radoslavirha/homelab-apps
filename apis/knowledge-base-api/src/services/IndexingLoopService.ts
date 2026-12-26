@@ -209,7 +209,7 @@ export class IndexingLoopService {
                                 knowledgeBase: kb.id,
                                 reason
                             });
-                            await this.knowledgeBases.recordRunEnd(kb.id, RunOutcome.Interrupted, reason).catch(() => undefined);
+                            await this.recordUnfinishedRun(kb.id, RunOutcome.Interrupted, reason);
                             break;
                         }
 
@@ -221,11 +221,28 @@ export class IndexingLoopService {
                             knowledgeBase: kb.id,
                             error: message
                         });
-                        await this.knowledgeBases.recordRunEnd(kb.id, RunOutcome.Failure, message).catch(() => undefined);
+                        await this.recordUnfinishedRun(kb.id, RunOutcome.Failure, message);
                     }
                 }
             }
         );
+    }
+
+    /**
+     * Records a run that did not succeed. A failure to record it is logged, not thrown, so that the
+     * other knowledge bases get their turn. Until the next run the status then shows no outcome.
+     */
+    private async recordUnfinishedRun(id: string, outcome: RunOutcome, reason: string): Promise<void> {
+        try {
+            await this.knowledgeBases.recordRunEnd(id, outcome, reason);
+        } catch (error) {
+            this.log.warn('The end of an indexing run could not be recorded.', {
+                event: 'INDEXER_RUN_END_NOT_RECORDED',
+                knowledgeBase: id,
+                outcome,
+                error: IndexingLoopService.messageOf(error)
+            });
+        }
     }
 
     private schedule(delayMs: number): void {
