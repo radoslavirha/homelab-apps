@@ -1,11 +1,11 @@
 lockfile_version: '1'
-generated_at: '2026-12-26T14:30:13.269788+00:00'
+generated_at: '2026-12-26T18:45:59.896829+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: toolkit-adoption
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.1.1
   virtual_path: apm-plugins/adoption
   is_virtual: true
@@ -20,7 +20,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: config-vitest
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.6.2
   virtual_path: config/config-vitest
   is_virtual: true
@@ -35,7 +35,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: knowledge-base-links
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.2.2
   virtual_path: packages/knowledge-base-links
   is_virtual: true
@@ -50,7 +50,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: redaction
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.5.0
   virtual_path: packages/redaction
   is_virtual: true
@@ -65,7 +65,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: utils
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.12.0
   virtual_path: packages/utils
   is_virtual: true
@@ -80,7 +80,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: tsed-common
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.7.8
   virtual_path: tsed/common
   is_virtual: true
@@ -95,7 +95,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: tsed-configuration
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.12.1
   virtual_path: tsed/configuration
   is_virtual: true
@@ -110,7 +110,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: tsed-logger
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 0.8.6
   virtual_path: tsed/logger
   is_virtual: true
@@ -125,7 +125,7 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: tsed-mongoose
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
   version: 6.0.1
   virtual_path: tsed/mongoose
   is_virtual: true
@@ -140,8 +140,8 @@ dependencies:
 - repo_url: radoslavirha/toolkit-hub
   name: tsed-platform
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
-  version: 8.0.0
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
+  version: 8.0.2
   virtual_path: tsed/platform
   is_virtual: true
   package_type: apm_package
@@ -149,14 +149,14 @@ dependencies:
   - .claude/skills/using-tsed-platform
   - .claude/skills/using-tsed-platform/SKILL.md
   deployed_file_hashes:
-    .claude/skills/using-tsed-platform/SKILL.md: sha256:ebd6d7d389ccdee8b690f3af6eca6937ed824888582fbbb0c915cdc7bd50554b
-  content_hash: sha256:ef89bfbe34747d4960c083b3bb0f17ff72a53d54518234c4e13bf83078daf6eb
+    .claude/skills/using-tsed-platform/SKILL.md: sha256:115e43f099f0901a3cadd351d60eaaa6691cdc8663636c07a12c41c61130eb5a
+  content_hash: sha256:f0cf65cecb290d92b67806f1a6bb360cd54a4b94f47f16bbbb4e0a93da69928d
   declared_license: MIT
 - repo_url: radoslavirha/toolkit-hub
   name: tsed-swagger
   host: github.com
-  resolved_commit: 188cf52d347731f69d70b65bd73f51c088c26f3c
-  version: 9.2.1
+  resolved_commit: 98c872f38fe4e8e61a85fc4a3170606baeb11841
+  version: 9.2.3
   virtual_path: tsed/swagger
   is_virtual: true
   package_type: apm_package
@@ -165,7 +165,7 @@ dependencies:
   - .claude/skills/using-tsed-swagger/SKILL.md
   deployed_file_hashes:
     .claude/skills/using-tsed-swagger/SKILL.md: sha256:cc2057a96be42f4e619b73b5ea5dae48170284ea35c5a3c49421ac5e9ec44389
-  content_hash: sha256:1637add0c54aab2ffca20f143b32c496177477ebad6779157999a9a9413c9548
+  content_hash: sha256:fc5ea81056a24c2c171b9084d60af088890175a0156cbda05b39d0e1fb80e78a
   declared_license: MIT
 deployments:
 - kind: project-relative
@@ -572,7 +572,7 @@ deployments:
   owners:
   - radoslavirha/toolkit-hub/tsed/platform
   active_owner: radoslavirha/toolkit-hub/tsed/platform
-  content_hash: sha256:ebd6d7d389ccdee8b690f3af6eca6937ed824888582fbbb0c915cdc7bd50554b
+  content_hash: sha256:115e43f099f0901a3cadd351d60eaaa6691cdc8663636c07a12c41c61130eb5a
 - kind: project-relative
   target: claude
   value: .claude/skills/using-tsed-swagger
