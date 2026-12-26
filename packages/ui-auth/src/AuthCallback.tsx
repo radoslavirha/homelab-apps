@@ -45,16 +45,17 @@ export interface AuthCallbackProps {
  *
  * It lives here rather than in each app because everything it does is a trap
  * that has already been fallen into once: the single-use code that StrictMode
- * exchanges twice, the `no-session` outcome that must settle the provider or the
- * app hangs on Loading… forever, the return path that has to survive a renewal,
- * and the basename the router prepends a second time. None of that is
- * app-specific, and all of it fails quietly.
+ * exchanges twice, the `no-session` and `failed` outcomes that must settle the
+ * provider or the app hangs on Loading… forever, the return path that has to
+ * survive a renewal, and the basename the router prepends a second time. None
+ * of that is app-specific, and all of it fails quietly.
  *
  * Three outcomes, and only one of them is an error:
  *  - signed-in  the code was exchanged; go where the user was headed
  *  - no-session the prompt=none probe found no SSO session. Ordinary: fall
  *               through to the app, which renders the sign-in page
- *  - failed     a replayed code or a stale state entry. Offer a retry
+ *  - failed     a replayed code or a stale state entry. Offer a retry, and stay
+ *               here so that the user sees it
  */
 export const AuthCallback = ({
     client,
@@ -89,11 +90,12 @@ export const AuthCallback = ({
                 navigate(routePathOf(returnTo, basePath) ?? defaultPath, { replace: true });
                 return;
             }
+            // No userLoaded event is coming, so the provider must be told to
+            // settle — otherwise it waits forever and the app shows Loading…
+            // where the sign-in page belongs. After `failed` that shows once the
+            // user leaves this page through a link, which loads nothing anew.
+            resolveAnonymous();
             if (outcome === 'no-session') {
-                // No userLoaded event is coming, so the provider must be told to
-                // settle — otherwise it waits forever and the app shows Loading…
-                // where the sign-in page belongs.
-                resolveAnonymous();
                 // The page there is still gated, so it shows the sign-in page,
                 // and login() then returns the user to this deep link.
                 navigate(routePathOf(returnTo, basePath) ?? defaultPath, { replace: true });

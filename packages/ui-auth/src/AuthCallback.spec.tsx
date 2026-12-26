@@ -33,6 +33,14 @@ describe('AuthCallback', () => {
         expect(navigate).not.toHaveBeenCalled();
     });
 
+    it('tells the provider to settle when the exchange fails, so leaving the page does not hang on Loading', async () => {
+        handleCallback.mockResolvedValue({ result: 'failed' });
+        renderAt();
+
+        await waitFor(() => expect(resolveAnonymous).toHaveBeenCalledOnce());
+        expect(screen.getByText(/could not be completed/i)).toBeInTheDocument();
+    });
+
     it('tells the provider to settle when there is no session, so it does not hang on Loading', async () => {
         // Without this the provider waits for a userLoaded event that never
         // comes, and the app shows Loading… forever instead of the sign-in page.
