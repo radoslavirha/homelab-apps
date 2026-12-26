@@ -1,5 +1,11 @@
 # @radoslavirha/ui-auth
 
+## 0.4.1
+
+### Patch Changes
+
+- [#613](https://github.com/radoslavirha/homelab-apps/pull/613) [`c916d27`](https://github.com/radoslavirha/homelab-apps/commit/c916d27f246bc17253c9a80573f4f888d39ed2c2) Thanks [@radoslavirha](https://github.com/radoslavirha)! - After a sign-in that could not be completed, a link to another page of the app leads to the sign-in page instead of a `Loading…` that never ends.
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,31 @@
 # knowledge-base-api
 
+## 2.0.0
+
+### Major Changes
+
+- [#608](https://github.com/radoslavirha/homelab-apps/pull/608) [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A `409` of `PUT` and `DELETE /documents` carries the document as the source holds it now in `data.current` (`content`, `version`), described in OpenAPI, instead of an entry named `CURRENT` in `errors`. `data.current` is `null` when a create is refused although the document does not exist.
+
+### Minor Changes
+
+- [#611](https://github.com/radoslavirha/homelab-apps/pull/611) [`757dc70`](https://github.com/radoslavirha/homelab-apps/commit/757dc70adf170ed9abe5f29c6eb1dbd27a71eeaf) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The token formats of providers that a write is refused for come from `@secretlint/core` instead of a list of our own, so many more are known. The refusal names the rule, such as `a known secret format (github)`. No longer refused, unless a word such as `api_key:` stands before them: dummy values that are no real token, `sk-` followed by hex digits only, a few other `sk-` keys of a provider without a rule, and old Slack session tokens (`xoxs-`).
+
+- [#608](https://github.com/radoslavirha/homelab-apps/pull/608) [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Every error is answered with the same JSON object (`name`, `message`, `status`, `errors`), with `@radoslavirha/tsed-platform` 8.0.0. Without `errorDetails` an unexpected error answers name and message of its status, such as `INTERNAL_SERVER_ERROR`, instead of the text `InternalServerError`. A client that disconnects before the answer is finished is logged as `Request aborted` at `warn`.
+
+### Patch Changes
+
+- [#608](https://github.com/radoslavirha/homelab-apps/pull/608) [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The 400 for a missing request body, or one that is not valid JSON, says what is wrong with it.
+
+- [#610](https://github.com/radoslavirha/homelab-apps/pull/610) [`7486539`](https://github.com/radoslavirha/homelab-apps/commit/7486539824fb63f8fbe9663d14a7f80777c2ce10) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Logs `INDEXER_RUN_END_NOT_RECORDED` at `warn` when the end of a failed or interrupted indexing run cannot be stored. The run goes on with the next knowledge base as before.
+
+- [#612](https://github.com/radoslavirha/homelab-apps/pull/612) [`8fa335e`](https://github.com/radoslavirha/homelab-apps/commit/8fa335e4f4a2c6688233ec37777c893181aea42f) Thanks [@radoslavirha](https://github.com/radoslavirha)! - An error answer takes nothing from the answer of an upstream, with `@radoslavirha/tsed-platform` 8.0.2. An unexpected error of an HTTP client was answered with the upstream's status and headers and is a 500 now: in `knowledge-base-api`, a 401 or 403 of GitHub for a write became one of the API. An HTTP exception keeps its own name, `errors` and headers when another error caused it.
+- Updated dependencies [[`7486539`](https://github.com/radoslavirha/homelab-apps/commit/7486539824fb63f8fbe9663d14a7f80777c2ce10), [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656)]:
+  - @radoslavirha/tsed-http-provider@0.3.1
+  - @radoslavirha/auth@0.6.3
+  - @radoslavirha/otel@0.7.4
+  - @radoslavirha/tsed-auth@0.5.5
+  - @radoslavirha/tsed-migrations@0.4.5
+
 ## 1.13.2
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @radoslavirha/tsed-http-provider
 
+## 0.3.1
+
+### Patch Changes
+
+- [#610](https://github.com/radoslavirha/homelab-apps/pull/610) [`7486539`](https://github.com/radoslavirha/homelab-apps/commit/7486539824fb63f8fbe9663d14a7f80777c2ce10) Thanks [@radoslavirha](https://github.com/radoslavirha)! - An error answer no longer holds the message of the error that caused it, such as `connect ECONNREFUSED` with an internal host and port. The cause of a failed upstream call is in its `Upstream HTTP request failed` log line and still on the exception as `origin`. A failed QR code lookup logs its cause as `QR_LOOKUP_FAILED`.
+
+- [#608](https://github.com/radoslavirha/homelab-apps/pull/608) [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update the toolkit-hub packages. `@radoslavirha/redaction` 0.5.0 censors exactly what a selector names, and `redactPaths` describes the selectors itself instead of naming a library.
+- Updated dependencies [[`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656)]:
+  - @radoslavirha/http-provider@0.6.1
+
 ## 0.3.0
 
 ### Minor Changes
