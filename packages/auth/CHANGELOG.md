@@ -1,5 +1,11 @@
 # @radoslavirha/auth
 
+## 0.6.3
+
+### Patch Changes
+
+- [#608](https://github.com/radoslavirha/homelab-apps/pull/608) [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update the toolkit-hub packages. `@radoslavirha/redaction` 0.5.0 censors exactly what a selector names, and `redactPaths` describes the selectors itself instead of naming a library.
+
 ## 0.6.2
 
 ### Patch Changes
