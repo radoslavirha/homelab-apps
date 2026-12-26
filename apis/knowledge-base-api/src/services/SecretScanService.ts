@@ -28,6 +28,7 @@ const PROVIDER_FORMATS: SecretLintSourceOptions['options']['config'] = {
             ]
         },
         // Not in the preset yet. Their keys are lower case and hex, so nothing else here finds them.
+        // Remove an entry once the preset holds it: a rule registered twice throws, on every write.
         { id: langfuse.meta.id, rule: langfuse },
         { id: openrouter.meta.id, rule: openrouter }
     ]
