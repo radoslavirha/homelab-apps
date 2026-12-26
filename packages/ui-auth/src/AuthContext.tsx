@@ -35,9 +35,9 @@ export interface AuthContextValue {
      *
      * The callback route owns its page load, so the provider deliberately does
      * not probe there and waits for the userLoaded event instead. When the
-     * outcome is "no session" there IS no such event, and without this the
-     * provider would wait forever — a permanent Loading… where the sign-in page
-     * belongs. The callback reports that outcome here.
+     * outcome is "no session" or "failed" there IS no such event, and without
+     * this the provider would wait forever — a permanent Loading… where the
+     * sign-in page belongs. The callback reports those outcomes here.
      */
     resolveAnonymous(): void;
     getAccessToken(): string | undefined;
