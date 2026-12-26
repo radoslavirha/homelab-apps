@@ -12,6 +12,9 @@ import type { SecretFinding } from './SecretScanService.js';
 
 type ParserMethod = 'parse' | 'check' | 'scan';
 
+/** What each method of the parser answers, its promise settled. */
+type ParserResults = { readonly [M in ParserMethod]: Awaited<ReturnType<DocumentParserService[M]>> };
+
 /** What the process printed, as `emitStdStreams` reports it. */
 interface ProcessOutput {
     readonly stderr?: string;
@@ -81,7 +84,7 @@ export class ParserProcessService {
         method: M,
         input: Parameters<DocumentParserService[M]>[0],
         signal?: AbortSignal
-    ): Promise<ReturnType<DocumentParserService[M]>> {
+    ): Promise<ParserResults[M]> {
         const signals = AbortSignal.any(CommonUtils.isUndefined(signal) ? [this.stop.signal] : [this.stop.signal, signal]);
 
         return this.enqueue(async () => {
@@ -89,7 +92,7 @@ export class ParserProcessService {
             const { timeoutMs } = this.configService.config.parser;
 
             try {
-                return await ParserProcessService.exec<ReturnType<DocumentParserService[M]>>(pool, method, [input], timeoutMs, signals);
+                return await ParserProcessService.exec<ParserResults[M]>(pool, method, [input], timeoutMs, signals);
             } catch (error) {
                 await this.discard();
                 signals.throwIfAborted();

@@ -4,6 +4,10 @@ import { SecretScanService } from './SecretScanService.js';
 
 // Built at runtime, so no secret-shaped literal sits in this public repository for a scanner to flag.
 const join = (...parts: string[]): string => parts.join('');
+/** Characters without an order: secretlint takes a run such as `abcdef` or `123456` for a dummy value. */
+const mixed = (length: number): string => 'Zq8vK2mXr9TbL4wPn7YsH3dFj6Gc5R'.repeat(4).slice(0, length);
+
+const AWS_KEY_ID = join('AK', 'IA', 'Z7Q2M4X9K1B8T3WP');
 
 describe('SecretScanService', () => {
     let secrets: SecretScanService;
@@ -15,24 +19,52 @@ describe('SecretScanService', () => {
     afterEach(PlatformTest.reset);
 
     it.each([
+        // The last six characters are the checksum of the thirty before them.
+        ['github', `token ${join('gh', 'p_', mixed(30), '3txTeh')}`],
+        ['github', join('github_', 'pat_', mixed(82))],
+        ['aws', AWS_KEY_ID],
+        ['aws', `AWS_SECRET_ACCESS_KEY=${mixed(40)}`],
+        ['slack', join('xo', 'xb-', '2384719604-5817263940-', mixed(24))],
+        ['anthropic', join('s', 'k-', 'ant-api03-', mixed(93), 'AA')],
+        ['database-connection-string', 'postgres://app:s3cretpw@db.internal:5432/app']
+    ])('finds a token of a provider, naming the rule: %s', async (rule, text) => {
+        await expect(secrets.scan(text)).resolves.toEqual({ line: 1, kind: `a known secret format (${rule})` });
+    });
+
+    it.each([
         ['a private key', join('-----BEGIN OPENSSH ', 'PRIVATE KEY-----')],
-        ['a GitHub token', `token ${join('gh', 'p_', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8')}`],
-        ['a GitHub token', join('github_', 'pat_', '11ABCDEFG0123456789_abcdefghij')],
-        ['an AWS access key', join('AK', 'IA', 'ABCDEFGHIJKLMNOP')],
-        ['a Slack token', join('xo', 'xb-', '1234567890-abcdef')],
-        ['an API key', join('s', 'k-', 'ant-api03-abcdefghij0123456789')],
         ['a JWT', join('ey', 'JhbGciOiJIUzI1NiJ9.', 'ey', 'JzdWIiOiIxMjM0NTY3ODkwIn0.', 'dozjgNryP4J3jVmNHl0w5N')],
-        ['a credential in a URL', 'postgres://app:s3cretpw@db.internal:5432/app'],
+        ['a credential in a URL', 'mqtt://app:s3cretpw@broker:1883'],
         ['a secret with its value', 'password: hunter2hunter2'],
         ['a secret with its value', 'CLIENT_SECRET="x8f0aa91b2c3"'],
         ['a secret store path', 'Stored at kv/data/homelab/knowledge-base-mcp.'],
-        ['a high-entropy string', join('Zq8vK2mXr9Tb', 'L4wPn7YsH3dF')]
-    ])('finds %s', (kind, text) => {
-        expect(secrets.scan(text)).toEqual({ line: 1, kind });
+        ['a high-entropy string', mixed(24)],
+        // A GitHub token with a wrong checksum is none for secretlint.
+        ['a high-entropy string', join('gh', 'p_', mixed(36))]
+    ])('finds %s', async (kind, text) => {
+        await expect(secrets.scan(text)).resolves.toEqual({ line: 1, kind });
     });
 
-    it('says on which line, never what', () => {
-        expect(secrets.scan('# Title\n\nSome text.\r\npassword: hunter2hunter2\n')).toEqual({ line: 4, kind: 'a secret with its value' });
+    it.each([
+        ['a secret with its value', 'password: hunter2hunter2'],
+        ['a known secret format (aws)', AWS_KEY_ID]
+    ])('says on which line, never what: %s', async (kind, text) => {
+        await expect(secrets.scan(`# Title\n\nSome text.\r\n${text}\n`)).resolves.toEqual({ line: 4, kind });
+    });
+
+    it.each([
+        ['a secret with its value', `password: hunter2hunter2\n${AWS_KEY_ID}\n${AWS_KEY_ID}`],
+        ['a known secret format (aws)', `${AWS_KEY_ID}\npassword: hunter2hunter2`],
+        ['a known secret format (aws)', `password: hunter2hunter2 ${AWS_KEY_ID}`]
+    ])('answers the finding on the lowest line, on the same line the provider\'s: %s', async (kind, text) => {
+        await expect(secrets.scan(text)).resolves.toEqual({ line: 1, kind });
+    });
+
+    it.each([
+        ['disable', `<!-- secretlint-disable -->\n${AWS_KEY_ID}`],
+        ['disable-next-line', `<!-- secretlint-disable-next-line -->\n${AWS_KEY_ID}`]
+    ])('is not switched off by a secretlint-%s comment in the text', async (_comment, text) => {
+        await expect(secrets.scan(text)).resolves.toEqual({ line: 2, kind: 'a known secret format (aws)' });
     });
 
     it.each([
@@ -43,8 +75,9 @@ describe('SecretScanService', () => {
         ['a UUID', '550e8400-e29b-41d4-a716-446655440000'],
         ['paths and slugs', 'https://github.com/radoslavirha/homelab-apps/blob/main/apis/knowledge-base-api/src/Server.ts and work/2026-10-20-kb-write-tool/spec.md'],
         ['identifiers', 'DocumentsGetResponseVersion2 and ROLE_EDITOR_2026 and knowledge-base-api.editor'],
-        ['a URL without a password', 'https://user@github.com/x and http://localhost:4003/health']
-    ])('passes %s', (_case, text) => {
-        expect(secrets.scan(text)).toBeNull();
+        ['a URL without a password', 'https://user@github.com/x and http://localhost:4003/health'],
+        ['the id of an AWS account', 'AWS_ACCOUNT_ID=4815-1623-4299']
+    ])('passes %s', async (_case, text) => {
+        await expect(secrets.scan(text)).resolves.toBeNull();
     });
 });

@@ -73,14 +73,14 @@ export class DocumentParserService {
      * Looks for a secret, then does all an index run will do with the document: one that passes
      * here can be indexed.
      */
-    public check(input: DocumentParserInput): DocumentCheck {
-        const secret = this.scan(input.content);
+    public async check(input: DocumentParserInput): Promise<DocumentCheck> {
+        const secret = await this.scan(input.content);
 
         return CommonUtils.notNull(secret) ? { secret, title: null } : { secret, title: this.parse(input).title };
     }
 
     /** The first secret in a text that is not a document, such as a commit message. */
-    public scan(text: string): SecretFinding | null {
+    public scan(text: string): Promise<SecretFinding | null> {
         return this.secrets.scan(text);
     }
 }

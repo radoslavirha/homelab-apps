@@ -34,6 +34,7 @@
     "@radoslavirha/tsed-platform": "catalog:",
     "@radoslavirha/tsed-swagger": "catalog:",
     "@radoslavirha/utils": "catalog:",
+    "@secretlint/core": "^15.2.0",
     "@swc/helpers": "catalog:swc",
     "@tsed/ajv": "catalog:tsed",
     "@tsed/core": "catalog:tsed",

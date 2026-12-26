@@ -66,13 +66,15 @@ describe('ParserProcessService', () => {
     });
 
     it('answers what the parser answers, from one process that stays', async () => {
-        expect.assertions(4);
+        expect.assertions(5);
 
         const local = PlatformTest.get<DocumentParserService>(DocumentParserService);
 
         await expect(parser.parse(NOTE)).resolves.toEqual(local.parse(NOTE));
-        await expect(parser.check(NOTE)).resolves.toEqual(local.check(NOTE));
+        await expect(parser.check(NOTE)).resolves.toEqual(await local.check(NOTE));
         await expect(parser.scan('password: hunter2hunter2')).resolves.toEqual({ line: 1, kind: 'a secret with its value' });
+        // Joined here, so that no scanner takes the source for a leak.
+        await expect(parser.scan(['AK', 'IA', 'Z7Q2M4X9K1B8T3WP'].join(''))).resolves.toEqual({ line: 1, kind: 'a known secret format (aws)' });
         expect(processes()).toHaveLength(1);
     });
 
