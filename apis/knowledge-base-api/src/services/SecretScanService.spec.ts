@@ -28,6 +28,8 @@ describe('SecretScanService', () => {
         ['anthropic', join('s', 'k-', 'ant-api03-', mixed(93), 'AA')],
         ['database-connection-string', 'postgres://app:s3cretpw@db.internal:5432/app']
     ])('finds a token of a provider, naming the rule: %s', async (rule, text) => {
+        expect.assertions(1);
+
         await expect(secrets.scan(text)).resolves.toEqual({ line: 1, kind: `a known secret format (${rule})` });
     });
 
@@ -42,6 +44,8 @@ describe('SecretScanService', () => {
         // A GitHub token with a wrong checksum is none for secretlint.
         ['a high-entropy string', join('gh', 'p_', mixed(36))]
     ])('finds %s', async (kind, text) => {
+        expect.assertions(1);
+
         await expect(secrets.scan(text)).resolves.toEqual({ line: 1, kind });
     });
 
@@ -49,6 +53,8 @@ describe('SecretScanService', () => {
         ['a secret with its value', 'password: hunter2hunter2'],
         ['a known secret format (aws)', AWS_KEY_ID]
     ])('says on which line, never what: %s', async (kind, text) => {
+        expect.assertions(1);
+
         await expect(secrets.scan(`# Title\n\nSome text.\r\n${text}\n`)).resolves.toEqual({ line: 4, kind });
     });
 
@@ -57,6 +63,8 @@ describe('SecretScanService', () => {
         ['a known secret format (aws)', `${AWS_KEY_ID}\npassword: hunter2hunter2`],
         ['a known secret format (aws)', `password: hunter2hunter2 ${AWS_KEY_ID}`]
     ])('answers the finding on the lowest line, on the same line the provider\'s: %s', async (kind, text) => {
+        expect.assertions(1);
+
         await expect(secrets.scan(text)).resolves.toEqual({ line: 1, kind });
     });
 
@@ -64,6 +72,8 @@ describe('SecretScanService', () => {
         ['disable', `<!-- secretlint-disable -->\n${AWS_KEY_ID}`],
         ['disable-next-line', `<!-- secretlint-disable-next-line -->\n${AWS_KEY_ID}`]
     ])('is not switched off by a secretlint-%s comment in the text', async (_comment, text) => {
+        expect.assertions(1);
+
         await expect(secrets.scan(text)).resolves.toEqual({ line: 2, kind: 'a known secret format (aws)' });
     });
 
@@ -78,6 +88,8 @@ describe('SecretScanService', () => {
         ['a URL without a password', 'https://user@github.com/x and http://localhost:4003/health'],
         ['the id of an AWS account', 'AWS_ACCOUNT_ID=4815-1623-4299']
     ])('passes %s', async (_case, text) => {
+        expect.assertions(1);
+
         await expect(secrets.scan(text)).resolves.toBeNull();
     });
 });
