@@ -47,8 +47,9 @@ Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds
 | `gh`, signed in | GitHub, and the `homelab` repository | `gh auth status` |
 
 **Never bump `@radoslavirha/*` in the `pnpm-workspace.yaml` catalog by hand.** Renovate does it, and merges minor and
-patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose. Packages in
-`packages/` have the same scope but are used as `workspace:*`.
+patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose, except
+`@secretlint/*`: Renovate opens the pull request, a person merges it. Packages in `packages/` have the same scope but
+are used as `workspace:*`.
 
 ## Checks
 

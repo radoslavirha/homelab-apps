@@ -1,7 +1,8 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentType } from '../models/config/ContentType.enum.js';
 import { type DocumentParserInput, DocumentParserService } from './DocumentParserService.js';
+import { SecretScanService } from './SecretScanService.js';
 
 describe('DocumentParserService', () => {
     let parser: DocumentParserService;
@@ -46,13 +47,28 @@ describe('DocumentParserService', () => {
         expect(parser.parse(input(content, { withLinks: false })).links).toEqual([]);
     });
 
-    it('checks a document for a secret, frontmatter included, and answers its title when it holds none', () => {
-        expect(parser.check(input('# Heading\n'))).toEqual({ secret: null, title: 'Heading' });
-        expect(parser.check(input('---\npassword: hunter2hunter2\n---\n# Heading\n'))).toEqual({ secret: { line: 2, kind: 'a secret with its value' }, title: null });
+    it('checks a document for a secret, frontmatter included, and answers its title when it holds none', async () => {
+        expect.assertions(2);
+
+        await expect(parser.check(input('# Heading\n'))).resolves.toEqual({ secret: null, title: 'Heading' });
+        await expect(parser.check(input('---\npassword: hunter2hunter2\n---\n# Heading\n')))
+            .resolves.toEqual({ secret: { line: 2, kind: 'a secret with its value' }, title: null });
     });
 
-    it('scans a text that is not a document', () => {
-        expect(parser.scan('Merged into another spec.')).toBeNull();
-        expect(parser.scan('a\npassword: hunter2hunter2')).toEqual({ line: 2, kind: 'a secret with its value' });
+    it('never answers for a document whose scan fails', async () => {
+        expect.assertions(1);
+
+        const error = new Error('A rule failed.');
+
+        vi.spyOn(PlatformTest.get<SecretScanService>(SecretScanService), 'scan').mockRejectedValue(error);
+
+        await expect(parser.check(input('# Heading\n'))).rejects.toBe(error);
+    });
+
+    it('scans a text that is not a document', async () => {
+        expect.assertions(2);
+
+        await expect(parser.scan('Merged into another spec.')).resolves.toBeNull();
+        await expect(parser.scan('a\npassword: hunter2hunter2')).resolves.toEqual({ line: 2, kind: 'a secret with its value' });
     });
 });

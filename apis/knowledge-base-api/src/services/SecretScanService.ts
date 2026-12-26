@@ -1,4 +1,8 @@
 import { CommonUtils } from '@radoslavirha/utils';
+import { lintSource, type SecretLintSourceOptions } from '@secretlint/core';
+import { presetRecommend } from '@secretlint/core/builtin';
+import { creator as langfuse } from '@secretlint/core/builtin/rules/langfuse';
+import { creator as openrouter } from '@secretlint/core/builtin/rules/openrouter';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 
 /** What looked like a secret, and where. Never the value: a refusal must not repeat it. */
@@ -8,18 +12,36 @@ export interface SecretFinding {
     readonly kind: string;
 }
 
+const RULE_PREFIX = '@secretlint/secretlint-rule-';
+
+/** The token formats of providers, kept current by secretlint. Two of its rules are set differently. */
+const PROVIDER_FORMATS: SecretLintSourceOptions['options']['config'] = {
+    rules: [
+        {
+            id: presetRecommend.meta.id,
+            rule: presetRecommend,
+            rules: [
+                // It obeys `secretlint-disable` comments: the text itself could switch the scan off.
+                { id: `${RULE_PREFIX}filter-comments`, disabled: true },
+                // Access key ids are off by default. An account id is not a secret.
+                { id: `${RULE_PREFIX}aws`, options: { enableIDScanRule: true }, allowMessageIds: ['AWSAccountID'] }
+            ]
+        },
+        // Not in the preset yet. Their keys are lower case and hex, so nothing else here finds them.
+        // Remove an entry once the preset holds it: a rule registered twice throws, on every write.
+        { id: langfuse.meta.id, rule: langfuse },
+        { id: openrouter.meta.id, rule: openrouter }
+    ]
+};
+
 /**
- * Secret shapes, by what they are. The words a human review looks for ("token", "password",
- * "vault path") are not here: a knowledge base about auth says them all the time. What is here is
- * a word *with a value* — a value of 8+ characters holding a digit — and the formats that are a
- * secret by themselves.
+ * Secret shapes that belong to no provider, which secretlint has no rule for or covers in part. The
+ * words a human review looks for ("token", "password", "vault path") are not here: a knowledge base
+ * about auth says them all the time. What is here is a word *with a value* — a value of 8+
+ * characters holding a digit — and the formats that are a secret by themselves.
  */
 const PATTERNS: readonly (readonly [kind: string, pattern: RegExp])[] = [
     ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/],
-    ['a GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})/],
-    ['an AWS access key', /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
-    ['a Slack token', /\bxox[abeoprs]-[A-Za-z0-9-]{10,}/],
-    ['an API key', /\bsk-[A-Za-z0-9_-]{20,}/],
     ['a JWT', /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/],
     ['a credential in a URL', /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s@/]+@/i],
     [
@@ -40,15 +62,41 @@ const ENTROPY_THRESHOLD = 4;
  * were public. Errs towards refusing: a false positive costs a reworded sentence, a false negative
  * a secret in git history.
  *
- * Besides {@link PATTERNS}, any long run of base64 characters that mixes upper case, lower case and
- * digits with high entropy counts — a generated key in no known format. Hex (commit and blob SHAs,
- * UUIDs), kebab-case slugs and identifiers do not mix all three, so they pass.
+ * Tokens of providers are found by secretlint ({@link PROVIDER_FORMATS}), other shapes by
+ * {@link PATTERNS}. Besides those, any long run of base64 characters that mixes upper case, lower
+ * case and digits with high entropy counts — a generated key in no known format. Hex (commit and
+ * blob SHAs, UUIDs), kebab-case slugs and identifiers do not mix all three, so they pass.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
 export class SecretScanService {
-    /** The first finding, or `null` when the text looks clean. */
-    public scan(text: string): SecretFinding | null {
+    /** The finding on the lowest line, or `null` when the text looks clean. */
+    public async scan(text: string): Promise<SecretFinding | null> {
+        const provider = await this.providerFormat(text);
+        const local = this.localShape(text);
+
+        if (CommonUtils.isNull(provider) || CommonUtils.isNull(local)) {
+            return provider ?? local;
+        }
+
+        return local.line < provider.line ? local : provider;
+    }
+
+    /** Names the rule only: the library's message repeats the value. */
+    private async providerFormat(text: string): Promise<SecretFinding | null> {
+        const { messages } = await lintSource({
+            source: { content: text, contentType: 'text', filePath: 'text.md', ext: '.md' },
+            options: { config: PROVIDER_FORMATS, noPhysicFilePath: true }
+        });
+        // Sorted by location.
+        const [first] = messages;
+
+        return CommonUtils.isUndefined(first)
+            ? null
+            : { line: first.loc.start.line, kind: `a known secret format (${first.ruleId.replace(RULE_PREFIX, '')})` };
+    }
+
+    private localShape(text: string): SecretFinding | null {
         const lines = text.split(/\r?\n/);
 
         for (const [index, line] of lines.entries()) {
