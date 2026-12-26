@@ -80,7 +80,13 @@ describe('KnowledgeBaseSkillSource', () => {
 
         vi.spyOn(api, 'skills').mockResolvedValue(SKILLS);
         const file = vi.spyOn(api, 'skillFile').mockResolvedValue(Serializer.deserialize({
-            kb: 'development', revision: 'r1', path: 'writing-specs/reference/template.md', size: 7, digest: 'sha256:bb', text: '# Spec', blob: null
+            kb: 'development',
+            revision: 'r1',
+            path: 'writing-specs/reference/template.md',
+            size: 7,
+            digest: 'sha256:bb',
+            text: '# Spec',
+            blob: null
         }, SkillFileResponseDTO));
 
         const result = await source.read('skill://writing-specs/reference/template.md');

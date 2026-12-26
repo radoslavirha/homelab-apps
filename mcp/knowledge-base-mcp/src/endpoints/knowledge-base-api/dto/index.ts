@@ -15,6 +15,8 @@ export * from './DocumentWriteRequestDTO.js';
 export * from './DocumentWriteResponseDTO.js';
 export * from './DocumentsGraphQueryDTO.js';
 export * from './DocumentsGraphResponseDTO.js';
+export * from './ErrorCurrentDocumentDTO.js';
+export * from './ErrorDataDTO.js';
 export * from './ErrorDetailDTO.js';
 export * from './ErrorResponseDTO.js';
 export * from './GraphHubDTO.js';

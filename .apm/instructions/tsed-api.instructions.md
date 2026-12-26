@@ -34,6 +34,8 @@ A request goes controller → handler → service → repository or endpoint. Ma
 - Every property has its `@tsed/schema` decorators: `@Property(String)`, `@Required`, `@Description`, `@Example`. Every
   model class has `@AdditionalProperties(false)`.
 - A property that is always there has `@Required()`, also when it can be `null`: `@Required()` with `@Nullable(String)`.
+  A model that can be `null` takes `@NullableOf(Child)` from `@radoslavirha/tsed-common`: with `@Nullable(Child)` OpenAPI
+  says that anything matches.
 - A DTO needs no `@Description`; use JSDoc.
 - Request and response models are named `{Resource}{HTTP method}{Request|Response}`: `DevicePostResponse`.
 - **Build a model with `CommonUtils` from `@radoslavirha/utils`,** never with a bare object literal: `buildModelStrict` when
@@ -94,6 +96,10 @@ leak them into our responses or our database.
   `@Returns(Conflict.STATUS, Conflict)` from `@tsed/exceptions` — never a bare `@Returns(404)`, which
   documents a status without the body the API actually sends. `401`, `403` and `503` from the auth
   guard are declared by `@Authenticate` / `@RequireRoles` themselves; do not repeat them.
+- **An error with data the client needs to go on** (the document as it is now, on a write conflict) is a subclass of the
+  exception in `models/`, with `@Required() public data: <Model>`. The route declares the subclass:
+  `@Returns(DocumentConflict.STATUS, DocumentConflict)`. `data` always reaches the client. `errors` is only for a list of
+  related errors, such as the findings of a validation, never for data the client looks up by name.
 - **A success response is described by its model**, `@Description` on the response class — not by
   `.Description('…')` chained on `@Returns`. `@Returns(202, ReindexPostResponse)` is the whole line.
 - A status with no body (`204`, `302`) stays `@Returns(204)`.

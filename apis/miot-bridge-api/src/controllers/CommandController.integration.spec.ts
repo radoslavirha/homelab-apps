@@ -60,6 +60,20 @@ describe('CommandController (integration)', () => {
 
             expect(response.status).not.toBe(400);
         });
+
+        it.each(['/command', '/command/raw'])('POST %s answers 400 without a body', async (path) => {
+            expect.assertions(2);
+            const response = await api.post(path);
+
+            expect(response.status).toBe(400);
+            expect(response.body).toMatchObject({ status: 400, message: expect.stringContaining('A request body is required') });
+        });
+
+        it.each(['/command', '/command/raw'])('POST %s declares its body as required', (path) => {
+            const { paths } = getSpec(CommandController) as unknown as { paths: Record<string, { post?: { requestBody?: { required?: boolean } } }> };
+
+            expect(paths[path]?.post?.requestBody?.required).toBe(true);
+        });
     });
 
     describe('Authentication', () => {

@@ -189,7 +189,7 @@ describe('KnowledgeBaseApiEndpoint (integration): writes', () => {
                 return;
             }
             response.writeHead(409, { 'content-type': 'application/json' });
-            response.end(JSON.stringify({ name: 'CONFLICT', message: 'raw/a.md already exists.', status: 409, errors: [{ name: 'CURRENT', content: '# A note', version: 'c1' }] }));
+            response.end(JSON.stringify({ name: 'CONFLICT', message: 'raw/a.md already exists.', status: 409, errors: [], data: { current: { content: '# A note', version: 'c1' } } }));
         });
         await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 

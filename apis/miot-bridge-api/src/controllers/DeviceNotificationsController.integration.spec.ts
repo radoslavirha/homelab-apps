@@ -158,7 +158,11 @@ describe('DeviceNotificationsController (integration)', () => {
         });
 
         const property = (piid: number, access: PropertyAccess): MiotProperty => CommonUtils.buildModelStrict(MiotProperty, {
-            source: MIOT_PROPERTY_SOURCE_VALUE_SPEC, siid: 2, piid, access: [access], values: []
+            source: MIOT_PROPERTY_SOURCE_VALUE_SPEC,
+            siid: 2,
+            piid,
+            access: [access],
+            values: []
         });
 
         beforeEach(() => {

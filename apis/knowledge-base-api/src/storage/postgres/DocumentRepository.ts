@@ -106,9 +106,17 @@ export class DocumentRepository {
                      links_version = EXCLUDED.links_version, chunks_version = EXCLUDED.chunks_version
                  RETURNING id`,
                 [
-                    document.kb, document.externalId, document.title, document.date, document.url,
-                    document.content, document.version, JSON.stringify(document.metadata), JSON.stringify(document.computed),
-                    linksVersion, chunksVersion
+                    document.kb,
+                    document.externalId,
+                    document.title,
+                    document.date,
+                    document.url,
+                    document.content,
+                    document.version,
+                    JSON.stringify(document.metadata),
+                    JSON.stringify(document.computed),
+                    linksVersion,
+                    chunksVersion
                 ]
             );
 

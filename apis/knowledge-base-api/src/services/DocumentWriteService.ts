@@ -1,8 +1,10 @@
 import { type BaseLogger, Logger } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
-import { Conflict, NotFound, NotImplemented } from '@tsed/exceptions';
+import { NotFound, NotImplemented } from '@tsed/exceptions';
+import { DocumentWriteMapper } from '../mappers/DocumentWriteMapper.js';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
+import { DocumentConflict } from '../models/DocumentConflict.js';
 import { SourceAdapterFactory } from '../sources/SourceAdapterFactory.js';
 import { SourceWriteRefusedError } from '../sources/SourceWriteRefusedError.js';
 import type { SourceWriteNote } from '../sources/SourceWriteNote.js';
@@ -24,13 +26,6 @@ export interface WriteProvenance {
 /** A refused write is tried this many times when the source still holds the caller's version. */
 const MAX_ATTEMPTS = 2;
 
-/**
- * `name` of the entry in a refusal's `errors` that carries the document as the source holds it
- * now: `{ name: 'CURRENT', message, content, version }`. Ts.ED's exception body has no field of
- * its own for it, and `errors` is the list it already sends.
- */
-export const CURRENT_ERROR_NAME = 'CURRENT';
-
 /** What a refusal tells the caller to do with the current document, per kind of write. */
 const REWRITE_ADVICE = 'Apply your change to the current document and write it with its version.';
 const DELETE_ADVICE = 'Show the current document, and delete it with its version only if it should still go.';
@@ -45,7 +40,7 @@ const VIA = 'knowledge-base MCP';
  *   in parallel, so they are queued.
  * - **A refusal is answered from the source, not the index.** The source checks the caller's
  *   version; when it refuses, the document is read as it is now and the refusal explained:
- *   another version → `409` with the current document in `errors`; gone → `404`; a create of a
+ *   another version → `409` with the document in `data.current`; gone → `404`; a create of a
  *   document that exists → `409` with it too. When the source still holds the caller's version, the branch moved
  *   under the write (a write from elsewhere): it is tried once more.
  * - **A write starts an incremental indexing run** for its knowledge base, without waiting for it,
@@ -61,6 +56,7 @@ export class DocumentWriteService {
     public constructor(
         private readonly sources: SourceAdapterFactory,
         private readonly loop: IndexingLoopService,
+        private readonly mapper: DocumentWriteMapper,
         @Inject(Logger) logger: Logger
     ) {
         this.log = logger.child('DOCUMENT_WRITE');
@@ -157,11 +153,11 @@ export class DocumentWriteService {
 
         if (CommonUtils.isNull(version)) {
             if (CommonUtils.notNull(current)) {
-                throw DocumentWriteService.conflict(`${id} already exists. ${REWRITE_ADVICE}`, current);
+                throw new DocumentConflict(`${id} already exists. ${REWRITE_ADVICE}`, this.mapper.toDocumentConflictData(current));
             }
 
             if (!retry) {
-                throw new Conflict(`The source refused to create ${id} twice, though it does not exist. Try again.`);
+                throw new DocumentConflict(`The source refused to create ${id} twice, though it does not exist. Try again.`, this.mapper.toDocumentConflictData(null));
             }
 
             return;
@@ -172,7 +168,7 @@ export class DocumentWriteService {
         }
 
         if (current.version !== version || !retry) {
-            throw DocumentWriteService.conflict(`${id} has changed since version ${version}. ${advice}`, current);
+            throw new DocumentConflict(`${id} has changed since version ${version}. ${advice}`, this.mapper.toDocumentConflictData(current));
         }
     }
 
@@ -184,13 +180,6 @@ export class DocumentWriteService {
                 knowledgeBase: kb.id,
                 error: error instanceof Error ? error.message : String(error)
             });
-        });
-    }
-
-    /** A `409` whose `errors` hold the document as the source has it, so the caller can apply its change to that and retry. */
-    private static conflict(message: string, current: SourceFile): Conflict {
-        return Object.assign(new Conflict(message), {
-            errors: [{ name: CURRENT_ERROR_NAME, message: 'The document as the source holds it now.', content: current.content, version: current.version }]
         });
     }
 }

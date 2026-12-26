@@ -50,7 +50,13 @@ describe('skills over MCP (integration)', () => {
 
         skills = vi.spyOn(api, 'skills').mockResolvedValue(SKILLS);
         vi.spyOn(api, 'skillFile').mockResolvedValue(Serializer.deserialize({
-            kb: 'development', revision: 'r1', path: 'writing-specs/SKILL.md', size: 6, digest: DIGEST, text: '# Spec', blob: null
+            kb: 'development',
+            revision: 'r1',
+            path: 'writing-specs/SKILL.md',
+            size: 6,
+            digest: DIGEST,
+            text: '# Spec',
+            blob: null
         }, SkillFileResponseDTO));
     });
     afterEach(PlatformTest.reset);

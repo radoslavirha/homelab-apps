@@ -14,7 +14,14 @@ describe('LinkGraphService', () => {
     const link = (sourceId: string, target: string, overrides: Partial<DocumentGraphLinkDTO> = {}): DocumentGraphLinkDTO =>
         CommonUtils.buildModelStrict(DocumentGraphLinkDTO, { sourceKb: 'development', sourceId, targetKb: null, target, state: 'internal', count: 1, targetExists: true, ...overrides });
     const build = (overrides: Partial<LinkGraphInput>): ReturnType<LinkGraphService['build']> => service.build({
-        nodes: [], links: [], hiddenLinks: [], linkIds: LINK_IDS, scope: ['development'], hidden: ['private'], include: { metadata: false, computed: false, external: false }, ...overrides
+        nodes: [],
+        links: [],
+        hiddenLinks: [],
+        linkIds: LINK_IDS,
+        scope: ['development'],
+        hidden: ['private'],
+        include: { metadata: false, computed: false, external: false },
+        ...overrides
     });
 
     beforeEach(PlatformTest.create);

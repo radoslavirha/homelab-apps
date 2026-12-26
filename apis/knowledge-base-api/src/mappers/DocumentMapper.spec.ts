@@ -56,7 +56,13 @@ describe('DocumentMapper', () => {
 
     it('maps listing rows to the GET /documents/list response, the id under `path`, the cursor kept', () => {
         const row = CommonUtils.buildModelStrict(DocumentListItemDTO, {
-            kb: 'development', externalId: 'work/a/spec.md', title: 'A', url: null, version: 'b1', metadata: { status: 'draft' }, computed: { area: 'work' }
+            kb: 'development',
+            externalId: 'work/a/spec.md',
+            title: 'A',
+            url: null,
+            version: 'b1',
+            metadata: { status: 'draft' },
+            computed: { area: 'work' }
         });
         const response = mapper.storageToListResponse([row], 'next');
 
@@ -117,7 +123,15 @@ describe('DocumentMapper', () => {
         const readable = new Set(['development', 'other']);
         const none = { metadata: false, computed: false };
         const forward = (overrides: Partial<DocumentForwardLinkDTO>): DocumentForwardLinkDTO => CommonUtils.buildModelStrict(DocumentForwardLinkDTO, {
-            targetKb: null, target: 'raw/b.md', url: null, anchor: null, origin: 'body', state: 'internal', targetExists: true, title: 'B', ...overrides
+            targetKb: null,
+            target: 'raw/b.md',
+            url: null,
+            anchor: null,
+            origin: 'body',
+            state: 'internal',
+            targetExists: true,
+            title: 'B',
+            ...overrides
         });
 
         it('marks an existing same-KB target as existing under the KB\'s own link id', () => {

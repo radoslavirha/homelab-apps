@@ -32,8 +32,12 @@ describe('sql', () => {
                 ' AND (d.metadata @> $8::jsonb OR d.metadata @> $9::jsonb OR d.computed @> $8::jsonb OR d.computed @> $9::jsonb)'
             );
             expect(values).toEqual([
-                '{"area":"raw"}', '{"area":["raw"]}', '{"area":"work"}', '{"area":["work"]}',
-                '{"repos":"homelab"}', '{"repos":["homelab"]}'
+                '{"area":"raw"}',
+                '{"area":["raw"]}',
+                '{"area":"work"}',
+                '{"area":["work"]}',
+                '{"repos":"homelab"}',
+                '{"repos":["homelab"]}'
             ]);
         });
     });

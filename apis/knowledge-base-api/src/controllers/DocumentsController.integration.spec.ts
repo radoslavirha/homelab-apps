@@ -1,4 +1,5 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
+import { getSpec } from '@tsed/schema';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
@@ -16,6 +17,7 @@ import { TestFakes } from '../test/TestFakes.js';
 import { TestSeed } from '../test/TestSeed.js';
 import { TestTokens } from '../test/TestTokens.js';
 import { API_ROLES, DEVELOPMENT_ROLES } from '../test/roles.js';
+import { DocumentsController } from './DocumentsController.js';
 
 describe('DocumentsController (integration)', () => {
     describe('GET /documents', () => {
@@ -134,7 +136,13 @@ describe('DocumentsController (integration)', () => {
             expect(response.status).toBe(200);
             expect(response.body.documents.map((document: { path: string }) => document.path)).toEqual(sortedPaths);
             expect(response.body.documents.find((document: { path: string }) => document.path === note.externalId)).toEqual({
-                kb: 'development', path: note.externalId, title: note.title, version: 'c1', url: note.url, metadata: note.metadata, computed: note.computed
+                kb: 'development',
+                path: note.externalId,
+                title: note.title,
+                version: 'c1',
+                url: note.url,
+                metadata: note.metadata,
+                computed: note.computed
             });
         });
 
@@ -708,9 +716,8 @@ describe('DocumentsController (integration)', () => {
 
         let server: WritableServer;
 
-        /** The document a refusal carries in `errors`, as the source holds it now. */
-        const current = (response: SuperTest.Response): { content: string; version: string } | undefined =>
-            (response.body.errors as { name: string; content: string; version: string }[]).find((error) => error.name === 'CURRENT');
+        /** The document a refusal carries, as the source holds it now. */
+        const current = (response: SuperTest.Response): { content: string; version: string } | null => response.body.data.current;
 
         const put = async (body: object, token?: string): Promise<SuperTest.Response> => server.request
             .put('/documents')
@@ -799,13 +806,32 @@ describe('DocumentsController (integration)', () => {
             const response = await put({ content: `${SPEC}Mine.\n`, version: stale });
 
             expect(response.status).toBe(409);
-            expect(response.body).toMatchObject({
+            expect(response.body).toEqual({
                 name: 'CONFLICT',
+                message: `${ID} has changed since version ${stale}. Apply your change to the current document and write it with its version.`,
                 status: 409,
-                errors: [{ name: 'CURRENT', message: 'The document as the source holds it now.', content: theirs, version: FakeGitHubEndpoint.blobSha(theirs) }]
+                errors: [],
+                data: { current: { content: theirs, version: FakeGitHubEndpoint.blobSha(theirs) } }
             });
             expect(server.github.files.get(ID)).toBe(theirs);
             expect(server.trigger).not.toHaveBeenCalled();
+        });
+
+        it.each(['put', 'delete'])('declares the document of a 409 in the OpenAPI of %s', (method) => {
+            const { paths, components } = getSpec(DocumentsController) as unknown as {
+                paths: Record<string, Record<string, { responses: Record<string, { content: Record<string, { schema: object }> }> }>>;
+                components: { schemas: Record<string, object> };
+            };
+
+            expect(paths['/documents'][method].responses['409'].content['application/json'].schema).toEqual({ $ref: '#/components/schemas/DocumentConflict' });
+            expect(components.schemas).toMatchObject({
+                DocumentConflict: { properties: { data: { $ref: '#/components/schemas/DocumentConflictData' } }, required: expect.arrayContaining(['data']) },
+                DocumentConflictData: {
+                    properties: { current: { allOf: [{ $ref: '#/components/schemas/CurrentDocument' }], nullable: true } },
+                    required: ['current']
+                },
+                CurrentDocument: { properties: { content: { type: 'string' }, version: { type: 'string' } }, required: ['content', 'version'] }
+            });
         });
 
         it('tries once more when the branch moved under the write but the file is still the caller\'s version', async () => {
@@ -853,7 +879,7 @@ describe('DocumentsController (integration)', () => {
             const response = await put({ content: SPEC });
 
             expect(response.status).toBe(409);
-            expect(current(response)).toBeUndefined();
+            expect(current(response)).toBeNull();
         });
 
         it('answers 404 to a rewrite or delete of a document that is gone', async () => {

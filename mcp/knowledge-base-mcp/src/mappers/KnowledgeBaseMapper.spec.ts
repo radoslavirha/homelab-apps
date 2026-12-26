@@ -42,8 +42,17 @@ describe('KnowledgeBaseMapper', () => {
             mode: 'VECTOR',
             models: [],
             results: [{
-                kb: 'development', externalId: 'notes/a.md', anchor: 'notes/a.md#fact', title: 'A', heading: 'Fact',
-                snippet: 's', score: 0.5, date: '2026-01-01', url: 'https://example.test', metadata: { type: 'gotcha' }, computed: { area: 'notes' }
+                kb: 'development',
+                externalId: 'notes/a.md',
+                anchor: 'notes/a.md#fact',
+                title: 'A',
+                heading: 'Fact',
+                snippet: 's',
+                score: 0.5,
+                date: '2026-01-01',
+                url: 'https://example.test',
+                metadata: { type: 'gotcha' },
+                computed: { area: 'notes' }
             }]
         }, SearchResponseDTO);
 
@@ -51,7 +60,14 @@ describe('KnowledgeBaseMapper', () => {
 
         expect(output).toBeInstanceOf(SearchOutput);
         expect(output.hits).toEqual([expect.objectContaining({
-            id: 'notes/a.md', anchor: 'notes/a.md#fact', title: 'A', heading: 'Fact', snippet: 's', date: '2026-01-01', metadata: { type: 'gotcha' }, computed: { area: 'notes' }
+            id: 'notes/a.md',
+            anchor: 'notes/a.md#fact',
+            title: 'A',
+            heading: 'Fact',
+            snippet: 's',
+            date: '2026-01-01',
+            metadata: { type: 'gotcha' },
+            computed: { area: 'notes' }
         })]);
         expect(output.hits[0]).not.toHaveProperty('kb');
     });
@@ -81,15 +97,28 @@ describe('KnowledgeBaseMapper', () => {
     it('gives a read document its markdown under `markdown`, never `content`, `metadata` and `computed` apart', () => {
         // A `content` key would make platform-mcp pass the result through as a finished MCP result.
         const document = Serializer.deserialize({
-            kb: 'development', externalId: 'notes/a.md', title: 'A', date: null, url: null, version: 'c1',
-            metadata: { area: 'as written' }, computed: { area: 'notes' }, content: '# A'
+            kb: 'development',
+            externalId: 'notes/a.md',
+            title: 'A',
+            date: null,
+            url: null,
+            version: 'c1',
+            metadata: { area: 'as written' },
+            computed: { area: 'notes' },
+            content: '# A'
         }, DocumentResponseDTO);
 
         const output = mapper.toRead(document);
 
         expect(output).toBeInstanceOf(ReadOutput);
         expect(output).toEqual(expect.objectContaining({
-            id: 'notes/a.md', title: 'A', date: null, metadata: { area: 'as written' }, computed: { area: 'notes' }, version: 'c1', markdown: '# A'
+            id: 'notes/a.md',
+            title: 'A',
+            date: null,
+            metadata: { area: 'as written' },
+            computed: { area: 'notes' },
+            version: 'c1',
+            markdown: '# A'
         }));
         expect(output).not.toHaveProperty('content');
     });

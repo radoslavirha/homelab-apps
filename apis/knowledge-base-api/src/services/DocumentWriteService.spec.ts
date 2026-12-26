@@ -72,7 +72,7 @@ describe('DocumentWriteService', () => {
             writes.write(kb, 'work/2026-10-20-y/spec.md', '# Y\n', null, PROVENANCE)
         ]);
 
-        expect(refused).toMatchObject({ status: 'rejected', reason: { status: 409, errors: [{ name: 'CURRENT', content: '# Theirs\n', version: 'b1' }] } });
+        expect(refused).toMatchObject({ status: 'rejected', reason: { status: 409, data: { current: { content: '# Theirs\n', version: 'b1' } } } });
         expect(written).toEqual({ status: 'fulfilled', value: { version: 'b2', revision: 'c2' } });
     });
 
@@ -100,7 +100,7 @@ describe('DocumentWriteService', () => {
             await expect(writes.delete(kb, ID, 'b0', PROVENANCE)).rejects.toMatchObject({
                 status: 409,
                 message: `${ID} has changed since version b0. Show the current document, and delete it with its version only if it should still go.`,
-                errors: [{ name: 'CURRENT', content: '# Theirs\n', version: 'b1' }]
+                data: { current: { content: '# Theirs\n', version: 'b1' } }
             });
         });
     });
