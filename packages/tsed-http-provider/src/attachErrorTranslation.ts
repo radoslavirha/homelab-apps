@@ -21,6 +21,9 @@ import axios, { type AxiosInstance } from 'axios';
  *   throw error;
  * }
  * ```
+ *
+ * Its message is not part of the new one: that one reaches our own client, and the
+ * original can name an internal host and port. `attachRequestLogging` logs it.
  */
 export function attachErrorTranslation(instance: AxiosInstance, api: string): void {
     instance.interceptors.response.use(
@@ -36,15 +39,22 @@ function toHttpException(error: unknown, api: string): Error {
     }
 
     if (isBrokenCircuitError(error)) {
-        return new ServiceUnavailable(`External API ${api} is unavailable (circuit open).`, error);
+        return withOrigin(new ServiceUnavailable(`External API ${api} is unavailable (circuit open).`), error);
     }
 
     if (isTaskCancelledError(error)) {
-        return new GatewayTimeout(`External API ${api} did not respond in time.`, error);
+        return withOrigin(new GatewayTimeout(`External API ${api} did not respond in time.`), error);
     }
 
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
     const detail = CommonUtils.isUndefined(status) ? 'could not be reached' : `responded with ${status}`;
 
-    return new BadGateway(`External API ${api} ${detail}.`, error);
+    return withOrigin(new BadGateway(`External API ${api} ${detail}.`), error);
+}
+
+/** Sets `origin` directly: passed to the constructor, Ts.ED appends its message to the exception's. */
+function withOrigin(exception: Exception, origin: unknown): Exception {
+    exception.origin = origin;
+
+    return exception;
 }

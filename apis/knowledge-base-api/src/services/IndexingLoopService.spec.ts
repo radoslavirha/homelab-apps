@@ -139,6 +139,27 @@ describe('IndexingLoopService', () => {
         expect(error).toHaveBeenCalledWith('Indexing a knowledge base failed.', expect.objectContaining({ knowledgeBase: 'development' }));
     });
 
+    it('logs a failed run whose end cannot be recorded, and goes on with the next knowledge base', async () => {
+        expect.assertions(2);
+
+        const configService = PlatformTest.get<ConfigService>(ConfigService);
+        const [dev] = configService.config.knowledgeBases;
+        const warn = vi.spyOn(log, 'warn');
+
+        vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, knowledgeBases: [dev, { ...dev, id: 'home' }] });
+        vi.mocked(indexer.index).mockRejectedValue(new Error('source down'));
+        vi.mocked(knowledgeBases.recordRunEnd).mockRejectedValue(new Error('database gone'));
+        await loop.run({ ...RUN, knowledgeBases: ['development', 'home'] });
+
+        expect(warn).toHaveBeenCalledWith('The end of an indexing run could not be recorded.', {
+            event: 'INDEXER_RUN_END_NOT_RECORDED',
+            knowledgeBase: 'development',
+            outcome: RunOutcome.Failure,
+            error: 'database gone'
+        });
+        expect(indexer.index).toHaveBeenCalledWith(expect.objectContaining({ id: 'home' }), expect.anything());
+    });
+
     it('skips when another pod holds the lock', async () => {
         expect.assertions(2);
 
@@ -229,6 +250,24 @@ describe('IndexingLoopService', () => {
             expect(loop.isRunning).toBe(false);
             expect(knowledgeBases.recordRunEnd).toHaveBeenCalledWith('development', RunOutcome.Interrupted, 'The pod is shutting down.');
             expect(error).not.toHaveBeenCalled();
+        });
+
+        it('logs an interrupted run whose end cannot be recorded', async () => {
+            expect.assertions(1);
+
+            const warn = vi.spyOn(log, 'warn');
+
+            vi.mocked(knowledgeBases.recordRunEnd).mockRejectedValue(new Error('database gone'));
+            hangUntilAborted();
+            await loop.trigger(RUN);
+            await loop.$onDestroy();
+
+            expect(warn).toHaveBeenCalledWith('The end of an indexing run could not be recorded.', {
+                event: 'INDEXER_RUN_END_NOT_RECORDED',
+                knowledgeBase: 'development',
+                outcome: RunOutcome.Interrupted,
+                error: 'database gone'
+            });
         });
 
         it('stops a run when the connection holding the index lock is lost', async () => {

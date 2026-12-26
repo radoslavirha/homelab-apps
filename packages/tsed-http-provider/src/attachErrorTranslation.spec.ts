@@ -90,6 +90,20 @@ describe('attachErrorTranslation', () => {
         expect(error.message).toContain('circuit open');
     });
 
+    it.each([
+        ['an unreachable API', new Error('connect ECONNREFUSED 10.0.0.7:8080'), 'External API spec-api could not be reached.'],
+        ['a timeout', new TaskCancelledError('Operation timed out after 5000ms'), 'External API spec-api did not respond in time.'],
+        ['an open circuit', new BrokenCircuitError(), 'External API spec-api is unavailable (circuit open).']
+    ])('keeps the message of the original error out of its own for %s', async (_case, original, message) => {
+        expect.assertions(2);
+        instance.defaults.adapter = () => Promise.reject(original);
+
+        const error = await captureError(instance.get('/anything'));
+
+        expect(error.message).toBe(message);
+        expect(error.origin).toBe(original);
+    });
+
     it('preserves the original error so callers can inspect the upstream status', async () => {
         expect.assertions(1);
         mock.onGet('/missing').reply(404);
