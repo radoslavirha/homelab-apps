@@ -8,6 +8,7 @@ const join = (...parts: string[]): string => parts.join('');
 const mixed = (length: number): string => 'Zq8vK2mXr9TbL4wPn7YsH3dFj6Gc5R'.repeat(4).slice(0, length);
 
 const AWS_KEY_ID = join('AK', 'IA', 'Z7Q2M4X9K1B8T3WP');
+const LANGFUSE_KEY = join('s', 'k-', 'lf-', '7c1e94b8-0d5f-4a63-9e27-b41d08f6c35a');
 
 describe('SecretScanService', () => {
     let secrets: SecretScanService;
@@ -26,6 +27,8 @@ describe('SecretScanService', () => {
         ['aws', `AWS_SECRET_ACCESS_KEY=${mixed(40)}`],
         ['slack', join('xo', 'xb-', '2384719604-5817263940-', mixed(24))],
         ['anthropic', join('s', 'k-', 'ant-api03-', mixed(93), 'AA')],
+        ['openrouter', join('s', 'k-', 'or-v1-', '7c1e94b80d5f2a63'.repeat(4))],
+        ['langfuse', LANGFUSE_KEY],
         ['database-connection-string', 'postgres://app:s3cretpw@db.internal:5432/app']
     ])('finds a token of a provider, naming the rule: %s', async (rule, text) => {
         expect.assertions(1);
@@ -61,6 +64,7 @@ describe('SecretScanService', () => {
     it.each([
         ['a secret with its value', `password: hunter2hunter2\n${AWS_KEY_ID}\n${AWS_KEY_ID}`],
         ['a known secret format (aws)', `${AWS_KEY_ID}\npassword: hunter2hunter2`],
+        ['a known secret format (langfuse)', `${LANGFUSE_KEY}\n${AWS_KEY_ID}`],
         ['a known secret format (aws)', `password: hunter2hunter2 ${AWS_KEY_ID}`]
     ])('answers the finding on the lowest line, on the same line the provider\'s: %s', async (kind, text) => {
         expect.assertions(1);

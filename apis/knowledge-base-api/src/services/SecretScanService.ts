@@ -1,6 +1,8 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { lintSource, type SecretLintSourceOptions } from '@secretlint/core';
 import { presetRecommend } from '@secretlint/core/builtin';
+import { creator as langfuse } from '@secretlint/core/builtin/rules/langfuse';
+import { creator as openrouter } from '@secretlint/core/builtin/rules/openrouter';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 
 /** What looked like a secret, and where. Never the value: a refusal must not repeat it. */
@@ -14,16 +16,21 @@ const RULE_PREFIX = '@secretlint/secretlint-rule-';
 
 /** The token formats of providers, kept current by secretlint. Two of its rules are set differently. */
 const PROVIDER_FORMATS: SecretLintSourceOptions['options']['config'] = {
-    rules: [{
-        id: presetRecommend.meta.id,
-        rule: presetRecommend,
-        rules: [
-            // It obeys `secretlint-disable` comments: the text itself could switch the scan off.
-            { id: `${RULE_PREFIX}filter-comments`, disabled: true },
-            // Access key ids are off by default. An account id is not a secret.
-            { id: `${RULE_PREFIX}aws`, options: { enableIDScanRule: true }, allowMessageIds: ['AWSAccountID'] }
-        ]
-    }]
+    rules: [
+        {
+            id: presetRecommend.meta.id,
+            rule: presetRecommend,
+            rules: [
+                // It obeys `secretlint-disable` comments: the text itself could switch the scan off.
+                { id: `${RULE_PREFIX}filter-comments`, disabled: true },
+                // Access key ids are off by default. An account id is not a secret.
+                { id: `${RULE_PREFIX}aws`, options: { enableIDScanRule: true }, allowMessageIds: ['AWSAccountID'] }
+            ]
+        },
+        // Not in the preset yet. Their keys are lower case and hex, so nothing else here finds them.
+        { id: langfuse.meta.id, rule: langfuse },
+        { id: openrouter.meta.id, rule: openrouter }
+    ]
 };
 
 /**
