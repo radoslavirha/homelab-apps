@@ -15,8 +15,8 @@ catalog:
   '@radoslavirha/tsed-common': ^0.7.8
   '@radoslavirha/tsed-configuration': ^0.12.1
   '@radoslavirha/tsed-logger': ^0.8.6
-  '@radoslavirha/tsed-platform': ^8.0.0
-  '@radoslavirha/tsed-swagger': ^9.2.1
+  '@radoslavirha/tsed-platform': ^8.0.2
+  '@radoslavirha/tsed-swagger': ^9.2.3
   '@radoslavirha/utils': ^0.12.0
   '@radoslavirha/tsed-mongoose': ^6.0.1
   '@types/node': ^26.6.12

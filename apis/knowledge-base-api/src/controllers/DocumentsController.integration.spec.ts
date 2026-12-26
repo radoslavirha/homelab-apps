@@ -1,5 +1,6 @@
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { getSpec } from '@tsed/schema';
+import { RequestError } from 'octokit';
 import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
@@ -889,6 +890,19 @@ describe('DocumentsController (integration)', () => {
 
             expect((await put({ content: SPEC, version })).status).toBe(404);
             expect((await remove({ version })).status).toBe(404);
+        });
+
+        it('answers 500, not the status of GitHub, when GitHub refuses the credentials of the API', async () => {
+            expect.assertions(2);
+
+            const denied = new RequestError('Bad credentials', 401, { request: { method: 'PUT', url: 'https://api.github.test/contents', headers: {} } });
+
+            vi.spyOn(server.github, 'putContent').mockRejectedValue(denied);
+
+            const response = await put({ content: SPEC });
+
+            expect(response.status).toBe(500);
+            expect(response.body).toStrictEqual({ name: 'INTERNAL_SERVER_ERROR', message: 'Internal Server Error', status: 500, errors: [] });
         });
 
         it('answers 503 to a write or delete in a knowledge base without a valid id in kb.yaml, and commits nothing', async () => {
