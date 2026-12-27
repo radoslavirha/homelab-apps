@@ -130,7 +130,9 @@ Configuration is a versioned contract. During a rollout a new ConfigMap can arri
 and new versions read the same file.
 
 - Add keys; remove an old one only after every workload runs a version that no longer needs it.
-- Never reject unknown keys at runtime: that stops older versions.
+- Never reject unknown keys at runtime: that stops older versions. Strict on purpose are the method names under `auth`,
+  where a typo would leave a route without a verifier, and the `headers` and `queryParams` entries of an HTTP provider. A
+  new key there stops every version that does not know it.
 
 ### Environment-specific values come from configuration
 

@@ -44,13 +44,15 @@ exists.** Otherwise write it. The issuer and client come from the UI's own confi
 ## 2. Start
 
 Always a MongoDB of its own, never one that already runs on the computer: it may hold the user's data. `MONGODB_URL` wins
-over the URL in `localhost.json`.
+over the URL in `localhost.json`. `set -m` gives each app a process group of its own, which is what step 4 stops. It needs
+`bash`: zsh refuses it without a terminal.
 
 ```bash
 LOGS=$(mktemp -d) && echo "$LOGS"
 docker run -d --rm --name qr-manager-local-mongo -p 127.0.0.1:27117:27017 mongo:8
-MONGODB_URL=mongodb://localhost:27117/qr-manager pnpm --filter=qr-manager-api start > "$LOGS/api.log" 2>&1 &
-pnpm --filter=qr-manager-ui dev > "$LOGS/ui.log" 2>&1 &
+bash -c 'set -m
+MONGODB_URL=mongodb://localhost:27117/qr-manager pnpm --filter=qr-manager-api start > "$0/api.log" 2>&1 & echo $! > "$0/api.pid"
+pnpm --filter=qr-manager-ui dev > "$0/ui.log" 2>&1 & echo $! > "$0/ui.pid"' "$LOGS"
 ```
 
 Both answer after a few seconds. `app crashed` in `api.log` means that it waits for a change in `src/` and never comes up by
@@ -74,17 +76,19 @@ A change in the API's `src/` restarts it, one in the UI's `src/` shows up at onc
 
 ## 4. Stop
 
-Ending `pnpm start` leaves the Node process on port 4002, so stop by port. The API needs about 5 seconds to finish. Only then
-end `nodemon`, which outlives the app it started; the path keeps other checkouts out of it.
+Stop the two process groups from the start, with `LOGS` set to the folder printed there. Ending `pnpm` alone leaves `nodemon`
+and the API running. The API needs about 5 seconds to finish.
 
 ```bash
-lsof -tnP -iTCP:4002 -iTCP:5173 -sTCP:LISTEN | xargs kill
+kill -- "-$(cat "$LOGS/api.pid")" "-$(cat "$LOGS/ui.pid")"
 sleep 6
-pkill -f "$PWD/apis/qr-manager-api/.*nodemon"
 docker stop qr-manager-local-mongo
 ```
 
-The container is removed with its data. Nothing may be left:
+**Never stop whatever holds a port.** A port that a container publishes is held by Docker itself, so that stops Docker with
+all its containers.
+
+The container is removed with its data. Nothing of yours may be left; anything else on these ports belongs to somebody else:
 
 ```bash
 lsof -nP -iTCP:4002 -iTCP:5173 -iTCP:27117 -sTCP:LISTEN

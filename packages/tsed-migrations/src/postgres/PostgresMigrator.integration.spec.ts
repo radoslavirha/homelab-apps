@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MigrationEvent } from '../core/MigrationEvent.js';
 import { MigrationEventType } from '../core/MigrationEventType.enum.js';
@@ -45,6 +46,23 @@ describe('PostgresMigrator (real Postgres)', () => {
             expect(result.applied).toEqual([]);
             expect(await migrator(TestMigrations.PG_ALL).pending()).toEqual([]);
             expect(await database.runs()).toEqual(['first', 'second']);
+        });
+
+        it('Should apply nothing when the folder does not exist, and report it', async () => {
+            expect.assertions(3);
+            const directory = path.join(TestMigrations.PG_ALL, 'missing');
+            const events = new MigrationEvents();
+            const seen: MigrationEvent[] = [];
+            events.subscribe((event) => seen.push(event));
+
+            const result = await migrator(directory, { events }).up();
+
+            expect(result.applied).toEqual([]);
+            expect(seen).toEqual([
+                { type: MigrationEventType.FolderMissing, directory },
+                { type: MigrationEventType.RunFinished, applied: [], durationMs: expect.any(Number) }
+            ]);
+            expect(await migrator(directory).verify()).toEqual({ applied: [], ahead: [] });
         });
 
         it('Should run two concurrent runs one after the other, applying each migration once', async () => {

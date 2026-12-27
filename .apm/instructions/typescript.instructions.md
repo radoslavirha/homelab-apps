@@ -54,6 +54,9 @@ export enum ExternalApi {
 
 ## Guards and helpers from `@radoslavirha/utils`
 
+Only for members with `@radoslavirha/utils` in their `package.json`. The others, among them every UI and `packages/ui-*`, use the
+raw checks.
+
 No raw `=== undefined`, `=== null`, `typeof`, `Array.isArray`. The `using-utils` skill has the full table; most common:
 
 | Instead of | Use |
