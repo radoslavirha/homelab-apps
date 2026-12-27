@@ -3,6 +3,7 @@ export * from './DocumentsDeleteHandler.js';
 export * from './DocumentsFacetsGetHandler.js';
 export * from './DocumentsGetHandler.js';
 export * from './DocumentsGraphGetHandler.js';
+export * from './DocumentsImpactGetHandler.js';
 export * from './DocumentsLinksGetHandler.js';
 export * from './DocumentsListGetHandler.js';
 export * from './DocumentsPutHandler.js';

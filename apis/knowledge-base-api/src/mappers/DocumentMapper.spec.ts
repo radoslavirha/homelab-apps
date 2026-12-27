@@ -1,17 +1,22 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DocumentDependent } from '../models/DocumentDependent.js';
 import { DocumentListItem } from '../models/DocumentListItem.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
+import { DocumentsImpactGetResponse } from '../models/DocumentsImpactGetResponse.js';
 import { GraphHub } from '../models/GraphHub.js';
 import { GraphLink } from '../models/GraphLink.js';
 import { GraphNode } from '../models/GraphNode.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
+import type { RankedDependent } from '../services/ImpactService.js';
 import type { LinkEdge } from '../services/LinkExtractorService.js';
 import { DocumentBacklinkDTO } from '../storage/postgres/dto/DocumentBacklinkDTO.js';
+import { DocumentDependentDTO } from '../storage/postgres/dto/DocumentDependentDTO.js';
 import { DocumentForwardLinkDTO } from '../storage/postgres/dto/DocumentForwardLinkDTO.js';
 import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
+import { DocumentReferenceDTO } from '../storage/postgres/dto/DocumentReferenceDTO.js';
 import { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { TestFakes } from '../test/TestFakes.js';
@@ -76,17 +81,17 @@ describe('DocumentMapper', () => {
 
     it('maps link edges to storage rows, an external link\'s URL kept in `url` and an internal one with `url` null', () => {
         const edges: LinkEdge[] = [
-            { targetKb: null, target: 'https://example.test/a', anchor: null, origin: 'body', state: 'external' },
-            { targetKb: 'dev', target: 'raw/b.md', anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
-            { targetKb: null, target: 'raw/c.md', anchor: null, origin: 'body', state: 'internal' }
+            { targetKb: null, target: 'https://example.test/a', anchor: null, origin: 'body', state: 'external', dependency: false },
+            { targetKb: 'dev', target: 'raw/b.md', anchor: 'top', origin: 'frontmatter:needs', state: 'kb', dependency: true },
+            { targetKb: null, target: 'raw/c.md', anchor: null, origin: 'body', state: 'internal', dependency: false }
         ];
         const rows = mapper.linksToStorage(edges);
 
         expect(rows[0]).toBeInstanceOf(DocumentLinkDTO);
         expect(rows).toEqual([
-            { targetKb: null, target: 'https://example.test/a', url: 'https://example.test/a', anchor: null, origin: 'body', state: 'external' },
-            { targetKb: 'dev', target: 'raw/b.md', url: null, anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
-            { targetKb: null, target: 'raw/c.md', url: null, anchor: null, origin: 'body', state: 'internal' }
+            { targetKb: null, target: 'https://example.test/a', url: 'https://example.test/a', anchor: null, origin: 'body', state: 'external', dependency: false },
+            { targetKb: 'dev', target: 'raw/b.md', url: null, anchor: 'top', origin: 'frontmatter:needs', state: 'kb', dependency: true },
+            { targetKb: null, target: 'raw/c.md', url: null, anchor: null, origin: 'body', state: 'internal', dependency: false }
         ]);
     });
 
@@ -115,6 +120,45 @@ describe('DocumentMapper', () => {
             links: [{ source: 'kb:dev/a.md', target: 'kb:dev/gone.md', count: 2 }],
             orphans: ['kb:dev/b.md'],
             hubs: [{ id: 'kb:dev/a.md', in: 3 }]
+        });
+    });
+
+    describe('impactToResponse', () => {
+        // Sorted by link id, the two change places.
+        const linkIds = [{ kb: 'a', linkId: 'z-link' }, { kb: 'b', linkId: 'y-link' }];
+        const reference = (kb: string, externalId: string): DocumentReferenceDTO => CommonUtils.buildModelStrict(DocumentReferenceDTO, { kb, externalId });
+        const ranked = (kb: string, externalId: string, distance: number, dependsOn: DocumentReferenceDTO[] = [reference('a', 'x.md')]): RankedDependent => ({
+            document: CommonUtils.buildModelStrict(DocumentDependentDTO, { kb, externalId, title: 'T', metadata: { type: 'spec' }, dependsOn }),
+            distance
+        });
+
+        it('names knowledge bases by link id and sorts by distance, knowledge base and path, `via` too', () => {
+            const response = mapper.impactToResponse([
+                ranked('a', 'far.md', 2, [reference('a', 'n.md'), reference('a', 'm.md'), reference('b', 'n.md')]),
+                ranked('a', 'n.md', 1),
+                ranked('a', 'm.md', 1),
+                ranked('b', 'n.md', 1)
+            ], linkIds, new Set(['a', 'b']), false);
+
+            expect(response).toBeInstanceOf(DocumentsImpactGetResponse);
+            expect(response.dependents[0]).toBeInstanceOf(DocumentDependent);
+            expect(response.dependents.map(({ kb, id, distance }) => [kb, id, distance])).toEqual([
+                ['y-link', 'n.md', 1],
+                ['z-link', 'm.md', 1],
+                ['z-link', 'n.md', 1],
+                ['z-link', 'far.md', 2]
+            ]);
+            expect(response.dependents[3].via).toEqual([{ kb: 'y-link', id: 'n.md' }, { kb: 'z-link', id: 'm.md' }, { kb: 'z-link', id: 'n.md' }]);
+        });
+
+        it('carries metadata only when asked for, and nothing but ids of a knowledge base the caller may not read', () => {
+            const dependents = [ranked('a', 'm.md', 1), ranked('b', 'n.md', 2)];
+            const [plain] = mapper.impactToResponse(dependents, linkIds, new Set(['a']), false).dependents;
+            const [visible, hidden] = mapper.impactToResponse(dependents, linkIds, new Set(['a']), true).dependents;
+
+            expect([plain.title, plain.metadata]).toEqual(['T', undefined]);
+            expect(visible.metadata).toEqual({ type: 'spec' });
+            expect(hidden).toEqual({ kb: 'y-link', id: 'n.md', title: null, distance: 2, via: [{ kb: 'z-link', id: 'x.md' }], metadata: null });
         });
     });
 

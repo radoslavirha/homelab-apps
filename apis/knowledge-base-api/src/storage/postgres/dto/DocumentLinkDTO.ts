@@ -14,4 +14,6 @@ export class DocumentLinkDTO {
     @Property() public origin: string;
     /** What the target was at index time: `internal`, `kb`, `external` or `outside-mirror`. */
     @Property() public state: string;
+    /** Whether the source document declares that it depends on the target. */
+    @Property() public dependency: boolean;
 }

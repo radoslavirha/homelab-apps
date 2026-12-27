@@ -2,12 +2,13 @@ import { Authenticate } from '@radoslavirha/tsed-auth';
 import { Controller, ProviderScope, Scope } from '@tsed/di';
 import { BadRequest, Conflict, Forbidden, NotFound, NotImplemented, ServiceUnavailable } from '@tsed/exceptions';
 import { BodyParams, HeaderParams, QueryParams } from '@tsed/platform-params';
-import { CollectionOf, Delete, Description, Example, Get, Integer, Max, Min, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
+import { CollectionOf, Delete, Description, Example, Get, Integer, Max, MaxItems, Min, MinItems, MinLength, Pattern, Put, Required, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { DocumentsDeleteHandler } from '../handlers/DocumentsDeleteHandler.js';
 import { DocumentsFacetsGetHandler } from '../handlers/DocumentsFacetsGetHandler.js';
 import { DocumentsGetHandler } from '../handlers/DocumentsGetHandler.js';
 import { DocumentsGraphGetHandler } from '../handlers/DocumentsGraphGetHandler.js';
+import { DocumentsImpactGetHandler } from '../handlers/DocumentsImpactGetHandler.js';
 import { DocumentsLinksGetHandler } from '../handlers/DocumentsLinksGetHandler.js';
 import { DocumentsListGetHandler } from '../handlers/DocumentsListGetHandler.js';
 import { DocumentsPutHandler } from '../handlers/DocumentsPutHandler.js';
@@ -18,6 +19,7 @@ import { DocumentsDeleteResponse } from '../models/DocumentsDeleteResponse.js';
 import { DocumentsFacetsGetResponse } from '../models/DocumentsFacetsGetResponse.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
+import { DocumentsImpactGetResponse } from '../models/DocumentsImpactGetResponse.js';
 import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import { DocumentsPutRequest } from '../models/DocumentsPutRequest.js';
@@ -40,7 +42,8 @@ export class DocumentsController {
         private readonly deleteHandler: DocumentsDeleteHandler,
         private readonly linksHandler: DocumentsLinksGetHandler,
         private readonly graphHandler: DocumentsGraphGetHandler,
-        private readonly facetsHandler: DocumentsFacetsGetHandler
+        private readonly facetsHandler: DocumentsFacetsGetHandler,
+        private readonly impactHandler: DocumentsImpactGetHandler
     ) {}
 
     @Get('/')
@@ -130,6 +133,40 @@ export class DocumentsController {
         include?: string
     ): Promise<DocumentsLinksGetResponse> {
         return this.linksHandler.execute(id, kb, include);
+    }
+
+    @Get('/impact')
+    @Description('Every document that depends on the given ones, directly or through others, across all knowledge bases: what to check before changing them. Follows only the dependencies that documents declare under the frontmatter keys their knowledge base names in `impact.keys` of its `kb.yaml`, never a mention in the text. An empty list means that no indexed document declares one. 404 naming the ids the knowledge base does not hold; 501 when it does not configure impact.')
+    @Returns(200, DocumentsImpactGetResponse)
+    @Returns(Forbidden.STATUS, Forbidden)
+    @Returns(BadRequest.STATUS, BadRequest)
+    @Returns(NotFound.STATUS, NotFound)
+    @Returns(NotImplemented.STATUS, NotImplemented)
+    @Returns(ServiceUnavailable.STATUS, ServiceUnavailable)
+    public impact(
+        @Description('Repeatable: the ids (externalId, without an anchor) of the documents to change.')
+        @Required()
+        @CollectionOf(String)
+        @MinLength(1)
+        @MinItems(1)
+        @MaxItems(100)
+        @Example(['content/rules/order-limit.md'])
+        @QueryParams('id')
+        ids: string[],
+
+        @Description('Id of the knowledge base that holds them: one, not a list.')
+        @Required()
+        @Pattern(KNOWLEDGE_BASE_ID_PATTERN)
+        @Example('development')
+        @QueryParams('kb')
+        kb: string,
+
+        @Description('`metadata` adds the frontmatter of each dependent, null when the caller may not read its knowledge base.')
+        @Example('metadata')
+        @QueryParams('include')
+        include?: string
+    ): Promise<DocumentsImpactGetResponse> {
+        return this.impactHandler.execute(kb, ids, include);
     }
 
     @Get('/graph')

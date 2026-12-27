@@ -1,15 +1,19 @@
 import { CommonUtils, MappingUtils, ObjectUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
 import { DocumentBacklink } from '../models/DocumentBacklink.js';
+import { DocumentDependent } from '../models/DocumentDependent.js';
 import { type DeadLinkReason, DocumentForwardLink } from '../models/DocumentForwardLink.js';
 import { DocumentListItem } from '../models/DocumentListItem.js';
+import { DocumentReference } from '../models/DocumentReference.js';
 import { DocumentsGetResponse } from '../models/DocumentsGetResponse.js';
 import { DocumentsGraphGetResponse } from '../models/DocumentsGraphGetResponse.js';
+import { DocumentsImpactGetResponse } from '../models/DocumentsImpactGetResponse.js';
 import { DocumentsLinksGetResponse } from '../models/DocumentsLinksGetResponse.js';
 import { DocumentsListGetResponse } from '../models/DocumentsListGetResponse.js';
 import { GraphHub } from '../models/GraphHub.js';
 import { GraphLink } from '../models/GraphLink.js';
 import { GraphNode } from '../models/GraphNode.js';
+import type { RankedDependent } from '../services/ImpactService.js';
 import type { LinkEdge } from '../services/LinkExtractorService.js';
 import type { LinkGraph } from '../services/LinkGraphService.js';
 import type { SourceDocument } from '../sources/SourceDocument.js';
@@ -18,13 +22,15 @@ import type { DocumentForwardLinkDTO } from '../storage/postgres/dto/DocumentFor
 import { DocumentDTO } from '../storage/postgres/dto/DocumentDTO.js';
 import { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
 import type { DocumentListItemDTO } from '../storage/postgres/dto/DocumentListItemDTO.js';
+import type { DocumentReferenceDTO } from '../storage/postgres/dto/DocumentReferenceDTO.js';
 import type { KnowledgeBaseLinkId, LinkInclude } from '../storage/postgres/DocumentRepository.js';
 
 /**
  * A document between its three shapes: as a source reports it, as it is stored, and as
  * `GET /documents` returns it — a stored listing row as `GET /documents/list` returns it, and
  * the links extracted from a document as they are stored and as `GET /documents/links` returns them,
- * and the link graph as `GET /documents/graph` returns it.
+ * the link graph as `GET /documents/graph` returns it, and the dependents of documents as
+ * `GET /documents/impact` returns them.
  * Read-only towards the API — nothing maps a response back into storage, because no endpoint
  * writes documents.
  */
@@ -53,7 +59,8 @@ export class DocumentMapper extends MappingUtils {
             url: edge.state === 'external' ? edge.target : null,
             anchor: edge.anchor,
             origin: edge.origin,
-            state: edge.state
+            state: edge.state,
+            dependency: edge.dependency
         }));
     }
 
@@ -111,6 +118,43 @@ export class DocumentMapper extends MappingUtils {
             orphans: [...graph.orphans],
             hubs: graph.hubs.map((hub) => CommonUtils.buildModelStrict(GraphHub, { id: hub.id, in: hub.in }))
         });
+    }
+
+    /** Nearest first, then by knowledge base and path as the response names them. */
+    public impactToResponse(
+        dependents: readonly RankedDependent[],
+        linkIds: readonly KnowledgeBaseLinkId[],
+        readable: ReadonlySet<string>,
+        withMetadata: boolean
+    ): DocumentsImpactGetResponse {
+        const byKb = new Map(linkIds.map((entry) => [entry.kb, entry.linkId]));
+
+        return CommonUtils.buildModelStrict(DocumentsImpactGetResponse, {
+            dependents: dependents.map(({ document, distance }) => {
+                const visible = readable.has(document.kb);
+
+                return CommonUtils.buildModelStrict(DocumentDependent, {
+                    ...this.storageToReference(document, byKb),
+                    title: visible ? document.title : null,
+                    distance,
+                    via: document.dependsOn.map((target) => this.storageToReference(target, byKb)).sort((a, b) => this.compareReferences(a, b)),
+                    metadata: withMetadata ? (visible ? document.metadata! : null) : undefined
+                });
+            }).sort((a, b) => a.distance - b.distance || this.compareReferences(a, b))
+        });
+    }
+
+    private storageToReference(document: DocumentReferenceDTO, byKb: ReadonlyMap<string, string>): DocumentReference {
+        return CommonUtils.buildModelStrict(DocumentReference, { kb: byKb.get(document.kb)!, id: document.externalId });
+    }
+
+    /** By code unit, so that the order does not depend on a locale. */
+    private compareReferences(a: DocumentReference, b: DocumentReference): number {
+        if (a.kb !== b.kb) {
+            return a.kb < b.kb ? -1 : 1;
+        }
+
+        return a.id < b.id ? -1 : Number(a.id > b.id);
     }
 
     /** Title, and the extras asked for: all null for a document the caller may not read, and for a link with none behind it. */

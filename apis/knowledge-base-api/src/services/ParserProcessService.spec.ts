@@ -26,9 +26,10 @@ describe('ParserProcessService', () => {
         roots: { contentRoot: 'content/', mirrorRoot: 'mirror/' },
         maxChars: 3000,
         overlapChars: 0,
-        withLinks: true
+        withLinks: true,
+        impactKeys: ['needs']
     });
-    const NOTE = input('---\ntype: gotcha\n---\n# Note\n\n## Fact\n\nSee [b](b.md).\n');
+    const NOTE = input('---\ntype: gotcha\nneeds: c.md\n---\n# Note\n\n## Fact\n\nSee [b](b.md).\n');
 
     /** The processes started so far, oldest first. `workerpool` does not type them. */
     const processes = (): ChildProcess[] => vi.mocked(workerpool.pool).mock.settledResults

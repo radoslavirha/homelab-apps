@@ -38,6 +38,7 @@ export class TestSeed {
             anchor: null,
             origin: 'body',
             state: 'internal',
+            dependency: false,
             ...overrides
         });
     }

@@ -73,7 +73,8 @@ export class DocumentValidationService {
             roots: { contentRoot: settings.contentRoot, mirrorRoot: settings.mirrorRoot },
             maxChars: kb.chunking.maxChars,
             overlapChars: kb.chunking.overlapChars,
-            withLinks: true
+            withLinks: true,
+            impactKeys: settings.impactKeys ?? []
         }));
 
         this.refuse(secret, id);
