@@ -18,7 +18,7 @@ hidden; a link to a document that does not exist is marked missing.
 
 The knowledge base filter is always there. **+ Filter** adds one on a field of the documents: the UI asks
 `GET /documents/facets` for the keys of `metadata` (frontmatter) and `computed`, and offers each key that
-lists its values (a key with too many values is not offered). Each filter in use is a pill that opens its
+lists its values (a key with too many values is not offered, nor is an empty or blank value). Each filter in use is a pill that opens its
 values and has a button to remove it. A filter without a value lets everything through and is not kept. Several values of one filter mean
 any of them, several filters mean all of them. The picks are sent to the API as `filter` parameters, which returns only the matching documents, so a
 link to a filtered-out document is gone. **Display**, beside the dead links, switches what else is drawn: knowledge bases without
