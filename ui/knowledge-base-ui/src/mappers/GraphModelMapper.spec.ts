@@ -67,4 +67,14 @@ describe('GraphModelMapper', () => {
             { source: 'computed', key: 'path', distinct: 900, values: undefined }
         ]);
     });
+
+    it('leaves out the values the API refuses as a filter, the empty and the blank ones', () => {
+        const facets = new GraphModelMapper().toFacets({
+            facets: [
+                { source: 'metadata', key: 'owner', distinct: 3, values: [{ value: 'jdoe', documents: 1 }, { value: '', documents: 1 }, { value: '  ', documents: 1 }] }
+            ]
+        });
+
+        expect(facets[0]?.values).toEqual(['jdoe']);
+    });
 });

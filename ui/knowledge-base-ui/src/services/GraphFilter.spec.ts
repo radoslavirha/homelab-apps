@@ -91,6 +91,11 @@ describe('GraphFilter', () => {
             ];
             expect(filter.options(model, facets)).toEqual({ kbs: ['development', 'homelab'], facets: [facets[0]] });
         });
+
+        it('leaves out a facet without any value to pick', () => {
+            const facets = [{ source: 'metadata' as const, key: 'owner', distinct: 1, values: [] }];
+            expect(filter.options(model, facets).facets).toEqual([]);
+        });
     });
 
     describe('offered', () => {
