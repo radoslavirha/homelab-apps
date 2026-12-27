@@ -1,3 +1,5 @@
+export { CrashHandler } from './CrashHandler.js';
+export type { CrashEvent, CrashHandlerOptions, CrashLogger } from './CrashHandler.js';
 export { HEALTH_CHECKS } from './HEALTH_CHECKS.js';
 export { HealthCheckService } from './HealthCheckService.js';
 export { HEALTH_CONTENT_TYPE, HealthController } from './HealthController.js';

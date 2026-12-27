@@ -1,5 +1,5 @@
 import { Platform, ServerConfiguration } from '@radoslavirha/tsed-platform';
-import { createShutdownHandler } from '@radoslavirha/tsed-health';
+import { CrashHandler, createShutdownHandler } from '@radoslavirha/tsed-health';
 import { openTelemetry } from '@radoslavirha/otel';
 import { SwaggerConfig, SwaggerDocumentConfig, SwaggerProvider, SwaggerSecurityScheme } from '@radoslavirha/tsed-swagger';
 import { CommonUtils, ObjectUtils } from '@radoslavirha/utils';
@@ -90,18 +90,9 @@ try {
 
     SIG_EVENTS.forEach((evt) => process.on(evt, shutdown));
 
-    ['uncaughtException', 'unhandledRejection'].forEach((evt) =>
-        process.on(evt, async (error) => {
-            logger.error(error.message, {
-                event: 'SERVER_' + evt.toUpperCase(),
-                stack: error.stack
-            });
-            await platform.stop();
-            // The crash's own telemetry is the most valuable trace this process will
-            // produce, and it is the one sitting unflushed in the batch queues.
-            await openTelemetry.shutdown();
-        })
-    );
+    // The crash's own telemetry is the most valuable trace this process will produce, and it
+    // is the one sitting unflushed in the batch queues.
+    new CrashHandler({ platform, logger, onStopped: () => openTelemetry.shutdown() }).register();
 } catch (error) {
     logger.error('Bootstrap failed.', { error: error });
     process.exit(1);

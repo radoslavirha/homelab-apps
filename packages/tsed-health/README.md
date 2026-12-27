@@ -1,14 +1,15 @@
 ---
 type: component
 component: "@radoslavirha/tsed-health"
-description: "Kubernetes probe endpoints for a Ts.ED API backed by a DI-registered check registry, plus a graceful-shutdown drain."
+description: "Kubernetes probe endpoints for a Ts.ED API backed by a DI-registered check registry, plus a graceful-shutdown drain and a crash handler."
 tags: [health, tsed, kubernetes, mongodb]
 ---
 
 # @radoslavirha/tsed-health
 
 Kubernetes probe endpoints for a Ts.ED API — `/health/live`, `/health/ready` and
-`/health` — backed by a DI-registered check registry, plus a graceful-shutdown drain.
+`/health` — backed by a DI-registered check registry, plus a graceful-shutdown drain and a crash
+handler.
 
 Semantics live in [`@radoslavirha/health`](../health) and are re-exported here, so an app
 needs only this package.
@@ -64,12 +65,14 @@ import './health/index.js';   // side-effect import: this is what registers the 
 Mount at `/`, **never** under a version prefix — the probe path must be identical across
 apps or the chart's probe block stops being copy-paste.
 
-**3. Drain on SIGTERM** in `index.ts`:
+**3. Drain on SIGTERM and handle crashes** in `index.ts`:
 
 ```ts
 const shutdown = createShutdownHandler(platform);
 ['SIGHUP', 'SIGINT', 'SIGQUIT', 'SIGUSR1', 'SIGUSR2', 'SIGTERM']
   .forEach((evt) => process.on(evt, shutdown));
+
+new CrashHandler({ platform, logger, onStopped: () => openTelemetry.shutdown() }).register();
 ```
 
 **4. Override `HealthCheckService`** to supply configuration — same idiom as `LoggerProvider`:
@@ -228,3 +231,10 @@ Two details that are easy to get wrong if you reimplement this:
   the loop alive in the case this guards is exactly what the deadline exists to end.
 - **It is cleared in a `finally`.** A teardown that throws must not leave a timer that ends
   the process seconds later, from nowhere, after the caller has already handled the error.
+
+## Crashes
+
+`CrashHandler` takes `uncaughtException` and `unhandledRejection`: it logs the crash as
+`SERVER_UNCAUGHTEXCEPTION` or `SERVER_UNHANDLEDREJECTION`, stops the platform without a drain, then runs
+`onStopped`. Do not write this handler by hand: anything can be thrown, `Promise.reject()` arrives as
+`undefined`, and reading `.message` of it replaces the crash in the log with a `TypeError` of the handler.

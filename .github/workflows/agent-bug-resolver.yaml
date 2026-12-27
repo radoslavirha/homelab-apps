@@ -13,8 +13,11 @@ on:
     types: [labeled]
 
 # A run that outlasts its slot queues the next one instead of overlapping it.
+# Any label on any issue takes a place here too. Without `queue: max` only one
+# run waits, and a newer one cancels it.
 concurrency:
   group: agent-bug-resolver
+  queue: max
 
 permissions:
   contents: read

@@ -25,6 +25,8 @@ import type { PostgresMigratorOptions } from './PostgresMigratorOptions.js';
  * so every runner on the database, this one or an older app's, excludes the others.
  * `lock_timeout` bounds that wait too: a runner that waits longer for another runner's lock
  * fails with "canceling statement due to lock timeout" and applies nothing.
+ * Without migration files it applies nothing and does not start the runner, which fails on a
+ * folder that does not exist.
  *
  * **`pending` and `verify`** read the table directly and run `MigrationOrderCheck`, so a pod in
  * `VERIFY` catches a migration merged late with a name that sorts before an applied one, as the
@@ -65,8 +67,8 @@ export class PostgresMigrator implements Migrator {
         const started = Date.now();
 
         try {
-            const run = await this.withSession((client) => runner(this.runnerOptions(client)));
-            const applied = run.map((migration) => migration.name);
+            const files = await this.files.list(this.options.directory);
+            const applied = CommonUtils.isEmpty(files) ? [] : await this.run();
 
             this.events.emit({ type: MigrationEventType.RunFinished, applied, durationMs: Date.now() - started });
 
@@ -91,6 +93,12 @@ export class PostgresMigrator implements Migrator {
         }
 
         return { applied, ahead: applied.filter((name) => !known.has(name)) };
+    }
+
+    private async run(): Promise<string[]> {
+        const migrations = await this.withSession((client) => runner(this.runnerOptions(client)));
+
+        return migrations.map((migration) => migration.name);
     }
 
     /** Applied names from the table, pending names from the folder; fails when they are out of order. */

@@ -1,6 +1,10 @@
+import path from 'node:path';
 import { Logger } from '@radoslavirha/tsed-logger';
+import { PostgresMigrator } from '@radoslavirha/tsed-migrations/postgres';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PostgresMigrationsService } from '../services/PostgresMigrationsService.js';
+import { PostgresConnectionOptions } from '../storage/postgres/PostgresConnectionOptions.js';
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { MigrateCommand } from './MigrateCommand.js';
 
@@ -32,6 +36,19 @@ describe('MigrateCommand', () => {
             migrations: [],
             reconciled: ['model-indexes', 'knowledge-bases']
         });
+    });
+
+    it('up without a migrations folder applies nothing and warns with the folder', async () => {
+        expect.assertions(2);
+        const directory = path.join(PostgresMigrationsService.DIRECTORY, 'missing');
+        const connection = PlatformTest.get<PostgresConnectionOptions>(PostgresConnectionOptions).client();
+        vi.spyOn(PlatformTest.get<PostgresMigrationsService>(PostgresMigrationsService), 'createMigrator')
+            .mockImplementation((events) => new PostgresMigrator({ connection, directory, events }));
+        const warn = vi.spyOn(PlatformTest.get<Logger>(Logger), 'warn');
+
+        await expect(command.up()).resolves.toEqual({ applied: [] });
+
+        expect(warn).toHaveBeenCalledWith('The migrations folder does not exist; read as holding none.', { event: 'DB_MIGRATION', directory });
     });
 
     it('up creates a missing HNSW index again', async () => {
