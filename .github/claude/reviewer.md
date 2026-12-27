@@ -98,7 +98,8 @@ difference: `fix`, with the lines the command does not produce.
 # Answer
 - `merge`: five times yes. You would defend this change to the owner without having asked.
 - `not-worth-it`: 1 is no.
-- `fix`: 4 or 5 is no, and the author can repair it without a decision by the owner.
+- `fix`: 4 or 5 is no, and the author can repair it without a decision by the owner. It gets one
+  round, with your findings as its only instruction: name everything at once.
 - `owner`: 2 or 3 is no, or anything is unsure. Ask one question that the owner can answer
   without opening the code: the situation, the options, and what you would do.
 

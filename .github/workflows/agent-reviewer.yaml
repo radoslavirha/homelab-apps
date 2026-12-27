@@ -3,9 +3,10 @@ name: Agent reviewer
 
 # A second agent judges the pull requests of the first: another model, a fresh
 # context, a prompt of its own and a token that can only read.
+# What follows from the verdict is plain code, without a model.
 # The repository variable AGENT_MERGE switches it: `off` or unset, nothing runs;
-# `trial`, the verdict is a comment and nothing else happens. `on` does the same
-# as `trial` as long as nothing here merges.
+# `trial`, the verdict is a comment and nothing else happens; `on`, the job `act`
+# merges, closes, or sends to repair. Into the branch agent-test, `trial` acts too.
 # yamllint disable-line rule:truthy
 on:
   # After the checks of an agent's branch. Runs from main, whatever the branch holds.
@@ -40,6 +41,7 @@ jobs:
     outputs:
       pr: ${{ steps.pick.outputs.pr }}
       issue: ${{ steps.pick.outputs.issue }}
+      into: ${{ steps.pick.outputs.into }}
       base: ${{ steps.pick.outputs.base }}
       commit: ${{ steps.pick.outputs.commit }}
       patch: ${{ steps.pick.outputs.patch }}
@@ -189,15 +191,80 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Comment on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           ANSWER: ${{ needs.review.outputs.answer }}
           PR: ${{ needs.pick.outputs.pr }}
+          BASE: ${{ needs.pick.outputs.base }}
           COMMIT: ${{ needs.pick.outputs.commit }}
           PATCH: ${{ needs.pick.outputs.patch }}
+          MODE: ${{ (vars.AGENT_MERGE == 'on' || needs.pick.outputs.into == 'agent-test') && 'on' || 'trial' }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          body=$(.github/actions/agent-setup/review-comment.sh "$COMMIT" "$PATCH" "$RUN" <<<"$ANSWER")
+          git fetch --quiet origin "$COMMIT"
+          labels=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')
+          mapfile -t labels <<<"$labels"
+          reasons=$(.github/actions/agent-setup/merge-rules.sh "$BASE" "$COMMIT" "${labels[@]}")
+          body=$(.github/actions/agent-setup/review-comment.sh "$COMMIT" "$PATCH" "$RUN" "$MODE" "$reasons" <<<"$ANSWER")
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$body"
+
+  # Also without a new verdict: a pull request may have waited for its checks, for an
+  # update of its branch, or for a run that failed.
+  act:
+    name: Act on the verdicts
+    needs: [pick, review, comment]
+    if: ${{ !cancelled() && needs.pick.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the key of the App that may merge, and gives it to main only.
+    environment:
+      name: agent-merge
+      deployment: false
+    # As github-actions: the comments, the labels, closing, and starting the feedback agent.
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: write
+      checks: read
+      statuses: read
+    steps:
+      # Brings a branch up to date. A push with the token of the workflow would start no checks.
+      - name: Create agent token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Create merge token
+        id: merge-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.AGENT_MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_MERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      # main, and nothing of a pull request is ever checked out here.
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+      - name: Act on the verdicts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_TOKEN: ${{ steps.merge-token.outputs.token }}
+          MERGE_METHOD: squash
+          AGENT_MERGE: ${{ vars.AGENT_MERGE }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          AGENT_BOT_NAME: ${{ steps.app-token.outputs.app-slug }}[bot]
+        run: |
+          id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "$AGENT_BOT_NAME"
+          git config user.email "$id+$AGENT_BOT_NAME@users.noreply.github.com"
+          .github/actions/agent-setup/review-act.sh

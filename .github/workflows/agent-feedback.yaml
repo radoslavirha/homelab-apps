@@ -2,18 +2,28 @@
 name: Agent feedback
 
 # The owner's comments on agent issues and reviews on agent PRs start a run
-# right away, instead of waiting for the next scheduled resolver.
+# right away, instead of waiting for the next scheduled resolver. The agent
+# reviewer starts one to have a pull request repaired.
 # yamllint disable-line rule:truthy
 on:
   issue_comment:
     types: [created]
   pull_request_review:
     types: [submitted]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Agent pull request to repair
+        type: number
+        required: true
+
+# agent-pulls.sh finds by this name what is being worked on.
+run-name: 'Agent feedback #${{ github.event.issue.number || github.event.pull_request.number || inputs.pr }}'
 
 # One run per issue or PR at a time; later comments queue behind it. Without
 # `queue: max` only one run waits, and a newer comment cancels it.
 concurrency:
-  group: agent-feedback-${{ github.event.issue.number || github.event.pull_request.number }}
+  group: agent-feedback-${{ github.event.issue.number || github.event.pull_request.number || inputs.pr }}
   queue: max
 
 permissions:
@@ -24,9 +34,12 @@ jobs:
     name: Act on owner feedback
     # The repo is public: only the owner's comments may start a run that holds
     # secrets. The agent's own comments come from its bot, so they never match.
+    # Only the owner and the reviewer's workflow can dispatch: the agents' token
+    # may not start workflows.
     # The E2E check comments as the owner; its marker keeps a result from starting a run.
     if: >-
-      (github.event_name == 'issue_comment'
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'issue_comment'
         && github.event.comment.user.login == 'radoslavirha'
         && !contains(github.event.comment.body, '<!-- e2e-check')
         && (contains(github.event.issue.labels.*.name, 'agent-found')
@@ -64,13 +77,16 @@ jobs:
         id: target
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-          IS_PR: ${{ (github.event.issue.pull_request || github.event.pull_request) && 'true' || 'false' }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || inputs.pr }}
+          IS_PR: ${{ (github.event.issue.pull_request || github.event.pull_request || inputs.pr) && 'true' || 'false' }}
         run: |
           echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
           if [ "$IS_PR" = true ]; then
             echo "kind=pull request" >> "$GITHUB_OUTPUT"
-            echo "ref=$(gh pr view "$NUMBER" -R "$GITHUB_REPOSITORY" --json headRefName -q .headRefName)" >> "$GITHUB_OUTPUT"
+            # The name of a fork's branch would mean another branch here.
+            ref=$(gh pr view "$NUMBER" -R "$GITHUB_REPOSITORY" --json headRefName,isCrossRepository \
+              -q 'select(.isCrossRepository | not) | .headRefName')
+            echo "ref=${ref:?is from a fork}" >> "$GITHUB_OUTPUT"
           else
             echo "kind=issue" >> "$GITHUB_OUTPUT"
           fi
@@ -101,10 +117,12 @@ jobs:
           github_token: ${{ steps.app-token.outputs.token }}
           bot_id: ${{ steps.setup.outputs.bot-id }}
           bot_name: ${{ steps.setup.outputs.bot-name }}
+          # The reviewer's workflow starts the repair of a pull request as this bot.
+          allowed_bots: github-actions
           display_report: false
           # The action never trusts a bot as a PR's author and would deny pnpm, node and bash, so
-          # the agent could not test its own PRs. Only the owner's comment or review starts this
-          # job, and the action skips PRs from forks.
+          # the agent could not test its own PRs. Only the owner and the reviewer's workflow start
+          # this job, and never for a fork.
           restrict_untrusted_prs: "false"
           prompt: |
             ${{ steps.setup.outputs.prompt }}
@@ -113,7 +131,7 @@ jobs:
             - Repository: ${{ github.repository }}
             - Target: ${{ steps.target.outputs.kind }} #${{ steps.target.outputs.number }}
             - Event: ${{ github.event_name }}
-            - Comment or review id: ${{ github.event.comment.id || github.event.review.id }}
+            - Comment or review id: ${{ github.event.comment.id || github.event.review.id || 'none' }}
           settings: '{"env":{"BASH_DEFAULT_TIMEOUT_MS":"600000"}}'
           claude_args: |
             --model claude-sonnet-5-6
