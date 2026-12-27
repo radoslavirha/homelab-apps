@@ -41,7 +41,7 @@ export class GraphFilter {
     public options(model: GraphModel, facets: readonly Facet[]): GraphFilterOptions {
         return {
             kbs: this.knowledgeBases(model),
-            facets: facets.filter(facet => facet.values !== undefined)
+            facets: facets.filter(facet => facet.values !== undefined && facet.values.length > 0)
         };
     }
 
