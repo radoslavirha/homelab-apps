@@ -31,6 +31,9 @@ outputs:
   claude-args:
     description: Claude arguments for the tools and MCP servers of the run
     value: ${{ steps.claude-args.outputs.args }}
+  knowledge-bases:
+    description: '`complete` when every knowledge base answered, else `incomplete`'
+    value: ${{ steps.claude-args.outputs.knowledge-bases }}
   prompt:
     description: Prompt text, with the rules all agents share
     value: ${{ steps.prompt.outputs.text }}
@@ -112,7 +115,7 @@ runs:
       run: |
         dir="$RUNNER_TEMP/agent"
         mkdir -p -m 700 "$dir"
-        for script in agent-search agent-thread knowledge-base-headers; do
+        for script in agent-search agent-thread knowledge-base-headers review-answer; do
           install -m 700 "$GITHUB_ACTION_PATH/$script.sh" "$dir/$script"
         done
         umask 077

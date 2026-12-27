@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Print an issue or pull request with what the owner and the agents' bot wrote in it.
+# Print an issue or pull request with what the owner and the agents' bot wrote in it, and the
+# reviewer's verdicts, which a workflow of the repository posts.
 # The repositories are public and the agents hold credentials, so text from anyone
 # else is left out, and only counted. So is the body of a Renovate pull request: it runs
 # with the owner's account, but quotes the release notes of other projects.
@@ -47,7 +48,8 @@ fi
 jq -rn --arg owner "$GITHUB_REPOSITORY_OWNER" --arg bot "$AGENT_BOT_NAME" --arg branch "$branch" \
   --slurpfile issue <(echo "$issue") --slurpfile comments <(echo "$comments") \
   --slurpfile reviews <(echo "$reviews") --slurpfile review_comments <(echo "$review_comments") '
-  def trusted: .user.login as $login | $login == $owner or $login == $bot;
+  def trusted: .user.login as $login | $login == $owner or $login == $bot
+    or ($login == "github-actions[bot]" and ((.body // "") | startswith("<!-- agent-review ")));
   def text: if (.body // "") == "" then "(no text)" else .body end;
   $issue[0] as $i
   | ($comments[0] | map(. + {kind: "Comment", at: .created_at}))
