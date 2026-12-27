@@ -588,6 +588,25 @@ describe('<App />', () => {
 
             expect(await screen.findByRole('button', { name: 'to B' })).toBeInTheDocument();
         });
+
+        it('stays usable after an empty facet value was picked, which the API refuses as a filter', async () => {
+            expect.assertions(1);
+            useAuth.mockReturnValue(session);
+            window.localStorage.setItem(SAVED, 'metadata.owner=');
+            const owners = { facets: [{ source: 'metadata', key: 'owner', distinct: 2, values: [{ value: 'jdoe', documents: 1 }, { value: '', documents: 1 }] }] };
+            // As GraphFilterParser of knowledge-base-api: a filter without a value is a 400.
+            const refused = (url: string | URL | Request) => new URL(String(url)).searchParams.getAll('filter').some(filter => filter.endsWith(':'));
+            const fetchMock = vi.fn<typeof fetch>().mockImplementation(url => refused(url)
+                ? Promise.resolve(new Response('Invalid filter "metadata.owner:"', { status: 400 }))
+                : serve(url, docKnowledgeBases, owners, twoDocs));
+            Object.assign(globalThis, { fetch: fetchMock });
+            renderApp();
+
+            await vi.waitFor(() => {
+                if (screen.queryByText('Loading…') !== null) throw new Error('The page still loads');
+            });
+            expect(screen.queryByRole('alert')?.textContent).toBeUndefined();
+        });
     });
 
     describe('sign-in with an API key', () => {

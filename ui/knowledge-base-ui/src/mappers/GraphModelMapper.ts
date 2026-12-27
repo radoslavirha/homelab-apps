@@ -23,7 +23,8 @@ export class GraphModelMapper {
             source: dto.source,
             key: dto.key,
             distinct: dto.distinct,
-            values: dto.values?.map(({ value }) => value)
+            // The API refuses a filter with a blank value, so none is offered.
+            values: dto.values?.map(({ value }) => value).filter(value => value.trim() !== '')
         }));
     }
 
