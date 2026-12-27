@@ -12,6 +12,7 @@ import type { MetadataFilter } from '../../models/MetadataFilter.js';
 import type { ChunkDTO } from './dto/ChunkDTO.js';
 import { DocumentBacklinkDTO } from './dto/DocumentBacklinkDTO.js';
 import { DocumentForwardLinkDTO } from './dto/DocumentForwardLinkDTO.js';
+import { DocumentDependentDTO } from './dto/DocumentDependentDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
 import { DocumentGraphLinkDTO } from './dto/DocumentGraphLinkDTO.js';
 import { DocumentGraphNodeDTO } from './dto/DocumentGraphNodeDTO.js';
@@ -301,6 +302,64 @@ export class DocumentRepository {
         );
 
         return Serializer.deserializeArray(rows, DocumentBacklinkDTO);
+    }
+
+    /** Those of `externalIds` that are not indexed in `kb`, in the order given. */
+    public async missing(kb: string, externalIds: readonly string[]): Promise<string[]> {
+        const { rows } = await this.postgres.query<{ id: string }>(
+            `SELECT asked.id FROM unnest($2::text[]) WITH ORDINALITY AS asked(id, ord)
+             WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.kb = $1 AND d.external_id = asked.id)
+             ORDER BY asked.ord`,
+            [kb, externalIds]
+        );
+
+        return rows.map((row) => row.id);
+    }
+
+    /**
+     * The documents that depend on one of `externalIds` of `kb`, directly or through others, those
+     * asked about left out. Only links marked as dependencies are followed, backwards and across the
+     * knowledge bases in `linkIds`; a target is matched as in {@link backlinks}. The walk collects
+     * documents, not paths, so a cycle ends it. `metadata` only when `withMetadata`.
+     */
+    public async dependents(
+        kb: string,
+        externalIds: readonly string[],
+        linkIds: readonly KnowledgeBaseLinkId[],
+        withMetadata: boolean = false
+    ): Promise<DocumentDependentDTO[]> {
+        // `d` is the document the link `l` is written in, `t` the one it points at.
+        const matches = `l.dependency AND l.target = t.external_id AND d.kb = ANY($1::text[])
+                  AND CASE WHEN l.target_kb IS NULL THEN l.state = 'internal' AND t.kb = d.kb
+                           ELSE t.kb IN (SELECT m.kb FROM unnest($1::text[], $2::text[]) AS m(kb, link_id) WHERE m.link_id = l.target_kb)
+                      END`;
+        const { rows } = await this.postgres.query(
+            `WITH RECURSIVE affected(id) AS (
+                 SELECT d.id FROM documents d WHERE d.kb = $3 AND d.external_id = ANY($4::text[])
+                 UNION
+                 SELECT d.id
+                 FROM affected a
+                 JOIN documents t ON t.id = a.id
+                 JOIN document_links l ON l.target = t.external_id
+                 JOIN documents d ON d.id = l.source_document_id
+                 WHERE ${matches}
+             )
+             SELECT d.kb, d.external_id, d.title${withMetadata ? ', d.metadata' : ''},
+                    jsonb_agg(DISTINCT jsonb_build_object('kb', t.kb, 'external_id', t.external_id)) AS depends_on
+             FROM affected a
+             JOIN documents d ON d.id = a.id
+             JOIN document_links l ON l.source_document_id = d.id
+             JOIN documents t ON t.external_id = l.target
+             WHERE ${matches}
+               AND t.id <> d.id
+               AND t.id IN (SELECT id FROM affected)
+               AND NOT (d.kb = $3 AND d.external_id = ANY($4::text[]))
+             GROUP BY d.id
+             ORDER BY d.kb, d.external_id`,
+            [linkIds.map((entry) => entry.kb), linkIds.map((entry) => entry.linkId), kb, externalIds]
+        );
+
+        return Serializer.deserializeArray(rows, DocumentDependentDTO);
     }
 
     /**

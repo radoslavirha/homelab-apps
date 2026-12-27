@@ -376,6 +376,147 @@ describe('DocumentsController (integration)', () => {
         });
     });
 
+    describe('GET /documents/impact', () => {
+        const RULE = 'content/rules/limit.md';
+        const PROCESS = 'content/processes/checkout.md';
+        const SCREEN = 'content/screens/cart.md';
+
+        let request: SuperTest.Agent;
+        let sources: FakeSourceAdapterFactory;
+
+        const impact = async (query: Record<string, string | string[]>, token?: string): Promise<SuperTest.Response> =>
+            request.get('/documents/impact').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
+        /** Indexes these frontmatters under a `kb.yaml` with this `impact` block. */
+        const index = async (block: string, documents: Record<string, string>): Promise<void> => {
+            sources.adapter.seed('c2', 'kb.yaml', `id: development\n${block}`);
+            sources.adapter.next = {
+                upserts: Object.entries(documents).map(([id, frontmatter]) => TestFakes.sourceDocument(id, `---\n${frontmatter}\n---\n# ${id}\n`, { title: id })),
+                deletes: [],
+                cursor: 'c2',
+                complete: true
+            };
+            await PlatformTest.get<IndexingLoopService>(IndexingLoopService).run({ knowledgeBases: ['development'], full: false, manual: true });
+        };
+
+        beforeEach(async () => {
+            ({ request, sources } = await TestServers.indexed());
+        });
+        afterEach(async () => {
+            await PlatformTest.get<PostgresService>(PostgresService).query(`DELETE FROM knowledge_bases WHERE id = 'other'`);
+            await PlatformTest.reset();
+            vi.restoreAllMocks();
+        });
+
+        it('lists what depends on the documents, directly or through others, by the declared keys only', async () => {
+            expect.assertions(4);
+
+            await index('impact:\n  keys: [needs]\n', {
+                [RULE]: 'type: rule',
+                [PROCESS]: 'needs: "[[rules/limit]]"',
+                [SCREEN]: 'needs: ../processes/checkout.md',
+                'content/notes/mention.md': 'uses: ../rules/limit.md\nsuperseded_by: ../rules/limit.md'
+            });
+
+            const response = await impact({ kb: 'development', id: RULE });
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                dependents: [
+                    { kb: 'development', id: PROCESS, title: PROCESS, distance: 1, via: [{ kb: 'development', id: RULE }] },
+                    { kb: 'development', id: SCREEN, title: SCREEN, distance: 2, via: [{ kb: 'development', id: PROCESS }] }
+                ]
+            });
+            expect((await impact({ kb: 'development', id: [RULE, PROCESS] })).body.dependents).toEqual([
+                { kb: 'development', id: SCREEN, title: SCREEN, distance: 1, via: [{ kb: 'development', id: PROCESS }] }
+            ]);
+            expect((await impact({ kb: 'development', id: SCREEN })).body).toEqual({ dependents: [] });
+        });
+
+        it('goes through a knowledge base the caller may not read, showing its ids only', async () => {
+            expect.assertions(1);
+
+            await index('impact:\n  keys: []\n', { [RULE]: 'type: rule', [SCREEN]: 'type: screen' });
+
+            const configService = PlatformTest.get<ConfigService>(ConfigService);
+            const { config } = configService;
+            const [development] = config.knowledgeBases;
+            const { adapter } = sources;
+            const other = {
+                changes: adapter.changes,
+                head: (): Promise<string> => Promise.resolve('o1'),
+                file: (): Promise<{ content: string; version: string }> => Promise.resolve({ content: 'id: business\n', version: 'o1' })
+            };
+            const seed = (kb: string, id: string, target: DocumentLinkDTO): Promise<unknown> => PlatformTest.get<DocumentRepository>(DocumentRepository)
+                .upsert(TestSeed.documentDTO(id, { kb, metadata: { type: 'x' } }), 'english', [], [target], LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+
+            vi.spyOn(configService, 'config', 'get').mockReturnValue({
+                ...config,
+                knowledgeBases: [development, { ...development, id: 'other', roles: { READER: ['x'], EDITOR: ['x'], ADMIN: ['x'] } }]
+            });
+            vi.spyOn(sources, 'get').mockImplementation((...args: unknown[]) =>
+                (args[0] as KnowledgeBaseConfig).id === 'other' ? other : adapter);
+            await PlatformTest.get<PostgresService>(PostgresService).query(
+                `INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('other', 'GIT', 'english') ON CONFLICT DO NOTHING`
+            );
+            await seed('other', PROCESS, TestSeed.linkDTO(RULE, { targetKb: 'development', state: 'kb', dependency: true }));
+            await seed('development', SCREEN, TestSeed.linkDTO(PROCESS, { targetKb: 'business', state: 'kb', dependency: true }));
+
+            expect((await impact({ kb: 'development', id: RULE, include: 'metadata' })).body.dependents).toEqual([
+                { kb: 'business', id: PROCESS, title: null, distance: 1, via: [{ kb: 'development', id: RULE }], metadata: null },
+                { kb: 'development', id: SCREEN, title: SCREEN, distance: 2, via: [{ kb: 'business', id: PROCESS }], metadata: { type: 'x' } }
+            ]);
+        });
+
+        it('answers 501 without an impact block, never an empty list', async () => {
+            expect.assertions(2);
+
+            const response = await impact({ kb: 'development', id: CORPUS[0].externalId });
+
+            expect(response.status).toBe(501);
+            expect(response.body.message).toContain('Impact is not configured');
+        });
+
+        it('answers 404 naming the ids that are not indexed', async () => {
+            expect.assertions(2);
+
+            await index('impact:\n  keys: [needs]\n', { [RULE]: 'type: rule' });
+
+            const response = await impact({ kb: 'development', id: [RULE, 'content/gone.md', 'content/lost.md'] });
+
+            expect(response.status).toBe(404);
+            expect(response.body.message).toBe('Document not found: content/gone.md, content/lost.md');
+        });
+
+        it('takes 100 ids and no more', async () => {
+            expect.assertions(3);
+
+            const ids = Array.from({ length: 101 }, (_, position) => `content/n${position}.md`);
+
+            await index('impact:\n  keys: [needs]\n', { ...Object.fromEntries(ids.map((id) => [id, 'type: rule'])), [PROCESS]: 'needs: /n99.md' });
+
+            const response = await impact({ kb: 'development', id: ids.slice(0, 100) });
+
+            expect(response.status).toBe(200);
+            expect(response.body.dependents.map((found: { id: string }) => found.id)).toEqual([PROCESS]);
+            expect((await impact({ kb: 'development', id: ids })).status).toBe(400);
+        });
+
+        it('answers 400 without an id and for an unknown include, 404 for a knowledge base the caller may not read', async () => {
+            expect.assertions(4);
+
+            expect((await impact({ kb: 'development' })).status).toBe(400);
+            expect((await impact({ kb: 'development', id: '' })).status).toBe(400);
+            expect((await impact({ kb: 'development', id: RULE, include: 'content' })).status).toBe(400);
+            expect((await impact({ kb: 'nowhere', id: RULE })).status).toBe(404);
+        });
+
+        it('answers 403 without the reader level', async () => {
+            expect.assertions(1);
+
+            expect((await impact({ kb: 'development', id: RULE }, await TestTokens.with(DEVELOPMENT_ROLES.EDITOR))).status).toBe(403);
+        });
+    });
+
     describe('GET /documents/graph', () => {
         const URL = 'https://example.test/page';
 

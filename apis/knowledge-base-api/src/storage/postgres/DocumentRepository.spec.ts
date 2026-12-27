@@ -4,9 +4,11 @@ import { DOCUMENT_CHANGE_VALUE_UNCHANGED, DOCUMENT_CHANGE_VALUE_UPSERT } from '.
 import { LinkExtractorService } from '../../services/LinkExtractorService.js';
 import { MarkdownChunkerService } from '../../services/MarkdownChunkerService.js';
 import { TestSeed } from '../../test/TestSeed.js';
+import { DocumentDependentDTO } from './dto/DocumentDependentDTO.js';
 import { DocumentDTO } from './dto/DocumentDTO.js';
 import { DocumentGraphLinkDTO } from './dto/DocumentGraphLinkDTO.js';
 import { DocumentGraphNodeDTO } from './dto/DocumentGraphNodeDTO.js';
+import type { DocumentLinkDTO } from './dto/DocumentLinkDTO.js';
 import { DocumentListItemDTO } from './dto/DocumentListItemDTO.js';
 import { FacetValueDTO } from './dto/FacetValueDTO.js';
 import { DocumentRepository } from './DocumentRepository.js';
@@ -264,6 +266,109 @@ describe('DocumentRepository', () => {
             await documents.deleteAllExcept('development', ['content/b.md']);
 
             expect((await links()).map((link) => [link.external_id, link.target])).toEqual([['content/b.md', 'content/a.md']]);
+        });
+    });
+
+    describe('dependents', () => {
+        const LINK_IDS = [{ kb: 'development', linkId: 'dev-link' }, { kb: 'home', linkId: 'home-link' }];
+        const A = 'content/a.md';
+        const B = 'content/b.md';
+        const C = 'content/c.md';
+        const needs = (target: string, overrides: Partial<DocumentLinkDTO> = {}): DocumentLinkDTO =>
+            TestSeed.linkDTO(target, { origin: 'frontmatter:needs', dependency: true, ...overrides });
+        const seed = (externalId: string, links: DocumentLinkDTO[] = [], overrides: Partial<DocumentDTO> = {}): Promise<unknown> =>
+            documents.upsert(TestSeed.documentDTO(externalId, overrides), 'english', [], links, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
+        const dependents = async (ids: string[], linkIds = LINK_IDS): Promise<[string, string[]][]> =>
+            (await documents.dependents('development', ids, linkIds)).map((found) => [
+                `${found.kb}/${found.externalId}`,
+                found.dependsOn.map((target) => `${target.kb}/${target.externalId}`)
+            ]);
+
+        it('finds direct and indirect dependents, each with the documents it depends on', async () => {
+            expect.assertions(1);
+
+            await seed(A);
+            await seed(B, [needs(A), needs(A, { anchor: 'why' }), needs('content/unrelated.md')]);
+            await seed(C, [needs(B), needs(A)]);
+            await seed('content/unrelated.md');
+
+            expect(await dependents([A])).toEqual([
+                [`development/${B}`, [`development/${A}`]],
+                [`development/${C}`, [`development/${A}`, `development/${B}`]]
+            ]);
+        });
+
+        it('ends on a cycle and leaves out a document\'s dependency on itself', async () => {
+            expect.assertions(1);
+
+            await seed(A, [needs(C)]);
+            await seed(B, [needs(A), needs(B)]);
+            await seed(C, [needs(B)]);
+
+            expect(await dependents([A])).toEqual([
+                [`development/${B}`, [`development/${A}`]],
+                [`development/${C}`, [`development/${B}`]]
+            ]);
+        });
+
+        it('leaves out the documents asked about, also one that depends on another', async () => {
+            expect.assertions(1);
+
+            await seed(A);
+            await seed(B, [needs(A)]);
+            await seed(C, [needs(B)]);
+
+            expect(await dependents([A, B])).toEqual([[`development/${C}`, [`development/${B}`]]]);
+        });
+
+        it('follows no link that is not a dependency, and none that leaves its mirrored repository', async () => {
+            expect.assertions(1);
+
+            await seed(A);
+            await seed(B, [TestSeed.linkDTO(A), TestSeed.linkDTO(A, { origin: 'frontmatter:superseded_by' })]);
+            await seed('mirror/one/c.md', [needs(A, { state: 'outside-mirror' })]);
+
+            expect(await dependents([A])).toEqual([]);
+        });
+
+        it('goes through other knowledge bases and back, a path naming a document of its own one', async () => {
+            expect.assertions(2);
+
+            await postgres.query(`INSERT INTO knowledge_bases (id, source, ts_config) VALUES ('home', 'GIT', 'simple') ON CONFLICT (id) DO NOTHING`);
+            await seed(A);
+            await seed(B, [needs('content/x.md', { targetKb: 'home-link', state: 'kb' })]);
+            await seed('content/x.md', [needs(A, { targetKb: 'dev-link', state: 'kb' })], { kb: 'home' });
+            await seed(A, [], { kb: 'home' });
+            await seed('content/y.md', [needs(A)], { kb: 'home' });
+
+            expect(await dependents([A])).toEqual([
+                [`development/${B}`, ['home/content/x.md']],
+                ['home/content/x.md', [`development/${A}`]]
+            ]);
+            // A knowledge base that is not served is not walked.
+            expect(await dependents([A], [LINK_IDS[0]])).toEqual([]);
+        });
+
+        it('reads the title, and the metadata only on request', async () => {
+            expect.assertions(3);
+
+            await seed(A);
+            await seed(B, [needs(A)], { title: 'B', metadata: { type: 'spec' } });
+
+            const [plain] = await documents.dependents('development', [A], LINK_IDS);
+            const [extended] = await documents.dependents('development', [A], LINK_IDS, true);
+
+            expect(plain).toBeInstanceOf(DocumentDependentDTO);
+            expect([plain.title, plain.metadata]).toEqual(['B', undefined]);
+            expect(extended.metadata).toEqual({ type: 'spec' });
+        });
+
+        it('names the ids that are not indexed in the knowledge base, in the order given', async () => {
+            expect.assertions(1);
+
+            await seed(A);
+
+            expect(await documents.missing('development', ['content/z.md', A, 'content/gone.md'])).toEqual(['content/z.md', 'content/gone.md']);
         });
     });
 

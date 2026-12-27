@@ -122,7 +122,9 @@ In a link, `/x` means `content/x`. Outside `content/`, use `kb:<kb-id>/<read id>
 ## Dependencies (optional)
 
 A mention of another note does not say that this one must be checked when that one changes. A
-dependency does. Choose one or more frontmatter keys for it and name them in `kb.yaml`:
+dependency does: `GET /documents/impact` takes the notes you plan to change and lists every note that
+depends on them, directly or through others, also from other knowledge bases. Choose one or more
+frontmatter keys for it and name them in `kb.yaml`:
 
 ```yaml
 impact:
@@ -146,6 +148,7 @@ dependsOn:
 - A dependency is also a link, so `GET /documents/links` shows it, with the origin
   `frontmatter:<key>`, and a mistyped one as missing. A document under `links.exclude` has none.
 - The heading is kept but does not count: a dependency is on the whole document.
+- Only what is indexed counts: a note on a branch or not pushed yet is not listed.
 - **An empty list** (`keys: []`) is for a knowledge base whose notes depend on nothing, but which
   others depend on.
 
