@@ -6,6 +6,7 @@ import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/Conv
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
+import { DocumentsImpactResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsImpactResponseDTO.js';
 import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
@@ -17,7 +18,10 @@ import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
+import { DocumentDependent } from '../models/DocumentDependent.js';
+import { DocumentReference } from '../models/DocumentReference.js';
 import { ForwardLink } from '../models/ForwardLink.js';
+import { ImpactOutput } from '../models/ImpactOutput.js';
 import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListOutput } from '../models/ListOutput.js';
@@ -166,6 +170,45 @@ describe('KnowledgeBaseMapper', () => {
             expect(link.metadata).toBeUndefined();
             expect(link.computed).toBeUndefined();
         }
+    });
+
+    describe('toImpact', () => {
+        const via = [{ kb: 'dev-kb', id: 'notes/a.md' }];
+
+        it('turns the dependents into the tool\'s output, in the API\'s order, each with why it is listed', () => {
+            const output = mapper.toImpact(Serializer.deserialize({
+                dependents: [
+                    { kb: 'other-kb', id: 'notes/b.md', title: 'Note B', distance: 1, via, metadata: { status: 'final' } },
+                    { kb: 'dev-kb', id: 'notes/c.md', title: null, distance: 2, via: [...via, { kb: 'other-kb', id: 'notes/b.md' }], metadata: {} }
+                ]
+            }, DocumentsImpactResponseDTO), new Set(['dev-kb', 'other-kb']));
+
+            expect(output).toBeInstanceOf(ImpactOutput);
+            expect(output.dependents[0]).toBeInstanceOf(DocumentDependent);
+            expect(output.dependents[0].via[0]).toBeInstanceOf(DocumentReference);
+            expect(output.dependents).toEqual([
+                expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', title: 'Note B', distance: 1, via: [expect.objectContaining(via[0])], metadata: { status: 'final' } }),
+                expect.objectContaining({ kb: 'dev-kb', id: 'notes/c.md', title: null, distance: 2, via: [expect.objectContaining(via[0]), expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md' })], metadata: {} })
+            ]);
+        });
+
+        it('blanks title and metadata of a document in a knowledge base the caller may not read, and keeps where it is and why', () => {
+            const output = mapper.toImpact(Serializer.deserialize({
+                dependents: [{ kb: 'secret-kb', id: 'notes/b.md', title: 'B', distance: 1, via, metadata: { owner: 'x' } }]
+            }, DocumentsImpactResponseDTO), new Set(['dev-kb']));
+
+            expect(output.dependents).toEqual([
+                expect.objectContaining({ kb: 'secret-kb', id: 'notes/b.md', title: null, distance: 1, via: [expect.objectContaining(via[0])], metadata: null })
+            ]);
+        });
+
+        it('leaves metadata out when it was not asked for, whether the caller may read the document or not', () => {
+            const output = mapper.toImpact(Serializer.deserialize({
+                dependents: [{ kb: 'dev-kb', id: 'notes/b.md', title: 'B', distance: 1, via }, { kb: 'secret-kb', id: 'notes/c.md', title: 'C', distance: 1, via }]
+            }, DocumentsImpactResponseDTO), new Set(['dev-kb']));
+
+            expect(output.dependents.map(({ metadata }) => metadata)).toEqual([undefined, undefined]);
+        });
     });
 
     describe('toLinkAudit', () => {

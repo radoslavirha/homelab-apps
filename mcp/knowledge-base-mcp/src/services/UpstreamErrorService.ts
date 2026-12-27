@@ -50,35 +50,42 @@ export class UpstreamErrorService {
     }
 
     /**
+     * What a tool throws for a failed call: a refusal the API explains (`400`, `404`, `409`, `501`) as the matching
+     * exception with the API's own message, which says what to change — never a secret's value. Anything else as it is.
+     */
+    public explained(error: unknown): unknown {
+        const status = this.status(error);
+        const type = CommonUtils.isUndefined(status) ? undefined : EXPLAINED[status];
+
+        if (CommonUtils.isUndefined(type)) {
+            return error;
+        }
+
+        const message = UpstreamErrorService.bodyOf(error)?.message;
+
+        return new type(StringUtils.isNotEmpty(message) ? message : (error as Error).message);
+    }
+
+    /**
      * A failed write as its tool answers it.
      *
      * - A `409` carrying the document as it is now: a tool error (`isError`) holding that document
      *   under `current`, so the agent can apply its change to it and retry with its version.
      *   platform-mcp keeps only an exception's message, so this is returned as
      *   a finished result rather than thrown.
-     * - Any other refusal the API explains (`400`, `404`, a `409` without the document, `501`):
-     *   thrown with the API's own message, which says what to change — never a secret's value.
-     * - Anything else is thrown as it is.
+     * - Anything else is thrown as {@link explained} gives it.
      */
     public refusal(error: unknown): CallToolResult {
-        const status = this.status(error);
-        const explained = CommonUtils.isUndefined(status) ? undefined : EXPLAINED[status];
+        const explained = this.explained(error);
+        const current = UpstreamErrorService.bodyOf(error)?.data?.current;
 
-        if (CommonUtils.isUndefined(explained)) {
-            throw error;
-        }
-
-        const body = UpstreamErrorService.bodyOf(error);
-        const message = StringUtils.isNotEmpty(body?.message) ? body.message : (error as Error).message;
-        const current = body?.data?.current;
-
-        if (status === Conflict.STATUS && StringUtils.isString(current?.content) && StringUtils.isNotEmpty(current.version)) {
-            const refusal = Serializer.serialize(this.mapper.toRefusal(message, current.content, current.version), WriteRefusal) as Record<string, unknown>;
+        if (explained instanceof Conflict && StringUtils.isString(current?.content) && StringUtils.isNotEmpty(current.version)) {
+            const refusal = Serializer.serialize(this.mapper.toRefusal(explained.message, current.content, current.version), WriteRefusal) as Record<string, unknown>;
 
             return asToolResponse(refusal, { isError: true });
         }
 
-        throw new explained(message);
+        throw explained;
     }
 
     private static originOf(error: unknown): UpstreamOrigin | undefined {

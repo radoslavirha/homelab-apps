@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import '../../providers/HttpProviderProvider.js';
 import { ConfigService } from '../../services/ConfigService.js';
 import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
+import { DocumentsImpactQueryDTO } from './dto/DocumentsImpactQueryDTO.js';
 import { DocumentWriteRequestDTO } from './dto/DocumentWriteRequestDTO.js';
 import { SearchQueryDTO } from './dto/SearchQueryDTO.js';
 import { KnowledgeBaseApiEndpoint } from './KnowledgeBaseApiEndpoint.js';
@@ -235,5 +236,65 @@ describe('KnowledgeBaseApiEndpoint (integration): writes', () => {
 
         await expect(write()).rejects.toThrow();
         expect(writes).toEqual([call]);
+    });
+});
+
+describe('KnowledgeBaseApiEndpoint (integration): a list in the query', () => {
+    const calls: string[] = [];
+    let server: Server;
+    let endpoint: KnowledgeBaseApiEndpoint;
+
+    beforeAll(async () => {
+        server = createServer((request, response) => {
+            response.writeHead(200, { 'content-type': 'application/json' });
+            if (request.url === '/token') {
+                response.end(JSON.stringify({ access_token: 't', token_type: 'Bearer', expires_in: 600 }));
+
+                return;
+            }
+            calls.push(request.url!);
+            response.end(JSON.stringify({ dependents: [] }));
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+        const { port } = server.address() as AddressInfo;
+        const base = new URL(`http://127.0.0.1:${port}`);
+        const original = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ConfigService.prototype), 'config')!.get!;
+
+        vi.spyOn(ConfigService.prototype, 'config', 'get').mockImplementation(function (this: ConfigService) {
+            const value = original.call(this) as ConfigService['config'];
+            const api = value.externalApis.KNOWLEDGE_BASE_API;
+
+            if (api.auth?.strategy === 'token-exchange') {
+                api.auth.request.url = new URL('/token', base).toString();
+            }
+
+            return { ...value, externalApis: { KNOWLEDGE_BASE_API: { ...api, baseURL: base.toString() } } };
+        });
+    });
+    afterAll(async () => {
+        vi.restoreAllMocks();
+        await new Promise((resolve) => server.close(resolve));
+    });
+
+    beforeEach(PlatformTest.create);
+    beforeEach(() => {
+        endpoint = PlatformTest.get<KnowledgeBaseApiEndpoint>(KnowledgeBaseApiEndpoint);
+    });
+    afterEach(PlatformTest.reset);
+
+    it('repeats the key, the only form the API reads: it does not know id[]', async () => {
+        expect.assertions(4);
+
+        const ids = ['raw/a.md', 'raw/příliš & co=1+1.md'];
+
+        await endpoint.impact(CommonUtils.buildModelStrict(DocumentsImpactQueryDTO, { kb: 'development', ids }));
+
+        const { pathname, searchParams } = new URL(calls[0], 'http://api.test');
+
+        expect(calls).toHaveLength(1);
+        expect(pathname).toBe('/documents/impact');
+        expect(searchParams.getAll('id')).toEqual(ids);
+        expect([...new Set(searchParams.keys())].sort()).toEqual(['id', 'kb']);
     });
 });
