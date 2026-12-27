@@ -31,11 +31,11 @@ answer=$(jq -c 'map(select(.type == "result")) | last | select(.is_error != true
 jq -e '
   .questions as $q
   | [$q.worthIt, $q.notAnotherPatch, $q.fitsDecisions, $q.isNew, $q.isCorrect | .answer] as $answers
-  | [$answers[:3][], ($answers[3:] | index("no") != null), .findings != []] as $fix
   | {
       "merge": all($answers[]; . == "yes"),
       "not-worth-it": ($q.worthIt.answer == "no"),
-      "fix": ($fix == ["yes", "yes", "yes", true, true]),
+      "fix": (.findings != [] and $answers[:3] == ["yes", "yes", "yes"]
+        and ($answers[3] == "no" or $answers[3:] == ["yes", "no"])),
       "owner": (.question != "")
     }[.verdict]' <<<"$answer" >/dev/null \
   || no_verdict 'it does not follow from the answers to the questions.'
