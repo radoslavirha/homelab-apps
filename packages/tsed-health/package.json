@@ -1,7 +1,7 @@
 {
     "name": "@radoslavirha/tsed-health",
     "version": "0.3.11",
-    "description": "Ts.ED health endpoints: /health, /health/live and /health/ready backed by a DI-registered check registry, plus a correct graceful-shutdown drain",
+    "description": "Ts.ED health endpoints: /health, /health/live and /health/ready backed by a DI-registered check registry, plus a correct graceful-shutdown drain and a crash handler",
     "private": true,
     "type": "module",
     "exports": {

@@ -52,6 +52,8 @@ export class MigrateCommand {
             this.logger.info('Applying migrations.', { event: MigrateCommand.EVENT, pending: event.pending });
         } else if (event.type === MigrationEventType.MigrationApplied) {
             this.logger.info('Migration applied.', { event: MigrateCommand.EVENT, migration: event.name, durationMs: event.durationMs });
+        } else if (event.type === MigrationEventType.FolderMissing) {
+            this.logger.warn('The migrations folder does not exist; read as holding none.', { event: MigrateCommand.EVENT, directory: event.directory });
         }
     }
 }

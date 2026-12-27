@@ -1,9 +1,12 @@
+import path from 'node:path';
 import { Logger } from '@radoslavirha/tsed-logger';
+import { MongoMigrator } from '@radoslavirha/tsed-migrations/mongodb';
 import { MongooseService } from '@tsed/mongoose';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import type { mongo } from 'mongoose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MongoMigrationsService } from '../services/MongoMigrationsService.js';
 import { MigrateCommand } from './MigrateCommand.js';
 
 const BASELINE = '2026.12.07T00.00.00.baseline';
@@ -42,6 +45,18 @@ describe('MigrateCommand', () => {
 
             expect(info).toHaveBeenLastCalledWith('No pending migrations.', expect.objectContaining({ event: 'DB_MIGRATION', migrations: [] }));
             expect(await db.collection('migrations').countDocuments()).toBe(1);
+        });
+
+        it('up without a migrations folder applies nothing and warns with the folder', async () => {
+            expect.assertions(2);
+            const directory = path.join(MongoMigrationsService.DIRECTORY, 'missing');
+            vi.spyOn(PlatformTest.get<MongoMigrationsService>(MongoMigrationsService), 'createMigrator')
+                .mockImplementation((events) => new MongoMigrator({ db, directory, events }));
+            const warn = vi.spyOn(PlatformTest.get<Logger>(Logger), 'warn');
+
+            await expect(command.up()).resolves.toEqual({ applied: [] });
+
+            expect(warn).toHaveBeenCalledWith('The migrations folder does not exist; read as holding none.', { event: 'DB_MIGRATION', directory });
         });
     });
 

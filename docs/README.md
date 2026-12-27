@@ -32,8 +32,11 @@ pnpm install
 pnpm build
 ```
 
-Apps import the shared packages from their build output, so build once before the first start. How to run
-one app is in its own `DEVELOPMENT.md` or `README.md`.
+Apps import the shared packages from their build output, so build once before the first start.
+
+Start an API or MCP server with `pnpm --filter ./<member> start`, a UI with `pnpm --filter ./<member> dev`. An API or MCP
+server reads `config/localhost.json`, which Git ignores: write it first, its keys are in the app's
+`CONFIGURATION.md`. Some apps have a `DEVELOPMENT.md` with the rest.
 
 ## Docker
 

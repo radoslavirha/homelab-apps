@@ -16,7 +16,7 @@ each one rather than writing it from scratch.
 | `src/providers/AuthProvider.ts`, `HealthProvider.ts`, `LoggerProvider.ts` | Hand each toolkit service its config by overriding its token. |
 | `src/Server.ts` | Mounts `SwaggerController` and `HealthController` at `/`, plus `controllers/index.ts`. Imports `src/health/index.ts` for its side effect. |
 | `src/health/index.ts` | Health checks. Mongo: re-export `MongoHealthCheck` from `@radoslavirha/tsed-health/mongoose`. |
-| `src/index.ts` | Bootstrap — identical across APIs, including `createShutdownHandler(platform)`. |
+| `src/index.ts` | Bootstrap — identical across APIs, including `createShutdownHandler(platform)` and `CrashHandler`. |
 | `src/otel/instrument.ts` | OTel SDK preload (loaded via `node --import` in `start:prod` and the image `CMD`). |
 | `deploy.json` | `gitops/helm-values/server1/apps/<name>/values-<env>.yaml` with `yamlPath: .image.tag`, for `sandbox` and `production`. `onboarding-to-homelab` creates those files. |
 
