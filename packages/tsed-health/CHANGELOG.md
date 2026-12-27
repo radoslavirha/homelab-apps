@@ -1,5 +1,11 @@
 # @radoslavirha/tsed-health
 
+## 0.4.0
+
+### Minor Changes
+
+- [#620](https://github.com/radoslavirha/homelab-apps/pull/620) [`7cc4a60`](https://github.com/radoslavirha/homelab-apps/commit/7cc4a601f8dc1c059538c94ede84b2386a2a7da8) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A crash by a value that is not an `Error`, such as `Promise.reject()`, is logged with that value. Before, the log held a `TypeError` of the crash handler, or no message at all.
+
 ## 0.3.11
 
 ### Patch Changes

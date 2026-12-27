@@ -1,5 +1,13 @@
 # @radoslavirha/tsed-migrations
 
+## 0.4.5
+
+### Patch Changes
+
+- [#620](https://github.com/radoslavirha/homelab-apps/pull/620) [`7cc4a60`](https://github.com/radoslavirha/homelab-apps/commit/7cc4a601f8dc1c059538c94ede84b2386a2a7da8) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `PostgresMigrator.up()` applies nothing when the migrations folder does not exist, as `pending()` and `verify()` already did, instead of failing with `ENOENT`.
+
+- [#608](https://github.com/radoslavirha/homelab-apps/pull/608) [`55de346`](https://github.com/radoslavirha/homelab-apps/commit/55de346a0f0a61dcb15e61bfa2259afed624c656) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update the toolkit-hub packages. `@radoslavirha/redaction` 0.5.0 censors exactly what a selector names, and `redactPaths` describes the selectors itself instead of naming a library.
+
 ## 0.4.4
 
 ### Patch Changes
