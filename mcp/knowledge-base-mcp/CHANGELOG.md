@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 2.3.0
+
+### Minor Changes
+
+- [#626](https://github.com/radoslavirha/homelab-apps/pull/626) [`9fd7bd0`](https://github.com/radoslavirha/homelab-apps/commit/9fd7bd0dec0a35e09ed2a4a52ec7fb683166d3b0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - New reading tool `impact`: takes the ids of the documents an agent plans to change and lists every document that depends on them, directly or through others and across knowledge bases. A knowledge base that does not configure impact answers an error, never an empty list.
+
 ## 2.2.0
 
 ### Minor Changes
