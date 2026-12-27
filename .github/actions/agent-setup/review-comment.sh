@@ -2,15 +2,16 @@
 # Turn a reviewer's answer, read from stdin, into the comment for the pull request.
 # agent-pulls.sh finds the first line again.
 #
-# Usage: review-comment.sh <commit> <patch id> <URL of the run> <mode> <reasons>
+# Usage: review-comment.sh <commit> <patch id> <began> <URL of the run> <mode> <reasons>
+#   began    when the review began, as ISO 8601 in UTC
 #   mode     `on`, what follows from the verdict happens. Anything else, it is a trial
 #   reasons  what merge-rules.sh printed
 set -euo pipefail
 
-usage='usage: review-comment.sh <commit> <patch id> <URL of the run> <mode> <reasons>'
+usage='usage: review-comment.sh <commit> <patch id> <began> <URL of the run> <mode> <reasons>'
 
-jq -er --arg commit "${1:?$usage}" --arg patch "${2:?$usage}" --arg run "${3:?$usage}" --arg mode "${4:?$usage}" \
-  --arg reasons "${5?$usage}" '
+jq -er --arg commit "${1:?$usage}" --arg patch "${2:?$usage}" --arg began "${3:?$usage}" --arg run "${4:?$usage}" \
+  --arg mode "${5:?$usage}" --arg reasons "${6?$usage}" '
   def line: gsub("\\s*\n\\s*"; " ");
   def asked($title): "- **\($title)** \(.answer). \(.evidence | line)";
   def next: {
@@ -20,7 +21,7 @@ jq -er --arg commit "${1:?$usage}" --arg patch "${2:?$usage}" --arg run "${3:?$u
     "fix": "the feedback agent gets one round to repair it.",
     "owner": "it waits for the answer of the owner, in a comment here."
   }[.verdict];
-  "<!-- agent-review verdict=\(.verdict) commit=\($commit) patch=\($patch) -->",
+  "<!-- agent-review verdict=\(.verdict) commit=\($commit) patch=\($patch) began=\($began) -->",
   "**Agent review: `\(.verdict)`.** \(.summary | line)",
   (if .verdict == "owner" then "", "**Question:** \(.question)" else empty end),
   (if .verdict == "fix" then "", (.findings[] | "- [ ] `\(.location)`: \(.problem | line) \(.change | line)") else empty end),

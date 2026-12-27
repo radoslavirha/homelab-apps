@@ -80,7 +80,8 @@ again, also when nothing had to change. Keep it when you only answered or asked 
 The newest comment that starts with `<!-- agent-review repair -->` says what is wrong:
 - **Findings of the last review** → the findings in the reviewer's newest verdict are the
   instruction. Make the changes as under "Changes on a PR".
-- **A conflict** → do what "Rebase a PR" says.
+- **A conflict** → do what "Rebase a PR" says, onto the branch that the comment names, which need
+  not be `main`.
 - **Red checks** → read the log of each (`gh pr checks <N>`, `gh run view <run> --log-failed`) and
   repair the cause when this PR brought it in. Otherwise change nothing.
 There is one round: afterwards the reviewer looks at the new commit, and what is still open goes to

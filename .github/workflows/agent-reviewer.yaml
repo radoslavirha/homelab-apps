@@ -45,6 +45,7 @@ jobs:
       base: ${{ steps.pick.outputs.base }}
       commit: ${{ steps.pick.outputs.commit }}
       patch: ${{ steps.pick.outputs.patch }}
+      began: ${{ steps.pick.outputs.began }}
       red: ${{ steps.pick.outputs.red }}
     steps:
       - name: Create agent token
@@ -155,8 +156,8 @@ jobs:
             --effort medium
             --json-schema '${{ steps.prepare.outputs.schema }}'
             ${{ steps.setup.outputs.claude-args }}
-      # The script from the agent setup, not from the checkout: the session has moved that
-      # to the commit of the pull request.
+      # The script from the agent setup, not from the checkout, which the session may have
+      # moved to another commit.
       - name: Read the answer
         id: answer
         env:
@@ -201,6 +202,7 @@ jobs:
           BASE: ${{ needs.pick.outputs.base }}
           COMMIT: ${{ needs.pick.outputs.commit }}
           PATCH: ${{ needs.pick.outputs.patch }}
+          BEGAN: ${{ needs.pick.outputs.began }}
           MODE: ${{ (vars.AGENT_MERGE == 'on' || needs.pick.outputs.into == 'agent-test') && 'on' || 'trial' }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -208,7 +210,7 @@ jobs:
           labels=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')
           mapfile -t labels <<<"$labels"
           reasons=$(.github/actions/agent-setup/merge-rules.sh "$BASE" "$COMMIT" "${labels[@]}")
-          body=$(.github/actions/agent-setup/review-comment.sh "$COMMIT" "$PATCH" "$RUN" "$MODE" "$reasons" <<<"$ANSWER")
+          body=$(.github/actions/agent-setup/review-comment.sh "$COMMIT" "$PATCH" "$BEGAN" "$RUN" "$MODE" "$reasons" <<<"$ANSWER")
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$body"
 

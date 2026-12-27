@@ -19,11 +19,12 @@ area() { # <path>
     *.md) ;;
     package.json | */package.json | pnpm-*.yaml | .npmrc | apm.yml | */apm.yml | apm.lock.yaml) echo 'dependencies' ;;
     scripts/* | *.config.ts | *.config.[cm]js | *.config.js | tsconfig*.json | */tsconfig*.json) echo 'how changes are checked' ;;
-    *Dockerfile* | *.dockerignore | */deploy.json) echo 'an image' ;;
-    *auth*) echo 'auth' ;;
+    *Dockerfile* | *.dockerignore | */deploy.json | *nginx*) echo 'an image' ;;
+    # Also who may do what, and what proves who somebody is.
+    *auth* | *access* | *role* | *behalf* | *token* | *jwt* | *credential* | *secret* | *security* | */strategies/*) echo 'auth' ;;
     *miot*) echo 'device code' ;;
-    *migration*) echo 'a migration' ;;
-    *config* | *.schema.ts | */schemas/*) echo 'configuration' ;;
+    *migrat*) echo 'a migration' ;;
+    *config* | *schema.ts | */schemas/*) echo 'configuration' ;;
     # What else lies in the root or in a hidden folder of it is tooling.
     .*) echo 'how changes are checked' ;;
     */*) ;;
@@ -63,10 +64,11 @@ fi
 for path in ${changesets[@]+"${changesets[@]}"}; do
   git cat-file -e "$commit:$path" 2>/dev/null || continue
   text=$(git show "$commit:$path")
-  # Only lines `<package>: patch`, whatever else YAML would allow.
+  # Only lines `<package>: patch` between two fences, whatever else Changesets would read.
   other=$(awk '
     /^---[[:space:]]*$/ { fences++; next }
-    fences == 1 && !/^[[:space:]]*$/ && !/^["'\''"]?[@a-z0-9\/_.-]+["'\''"]?:[[:space:]]*patch[[:space:]]*$/' <<<"$text")
+    NR == 1 || (fences == 1 && !/^[[:space:]]*$/ && !/^["'\''"]?[@a-z0-9\/_.-]+["'\''"]?:[[:space:]]*patch[[:space:]]*$/)
+    END { if (fences < 2) print "no front matter" }' <<<"$text")
   if [ -n "$other" ]; then
     reasons+="more than a patch release (\`$path\`)"$'\n'
     break

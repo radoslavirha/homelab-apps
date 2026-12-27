@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Choose the agent pull request to review and set the step outputs `pr`, `issue`, `into`, `base`,
-# `commit`, `patch` and `red`. Sets none when no pull request is ready.
+# `commit`, `patch`, `began` and `red`. Sets none when no pull request is ready.
 #
 # Usage: review-pick.sh [--branch <name> | --again <number>]
 #   --branch  only the pull request of this branch, after its checks have finished
@@ -20,6 +20,8 @@ case "${1:-}" in
 esac
 
 scripts=$(dirname "$0")
+# Before anything is read: what the owner writes from now on may be missing from the review.
+began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 pulls=$("$scripts/agent-pulls.sh" | jq -c --arg branch "$branch" --argjson again "$again" '
   select($branch == "" or .branch == $branch) | select($again == 0 or .number == $again)')
 
@@ -46,6 +48,7 @@ while read -r pull; do
   {
     jq -r '"pr=\(.number)", "issue=\(.issues | map("#\(.)") | join(", "))", "into=\(.base)",
       "base=\(.mergeBase)", "commit=\(.commit)", "patch=\(.patch)"' <<<"$pull"
+    echo "began=$began"
     echo "red=${checks#* }"
   } >> "$GITHUB_OUTPUT"
   exit 0

@@ -20,7 +20,7 @@ set -euo pipefail
 
 issue='number
   labels(first: 50) { nodes { name } }
-  comments(last: 50) { nodes { body createdAt author { __typename login } } }'
+  comments(last: 50) { nodes { body createdAt lastEditedAt author { __typename login } } }'
 # shellcheck disable=SC2016 # GraphQL variables
 pulls=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f query='
   query($owner: String!, $name: String!) {
@@ -31,8 +31,8 @@ pulls=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPO
           author { __typename login }
           labels(first: 50) { nodes { name } }
           closingIssuesReferences(first: 10) { nodes { '"$issue"' } }
-          comments(last: 100) { nodes { body createdAt author { __typename login } } }
-          reviews(last: 50) { nodes { state body createdAt author { __typename login } } }
+          comments(last: 100) { nodes { body createdAt lastEditedAt author { __typename login } } }
+          reviews(last: 50) { nodes { state body submittedAt lastEditedAt author { __typename login } } }
         }
       }
     }
@@ -58,7 +58,7 @@ while read -r pull; do
       found=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -F number="$n" -f query='
         query($owner: String!, $name: String!, $number: Int!) {
           repository(owner: $owner, name: $name) { issue(number: $number) { '"$issue"' } }
-        }')
+        }') || { echo "#$number: #$n is no issue" >&2; continue; }
       pull=$(jq -c --argjson found "$found" '.issues += [$found.data.repository.issue]' <<<"$pull")
     done
   fi
@@ -77,21 +77,24 @@ while read -r pull; do
     continue
   fi
 
-  # Only a workflow of this repository can write as github-actions, so only its comments count.
-  # When the owner writes after a verdict, it no longer holds: what they said may change it. With
-  # the label agent-needs-human their word is not worked in yet. The E2E check comments as the owner.
+  # Only a workflow of this repository can write as github-actions, so only its comments count. Not
+  # edited ones: the agents' token may edit the comments of others, and the author stays the same.
+  # When the owner writes after a review began, its verdict no longer holds: what they said may
+  # change it. With the label agent-needs-human their word is not worked in yet. The E2E check
+  # comments as the owner.
   jq -c --arg patch "$patch" --arg mergeBase "$merge_base" --arg owner "$GITHUB_REPOSITORY_OWNER" --argjson running "$running" '
     def by($type; $login): .author.__typename == $type and .author.login == $login;
     [.labels.nodes[].name] as $labels
     | ([.comments.nodes[], (.reviews.nodes[] | select(.state != "APPROVED" or .body != "")), .issues[].comments.nodes[]
-        | select(by("User"; $owner) and (.body | contains("<!-- e2e-check") | not)) | .createdAt] | max // "") as $ownerAt
-    | [.comments.nodes[] | select(by("Bot"; "github-actions"))] as $own
+        | select(by("User"; $owner) and (.body | contains("<!-- e2e-check") | not))
+        | .createdAt, .submittedAt, .lastEditedAt] | max // "") as $ownerAt
+    | [.comments.nodes[] | select(by("Bot"; "github-actions") and .lastEditedAt == null)] as $own
     | {number, branch: .headRefName, commit: .headRefOid, labels: $labels, base: .baseRefName,
        issues: [.issues[] | select([.labels.nodes[].name] | index("agent-found")) | .number],
        mergeBase: $mergeBase, patch: $patch,
-       verdict: ([$own[] | .createdAt as $at | .body | split("\n")[0]
-           | capture("^<!-- agent-review verdict=(?<verdict>[a-z-]+) commit=[0-9a-f]+ patch=(?<patch>[0-9a-f]+) -->$")
-           | select(.patch == $patch) | select($at > $ownerAt or ($labels | index("agent-needs-human"))) | .verdict]
+       verdict: ([$own[].body | split("\n")[0]
+           | capture("^<!-- agent-review verdict=(?<verdict>[a-z-]+) commit=[0-9a-f]+ patch=(?<patch>[0-9a-f]+) began=(?<began>[0-9TZ:-]+) -->$")
+           | select(.patch == $patch) | select(.began > $ownerAt or ($labels | index("agent-needs-human"))) | .verdict]
          | last // "none"),
        repairs: ([$own[] | select(.createdAt > $ownerAt and (.body | startswith("<!-- agent-review repair -->")))] | length),
        busy: ([.number, .issues[].number | "Agent feedback #\(.)"] | any(.[]; IN($running[])))}' <<<"$pull"
