@@ -1,5 +1,12 @@
 # qr-manager-ui
 
+## 0.14.1
+
+### Patch Changes
+
+- Updated dependencies [[`c916d27`](https://github.com/radoslavirha/homelab-apps/commit/c916d27f246bc17253c9a80573f4f888d39ed2c2)]:
+  - @radoslavirha/ui-auth@0.4.1
+
 ## 0.14.0
 
 ### Minor Changes

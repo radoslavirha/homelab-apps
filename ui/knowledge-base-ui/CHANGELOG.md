@@ -1,5 +1,13 @@
 # knowledge-base-ui
 
+## 0.9.2
+
+### Patch Changes
+
+- [#618](https://github.com/radoslavirha/homelab-apps/pull/618) [`dcf2f27`](https://github.com/radoslavirha/homelab-apps/commit/dcf2f27cf4ea69953824d73450e6ab2e6008ff23) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - An empty or blank facet value is no longer offered or applied, so it cannot lock the graph page with a 400.
+- Updated dependencies [[`c916d27`](https://github.com/radoslavirha/homelab-apps/commit/c916d27f246bc17253c9a80573f4f888d39ed2c2)]:
+  - @radoslavirha/ui-auth@0.4.1
+
 ## 0.9.1
 
 ### Patch Changes
