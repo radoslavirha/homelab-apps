@@ -1,5 +1,6 @@
-import { Description, Property, Required } from '@tsed/schema';
+import { AdditionalProperties, Description, Property, Required } from '@tsed/schema';
 
+@AdditionalProperties(false)
 @Description('Which document.')
 export class DocumentReference {
     @Description('Link id of the knowledge base the document is in, as its `conventions` show it.')

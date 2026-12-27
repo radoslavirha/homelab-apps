@@ -1,6 +1,7 @@
-import { CollectionOf, Description, Integer, Min, Nullable, Optional, Property, Required, Schema } from '@tsed/schema';
+import { AdditionalProperties, CollectionOf, Description, Integer, Min, MinLength, Nullable, Optional, Property, Required, Schema } from '@tsed/schema';
 import { DocumentReference } from './DocumentReference.js';
 
+@AdditionalProperties(false)
 @Description('One document that depends on the ones asked about.')
 export class DocumentDependent {
     @Description('Link id of the knowledge base the document is in, as its `conventions` show it.')
@@ -14,7 +15,9 @@ export class DocumentDependent {
     public id: string;
 
     @Description('Title of the document; null when it has none, or its knowledge base is not readable by the caller.')
+    @Required()
     @Nullable(String)
+    @MinLength(0)
     public title: string | null;
 
     @Description('The fewest dependencies between this document and one asked about: 1 when it declares one itself.')

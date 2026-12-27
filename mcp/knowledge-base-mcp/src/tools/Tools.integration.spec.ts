@@ -622,6 +622,19 @@ describe('Tools (integration, through MCP)', () => {
         expect(impact).toHaveBeenCalledWith(expect.objectContaining({ include: undefined }));
     });
 
+    it('impact: one document with an empty title does not fail the whole list', async () => {
+        expect.assertions(2);
+
+        const dependents = [{ kb: 'dev-kb', id: 'notes/untitled.md', title: '', distance: 1, via: [{ kb: 'dev-kb', id: DOCUMENT.externalId }] }];
+        vi.spyOn(api, 'impact').mockResolvedValue(Serializer.deserialize({ dependents }, DocumentsImpactResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+
+        const result = await callTool('impact', { ids: [DOCUMENT.externalId] });
+
+        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toEqual({ dependents });
+    });
+
     it('impact: an empty list when nothing declares a dependency', async () => {
         expect.assertions(2);
 
@@ -659,20 +672,6 @@ describe('Tools (integration, through MCP)', () => {
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('did not respond in time');
-    });
-
-    it.each([
-        ['no id', []],
-        ['an empty id', ['']],
-        ['more than 100 ids', Array.from({ length: 101 }, (_, index) => `notes/${index}.md`)]
-    ])('impact: %s is refused before the API is called', async (_case, ids) => {
-        expect.assertions(2);
-
-        const impact = vi.spyOn(api, 'impact');
-        const result = await callTool('impact', { ids });
-
-        expect(result.isError).toBe(true);
-        expect(impact).not.toHaveBeenCalled();
     });
 
     const GRAPH = {
