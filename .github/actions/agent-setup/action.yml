@@ -31,6 +31,9 @@ outputs:
   claude-args:
     description: Claude arguments for the tools and MCP servers of the run
     value: ${{ steps.claude-args.outputs.args }}
+  knowledge-bases:
+    description: '`complete` when every knowledge base answered, else `incomplete`'
+    value: ${{ steps.claude-args.outputs.knowledge-bases }}
   prompt:
     description: Prompt text, with the rules all agents share
     value: ${{ steps.prompt.outputs.text }}

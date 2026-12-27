@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["questions", "verdict", "summary", "findings", "question"],
+  "properties": {
+    "questions": {
+      "description": "In this order. After the first no or unsure the others are not-asked.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["worthIt", "notAnotherPatch", "fitsDecisions", "isNew", "isCorrect"],
+      "properties": {
+        "worthIt": { "$ref": "#/definitions/answer" },
+        "notAnotherPatch": { "$ref": "#/definitions/answer" },
+        "fitsDecisions": { "$ref": "#/definitions/answer" },
+        "isNew": { "$ref": "#/definitions/answer" },
+        "isCorrect": { "$ref": "#/definitions/answer" }
+      }
+    },
+    "verdict": { "enum": ["merge", "not-worth-it", "fix", "owner"] },
+    "summary": { "type": "string", "description": "What decided, in one or two sentences." },
+    "findings": {
+      "description": "Only for the verdict fix, else empty.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["location", "problem", "change"],
+        "properties": {
+          "location": { "type": "string", "description": "path:line at the commit of the pull request" },
+          "problem": { "type": "string" },
+          "change": { "type": "string", "description": "What to do instead." }
+        }
+      }
+    },
+    "question": { "type": "string", "description": "Only for the verdict owner: the one question to decide. Else empty." }
+  },
+  "definitions": {
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answer", "evidence"],
+      "properties": {
+        "answer": { "enum": ["yes", "no", "unsure", "not-asked"] },
+        "evidence": { "type": "string", "description": "What you checked and found: path:line, commit, command with its result. Empty when not asked." }
+      }
+    }
+  }
+}
