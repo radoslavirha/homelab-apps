@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Say why a change may not merge without the owner, one reason per line. No output: it may.
 # What a change can break decides, not how much it changes: the reasons are what no check would notice.
+# Names and words never find all of it, so the reviewer answers the same question (`sensitive`).
 #
 # Usage: merge-rules.sh <merge base> <commit> [<label of the pull request>...]
 # Needs a checkout that has both commits. Reads them, and runs nothing of them.
@@ -19,11 +20,12 @@ area() { # <path>
     *.md) ;;
     package.json | */package.json | pnpm-*.yaml | .npmrc | apm.yml | */apm.yml | apm.lock.yaml) echo 'dependencies' ;;
     scripts/* | *.config.ts | *.config.[cm]js | *.config.js | tsconfig*.json | */tsconfig*.json) echo 'how changes are checked' ;;
-    *Dockerfile* | *.dockerignore | */deploy.json | *nginx*) echo 'an image' ;;
+    *Dockerfile* | *.dockerignore | */deploy.json | *nginx* | *docker-entrypoint*) echo 'an image' ;;
     # Also who may do what, and what proves who somebody is.
     *auth* | *access* | *role* | *behalf* | *token* | *jwt* | *credential* | *secret* | *security* | */strategies/*) echo 'auth' ;;
     *miot*) echo 'device code' ;;
-    *migrat*) echo 'a migration' ;;
+    # The reconcilers of the migration job create and drop indexes.
+    *migrat* | *reconcil*) echo 'a migration' ;;
     *config* | *schema.ts | */schemas/*) echo 'configuration' ;;
     # What else lies in the root or in a hidden folder of it is tooling.
     .*) echo 'how changes are checked' ;;
@@ -48,7 +50,7 @@ if [ "$count" = 0 ]; then
   exit 1
 fi
 
-# Auth also stands in other files: the guard of a controller, the roles of a route.
+# Auth also stands in other files: the guard of a controller, the role a handler asks for.
 if [[ "$reasons" != *'auth (`'* ]]; then
   path=$(git diff --no-renames --no-ext-diff --no-textconv --unified=0 "$base" "$commit" -- \
     '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' ':!*.spec.*' ':!*.test.*' \
@@ -57,7 +59,7 @@ if [[ "$reasons" != *'auth (`'* ]]; then
       /^@@ / { header = 0; next }
       header { if (/^(---|\+\+\+) [ab]\//) path = substr($0, 7); next }
       /^[+-][[:space:]]*(\/\/|\/\*|\*)/ { next }
-      !found && /[Aa]uth($|[^o]|or[iy])|AUTH/ { found = 1; print path }')
+      !found && /[Aa]uth($|[^o]|or[iy])|AUTH|[Rr]oles?[A-Z.(]|Forbidden|[Pp]rincipal|[.]access[.]/ { found = 1; print path }')
   [ -z "$path" ] || reasons+="auth (\`$path\`)"$'\n'
 fi
 

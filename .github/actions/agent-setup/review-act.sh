@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Do what follows from the verdicts on the open pull requests of the agents. No model decides here.
 #
-#   merge         merged, when merge-rules.sh has nothing against it and every check is green on
-#                 this commit. A branch behind its base is brought up to date first; the run after
-#                 its checks merges it
+#   merge         merged, when neither merge-rules.sh nor the reviewer calls the change sensitive
+#                 and every check is green on this commit. A branch behind its base is brought up
+#                 to date first; the run after its checks merges it
 #   not-worth-it  closed, and its issue as not planned
 #   fix           goes to the feedback agent, once. So does a conflict or a red check
 #   owner         gets the label agent-needs-human, and so does what is still wrong after that round
@@ -46,8 +46,8 @@ behind=''
 
 while read -r pull; do
   [ -n "$pull" ] || continue
-  IFS=$'\t' read -r number base commit merge_base verdict repairs busy < <(
-    jq -r '[.number, .base, .commit, .mergeBase, .verdict, .repairs, .busy] | @tsv' <<<"$pull")
+  IFS=$'\t' read -r number base commit merge_base verdict sensitive repairs busy < <(
+    jq -r '[.number, .base, .commit, .mergeBase, .verdict, .sensitive, .repairs, .busy] | @tsv' <<<"$pull")
   labels=()
   while IFS= read -r label; do labels+=("$label"); done < <(jq -r '.labels[]' <<<"$pull")
 
@@ -113,7 +113,7 @@ while read -r pull; do
   fi
 
   reasons=$("$scripts/merge-rules.sh" "$merge_base" "$commit" "${labels[@]}")
-  if [ -n "$reasons" ]; then
+  if [ -n "$reasons" ] || [ "$sensitive" != no ]; then
     # The verdict comment names the reasons.
     wait_for_owner
     continue

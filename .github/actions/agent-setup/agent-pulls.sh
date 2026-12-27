@@ -90,13 +90,14 @@ while read -r pull; do
         | select(by("User"; $owner) and (.body | contains("<!-- e2e-check") | not))
         | .createdAt, .submittedAt, .lastEditedAt] | max // "") as $ownerAt
     | [.comments.nodes[] | select(by("Bot"; "github-actions"))] as $own
+    | ([$own[] | select(.lastEditedAt == null) | .body | split("\n")[0]
+        | capture("^<!-- agent-review verdict=(?<verdict>[a-z-]+) commit=[0-9a-f]+ patch=(?<patch>[0-9a-f]+) began=(?<began>[0-9TZ:-]+) sensitive=(?<sensitive>[a-z-]+) -->$")
+        | select(.patch == $patch) | select(.began > $ownerAt or ($labels | index("agent-needs-human")))]
+      | last // {verdict: "none", sensitive: "none"}) as $review
     | {number, branch: .headRefName, commit: .headRefOid, labels: $labels, base: .baseRefName,
        issues: [.issues[] | select([.labels.nodes[].name] | index("agent-found")) | .number],
        mergeBase: $mergeBase, patch: $patch,
-       verdict: ([$own[] | select(.lastEditedAt == null) | .body | split("\n")[0]
-           | capture("^<!-- agent-review verdict=(?<verdict>[a-z-]+) commit=[0-9a-f]+ patch=(?<patch>[0-9a-f]+) began=(?<began>[0-9TZ:-]+) -->$")
-           | select(.patch == $patch) | select(.began > $ownerAt or ($labels | index("agent-needs-human"))) | .verdict]
-         | last // "none"),
+       verdict: $review.verdict, sensitive: $review.sensitive,
        repairs: ([$own[] | select(.createdAt > $ownerAt and (.body | startswith("<!-- agent-review repair -->")))] | length),
        busy: ([.number, .issues[].number | "Agent feedback #\(.)"] | any(.[]; IN($running[])))}' <<<"$pull"
 done <<<"$pulls" | jq -sc --argjson run "$GITHUB_RUN_NUMBER" '

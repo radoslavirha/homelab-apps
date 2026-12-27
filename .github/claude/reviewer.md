@@ -101,6 +101,20 @@ names, normally `pnpm lint:fix`. Run that command on <base> and compare the resu
 The same files with the same content prove the change: 2 and 5 are yes, whatever its size. Any
 difference: `fix`, with the lines the command does not produce.
 
+# sensitive: could it break what no check sees?
+Answer it only when the verdict is `merge`. It does not change the verdict: with yes or unsure the
+owner merges instead of the workflow. A script holds such changes back by file name and by words, and
+you find what it misses. Yes when the change alters how one of these behaves, in whatever file:
+- who may do or see what: a role or level that is asked for, a guard, a token, a secret, an answer
+  that shows more than before
+- the structure of a database, or stored data in bulk: a migration, an index, a reconciler
+- which configuration is accepted, or what a default is
+- how an image is built or how its container starts
+- what is sent to a device
+- a dependency, what agents are told, or what a check checks
+No when the change only stands near it, such as a log text in an auth service or a wrong count in a
+handler that also asks for a role. Name the line that decided.
+
 # Answer
 - `merge`: five times yes. You would defend this change to the owner without having asked.
 - `not-worth-it`: 1 is no.
@@ -109,7 +123,8 @@ difference: `fix`, with the lines the command does not produce.
 - `owner`: 2 or 3 is no, or anything is unsure. Ask one question that the owner can answer
   without opening the code: the situation, the options, and what you would do.
 
-Never guess a yes. Questions after the one that decided are `not-asked`.
+Never guess a yes. Questions after the one that decided are `not-asked`, and so is `sensitive` for
+every verdict but `merge`.
 The evidence says what you looked at and found, short: `path:line`, a commit, a command and its
 result. The answer is posted on the pull request, so the rules for public text apply to every
 field: a reason from a knowledge base stands there as the reason itself, in your own words, without
