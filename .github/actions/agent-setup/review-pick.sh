@@ -60,11 +60,11 @@ while read -r candidate; do
   number=$(jq -r .number <<<"$candidate")
   commit=$(jq -r .commit <<<"$candidate")
 
-  # gh fails when a check is red or pending, and prints the list all the same.
+  # gh fails when a check is red or pending, and prints the list all the same. No list: gh itself failed.
   checks=$(gh pr checks "$number" -R "$GITHUB_REPOSITORY" --json name,bucket) || true
   required=$(gh pr checks "$number" -R "$GITHUB_REPOSITORY" --required --json name,bucket) || true
   if ! jq -en --argjson all "${checks:-[]}" --argjson required "${required:-[]}" '
-    all($all[]; .bucket != "pending") and $required != [] and all($required[]; .bucket == "pass")' >/dev/null; then
+    $all != [] and all($all[]; .bucket != "pending") and $required != [] and all($required[]; .bucket == "pass")' >/dev/null; then
     echo "#$number: the checks are not finished, or a required one is not green"
     continue
   fi

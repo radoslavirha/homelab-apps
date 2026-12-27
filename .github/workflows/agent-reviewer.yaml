@@ -153,12 +153,14 @@ jobs:
             --effort medium
             --json-schema '${{ steps.prepare.outputs.schema }}'
             ${{ steps.setup.outputs.claude-args }}
+      # The script from the agent setup, not from the checkout: the session has moved that
+      # to the commit of the pull request.
       - name: Read the answer
         id: answer
         env:
           REPORT: ${{ steps.claude.outputs.execution_file }}
         run: |
-          answer=$(.github/actions/agent-setup/review-answer.sh "$REPORT")
+          answer=$(review-answer "$REPORT")
           echo "answer=$answer" >> "$GITHUB_OUTPUT"
       # The log says which MCP servers the run had and how often it called them.
       # Nothing else: this repo is public.

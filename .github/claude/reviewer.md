@@ -108,6 +108,6 @@ result. The answer is posted on the pull request, so the rules for public text a
 field: a reason from a knowledge base stands there as the reason itself, in your own words, without
 saying where it comes from. Put code, paths and package names in backticks.
 
-A knowledge base that fails here ends the review, unlike the general rule: try again twice, then
-finish with `owner` and say that the review is incomplete. The workflow drops that answer and a
-later run starts over.
+Unlike the general rule, a review needs the knowledge bases. When any call to one fails, search in it
+again, at most twice. A search works: go on. None does: finish with `owner` and say that the review
+is incomplete. The workflow sees the failed search, drops that answer, and a later run starts over.
