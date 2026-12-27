@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -384,6 +385,25 @@ describe('IndexerService', () => {
         await indexer.index(dev, MANUAL);
 
         expect(await count('SELECT count(*) AS n FROM embeddings')).toBe(2);
+    });
+
+    it('indexes the rest of a snapshot when one document links to a very long URL (a diagram kept in its link)', async () => {
+        expect.assertions(3);
+
+        // Diagram and dashboard editors put the whole compressed state in the URL: here 4 kB of base64url.
+        const state = Buffer.concat(Array.from({ length: 96 }, (_, index) => createHash('sha256').update(String(index)).digest())).toString('base64url');
+        const url = `https://diagrams.example.com/edit#pako:${state}`;
+
+        sources.adapter.next = {
+            upserts: [TestFakes.sourceDocument('content/diagram.md', `## Diagram\n\n[Edit it](${url})\n`), TestFakes.sourceDocument('content/note.md', NOTE)],
+            deletes: [],
+            cursor: 'c1',
+            complete: true
+        };
+
+        await expect(indexer.index(dev, MANUAL)).resolves.toMatchObject({ cursor: 'c1' });
+        expect(await count("SELECT count(*) AS n FROM documents WHERE external_id = 'content/note.md'")).toBe(1);
+        expect(await count(`SELECT count(*) AS n FROM document_links WHERE state = 'external' AND length(target) >= ${url.length}`)).toBe(1);
     });
 
     it('indexes the rest of a snapshot when one file holds a NUL byte (a UTF-16 markdown file)', async () => {
