@@ -77,8 +77,9 @@ while read -r pull; do
     continue
   fi
 
-  # Only a workflow of this repository can write as github-actions, so only its comments count. Not
-  # edited ones: the agents' token may edit the comments of others, and the author stays the same.
+  # Only a workflow of this repository can write as github-actions, so only its comments count. An
+  # edited one is no verdict: the agents' token may edit the comments of others, and the author stays
+  # the same. It still counts as a repair, else an edit would allow another round.
   # When the owner writes after a review began, its verdict no longer holds: what they said may
   # change it. With the label agent-needs-human their word is not worked in yet. The E2E check
   # comments as the owner.
@@ -88,11 +89,11 @@ while read -r pull; do
     | ([.comments.nodes[], (.reviews.nodes[] | select(.state != "APPROVED" or .body != "")), .issues[].comments.nodes[]
         | select(by("User"; $owner) and (.body | contains("<!-- e2e-check") | not))
         | .createdAt, .submittedAt, .lastEditedAt] | max // "") as $ownerAt
-    | [.comments.nodes[] | select(by("Bot"; "github-actions") and .lastEditedAt == null)] as $own
+    | [.comments.nodes[] | select(by("Bot"; "github-actions"))] as $own
     | {number, branch: .headRefName, commit: .headRefOid, labels: $labels, base: .baseRefName,
        issues: [.issues[] | select([.labels.nodes[].name] | index("agent-found")) | .number],
        mergeBase: $mergeBase, patch: $patch,
-       verdict: ([$own[].body | split("\n")[0]
+       verdict: ([$own[] | select(.lastEditedAt == null) | .body | split("\n")[0]
            | capture("^<!-- agent-review verdict=(?<verdict>[a-z-]+) commit=[0-9a-f]+ patch=(?<patch>[0-9a-f]+) began=(?<began>[0-9TZ:-]+) -->$")
            | select(.patch == $patch) | select(.began > $ownerAt or ($labels | index("agent-needs-human"))) | .verdict]
          | last // "none"),

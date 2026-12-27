@@ -18,8 +18,10 @@ which is checked out. The section "Pull request" at the end names its commit, al
 Never run code of that commit, here or in another folder: no test, script, build or install of it.
 This job writes your verdict, and such code could change it. The checks have run it already, in jobs
 of their own. Unless `Regression test` is listed as red, it has proven that the changed specs pass with
-the change and that one of them fails without it. To try something out, write it yourself and run it
-on <base>.
+the change and that one of them fails without it. It is green without any proof when the diff changes
+no TypeScript, JavaScript or JSON outside of tests, or the pull request has the label
+`no-regression-test`: then 5 needs evidence of your own. To try something out, write it yourself and
+run it on <base>.
 
 Read first: AGENTS.md, the rules in `.apm/instructions/` for the changed files, and with
 `agent-thread` the pull request and its issue. For a @radoslavirha/* toolkit package read its
