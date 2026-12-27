@@ -1,6 +1,6 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import { Injectable, ProviderScope, Scope } from '@tsed/di';
-import { NotFound, NotImplemented } from '@tsed/exceptions';
+import { NotImplemented } from '@tsed/exceptions';
 import { DocumentMapper } from '../mappers/DocumentMapper.js';
 import type { DocumentsImpactGetResponse } from '../models/DocumentsImpactGetResponse.js';
 import { ConfigService } from '../services/ConfigService.js';
@@ -9,7 +9,6 @@ import { IncludeParser } from '../services/IncludeParser.js';
 import { KnowledgeBaseAccessService } from '../services/KnowledgeBaseAccessService.js';
 import { KnowledgeBaseIdService } from '../services/KnowledgeBaseIdService.js';
 import { KnowledgeBaseSettingsService } from '../services/KnowledgeBaseSettingsService.js';
-import { DocumentRepository } from '../storage/postgres/DocumentRepository.js';
 
 const INCLUDES = ['metadata'] as const;
 
@@ -22,7 +21,6 @@ export class DocumentsImpactGetHandler {
         private readonly settings: KnowledgeBaseSettingsService,
         private readonly ids: KnowledgeBaseIdService,
         private readonly includes: IncludeParser,
-        private readonly documents: DocumentRepository,
         private readonly impact: ImpactService,
         private readonly mapper: DocumentMapper
     ) {}
@@ -41,16 +39,10 @@ export class DocumentsImpactGetHandler {
             throw new NotImplemented(`Impact is not configured for knowledge base ${kb}: its kb.yaml has no impact block.`);
         }
 
-        const missing = await this.documents.missing(kb, ids);
-
-        if (!CommonUtils.isEmpty(missing)) {
-            throw new NotFound(`Document not found: ${missing.join(', ')}`);
-        }
-
         const linkIds = await this.ids.linkIds(this.configService.config.knowledgeBases);
-        const dependents = await this.documents.dependents(kb, ids, linkIds, flags.metadata);
+        const dependents = await this.impact.dependents(kb, ids, linkIds, flags.metadata);
         const readable = new Set(this.access.readable().map((candidate) => candidate.id));
 
-        return this.mapper.impactToResponse(this.impact.rank(kb, ids, dependents), linkIds, readable, flags.metadata);
+        return this.mapper.impactToResponse(dependents, linkIds, readable, flags.metadata);
     }
 }

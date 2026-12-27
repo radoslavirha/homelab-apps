@@ -101,7 +101,7 @@ impact:
 - **The layout's version comes from the content:** `okf_version` in `index.md` of the content root. A missing or unknown version gets the newest rules the API knows, and a warning (`KB_LAYOUT_VERSION_UNKNOWN`).
 - **Invalid settings** (a value of the wrong shape, an unknown `layout` or `contentType`, no content root anywhere, `contentRoot` and `content.dir` that differ, roots inside one another) are logged as `KB_SETTINGS_INVALID`. The index run fails and the cursor stays, so the knowledge base goes on serving the last indexed commit; with none it answers `503`. Other keys in `kb.yaml` are ignored. An `.ok/config.yml` that cannot be read declares no `content.dir`; *Rules* reports what is wrong with it.
 - **A source that does not answer** is logged as `KB_SETTINGS_UNREADABLE` and read again on the next call.
-- **Rollout:** an older version ignores these keys. Add them to `kb.yaml` at any time; remove a key from the API config only once every pod runs a version that reads it from the repository. A `links.exclude` committed before every pod reads it needs one `POST /reindex?full=true`.
+- **Rollout:** an older version ignores these keys. Add them to `kb.yaml` at any time; remove a key from the API config only once every pod runs a version that reads it from the repository. A `links.exclude` committed before every pod reads it needs one `POST /reindex?full=true`. An `impact` committed before the version that reads it: `GET /documents/impact` answers an empty list until that version's first index run is done.
 
 ## Writing
 
