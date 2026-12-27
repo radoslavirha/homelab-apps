@@ -23,6 +23,8 @@ export interface DocumentParserInput {
     readonly overlapChars: number;
     /** Whether the document's links are wanted; `false` yields none. */
     readonly withLinks: boolean;
+    /** The frontmatter keys that name the documents this one depends on. */
+    readonly impactKeys: readonly string[];
 }
 
 export interface ParsedDocument {
@@ -56,14 +58,14 @@ export class DocumentParserService {
     public parse(input: DocumentParserInput): ParsedDocument {
         switch (input.contentType) {
             case ContentType.Markdown: {
-                const { externalId, roots, maxChars, overlapChars } = input;
+                const { externalId, roots, maxChars, overlapChars, impactKeys } = input;
                 const { data, body } = this.frontmatter.parse(input.content);
                 const title = input.title ?? this.chunker.extractTitle(body) ?? input.name;
 
                 return {
                     title,
                     chunks: this.chunker.chunk(body, { externalId, title, maxChars, overlapChars }),
-                    links: input.withLinks ? this.links.extract({ id: externalId, body, frontmatter: data, roots }) : []
+                    links: input.withLinks ? this.links.extract({ id: externalId, body, frontmatter: data, roots, impactKeys }) : []
                 };
             }
         }

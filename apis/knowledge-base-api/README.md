@@ -76,6 +76,7 @@ What describes the content lives in the knowledge base's repository; what descri
 | excluded prefixes | `kb.yaml` `exclude` | `git.exclude` | `[]` |
 | extensions | `kb.yaml` `extensions` | `git.extensions` | `[".md"]` |
 | documents without links | `kb.yaml` `links.exclude` | `links.exclude` | `[]` |
+| dependencies | `kb.yaml` `impact.keys` | none | impact is off |
 
 ```yaml
 # kb.yaml
@@ -88,8 +89,11 @@ mirror:
   root: mirror/
 links:
   exclude: ["**/CHANGELOG.md"]
+impact:
+  keys: [dependsOn]
 ```
 
+- **`impact.keys`** names the frontmatter keys under which a document lists the documents it depends on; the names are the knowledge base's own. The block turns impact on, also with an empty list: for a knowledge base that others depend on. `keys` is required in it, so that a misspelled one is an error.
 - **`links.exclude`** is a list of globs over the document's path from the repository root (`exclude` is a list of path prefixes). A matching document is indexed and searched, but its links are not recorded; links other documents make to it are.
 - **Resolved per commit.** Requests (write checks, roots, conventions, `/status`, `/knowledge-bases`) use the indexed commit, before the first index run the branch head. An index run uses the commit it lists.
 - **A changed setting reaches what is stored by itself:** when the resolved settings differ from those at the last indexed commit, the run lists the whole tree. A change to the API config alone does not: run `POST /reindex?full=true`.
@@ -226,7 +230,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
                                       filter them)
     rules at the new cursor           .ok/config.yml + its schema files, once per commit; never fails the run
     title                             frontmatter title, else the first H1, else the file name
-    links                             markdown links and frontmatter superseded_by, see below
+    links                             markdown links, frontmatter superseded_by and impact.keys, see below
     chunk                             markdown (parsed as mdast: setext headings count, a heading
                                       inside HTML, a list or a quote does not): H2/H3 sections,
                                       heading path on each, split at paragraphs over maxChars,
@@ -247,7 +251,7 @@ every intervalMs (default 5 min), one pod at a time (Postgres advisory lock), in
 
 **A document that cannot be indexed does not stop a run.** A file whose text holds a NUL byte (e.g. a UTF-16 markdown file), which Postgres cannot store, or that exceeds a limit of the parser (*Parsing*) is skipped and logged as `INDEXER_DOCUMENT_SKIPPED` with its `externalId`; the rest is indexed and the cursor moves on. A version of it that was indexed before stays. Editing the file puts it back in the next diff. A storage error or a parser that does not start still fails the run, so the next run retries it.
 
-**Links** are taken from each document's markdown (inline, reference-style and autolinks; not images, not code) and from its frontmatter's `superseded_by`, then stored in `document_links`. They are resolved by path alone, as [Building a knowledge base](docs/building-a-knowledge-base.md#links) describes; a link to a heading of the same document is none. Whether a target exists is asked at query time (`GET /documents/links`), so the order knowledge bases are indexed in does not matter. A document's links are replaced whenever a run lists it, unchanged or not, and a document that matches `links.exclude` keeps none; a run lists the whole tree when any document's links come from an older version of the extractor. Its chunks likewise: a document chunked by an older version of the chunker is chunked again on the next run, which lists the knowledge base in full until none is left, and a chunk whose text did not change keeps its vectors.
+**Links** are taken from each document's markdown (inline, reference-style and autolinks; not images, not code), from its frontmatter's `superseded_by` and from the frontmatter keys in `impact.keys`, then stored in `document_links`. A link under one of those keys is marked there as a dependency; everywhere else it is a link like any other. They are resolved by path alone, as [Building a knowledge base](docs/building-a-knowledge-base.md#links) describes; a link to a heading of the same document is none. Whether a target exists is asked at query time (`GET /documents/links`), so the order knowledge bases are indexed in does not matter. A document's links are replaced whenever a run lists it, unchanged or not, and a document that matches `links.exclude` keeps none; a run lists the whole tree when any document's links come from an older version of the extractor. Its chunks likewise: a document chunked by an older version of the chunker is chunked again on the next run, which lists the knowledge base in full until none is left, and a chunk whose text did not change keeps its vectors.
 
 Git documents get `metadata` from their frontmatter, exactly as written, and `computed` from their path: `area` is the first folder inside the content root or the mirror root, whichever holds the file (none for a file directly in it), so each repository's folder under the mirror root is an area of its own. Nothing else comes from the path: the repository a mirrored doc came from is the `repos` key the mirror writes into its frontmatter. A filter key matches either column, so `repos:homelab` finds notes naming the repo and the docs mirrored from it. `title` is the frontmatter `title`, else the first H1, else the file name; `date` from `date` or `created`; `version` the file's blob SHA; `url` at the indexed commit.
 

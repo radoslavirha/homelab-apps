@@ -76,17 +76,17 @@ describe('DocumentMapper', () => {
 
     it('maps link edges to storage rows, an external link\'s URL kept in `url` and an internal one with `url` null', () => {
         const edges: LinkEdge[] = [
-            { targetKb: null, target: 'https://example.test/a', anchor: null, origin: 'body', state: 'external' },
-            { targetKb: 'dev', target: 'raw/b.md', anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
-            { targetKb: null, target: 'raw/c.md', anchor: null, origin: 'body', state: 'internal' }
+            { targetKb: null, target: 'https://example.test/a', anchor: null, origin: 'body', state: 'external', dependency: false },
+            { targetKb: 'dev', target: 'raw/b.md', anchor: 'top', origin: 'frontmatter:needs', state: 'kb', dependency: true },
+            { targetKb: null, target: 'raw/c.md', anchor: null, origin: 'body', state: 'internal', dependency: false }
         ];
         const rows = mapper.linksToStorage(edges);
 
         expect(rows[0]).toBeInstanceOf(DocumentLinkDTO);
         expect(rows).toEqual([
-            { targetKb: null, target: 'https://example.test/a', url: 'https://example.test/a', anchor: null, origin: 'body', state: 'external' },
-            { targetKb: 'dev', target: 'raw/b.md', url: null, anchor: 'top', origin: 'frontmatter:superseded_by', state: 'kb' },
-            { targetKb: null, target: 'raw/c.md', url: null, anchor: null, origin: 'body', state: 'internal' }
+            { targetKb: null, target: 'https://example.test/a', url: 'https://example.test/a', anchor: null, origin: 'body', state: 'external', dependency: false },
+            { targetKb: 'dev', target: 'raw/b.md', url: null, anchor: 'top', origin: 'frontmatter:needs', state: 'kb', dependency: true },
+            { targetKb: null, target: 'raw/c.md', url: null, anchor: null, origin: 'body', state: 'internal', dependency: false }
         ]);
     });
 

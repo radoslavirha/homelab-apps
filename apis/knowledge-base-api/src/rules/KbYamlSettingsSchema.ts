@@ -19,5 +19,7 @@ export const KbYamlSettingsSchema = z.object({
     mirror: z.object({ root: GitRootSchema.optional() }).optional(),
     exclude: z.array(z.string()).optional(),
     extensions: z.array(z.string().startsWith('.')).optional(),
-    links: z.object({ exclude: z.array(z.string().min(1)).optional() }).optional()
+    links: z.object({ exclude: z.array(z.string().min(1)).optional() }).optional(),
+    /** `keys` is required, so that a misspelled one is an error and not a knowledge base without dependencies. */
+    impact: z.object({ keys: z.array(z.string().min(1)) }).optional()
 });

@@ -15,4 +15,6 @@ export interface SourceSettings {
     readonly exclude?: readonly string[];
     readonly extensions?: readonly string[];
     readonly linksExclude?: readonly string[];
+    /** Only a source declares it: the API config has no fallback. */
+    readonly impactKeys?: readonly string[];
 }

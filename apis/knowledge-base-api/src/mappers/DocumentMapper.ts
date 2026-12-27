@@ -53,7 +53,8 @@ export class DocumentMapper extends MappingUtils {
             url: edge.state === 'external' ? edge.target : null,
             anchor: edge.anchor,
             origin: edge.origin,
-            state: edge.state
+            state: edge.state,
+            dependency: edge.dependency
         }));
     }
 

@@ -5,6 +5,7 @@ import type SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KnowledgeBaseConfig } from '../models/config/KnowledgeBaseConfig.js';
 import { ConfigService } from '../services/ConfigService.js';
+import { IndexingLoopService } from '../services/IndexingLoopService.js';
 import { LinkExtractorService } from '../services/LinkExtractorService.js';
 import { MarkdownChunkerService } from '../services/MarkdownChunkerService.js';
 import type { DocumentLinkDTO } from '../storage/postgres/dto/DocumentLinkDTO.js';
@@ -230,6 +231,7 @@ describe('DocumentsController (integration)', () => {
         const SOURCE = 'mirror/homelab/docs/source.md';
 
         let request: SuperTest.Agent;
+        let sources: FakeSourceAdapterFactory;
 
         const links = async (query: Record<string, string>, token?: string): Promise<SuperTest.Response> =>
             request.get('/documents/links').query(query).set('Authorization', `Bearer ${token ?? await TestTokens.reader()}`);
@@ -238,8 +240,6 @@ describe('DocumentsController (integration)', () => {
                 .upsert(TestSeed.documentDTO(id, { kb }), 'english', [], outgoing, LinkExtractorService.VERSION, MarkdownChunkerService.VERSION);
 
         beforeEach(async () => {
-            let sources: FakeSourceAdapterFactory;
-
             ({ request, sources } = await TestServers.indexed());
 
             const configService = PlatformTest.get<ConfigService>(ConfigService);
@@ -341,6 +341,31 @@ describe('DocumentsController (integration)', () => {
             expect(response.status).toBe(200);
             expect(extras).toEqual([[{}, { area: 'content' }], [null, null], [null, null]]);
             expect((await links({ kb: 'development', id: SOURCE, include: 'external' })).status).toBe(400);
+        });
+
+        it('shows the dependencies the knowledge base declares, a mistyped one as missing', async () => {
+            expect.assertions(1);
+
+            const { adapter } = sources;
+
+            adapter.seed('c2', 'kb.yaml', 'id: development\nimpact:\n  keys: [needs]\n');
+            adapter.next = {
+                upserts: [
+                    TestFakes.sourceDocument(TARGET, '# Target\n', { title: 'Target' }),
+                    TestFakes.sourceDocument('content/notes/a.md', '---\nneeds: ["[[notes/target#Why]]", tarrget.md]\nuses: target.md\n---\n# A\n')
+                ],
+                deletes: [],
+                cursor: 'c2',
+                complete: true
+            };
+            await PlatformTest.get<IndexingLoopService>(IndexingLoopService).run({ knowledgeBases: ['development'], full: false, manual: true });
+
+            const origin = 'frontmatter:needs';
+
+            expect((await links({ kb: 'development', id: 'content/notes/a.md' })).body.forward).toEqual([
+                { kb: 'development', id: TARGET, url: null, anchor: 'Why', origin, exists: true, reason: null, title: 'Target' },
+                { kb: 'development', id: 'content/notes/tarrget.md', url: null, anchor: null, origin, exists: false, reason: 'missing', title: null }
+            ]);
         });
 
         it('answers 404 for a missing document and 403 without the reader level', async () => {

@@ -62,7 +62,8 @@ describe('cli.ts (child process)', () => {
             '1796342400000_documents-computed',
             '1796688000000_document-links',
             '1796774400000_chunks-version',
-            '1798329600000_document-links-target-hash'
+            '1798329600000_document-links-target-hash',
+            '1798372800000_document-links-dependency'
         ]);
         expect((await query<{ id: string }>('SELECT id FROM knowledge_bases ORDER BY id')).length).toBeGreaterThan(0);
         expect(await query("SELECT indexname FROM pg_indexes WHERE tablename = 'embeddings' AND indexdef LIKE '%hnsw%'")).toHaveLength(1);

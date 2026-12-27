@@ -17,7 +17,9 @@ export const KnowledgeBaseSettingsSchema = z.object({
     mirrorRoot: GitRootSchema.optional(),
     exclude: z.array(z.string()),
     extensions: z.array(z.string().startsWith('.')),
-    linksExclude: z.array(z.string())
+    linksExclude: z.array(z.string()),
+    /** The frontmatter keys that name a document's dependencies; absent when impact is not configured. */
+    impactKeys: z.array(z.string()).optional()
 }).superRefine((settings, context) => GitRoots.check(settings, context));
 
 /** The settings of one knowledge base at one revision, resolved. */

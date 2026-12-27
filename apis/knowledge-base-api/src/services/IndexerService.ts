@@ -311,7 +311,8 @@ export class IndexerService {
             roots: { contentRoot: settings.contentRoot, mirrorRoot: settings.mirrorRoot },
             maxChars: kb.chunking.maxChars,
             overlapChars: kb.chunking.overlapChars,
-            withLinks: !picomatch.isMatch(document.externalId, settings.linksExclude, { dot: true })
+            withLinks: !picomatch.isMatch(document.externalId, settings.linksExclude, { dot: true }),
+            impactKeys: settings.impactKeys ?? []
         }, signal);
     }
 

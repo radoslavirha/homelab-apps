@@ -13,7 +13,7 @@ It is the only holder of the database login: an MCP adapter or a chat filter goe
 - **No IdP role name.** Each knowledge base maps `READER`, `EDITOR` and `ADMIN` to roles in `knowledgeBases[].roles`,
   without defaults. No controller has `@RequireRoles`: `KnowledgeBaseAccessService` checks the level a route needs. Levels
   have no order. A knowledge base in which the caller holds no level answers the same `404` as a missing one.
-- **No folder name and no rule of one knowledge base.** Those come from its repository.
+- **No folder name, no frontmatter key and no rule of one knowledge base.** Those come from its repository.
 
 ## Sources
 
@@ -21,8 +21,8 @@ It is the only holder of the database login: an MCP adapter or a chat filter goe
   optional. A route that needs `writer` or `folders` answers `501` without it, and a source without `file` is not served,
   because its `kb.yaml` cannot be read.
 - **Settings are resolved for each revision.** Read `contentType`, `layout`, the roots, `exclude`, `links.exclude` and the
-  like from `KnowledgeBaseSettingsService`, never from `knowledgeBases[]`. A new one needs its config fallback and its key in
-  `KbYamlSettingsSchema`.
+  like from `KnowledgeBaseSettingsService`, never from `knowledgeBases[]`. A new one needs its key in `KbYamlSettingsSchema`,
+  and no config fallback when it describes the content, as `impact.keys` does.
 - **A knowledge base has two ids:** `knowledgeBases[].id` is the local handle, the link id is `id` in `kb.yaml`. A route
   resolves knowledge bases with `KnowledgeBaseAccessService.serving`, not `resolve`, so that one without a valid link id is
   `503`. `/status` stays open to it.

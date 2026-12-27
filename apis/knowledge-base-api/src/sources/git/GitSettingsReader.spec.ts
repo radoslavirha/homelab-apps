@@ -47,6 +47,8 @@ describe('GitSettingsReader', () => {
             '    - repo: homelab',
             'links:',
             '  exclude: ["**/CHANGELOG.md"]',
+            'impact:',
+            '  keys: [needs, uses]',
             'future: true'
         ].join('\n'));
 
@@ -59,8 +61,20 @@ describe('GitSettingsReader', () => {
             exclude: ['docs/drafts/'],
             extensions: ['.md', '.mdx'],
             mirrorRoot: 'copies/',
-            linksExclude: ['**/CHANGELOG.md']
+            linksExclude: ['**/CHANGELOG.md'],
+            impactKeys: ['needs', 'uses']
         });
+    });
+
+    it('tells an impact block without keys from no block', async () => {
+        expect.assertions(2);
+        files.set('kb.yaml', 'impact:\n  keys: []\n');
+
+        expect((await reader.read('c1')).impactKeys).toEqual([]);
+
+        files.set('kb.yaml', 'id: development\n');
+
+        expect((await reader.read('c1')).impactKeys).toBeUndefined();
     });
 
     it.each(['content', 'content/', './content'])('takes content.dir "%s" as the root content/', async (dir) => {
@@ -97,7 +111,9 @@ describe('GitSettingsReader', () => {
         ['has a skillsPath without /', 'skillsPath: skills\n'],
         ['has a mirror root outside the repository', 'mirror:\n  root: ../copies/\n'],
         ['has a conventionsPath with a leading /', 'conventionsPath: /README.md\n'],
-        ['has an extension without .', 'extensions: [md]\n']
+        ['has an extension without .', 'extensions: [md]\n'],
+        ['has an impact block that misspells keys', 'impact:\n  key: [needs]\n'],
+        ['has an empty impact key', 'impact:\n  keys: [""]\n']
     ])('refuses a kb.yaml that %s', async (_case, content) => {
         expect.assertions(1);
         files.set('kb.yaml', content);

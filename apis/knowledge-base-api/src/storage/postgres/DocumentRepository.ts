@@ -466,8 +466,8 @@ export class DocumentRepository {
         }
 
         await client.query(
-            `INSERT INTO document_links (source_document_id, target_kb, target, url, anchor, origin, state)
-             SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])`,
+            `INSERT INTO document_links (source_document_id, target_kb, target, url, anchor, origin, state, dependency)
+             SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::boolean[])`,
             [
                 documentId,
                 links.map((link) => link.targetKb),
@@ -475,7 +475,8 @@ export class DocumentRepository {
                 links.map((link) => link.url),
                 links.map((link) => link.anchor),
                 links.map((link) => link.origin),
-                links.map((link) => link.state)
+                links.map((link) => link.state),
+                links.map((link) => link.dependency)
             ]
         );
     }

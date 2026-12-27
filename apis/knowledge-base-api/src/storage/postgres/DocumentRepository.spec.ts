@@ -118,9 +118,9 @@ describe('DocumentRepository', () => {
     describe('links', () => {
         const VERSION = LinkExtractorService.VERSION;
         const chunks = [TestSeed.chunkDTO(0, 'A', 'alpha')];
-        const links = async (): Promise<{ external_id: string; target_kb: string | null; target: string; url: string | null; anchor: string | null; origin: string; state: string }[]> =>
-            (await postgres.query<{ external_id: string; target_kb: string | null; target: string; url: string | null; anchor: string | null; origin: string; state: string }>(
-                `SELECT d.external_id, l.target_kb, l.target, l.url, l.anchor, l.origin, l.state
+        const links = async (): Promise<{ external_id: string; target_kb: string | null; target: string; url: string | null; anchor: string | null; origin: string; state: string; dependency: boolean }[]> =>
+            (await postgres.query<{ external_id: string; target_kb: string | null; target: string; url: string | null; anchor: string | null; origin: string; state: string; dependency: boolean }>(
+                `SELECT d.external_id, l.target_kb, l.target, l.url, l.anchor, l.origin, l.state, l.dependency
                  FROM document_links l JOIN documents d ON d.id = l.source_document_id ORDER BY d.external_id, l.target`
             )).rows;
         const linksVersion = async (): Promise<number[]> =>
@@ -131,14 +131,14 @@ describe('DocumentRepository', () => {
 
             await documents.upsert(TestSeed.documentDTO('content/a.md'), 'english', chunks, [
                 TestSeed.linkDTO('content/b.md', { anchor: 'fact' }),
-                TestSeed.linkDTO('raw/c.md', { targetKb: 'loxone', origin: 'frontmatter:superseded_by', state: 'kb' }),
+                TestSeed.linkDTO('raw/c.md', { targetKb: 'loxone', origin: 'frontmatter:needs', state: 'kb', dependency: true }),
                 TestSeed.linkDTO('https://example.test/x', { url: 'https://example.test/x', state: 'external' })
             ], VERSION, MarkdownChunkerService.VERSION);
 
             expect(await links()).toEqual([
-                { external_id: 'content/a.md', target_kb: null, target: 'content/b.md', url: null, anchor: 'fact', origin: 'body', state: 'internal' },
-                { external_id: 'content/a.md', target_kb: null, target: 'https://example.test/x', url: 'https://example.test/x', anchor: null, origin: 'body', state: 'external' },
-                { external_id: 'content/a.md', target_kb: 'loxone', target: 'raw/c.md', url: null, anchor: null, origin: 'frontmatter:superseded_by', state: 'kb' }
+                { external_id: 'content/a.md', target_kb: null, target: 'content/b.md', url: null, anchor: 'fact', origin: 'body', state: 'internal', dependency: false },
+                { external_id: 'content/a.md', target_kb: null, target: 'https://example.test/x', url: 'https://example.test/x', anchor: null, origin: 'body', state: 'external', dependency: false },
+                { external_id: 'content/a.md', target_kb: 'loxone', target: 'raw/c.md', url: null, anchor: null, origin: 'frontmatter:needs', state: 'kb', dependency: true }
             ]);
             expect(await linksVersion()).toEqual([VERSION]);
         });
