@@ -46,6 +46,25 @@ describe('UpstreamErrorService', () => {
         });
     });
 
+    describe('explained', () => {
+        it.each([
+            [400, BadRequest, 'id has an anchor: raw/a.md#fact'],
+            [404, NotFound, 'Document not found: raw/a.md'],
+            [409, Conflict, 'raw/a.md already exists.'],
+            [501, NotImplemented, 'Impact is not configured for knowledge base home: its kb.yaml has no impact block.']
+        ])('is a %i as the matching exception, with the API\'s message', (status, type, message) => {
+            expect(errors.explained(upstream(status, { name: 'X', message, status, errors: [] }))).toEqual(new type(message));
+        });
+
+        it('is anything else as it is', () => {
+            const forbidden = upstream(403, { name: 'FORBIDDEN', message: 'Forbidden', status: 403 });
+            const bug = new TypeError('x');
+
+            expect(errors.explained(forbidden)).toBe(forbidden);
+            expect(errors.explained(bug)).toBe(bug);
+        });
+    });
+
     describe('refusal', () => {
         it('answers a 409 carrying the current document with a tool error holding it, intact, under `current`', () => {
             const result = errors.refusal(upstream(409, STALE));

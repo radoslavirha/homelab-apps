@@ -5,7 +5,6 @@ import type { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto
 import type { DocumentBacklinkDTO } from '../endpoints/knowledge-base-api/dto/DocumentBacklinkDTO.js';
 import type { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
-import type { DocumentForwardLinkDTO } from '../endpoints/knowledge-base-api/dto/DocumentForwardLinkDTO.js';
 import type { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import type { DocumentListItemDTO } from '../endpoints/knowledge-base-api/dto/DocumentListItemDTO.js';
 import type { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
@@ -13,6 +12,7 @@ import type { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/Do
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import type { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import type { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
+import type { DocumentsImpactResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsImpactResponseDTO.js';
 import type { GraphNodeDTO } from '../endpoints/knowledge-base-api/dto/GraphNodeDTO.js';
 import type { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
 import type { SearchResultDTO } from '../endpoints/knowledge-base-api/dto/SearchResultDTO.js';
@@ -21,9 +21,12 @@ import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import type { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
+import { DocumentDependent } from '../models/DocumentDependent.js';
+import { DocumentReference } from '../models/DocumentReference.js';
 import { ForwardLink } from '../models/ForwardLink.js';
 import { GraphDeadLink } from '../models/GraphDeadLink.js';
 import { GraphDocument } from '../models/GraphDocument.js';
+import { ImpactOutput } from '../models/ImpactOutput.js';
 import type { LinkAuditKind, LinkAuditMode } from '../models/LinkAuditInput.js';
 import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
@@ -108,6 +111,24 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
+    /** The dependents in the API's order. Their title and metadata are kept as for {@link toLinks}. */
+    public toImpact(response: DocumentsImpactResponseDTO, readable: ReadonlySet<string>): ImpactOutput {
+        return CommonUtils.buildModelStrict(ImpactOutput, {
+            dependents: response.dependents.map((dependent) => {
+                const { title, metadata } = this.linkedDocument(dependent, readable);
+
+                return CommonUtils.buildModelStrict(DocumentDependent, {
+                    kb: dependent.kb,
+                    id: dependent.id,
+                    title,
+                    distance: dependent.distance,
+                    via: dependent.via.map(({ kb, id }) => CommonUtils.buildModelStrict(DocumentReference, { kb, id })),
+                    metadata
+                });
+            })
+        });
+    }
+
     /**
      * One list out of the graph, never its nodes and links. Only `doc` nodes are listed, by their document id.
      * `orphans` follows `mode`: `both` is the API's own orphan list, `incoming` and `outgoing` read the degrees.
@@ -159,11 +180,11 @@ export class KnowledgeBaseMapper extends MappingUtils {
     }
 
     /**
-     * The fields of the document behind a link, as the API answers a caller who may not read it: null,
+     * The fields of the document behind a link or a dependency, as the API answers a caller who may not read it: null,
      * and `metadata` and `computed` still left out when they were not asked for.
      */
     private linkedDocument(
-        link: DocumentForwardLinkDTO | DocumentBacklinkDTO,
+        link: Pick<DocumentBacklinkDTO, 'title' | 'metadata' | 'computed'> & { readonly kb: string | null },
         readable: ReadonlySet<string>
     ): Pick<ForwardLink, 'title' | 'metadata' | 'computed'> {
         if (CommonUtils.notNil(link.kb) && readable.has(link.kb)) {

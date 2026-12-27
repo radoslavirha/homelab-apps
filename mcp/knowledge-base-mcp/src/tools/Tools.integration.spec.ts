@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/ConventionsResponseDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
+import { DocumentsImpactResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsImpactResponseDTO.js';
 import { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
@@ -84,18 +85,18 @@ describe('Tools (integration, through MCP)', () => {
     };
     const listedNames = async (): Promise<string[]> => ((await call('tools/list')).tools as { name: string }[]).map(({ name }) => name).sort();
 
-    it('shows a reader the six reading tools only', async () => {
+    it('shows a reader the seven reading tools only', async () => {
         expect.assertions(1);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'link_audit', 'links', 'list', 'read', 'search']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'impact', 'link_audit', 'links', 'list', 'read', 'search']);
     });
 
-    it('shows an editor, who holds both roles, all eight tools', async () => {
+    it('shows an editor, who holds both roles, all nine tools', async () => {
         expect.assertions(1);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
 
-        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
+        await expect(listedNames()).resolves.toEqual(['conventions', 'delete', 'impact', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
     });
 
     it('shows a caller holding only the editor role the writing tools only: exact strings, no hierarchy', async () => {
@@ -106,13 +107,13 @@ describe('Tools (integration, through MCP)', () => {
         await expect(listedNames()).resolves.toEqual(['delete', 'write']);
     });
 
-    it('lists the eight tools, each with an input and an output schema, none taking a knowledge base', async () => {
+    it('lists the nine tools, each with an input and an output schema, none taking a knowledge base', async () => {
         expect.assertions(3);
 
         await signInWith([TEST_ROLES.READER, TEST_ROLES.EDITOR]);
         const { tools: listed } = await call('tools/list') as { tools: { name: string; inputSchema: { properties?: object }; outputSchema?: object }[] };
 
-        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
+        expect(listed.map((tool) => tool.name).sort()).toEqual(['conventions', 'delete', 'impact', 'link_audit', 'links', 'list', 'read', 'search', 'write']);
         expect(listed.every((tool) => !Object.keys(tool.inputSchema.properties ?? {}).includes('kb'))).toBe(true);
         expect(listed.every((tool) => tool.inputSchema && tool.outputSchema)).toBe(true);
     });
@@ -126,6 +127,7 @@ describe('Tools (integration, through MCP)', () => {
         // MCP clients that ask before running a tool which changes something read these.
         expect(Object.fromEntries(listed.map(({ name, annotations }) => [name, [annotations.readOnlyHint, annotations.destructiveHint, annotations.openWorldHint]]))).toEqual({
             conventions: [true, undefined, false],
+            impact: [true, undefined, false],
             link_audit: [true, undefined, false],
             links: [true, undefined, false],
             list: [true, undefined, false],
@@ -582,6 +584,91 @@ describe('Tools (integration, through MCP)', () => {
         vi.spyOn(api, 'links').mockRejectedValue(new GatewayTimeout('External API KNOWLEDGE_BASE_API did not respond in time.'));
 
         const result = await callTool('links', { id: DOCUMENT.externalId });
+
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toContain('did not respond in time');
+    });
+
+    it('impact: the documents that depend on the given ones, in the endpoint\'s knowledge base, without title or metadata of one the caller cannot read', async () => {
+        expect.assertions(3);
+
+        const own = { kb: 'dev-kb', id: 'guides/orders.md', title: 'Orders', distance: 1, via: [{ kb: 'dev-kb', id: DOCUMENT.externalId }], metadata: { status: 'draft' } };
+        const foreign = { kb: 'loxone', id: 'notes/other.md', distance: 2, via: [{ kb: 'dev-kb', id: 'guides/orders.md' }] };
+        // The API answered this server's own client, which reads every knowledge base, so it filled in loxone's title and frontmatter.
+        const impact = vi.spyOn(api, 'impact').mockResolvedValue(Serializer.deserialize({
+            dependents: [own, { ...foreign, title: 'Secret plan', metadata: { owner: 'jdoe' } }]
+        }, DocumentsImpactResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+
+        const result = await callTool('impact', { ids: [DOCUMENT.externalId, 'notes/b.md'], kb: 'home', metadata: true });
+
+        expect(result.isError).toBeUndefined();
+        expect(impact).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', ids: [DOCUMENT.externalId, 'notes/b.md'], include: 'metadata' }));
+        expect(result.structuredContent).toEqual({ dependents: [own, { ...foreign, title: null, metadata: null }] });
+    });
+
+    it('impact: without metadata the upstream call carries no include, and no document carries the field', async () => {
+        expect.assertions(2);
+
+        const dependent = { id: 'notes/other.md', distance: 1, via: [{ kb: 'dev-kb', id: DOCUMENT.externalId }] };
+        const impact = vi.spyOn(api, 'impact').mockResolvedValue(Serializer.deserialize({
+            dependents: [{ ...dependent, kb: 'dev-kb', title: 'Own' }, { ...dependent, kb: 'loxone', title: 'Other' }]
+        }, DocumentsImpactResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+
+        const result = await callTool('impact', { ids: [DOCUMENT.externalId] });
+
+        expect(result.structuredContent).toEqual({ dependents: [{ ...dependent, kb: 'dev-kb', title: 'Own' }, { ...dependent, kb: 'loxone', title: null }] });
+        expect(impact).toHaveBeenCalledWith(expect.objectContaining({ include: undefined }));
+    });
+
+    it('impact: one document with an empty title does not fail the whole list', async () => {
+        expect.assertions(2);
+
+        const dependents = [{ kb: 'dev-kb', id: 'notes/untitled.md', title: '', distance: 1, via: [{ kb: 'dev-kb', id: DOCUMENT.externalId }] }];
+        vi.spyOn(api, 'impact').mockResolvedValue(Serializer.deserialize({ dependents }, DocumentsImpactResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+
+        const result = await callTool('impact', { ids: [DOCUMENT.externalId] });
+
+        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toEqual({ dependents });
+    });
+
+    it('impact: an empty list when nothing declares a dependency', async () => {
+        expect.assertions(2);
+
+        vi.spyOn(api, 'impact').mockResolvedValue(Serializer.deserialize({ dependents: [] }, DocumentsImpactResponseDTO));
+        vi.spyOn(api, 'conventions').mockResolvedValue(Serializer.deserialize({ kb: 'development', id: 'dev-kb', path: null, markdown: null, version: null }, ConventionsResponseDTO));
+
+        const result = await callTool('impact', { ids: [DOCUMENT.externalId] });
+
+        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toEqual({ dependents: [] });
+    });
+
+    it.each([
+        ['a knowledge base that does not configure impact', 501, 'NOT_IMPLEMENTED', 'Impact is not configured for knowledge base development: its kb.yaml has no impact block.'],
+        ['ids nobody holds', 404, 'NOT_FOUND', 'Document not found: notes/missing.md, notes/gone.md'],
+        ['input the API refuses', 400, 'BAD_REQUEST', 'id has an anchor: notes/a.md#fact']
+    ])('impact: %s is an error in the API\'s own words, never an empty list', async (_case, status, name, message) => {
+        expect.assertions(3);
+
+        vi.spyOn(api, 'impact').mockRejectedValue(upstream(status, { name, message, status }));
+
+        const result = await callTool('impact', { ids: ['notes/missing.md'] });
+
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toContain(message);
+        expect(result.structuredContent).not.toHaveProperty('dependents');
+    });
+
+    it('impact: any other upstream failure reaches the caller as it is', async () => {
+        expect.assertions(2);
+
+        vi.spyOn(api, 'impact').mockRejectedValue(new GatewayTimeout('External API KNOWLEDGE_BASE_API did not respond in time.'));
+
+        const result = await callTool('impact', { ids: [DOCUMENT.externalId] });
 
         expect(result.isError).toBe(true);
         expect(JSON.stringify(result.content)).toContain('did not respond in time');
