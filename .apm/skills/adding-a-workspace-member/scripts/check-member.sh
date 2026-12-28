@@ -94,7 +94,7 @@ check_member() { # <member-path> [template-path]
     # per endpoint in `mcpServers`, checked by platform-mcp, not the controller guard) and minus
     # health checks of their own.
     if [ "$kind" = apis ] || [ "$kind" = mcp ]; then
-        check_files "$path" tsconfig.json eslint.config.mjs nodemon.json .swcrc vitest.config.ts \
+        check_files "$path" tsconfig.json eslint.config.mjs nodemon.json tsdown.config.ts vitest.config.ts \
             config/localhost.json config/test.json \
             src/index.ts src/Server.ts src/models/config/ConfigModel.ts \
             src/services/ConfigService.ts src/otel/instrument.ts

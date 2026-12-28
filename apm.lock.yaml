@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-27T15:59:21.709890+00:00'
+generated_at: '2026-12-28T13:09:46.043022+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -248,7 +248,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:c831d02acef240e197cb6448a15b660fe7302e0e89726081a616922fc1c0bb1e
+  content_hash: sha256:b9206a9a248b2b85d695e60519d0597673103ead68bf2908a76f932d8871bb70
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/reference/dockerfile.md
@@ -257,7 +257,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:0341fe1e8541143e2bc4d7761172863e5aaeedf8076b82153669d5ac69f962f7
+  content_hash: sha256:f7bb185f221038d159bbad2ee244abb62e63456a4edf99f2d6e2379546e87717
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/reference/package.md
@@ -284,7 +284,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:855fc7acbb96de3db425587cd165f628d47a90c056c89399eaa45102feb4d872
+  content_hash: sha256:6128c1974fbc9d2b69100a3050fb9707af24bf96e8423b7019c32b7f252a9bb0
 - kind: project-relative
   target: claude
   value: .claude/skills/adopting-toolkit-hub
@@ -790,11 +790,11 @@ local_deployed_file_hashes:
   .claude/rules/typescript.md: sha256:49953f3698042f08f01e8830e6d93aa7caa5708e918ffc1cd4043a19a82523a5
   .claude/rules/ui-design.md: sha256:a46bfb45beb3b1cd50f845524001447010e3f2f9759c00f22dfc2251f1393b1a
   .claude/skills/adding-a-workspace-member/SKILL.md: sha256:e6a286bbfb316c7471d0be313b28415308f0e492f7d84e9e9aa7bfb17704c47b
-  .claude/skills/adding-a-workspace-member/reference/api.md: sha256:c831d02acef240e197cb6448a15b660fe7302e0e89726081a616922fc1c0bb1e
-  .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:0341fe1e8541143e2bc4d7761172863e5aaeedf8076b82153669d5ac69f962f7
+  .claude/skills/adding-a-workspace-member/reference/api.md: sha256:b9206a9a248b2b85d695e60519d0597673103ead68bf2908a76f932d8871bb70
+  .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:f7bb185f221038d159bbad2ee244abb62e63456a4edf99f2d6e2379546e87717
   .claude/skills/adding-a-workspace-member/reference/package.md: sha256:b00d7c3900bd06a37651b168eb4b3c8141be608680d59f4cb7ac18aaa389c3bf
   .claude/skills/adding-a-workspace-member/reference/ui.md: sha256:ee595cbe2f0c1a8dc02f95f3c8f99754386cdc3a7ddbab38d03764cec7a9a4e7
-  .claude/skills/adding-a-workspace-member/scripts/check-member.sh: sha256:855fc7acbb96de3db425587cd165f628d47a90c056c89399eaa45102feb4d872
+  .claude/skills/adding-a-workspace-member/scripts/check-member.sh: sha256:6128c1974fbc9d2b69100a3050fb9707af24bf96e8423b7019c32b7f252a9bb0
   .claude/skills/instrumenting-entry-points/SKILL.md: sha256:7739c6dade195c0428d6901d3cf41652a9d4101da4d0bdd8e6244321138f7431
   .claude/skills/instrumenting-entry-points/reference/job-metrics.md: sha256:fe92d42f8e6357466ee70d78008f2898b51bddc4cebae659cd39386f8d464286
   .claude/skills/instrumenting-entry-points/reference/miot-calls.md: sha256:8101f425cd08e468538f3e73d214f75de80c13f4e76c264394834d528cb4aae6

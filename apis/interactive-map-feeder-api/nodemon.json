@@ -4,10 +4,9 @@
   "ignore": ["**/*.spec.ts"],
   "delay": 100,
   "env": {
-    "NODE_ENV": "localhost",
-    "SWCRC": "true"
+    "NODE_ENV": "localhost"
   },
   "execMap": {
-    "ts": "node --import @swc-node/register/esm-register"
+    "ts": "node --import @oxc-node/core/register"
   }
 }

@@ -53,7 +53,6 @@
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
-        "@swc/helpers": "catalog:swc",
         "@testcontainers/mongodb": "12.2.3",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",

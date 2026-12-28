@@ -158,8 +158,8 @@ export class ParserProcessService {
             // Kept off the server's own output: V8 prints a page of text when the heap is full.
             emitStdStreams: true,
             forkOpts: {
-                execArgv: [`--max-old-space-size=${maxHeapMb}`, ...development ? ['--import', '@swc-node/register/esm-register'] : []],
-                env: development ? { SWCRC: 'true' } : {}
+                execArgv: [`--max-old-space-size=${maxHeapMb}`, ...development ? ['--import', '@oxc-node/core/register'] : []],
+                env: {}
             }
         });
     }

@@ -15,9 +15,9 @@ Copy the two `qr-manager-api` stages (`build-<name>` from `deps`, then `<name>` 
 | `CMD` keeps `--import /home/app/dist/otel/instrument.js` | Dropping it silently removes every trace and every `trace_id` from logs. Nothing fails; the data just stops. |
 | Never add `USER`, `WORKDIR` or `ENV NODE_ENV` to an app stage | `runtime-base` sets all three (`USER 65532`, `/home/app`, production). Re-declaring them is how they drift apart. |
 | `COPY --from=build-<app> --chown=65532:65532` | Without the chown the files land as root. 65532 is distroless's `nonroot`; the homelab values pin the same UID. |
-| Build-only packages (`typescript`, `@swc/cli`, `@swc-node/register`) in `devDependencies` | `pnpm deploy --prod` copies `dependencies` into the image. A compiler there is shipped, not used. |
-| **`@swc/helpers` stays in `dependencies`** | `.swcrc` sets `externalHelpers: true`, so compiled output imports it at runtime. |
-| `.swcrc` keeps `sourceMaps: false`; the build keeps `--ignore '**/*.spec.ts'` | Otherwise `dist/` ships source maps and compiled tests. |
+| Build-only packages (`typescript`, `tsdown`, `@oxc-node/core`) in `devDependencies` | `pnpm deploy --prod` copies `dependencies` into the image. A compiler there is shipped, not used. |
+| `tsdown.config.ts` keeps specs and `src/test/` out of `entry`, and sets no `sourcemap` | Otherwise `dist/` ships compiled tests and source maps. |
+| `tsdown.config.ts` keeps `fixedExtension: false` | tsdown writes `.mjs` by default, and `CMD` names `.js` files. |
 | The npm token arrives only as `--mount=type=secret,id=npmrc` | An `ARG` or `ENV` token is readable forever in `docker history`. |
 
 Debugging a running pod: there is no shell and `node` is not on `PATH` —
@@ -47,7 +47,7 @@ docker build --target <name> --secret id=npmrc,src=.npmrc.docker -t <name>:check
 docker inspect <name>:check --format '{{.Config.User}}'                      # 65532 (UI images: 101)
 id=$(docker create <name>:check)
 docker export "$id" | tar -t \
-  | grep -E '^home/app/(dist/.*\.(map|spec\.js)$|node_modules/(\.pnpm/)?(typescript|@swc\+cli|pnpm)[@/])'
+  | grep -E '^home/app/(dist/.*\.(map|spec\.js)$|node_modules/(\.pnpm/)?(typescript|tsdown|@oxc-node\+core|pnpm)[@/])'
 docker rm "$id"
 ```
 
