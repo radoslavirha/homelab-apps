@@ -110,6 +110,8 @@ describe('MigrationsBootStep (real MongoDB)', () => {
             expect.assertions(1);
             await new MongoMigrator({ db: database.db, directory: TestMigrations.ALL }).up();
             const things = thingModel();
+            // The collection first, or MongoDB can lose the index: see `MongoIndexReconciler.apply()`.
+            await things.init();
             await things.createIndexes();
             // An index a newer release declares.
             await things.collection.createIndex({ name: 1 });
