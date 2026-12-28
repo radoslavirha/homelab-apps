@@ -78,29 +78,14 @@ status = 'fail'  if any critical check failed
 
 Every field is defaulted, so `{}` is valid.
 
-## Built-in checks
+## Which checks to register
 
-- **`breakerCheck(name, breaker, { critical })`** — reports an existing circuit breaker's
-  state. `Closed → pass`, `HalfOpen → warn`, `Open`/`Isolated` → `fail`. Defaults to
-  non-critical.
-
-An empty registry is legal and reports `pass`, so an app with genuinely no dependencies
-registers nothing.
-
-`breakerCheck` takes a `CircuitStateLike` from
-[`@radoslavirha/resilience`](../resilience) — cockatiel's `CircuitBreakerPolicy` satisfies
-it directly. The mapping is keyed off the real `CircuitState` enum rather than mirrored
-numeric values, so a cockatiel renumbering cannot silently turn every open circuit into a
-`pass`.
-
-That is the only reason this package depends on `@radoslavirha/resilience`, and it costs
-nothing in practice: **anyone who needs `breakerCheck` already has a circuit breaker, and
-therefore already has resilience.**
+This package has no checks of its own: an app writes them. An empty registry is legal and
+reports `pass`, so an app with genuinely no dependencies registers nothing.
 
 ## Why health does not *run through* the resilience package
 
-Depending on it for a type is one thing. Health checks must **not** execute through a
-`ResiliencePolicy`:
+Health checks must **not** execute through a `ResiliencePolicy`:
 
 1. **Retry double-counts.** `readinessProbe.failureThreshold` *is* the retry, owned by
    kubelet at the right layer. Retrying inside the check delays the true signal and can
@@ -116,4 +101,5 @@ Depending on it for a type is one thing. Health checks must **not** execute thro
 The reverse direction is where the value is: reading a breaker that already guards real
 traffic is the cheapest possible signal about an external dependency. It issues no request,
 adds no load to a service that may already be struggling, and an idle upstream reports
-`pass` rather than raising a false alarm.
+`pass` rather than raising a false alarm. [`@radoslavirha/http-provider`](../http-provider#circuit-breaker-state)
+answers it with `degraded()`.
