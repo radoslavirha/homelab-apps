@@ -5,6 +5,8 @@ describe('isIgnoredTracePath', () => {
     describe('Probe endpoints', () => {
         it.each([
             '/health',
+            '/health/live',
+            '/health/ready',
             '/healthz'
         ])('Should ignore %s', (url) => {
             expect(isIgnoredTracePath(url)).toBe(true);

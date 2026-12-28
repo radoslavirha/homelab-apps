@@ -27,5 +27,5 @@ export const isIgnoredTracePath = (url: string | undefined): boolean => {
 
     const path = url.split('?')[0].split('#')[0];
 
-    return IGNORED_TRACE_PATHS.some((entry) => path === entry);
+    return IGNORED_TRACE_PATHS.some((entry) => path === entry || path.startsWith(`${entry}/`));
 };
