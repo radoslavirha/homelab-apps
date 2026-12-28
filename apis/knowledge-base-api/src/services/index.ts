@@ -9,6 +9,7 @@ export * from './FacetService.js';
 export * from './FrontmatterRulesService.js';
 export * from './FrontmatterService.js';
 export * from './GraphFilterParser.js';
+export * from './ImpactService.js';
 export * from './IncludeParser.js';
 export * from './IndexerService.js';
 export * from './IndexingLoopService.js';

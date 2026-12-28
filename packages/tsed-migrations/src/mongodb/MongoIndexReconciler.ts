@@ -4,6 +4,7 @@ import type { Reconciler } from '../core/Reconciler.js';
 /** The part of a mongoose `Model` the reconciler needs; any `Model` satisfies it. */
 export interface IndexedModel {
     readonly modelName: string;
+    init(): Promise<unknown>;
     createIndexes(): Promise<unknown>;
     diffIndexes(): Promise<{ toCreate: unknown[] }>;
 }
@@ -31,6 +32,9 @@ export class MongoIndexReconciler implements Reconciler {
 
     public async apply(): Promise<void> {
         for (const model of this.models) {
+            // mongoose creates a new model's collection in the background. An index requested while
+            // that is under way can get lost: MongoDB answers "ok" and creates nothing.
+            await model.init();
             await model.createIndexes();
         }
     }

@@ -33,6 +33,7 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 | `ui-design` | Components and stylesheets of UIs and `packages/ui-kit` |
 | `tsed-testing` | Specs of APIs, MCP servers and packages without React |
 | `react-testing` | Specs of UIs and `packages/ui-*` |
+| `package-relations` | Every `package.json`, source of packages |
 
 Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds only what is special there.
 

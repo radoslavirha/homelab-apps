@@ -11,6 +11,8 @@ import { DocumentDeleteRequestDTO } from './dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from './dto/DocumentDeleteResponseDTO.js';
 import { DocumentsGraphQueryDTO } from './dto/DocumentsGraphQueryDTO.js';
 import { DocumentsGraphResponseDTO } from './dto/DocumentsGraphResponseDTO.js';
+import { DocumentsImpactQueryDTO } from './dto/DocumentsImpactQueryDTO.js';
+import { DocumentsImpactResponseDTO } from './dto/DocumentsImpactResponseDTO.js';
 import { DocumentLinksQueryDTO } from './dto/DocumentLinksQueryDTO.js';
 import { DocumentLinksResponseDTO } from './dto/DocumentLinksResponseDTO.js';
 import { DocumentListQueryDTO } from './dto/DocumentListQueryDTO.js';
@@ -184,6 +186,20 @@ describe('KnowledgeBaseApiEndpoint', () => {
             links: [{ source: 'kb:development/b.md', target: 'kb:development/a.md', count: 1 }],
             hubs: [{ id: 'kb:development/a.md', in: 1 }]
         }));
+    });
+
+    it('reads the documents that depend on the given ones, with their frontmatter when it is asked for', async () => {
+        expect.assertions(3);
+
+        const dependent = { kb: 'other-kb', id: 'b.md', title: 'B', distance: 1, via: [{ kb: 'dev-kb', id: 'a.md' }], metadata: { status: 'final' } };
+
+        get.mockResolvedValue({ dependents: [{ ...dependent, extra: 'not declared' }] });
+
+        const response = await endpoint.impact(CommonUtils.buildModelStrict(DocumentsImpactQueryDTO, { kb: 'development', ids: ['a.md', 'c.md'], include: 'metadata' }));
+
+        expect(get).toHaveBeenCalledWith('/documents/impact?kb=development&id=a.md&id=c.md&include=metadata');
+        expect(response).toBeInstanceOf(DocumentsImpactResponseDTO);
+        expect(response.dependents).toEqual([dependent]);
     });
 
     it('reads a knowledge base\'s conventions by its id, a knowledge base that names none answering nulls', async () => {

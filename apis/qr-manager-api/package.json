@@ -1,11 +1,11 @@
 {
   "name": "qr-manager-api",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "private": true,
   "description": "Generic QR code redirect manager. Maps short slugs to target URLs stored in MongoDB; redirect targets are mutable without reprinting the QR code.",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && swc src --out-dir dist --strip-leading-paths --ignore '**/*.spec.ts'",
+    "build": "tsc --noEmit && tsdown",
     "cleanup:all": "pnpm run cleanup:artifacts && pnpm run cleanup:modules",
     "cleanup:artifacts": "rm -rf coverage dist",
     "cleanup:modules": "rm -rf node_modules",
@@ -35,7 +35,6 @@
     "@radoslavirha/tsed-resilience": "workspace:*",
     "@radoslavirha/tsed-swagger": "catalog:",
     "@radoslavirha/utils": "catalog:",
-    "@swc/helpers": "catalog:swc",
     "@tsed/ajv": "catalog:tsed",
     "@tsed/core": "catalog:tsed",
     "@tsed/di": "catalog:tsed",
@@ -66,11 +65,10 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@oxc-node/core": "catalog:",
     "@radoslavirha/config-eslint": "catalog:",
+    "@radoslavirha/config-tsdown": "catalog:",
     "@radoslavirha/config-vitest": "catalog:",
-    "@swc-node/register": "catalog:swc",
-    "@swc/cli": "catalog:swc",
-    "@swc/core": "catalog:swc",
     "@testcontainers/mongodb": "12.2.3",
     "@tsed/testcontainers-mongo": "catalog:tsed",
     "@types/compression": "catalog:express",
@@ -83,6 +81,7 @@
     "eslint": "catalog:",
     "nodemon": "catalog:",
     "supertest": "catalog:",
+    "tsdown": "catalog:",
     "tslib": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",

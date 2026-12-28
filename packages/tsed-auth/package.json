@@ -1,6 +1,6 @@
 {
     "name": "@radoslavirha/tsed-auth",
-    "version": "0.5.4",
+    "version": "0.5.5",
     "description": "Ts.ED wiring for @radoslavirha/auth: the request guard, the endpoint decorators and the injectable Principal",
     "private": true,
     "type": "module",
@@ -37,7 +37,6 @@
         "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/tsed-swagger": "catalog:",
         "@radoslavirha/utils": "catalog:",
-        "@swc/helpers": "catalog:swc",
         "typescript": "catalog:"
     },
     "peerDependencies": {

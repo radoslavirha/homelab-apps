@@ -75,25 +75,26 @@ describe('HttpProviderService', () => {
         mock.restore();
     });
 
-    it('exposes the breaker of a token request', () => {
+    it('names no degraded API before the first call', () => {
         const service = new HttpProviderService<ApiKey>({
-            [ApiKey.Example]: {
-                baseURL: 'http://example.test',
-                resilience: { circuitBreaker: {} },
-                auth: {
-                    strategy: AuthStrategy.TokenExchange,
-                    request: { method: 'POST', url: 'http://auth.test/token' },
-                    tokenExtractor: [{ field: 'access_token', as: 'value' }],
-                    transport: { headers: [{ name: 'Authorization', credential: 'value' }] }
-                }
-            }
+            [ApiKey.Example]: { baseURL: 'http://example.test', resilience: { circuitBreaker: {} } }
         });
 
-        expect(service.authBreakers().size).toBe(0);
+        expect(service.degraded()).toEqual([]);
+    });
 
-        service.get(ApiKey.Example);
+    it('names an API whose circuit is open', async () => {
+        expect.assertions(2);
+        const service = new HttpProviderService<ApiKey>({
+            [ApiKey.Example]: { baseURL: 'http://example.test', resilience: { circuitBreaker: { minimumCalls: 1 } } }
+        });
+        const client = service.get(ApiKey.Example);
+        const mock = new MockAdapter(client.raw as AxiosInstance);
+        mock.onGet('/ping').reply(503);
 
-        expect(service.authBreakers().has(ApiKey.Example)).toBe(true);
+        await expect(client.get('/ping')).rejects.toThrow();
+        expect(service.degraded()).toEqual([ApiKey.Example]);
+        mock.restore();
     });
 
     it('caches the client per key', () => {

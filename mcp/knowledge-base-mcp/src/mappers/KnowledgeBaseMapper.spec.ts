@@ -6,18 +6,23 @@ import { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto/Conv
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
 import { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
+import { DocumentsImpactResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsImpactResponseDTO.js';
 import { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
 import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentResponseDTO.js';
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
+import { SearchResultDTO } from '../endpoints/knowledge-base-api/dto/SearchResultDTO.js';
 import { Backlink } from '../models/Backlink.js';
 import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
+import { DocumentDependent } from '../models/DocumentDependent.js';
+import { DocumentReference } from '../models/DocumentReference.js';
 import { ForwardLink } from '../models/ForwardLink.js';
+import { ImpactOutput } from '../models/ImpactOutput.js';
 import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
 import { ListOutput } from '../models/ListOutput.js';
@@ -70,19 +75,53 @@ describe('KnowledgeBaseMapper', () => {
             computed: { area: 'notes' }
         })]);
         expect(output.hits[0]).not.toHaveProperty('kb');
+        // Not looked for, which is not the same as nothing found.
+        expect(output.reserved).toBeUndefined();
     });
 
-    it('turns a listing page into the tool\'s output, the path under `id` and no `kb`, the cursor kept', () => {
+    it('turns the results for the reserved places into a list of their own, with the fields of a hit, and keeps an empty one', () => {
+        const response = Serializer.deserialize({ mode: 'VECTOR', models: [], results: [] }, SearchResponseDTO);
+        const reserved = Serializer.deserialize({
+            kb: 'development',
+            externalId: 'notes/b.md',
+            anchor: 'notes/b.md#fact',
+            title: 'B',
+            heading: 'Fact',
+            snippet: 's',
+            score: 0.4,
+            date: null,
+            url: null,
+            metadata: { type: 'gotcha' },
+            computed: { area: 'notes' }
+        }, SearchResultDTO);
+
+        const output = mapper.toSearch(response, [reserved]);
+
+        expect(output.hits).toEqual([]);
+        expect(output.reserved).toEqual([{
+            id: 'notes/b.md',
+            anchor: 'notes/b.md#fact',
+            title: 'B',
+            heading: 'Fact',
+            snippet: 's',
+            date: null,
+            metadata: { type: 'gotcha' },
+            computed: { area: 'notes' }
+        }]);
+        expect(mapper.toSearch(response, []).reserved).toEqual([]);
+    });
+
+    it.each([
+        ['id and title only', false, {}],
+        ['the rest too when asked for', true, { version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }]
+    ])('turns a listing page into the tool\'s output, the path under `id` and no `kb`, the cursor kept: %s', (_, withMetadata, rest) => {
         const output = mapper.toList(Serializer.deserialize({
             documents: [{ kb: 'development', path: 'specs/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }],
             nextCursor: 'next'
-        }, DocumentListResponseDTO));
+        }, DocumentListResponseDTO), withMetadata);
 
         expect(output).toBeInstanceOf(ListOutput);
-        expect(output).toEqual({
-            documents: [{ id: 'specs/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }],
-            nextCursor: 'next'
-        });
+        expect(output).toEqual({ documents: [{ id: 'specs/a/spec.md', title: null, ...rest }], nextCursor: 'next' });
     });
 
     it('turns a knowledge base\'s conventions into the tool\'s output, "publishes none" as empty markdown', () => {
@@ -166,6 +205,45 @@ describe('KnowledgeBaseMapper', () => {
             expect(link.metadata).toBeUndefined();
             expect(link.computed).toBeUndefined();
         }
+    });
+
+    describe('toImpact', () => {
+        const via = [{ kb: 'dev-kb', id: 'notes/a.md' }];
+
+        it('turns the dependents into the tool\'s output, in the API\'s order, each with why it is listed', () => {
+            const output = mapper.toImpact(Serializer.deserialize({
+                dependents: [
+                    { kb: 'other-kb', id: 'notes/b.md', title: 'Note B', distance: 1, via, metadata: { status: 'final' } },
+                    { kb: 'dev-kb', id: 'notes/c.md', title: null, distance: 2, via: [...via, { kb: 'other-kb', id: 'notes/b.md' }], metadata: {} }
+                ]
+            }, DocumentsImpactResponseDTO), new Set(['dev-kb', 'other-kb']));
+
+            expect(output).toBeInstanceOf(ImpactOutput);
+            expect(output.dependents[0]).toBeInstanceOf(DocumentDependent);
+            expect(output.dependents[0].via[0]).toBeInstanceOf(DocumentReference);
+            expect(output.dependents).toEqual([
+                expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md', title: 'Note B', distance: 1, via: [expect.objectContaining(via[0])], metadata: { status: 'final' } }),
+                expect.objectContaining({ kb: 'dev-kb', id: 'notes/c.md', title: null, distance: 2, via: [expect.objectContaining(via[0]), expect.objectContaining({ kb: 'other-kb', id: 'notes/b.md' })], metadata: {} })
+            ]);
+        });
+
+        it('blanks title and metadata of a document in a knowledge base the caller may not read, and keeps where it is and why', () => {
+            const output = mapper.toImpact(Serializer.deserialize({
+                dependents: [{ kb: 'secret-kb', id: 'notes/b.md', title: 'B', distance: 1, via, metadata: { owner: 'x' } }]
+            }, DocumentsImpactResponseDTO), new Set(['dev-kb']));
+
+            expect(output.dependents).toEqual([
+                expect.objectContaining({ kb: 'secret-kb', id: 'notes/b.md', title: null, distance: 1, via: [expect.objectContaining(via[0])], metadata: null })
+            ]);
+        });
+
+        it('leaves metadata out when it was not asked for, whether the caller may read the document or not', () => {
+            const output = mapper.toImpact(Serializer.deserialize({
+                dependents: [{ kb: 'dev-kb', id: 'notes/b.md', title: 'B', distance: 1, via }, { kb: 'secret-kb', id: 'notes/c.md', title: 'C', distance: 1, via }]
+            }, DocumentsImpactResponseDTO), new Set(['dev-kb']));
+
+            expect(output.dependents.map(({ metadata }) => metadata)).toEqual([undefined, undefined]);
+        });
     });
 
     describe('toLinkAudit', () => {

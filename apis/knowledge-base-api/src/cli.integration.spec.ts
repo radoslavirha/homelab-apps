@@ -12,11 +12,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  * extension, since no test here boots the server.
  */
 const cli = (args: string[], env: NodeJS.ProcessEnv = {}): { status: number | null; output: string } => {
-    const result = spawnSync(process.execPath, ['--import', '@swc-node/register/esm-register', 'src/cli.ts', ...args], {
+    const result = spawnSync(process.execPath, ['--import', '@oxc-node/core/register', 'src/cli.ts', ...args], {
         cwd: ROOT,
         encoding: 'utf8',
         timeout: 60_000,
-        env: { ...process.env, NODE_ENV: 'test', SWCRC: 'true', ...env }
+        env: { ...process.env, NODE_ENV: 'test', ...env }
     });
 
     return { status: result.status, output: `${result.stdout}${result.stderr}` };
@@ -62,7 +62,8 @@ describe('cli.ts (child process)', () => {
             '1796342400000_documents-computed',
             '1796688000000_document-links',
             '1796774400000_chunks-version',
-            '1798329600000_document-links-target-hash'
+            '1798329600000_document-links-target-hash',
+            '1798372800000_document-links-dependency'
         ]);
         expect((await query<{ id: string }>('SELECT id FROM knowledge_bases ORDER BY id')).length).toBeGreaterThan(0);
         expect(await query("SELECT indexname FROM pg_indexes WHERE tablename = 'embeddings' AND indexdef LIKE '%hnsw%'")).toHaveLength(1);

@@ -64,6 +64,8 @@ describe('KnowledgeBaseSettingsService', () => {
                 'extensions: [.mdx]',
                 'links:',
                 '  exclude: ["**/CHANGELOG.md"]',
+                'impact:',
+                '  keys: [needs]',
                 'mirror:',
                 '  root: copies/'
             ].join('\n'));
@@ -77,6 +79,7 @@ describe('KnowledgeBaseSettingsService', () => {
                 exclude: ['docs/drafts/'],
                 extensions: ['.mdx'],
                 linksExclude: ['**/CHANGELOG.md'],
+                impactKeys: ['needs'],
                 skillsPath: 'docs/.agents/skills/'
             });
         });

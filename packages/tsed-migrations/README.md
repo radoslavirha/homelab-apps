@@ -107,9 +107,11 @@ and create-only; `check()` is read-only and returns the `ReconcileDrift` it find
 - Return them from the boot step's `createReconcilers()` (none by default), taken from the app
   service the command uses too.
 
-`/mongodb` ships `MongoIndexReconciler(models)`: `apply()` awaits `createIndexes()` per model and
-never drops; `check()` reports what mongoose's `diffIndexes()` would create. `/postgres` ships
-none: Postgres has no declared-index metadata to read, so apps write their own.
+`/mongodb` ships `MongoIndexReconciler(models)`: `apply()` awaits `init()`, then `createIndexes()`
+per model and never drops; `check()` reports what mongoose's `diffIndexes()` would create. `init()`
+comes first because mongoose creates a new model's collection in the background, and MongoDB can
+lose an index that is requested at the same moment. `/postgres` ships none: Postgres has no
+declared-index metadata to read, so apps write their own.
 
 ## How the MongoDB engine behaves
 

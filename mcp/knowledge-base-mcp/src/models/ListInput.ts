@@ -19,4 +19,8 @@ export class ListInput {
     @Min(1)
     @Max(500)
     public limit?: number;
+
+    @Description('When true, each entry also carries `version`, `url`, `metadata` (frontmatter as written) and `computed` (derived from the path). Default false: entries are `id` and `title` only.')
+    @Property(Boolean)
+    public metadata?: boolean;
 }

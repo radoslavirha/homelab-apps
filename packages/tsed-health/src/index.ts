@@ -8,10 +8,8 @@ export { DEFAULT_DRAIN_DELAY_MS, createShutdownHandler } from './createShutdownH
 export type { ShutdownHandlerOptions, StoppablePlatform } from './createShutdownHandler.js';
 // Re-exported so an app registering checks needs only this package — the core contract is
 // an implementation detail of where the logic lives, not of how a check is written.
-export { breakerCheck } from '@radoslavirha/health';
-export { CircuitState, HealthStatus } from '@radoslavirha/health';
+export { HealthStatus } from '@radoslavirha/health';
 export type {
-    CircuitStateLike,
     HealthCheck,
     HealthCheckResult,
     HealthConfig,

@@ -7,11 +7,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Runs `cli.ts migrate up` from source in a child process, as the Job runs `dist/cli.js`. */
 const migrateUp = (config: object = {}): { status: number | null; output: string } => {
-    const result = spawnSync(process.execPath, ['--import', '@swc-node/register/esm-register', 'src/cli.ts', 'migrate', 'up'], {
+    const result = spawnSync(process.execPath, ['--import', '@oxc-node/core/register', 'src/cli.ts', 'migrate', 'up'], {
         cwd: ROOT,
         encoding: 'utf8',
         timeout: 60_000,
-        env: { ...process.env, NODE_ENV: 'test', SWCRC: 'true', NODE_CONFIG: JSON.stringify(config) }
+        env: { ...process.env, NODE_ENV: 'test', NODE_CONFIG: JSON.stringify(config) }
     });
 
     return { status: result.status, output: `${result.stdout}${result.stderr}` };

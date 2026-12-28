@@ -1,6 +1,6 @@
 {
     "name": "@radoslavirha/tsed-health",
-    "version": "0.3.11",
+    "version": "0.4.0",
     "description": "Ts.ED health endpoints: /health, /health/live and /health/ready backed by a DI-registered check registry, plus a correct graceful-shutdown drain and a crash handler",
     "private": true,
     "type": "module",
@@ -53,7 +53,6 @@
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
-        "@swc/helpers": "catalog:swc",
         "@testcontainers/mongodb": "12.2.3",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",

@@ -61,7 +61,8 @@ id: my-knowledge-base
 ## Settings
 
 The rest of `kb.yaml` says how to work with the content. All of it is optional; what is left out
-comes from the API's configuration, then from the default.
+comes from the API's configuration, then from the default. `impact` has neither: without it, impact
+is off.
 
 ```yaml
 id: my-knowledge-base
@@ -76,6 +77,8 @@ exclude: ["content/drafts/"] # path prefixes never indexed
 extensions: [".md"]          # the default
 links:
   exclude: ["**/CHANGELOG.md"] # globs: searched, but their links are not recorded, see Links
+impact:
+  keys: [dependsOn]          # frontmatter keys that name dependencies, see Dependencies
 ```
 
 - **The content folder** is `content.dir` of `.ok/config.yml`. A repository without OpenKnowledge
@@ -115,6 +118,39 @@ In a link, `/x` means `content/x`. Outside `content/`, use `kb:<kb-id>/<read id>
 - A document whose path from the repository root matches a `links.exclude` glob has no links
   recorded: for generated files such as changelogs, where every line links a commit or a pull
   request. It is still searched, and links that point at it still count.
+
+## Dependencies (optional)
+
+A mention of another note does not say that this one must be checked when that one changes. A
+dependency does: `GET /documents/impact` takes the notes you plan to change and lists every note that
+depends on them, directly or through others, also from other knowledge bases. Choose one or more
+frontmatter keys for it and name them in `kb.yaml`:
+
+```yaml
+impact:
+  keys: [dependsOn]
+```
+
+```yaml
+# frontmatter of a note
+dependsOn:
+  - ../rules/order-limit.md
+  - "[[rules/discount]]"
+  - kb:other-kb/content/rules/tax.md
+```
+
+- A key holds one value or a list. Each value is a path or a `kb:` link, with the rules of *Links*,
+  or a wiki link: the path from the content folder (in a mirrored document from its `mirror/<repo>/`
+  folder), `.md` left out or not, `#heading` and `|text` allowed. A wiki link by file name alone finds
+  only a note directly in the content folder.
+- **Quote a wiki link.** Without quotes, `[[rules/discount]]` is a list inside a list to YAML, and
+  the API ignores it like every other value that is not text.
+- A dependency is also a link, so `GET /documents/links` shows it, with the origin
+  `frontmatter:<key>`, and a mistyped one as missing. A document under `links.exclude` has none.
+- The heading is kept but does not count: a dependency is on the whole document.
+- Only what is indexed counts: a note on a branch or not pushed yet is not listed.
+- **An empty list** (`keys: []`) is for a knowledge base whose notes depend on nothing, but which
+  others depend on.
 
 ## Conventions: README.md
 
@@ -224,7 +260,10 @@ description: Write a spec for this knowledge base. Use before adding a file unde
 The API serves that folder with `GET /skills` and `GET /skills/file` (see *Skills* in the
 [README](../README.md#skills)). It never indexes what is under it and never writes there, so
 change a skill in the repository, by commit. A skill that does not fit the rules above is left out,
-and the pod log says why (`KB_SKILL_SKIPPED`). No MCP server serves skills yet.
+and the pod log says why (`KB_SKILL_SKIPPED`).
+
+[knowledge-base-mcp](../../../mcp/knowledge-base-mcp/README.md) offers the same skills to MCP clients
+that support the Skills extension of MCP.
 
 With `content.dir: content`, the OpenKnowledge editor (0.89.22) shows the skills in these folders:
 

@@ -18,4 +18,13 @@ import { ObjectUtils } from '@radoslavirha/utils';
         '/': [SwaggerController, HealthController, ...ObjectUtils.values(rest)]
     }
 })
-export class Server extends BaseServer {}
+export class Server extends BaseServer {
+    /**
+     * The form parser that the base class registers switches Express to its extended query parser,
+     * which turns a parameter repeated more than 20 times into an object. The simple one keeps a list.
+     */
+    protected override registerMiddlewares(): void {
+        super.registerMiddlewares();
+        this.app.getApp().set('query parser', 'simple');
+    }
+}

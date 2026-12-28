@@ -5,7 +5,6 @@ import type { ConventionsResponseDTO } from '../endpoints/knowledge-base-api/dto
 import type { DocumentBacklinkDTO } from '../endpoints/knowledge-base-api/dto/DocumentBacklinkDTO.js';
 import type { DocumentDeleteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteResponseDTO.js';
 import { DocumentDeleteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentDeleteRequestDTO.js';
-import type { DocumentForwardLinkDTO } from '../endpoints/knowledge-base-api/dto/DocumentForwardLinkDTO.js';
 import type { DocumentLinksResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentLinksResponseDTO.js';
 import type { DocumentListItemDTO } from '../endpoints/knowledge-base-api/dto/DocumentListItemDTO.js';
 import type { DocumentListResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentListResponseDTO.js';
@@ -13,6 +12,7 @@ import type { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/Do
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import type { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import type { DocumentsGraphResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsGraphResponseDTO.js';
+import type { DocumentsImpactResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentsImpactResponseDTO.js';
 import type { GraphNodeDTO } from '../endpoints/knowledge-base-api/dto/GraphNodeDTO.js';
 import type { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
 import type { SearchResultDTO } from '../endpoints/knowledge-base-api/dto/SearchResultDTO.js';
@@ -21,9 +21,12 @@ import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
 import type { DeleteInput } from '../models/DeleteInput.js';
 import { DeleteOutput } from '../models/DeleteOutput.js';
+import { DocumentDependent } from '../models/DocumentDependent.js';
+import { DocumentReference } from '../models/DocumentReference.js';
 import { ForwardLink } from '../models/ForwardLink.js';
 import { GraphDeadLink } from '../models/GraphDeadLink.js';
 import { GraphDocument } from '../models/GraphDocument.js';
+import { ImpactOutput } from '../models/ImpactOutput.js';
 import type { LinkAuditKind, LinkAuditMode } from '../models/LinkAuditInput.js';
 import { LinkAuditOutput } from '../models/LinkAuditOutput.js';
 import { LinksOutput } from '../models/LinksOutput.js';
@@ -46,16 +49,21 @@ const CONFLICT_CODE = 'E_MCP_TOOL_CONFLICT';
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
 export class KnowledgeBaseMapper extends MappingUtils {
-    public toSearch(response: SearchResponseDTO): SearchOutput {
+    /** `reserved` is left out when the search did not look for it, and empty when there is none beyond the hits. */
+    public toSearch(response: SearchResponseDTO, reserved?: SearchResultDTO[]): SearchOutput {
         return CommonUtils.buildModelStrict(SearchOutput, {
-            hits: response.results.map((result) => this.toHit(result))
+            hits: response.results.map((result) => this.toHit(result)),
+            reserved: reserved?.map((result) => this.toHit(result))
         });
     }
 
-    /** The document id under `id`, as `search` and `read` name it; no `kb`: the endpoint is the knowledge base. */
-    public toList(response: DocumentListResponseDTO): ListOutput {
+    /**
+     * The document id under `id`, as `search` and `read` name it; no `kb`: the endpoint is the knowledge base. The API
+     * always sends the metadata; it is dropped unless asked for, so that a long page stays readable.
+     */
+    public toList(response: DocumentListResponseDTO, withMetadata: boolean): ListOutput {
         return CommonUtils.buildModelStrict(ListOutput, {
-            documents: response.documents.map((document) => this.toListed(document)),
+            documents: response.documents.map((document) => this.toListed(document, withMetadata)),
             nextCursor: response.nextCursor
         });
     }
@@ -105,6 +113,24 @@ export class KnowledgeBaseMapper extends MappingUtils {
                 origin: link.origin,
                 ...this.linkedDocument(link, readable)
             }))
+        });
+    }
+
+    /** The dependents in the API's order. Their title and metadata are kept as for {@link toLinks}. */
+    public toImpact(response: DocumentsImpactResponseDTO, readable: ReadonlySet<string>): ImpactOutput {
+        return CommonUtils.buildModelStrict(ImpactOutput, {
+            dependents: response.dependents.map((dependent) => {
+                const { title, metadata } = this.linkedDocument(dependent, readable);
+
+                return CommonUtils.buildModelStrict(DocumentDependent, {
+                    kb: dependent.kb,
+                    id: dependent.id,
+                    title,
+                    distance: dependent.distance,
+                    via: dependent.via.map(({ kb, id }) => CommonUtils.buildModelStrict(DocumentReference, { kb, id })),
+                    metadata
+                });
+            })
         });
     }
 
@@ -159,11 +185,11 @@ export class KnowledgeBaseMapper extends MappingUtils {
     }
 
     /**
-     * The fields of the document behind a link, as the API answers a caller who may not read it: null,
+     * The fields of the document behind a link or a dependency, as the API answers a caller who may not read it: null,
      * and `metadata` and `computed` still left out when they were not asked for.
      */
     private linkedDocument(
-        link: DocumentForwardLinkDTO | DocumentBacklinkDTO,
+        link: Pick<DocumentBacklinkDTO, 'title' | 'metadata' | 'computed'> & { readonly kb: string | null },
         readable: ReadonlySet<string>
     ): Pick<ForwardLink, 'title' | 'metadata' | 'computed'> {
         if (CommonUtils.notNil(link.kb) && readable.has(link.kb)) {
@@ -208,14 +234,11 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
-    private toListed(document: DocumentListItemDTO): ListedDocument {
+    private toListed({ path, title, version, url, metadata, computed }: DocumentListItemDTO, withMetadata: boolean): ListedDocument {
         return CommonUtils.buildModelStrict(ListedDocument, {
-            id: document.path,
-            title: document.title,
-            version: document.version,
-            url: document.url,
-            metadata: document.metadata,
-            computed: document.computed
+            id: path,
+            title,
+            ...(withMetadata ? { version, url, metadata, computed } : {})
         });
     }
 

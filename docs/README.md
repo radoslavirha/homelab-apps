@@ -73,8 +73,8 @@ All apps are stages in the one root `Dockerfile`, so these hold for every image:
 - `runtime-base` owns `USER 65532`, `WORKDIR /home/app` and `NODE_ENV=production` — app stages do not repeat them, and copy with `--chown=65532:65532`. The charts in the `homelab` repo must pin the same UID.
 - `CMD` keeps the OpenTelemetry preload (`--import /home/app/dist/otel/instrument.js`). Without it traces and log `trace_id`s vanish silently. On distroless the ENTRYPOINT is already the node binary, so `CMD` holds node's argv and the leading `node` word is **not** repeated.
 - Debugging has no shell: `kubectl exec <pod> -- /nodejs/bin/node -e '…'` (absolute path — `node` is not on `PATH`). `fs.readdirSync` / `fs.readFileSync` / `fetch` stand in for `ls` / `cat` / `curl`.
-- Build-only packages stay in `devDependencies`, since `pnpm deploy --prod` copies `dependencies` into the image. `@swc/helpers` is the deliberate exception — `.swcrc` sets `externalHelpers: true`.
-- `dist/` carries no source maps and no compiled tests (`sourceMaps: false`, `--ignore '**/*.spec.ts'`).
+- Build-only packages stay in `devDependencies`, since `pnpm deploy --prod` copies `dependencies` into the image.
+- `dist/` carries no source maps and no compiled tests (`entry` in the app's `tsdown.config.ts` leaves specs and `src/test/` out).
 - The npm auth token is only ever a build secret (`--mount=type=secret,id=npmrc`), never `ARG` or `ENV`.
 
 Nothing checks this in CI on purpose: one Dockerfile and few hands on it do not justify a build step that can fail for its own reasons on every PR. The cluster is the backstop — pods run non-root with a read-only root filesystem, so an image that regains root fails to start rather than running privileged.

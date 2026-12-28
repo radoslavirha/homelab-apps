@@ -17,6 +17,7 @@ describe('DocumentParserService', () => {
         maxChars: 3000,
         overlapChars: 0,
         withLinks: true,
+        impactKeys: [],
         ...extra
     });
 
@@ -45,6 +46,13 @@ describe('DocumentParserService', () => {
 
         expect(parser.parse(input(content)).links.map((link) => link.target)).toEqual(expect.arrayContaining(['content/b.md', 'content/c.md']));
         expect(parser.parse(input(content, { withLinks: false })).links).toEqual([]);
+    });
+
+    it('marks the links under the impact keys as dependencies, and records none of them without links', () => {
+        const content = '---\nneeds: "[[b]]"\n---\n# Note\n\n[c](c.md)\n';
+
+        expect(parser.parse(input(content, { impactKeys: ['needs'] })).links.map((link) => [link.target, link.dependency])).toEqual([['content/c.md', false], ['content/b.md', true]]);
+        expect(parser.parse(input(content, { impactKeys: ['needs'], withLinks: false })).links).toEqual([]);
     });
 
     it('checks a document for a secret, frontmatter included, and answers its title when it holds none', async () => {

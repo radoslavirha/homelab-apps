@@ -698,6 +698,33 @@ describe('IndexerService', () => {
             expect(await links()).toEqual(all);
         });
 
+        it('marks what the impact keys of the repository name as a dependency, and follows the setting when it changes', async () => {
+            expect.assertions(3);
+
+            const dependencies = async (): Promise<string[]> => (await postgres.query<{ target: string }>(
+                'SELECT target FROM document_links WHERE dependency ORDER BY target'
+            )).rows.map((row) => row.target);
+            const upserts = [TestFakes.sourceDocument('content/a.md', '---\nneeds: ["[[b]]", c.md]\nuses: d.md\n---\n## A\n\n[e](e.md)\n')];
+
+            sources.adapter.seed('c2', 'kb.yaml', 'id: development\nimpact:\n  keys: [needs]\n');
+            sources.adapter.seed('c3', 'kb.yaml', 'id: development\nimpact:\n  keys: [uses]\n');
+
+            sources.adapter.next = { upserts, deletes: [], cursor: 'c1', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect(await links()).toEqual([['content/a.md', 'content/e.md', 'internal']]);
+
+            sources.adapter.next = { upserts, deletes: [], cursor: 'c2', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect(await dependencies()).toEqual(['content/b.md', 'content/c.md']);
+
+            sources.adapter.next = { upserts, deletes: [], cursor: 'c3', complete: true };
+            await indexer.index(dev, MANUAL);
+
+            expect(await dependencies()).toEqual(['content/d.md']);
+        });
+
         it('backfills the links of an unchanged document indexed before them, without re-embedding it', async () => {
             expect.assertions(3);
 
