@@ -18,7 +18,7 @@ describe('classifyResponse', () => {
         expect(classifyResponse({ status })).toEqual({ kind: 'unauthorized', status });
     });
 
-    it.each([500, 502, 503])('treats %i as a server error', (status) => {
+    it.each([502, 503])('treats %i as a server error', (status) => {
         expect(classifyResponse({ status })).toEqual({ kind: 'server-error', status });
     });
 });

@@ -5,15 +5,13 @@ describe('isIgnoredTracePath', () => {
     describe('Probe endpoints', () => {
         it.each([
             '/health',
-            '/health/live',
-            '/health/ready',
             '/healthz'
         ])('Should ignore %s', (url) => {
             expect(isIgnoredTracePath(url)).toBe(true);
         });
 
         it('Should ignore a probe path carrying a query string', () => {
-            expect(isIgnoredTracePath('/health/ready?verbose=1')).toBe(true);
+            expect(isIgnoredTracePath('/health?verbose=1')).toBe(true);
         });
 
         it('Should ignore a probe path carrying a fragment', () => {

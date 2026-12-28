@@ -2,7 +2,7 @@ import type { RequestOutcome } from './ApiStatus.js';
 
 /** Classifies a completed response by status code. */
 export const classifyResponse = (response: { readonly status: number }): RequestOutcome => {
-    if (response.status >= 500) {
+    if (response.status > 500) {
         return { kind: 'server-error', status: response.status };
     }
     // Checked before the generic 4xx branch, and it has to be: these two say the

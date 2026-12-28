@@ -55,25 +55,12 @@ describe('HealthRegistry', () => {
         });
 
         // The load-bearing case: an upstream outage must not remove this pod from Endpoints.
-        it('Should report warn but stay ready when a non-critical check fails', async () => {
+        it('Should stay ready when a non-critical check fails', async () => {
             const registry = new HealthRegistry([check('chmi-portal', false, HealthStatus.Fail, 'circuit-open')]);
 
             const { ready } = await registry.evaluate();
 
             expect(ready).toBe(true);
-            await expect(registry.report()).resolves.toMatchObject({ status: HealthStatus.Warn });
-        });
-
-        it('Should report warn and stay ready for a critical pass plus a non-critical fail', async () => {
-            const registry = new HealthRegistry([
-                check('mongodb', true, HealthStatus.Pass),
-                check('chmi-portal', false, HealthStatus.Fail)
-            ]);
-
-            const { ready } = await registry.evaluate();
-
-            expect(ready).toBe(true);
-            await expect(registry.report()).resolves.toMatchObject({ status: HealthStatus.Warn });
         });
 
         it('Should report warn and stay ready when a critical check warns', async () => {

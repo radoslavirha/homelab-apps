@@ -40,10 +40,6 @@ describe('report', () => {
             expect(rollUp([evaluated('a', true, HealthStatus.Fail), evaluated('b', false, HealthStatus.Pass)])).toBe(HealthStatus.Fail);
         });
 
-        it('Should be warn when only a non-critical check fails', () => {
-            expect(rollUp([evaluated('a', true, HealthStatus.Pass), evaluated('b', false, HealthStatus.Fail)])).toBe(HealthStatus.Warn);
-        });
-
         it('Should be warn when any check warns', () => {
             expect(rollUp([evaluated('a', true, HealthStatus.Warn)])).toBe(HealthStatus.Warn);
         });

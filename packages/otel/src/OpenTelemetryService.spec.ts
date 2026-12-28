@@ -172,7 +172,7 @@ describe('OpenTelemetryService', () => {
                 ignoreIncomingRequestHook: (request: { url: string }) => boolean;
             };
 
-            expect(ignoreIncomingRequestHook({ url: '/health/ready' })).toBe(true);
+            expect(ignoreIncomingRequestHook({ url: '/health' })).toBe(true);
             expect(ignoreIncomingRequestHook({ url: '/healthz' })).toBe(true);
             expect(ignoreIncomingRequestHook({ url: '/api/v1/qr' })).toBe(false);
         });
