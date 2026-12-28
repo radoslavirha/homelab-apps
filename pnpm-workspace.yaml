@@ -6,6 +6,7 @@ packages:
 
 catalog:
   '@modelcontextprotocol/server': ^2.6.0
+  '@oxc-node/core': ^1.2.1
   '@radoslavirha/config-eslint': ^0.6.0
   '@radoslavirha/config-tsdown': 0.2.10
   '@radoslavirha/config-typescript': ^1.2.2
@@ -87,11 +88,6 @@ catalogs:
     react-router-dom: ^7.18.8
     vite: ^8.4.5
     vitest: ^5.1.2
-  swc:
-    '@swc-node/register': ^1.12.1
-    '@swc/cli': ^0.8.2
-    '@swc/core': ^1.16.32
-    '@swc/helpers': ^0.5.24
   tsed:
     '@tsed/ajv': ^8.53.5
     '@tsed/core': ^8.53.5
@@ -121,7 +117,6 @@ syncInjectedDepsAfterScripts:
   - build
 allowBuilds:
   '@scarf/scarf': false
-  '@swc/core': true
   cpu-features: false
   esbuild: true
   protobufjs: false

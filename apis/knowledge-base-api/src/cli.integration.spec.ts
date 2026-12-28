@@ -12,11 +12,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  * extension, since no test here boots the server.
  */
 const cli = (args: string[], env: NodeJS.ProcessEnv = {}): { status: number | null; output: string } => {
-    const result = spawnSync(process.execPath, ['--import', '@swc-node/register/esm-register', 'src/cli.ts', ...args], {
+    const result = spawnSync(process.execPath, ['--import', '@oxc-node/core/register', 'src/cli.ts', ...args], {
         cwd: ROOT,
         encoding: 'utf8',
         timeout: 60_000,
-        env: { ...process.env, NODE_ENV: 'test', SWCRC: 'true', ...env }
+        env: { ...process.env, NODE_ENV: 'test', ...env }
     });
 
     return { status: result.status, output: `${result.stdout}${result.stderr}` };

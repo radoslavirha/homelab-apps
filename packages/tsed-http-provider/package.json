@@ -46,7 +46,6 @@
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@radoslavirha/tsed-logger": "catalog:",
-        "@swc/helpers": "catalog:swc",
         "@tsed/di": "catalog:tsed",
         "@tsed/exceptions": "catalog:tsed",
         "@tsed/platform-http": "catalog:tsed",

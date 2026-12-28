@@ -40,7 +40,6 @@
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
-        "@swc/helpers": "catalog:swc",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",
         "@tsed/platform-http": "catalog:tsed",

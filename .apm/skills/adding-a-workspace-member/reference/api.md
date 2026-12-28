@@ -5,9 +5,10 @@ each one rather than writing it from scratch.
 
 | File | What to adapt |
 | --- | --- |
-| `package.json` | `name`, `description`, `version: 0.1.0`. Keep `"lint": "eslint . --max-warnings 0"`. Keep `@radoslavirha/*` and `@tsed/*` on the catalog like the other APIs. Build-only packages (`typescript`, `@swc/cli`, `@swc-node/register`) stay in `devDependencies`; `@swc/helpers` stays in `dependencies`. |
-| `tsconfig.json` | Extends `@radoslavirha/config-typescript/tsconfig.json`; `composite: false`. |
-| `eslint.config.mjs`, `nodemon.json`, `.swcrc`, `vitest.config.ts` | Usually identical across APIs. `.swcrc` keeps `sourceMaps: false` and `externalHelpers: true`. |
+| `package.json` | `name`, `description`, `version: 0.1.0`. Keep `"lint": "eslint . --max-warnings 0"`. Keep `@radoslavirha/*` and `@tsed/*` on the catalog like the other APIs. Build-only packages (`typescript`, `tsdown`, `@oxc-node/core`) stay in `devDependencies`. |
+| `tsconfig.json` | Extends `@radoslavirha/config-typescript/tsconfig.tsed.json`; `composite: false`. The one place that turns on decorators and their metadata: `tsc`, tsdown, Vitest and `@oxc-node/core` all read it. |
+| `eslint.config.mjs`, `nodemon.json`, `vitest.config.ts` | Usually identical across APIs. `nodemon.json` runs `src/` through `@oxc-node/core`, which reads `tsconfig.json`. |
+| `tsdown.config.ts` | Identical across APIs. Keeps `unbundle: true`: migrations and commands are files of their own in `dist/`. |
 | `config/localhost.json` | `server.httpPort` unique across APIs (the checker enforces it). |
 | `config/test.json` | Test config, including the inline HS256 auth key. |
 | `src/models/config/ConfigModel.ts` | Extends `BaseConfig`; app fields here. Include `auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))` and `health: HealthConfigSchema.optional()`. Every environment-specific value (database name and user, topic prefix, URLs) is a config field, even for a single-environment app: root AGENTS.md § Environment-specific values come from configuration. |

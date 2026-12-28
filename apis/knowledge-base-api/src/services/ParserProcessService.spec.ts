@@ -86,7 +86,7 @@ describe('ParserProcessService', () => {
 
         const { forkOpts } = vi.mocked(workerpool.pool).mock.calls[0][1 as never] as { forkOpts: { env: object; execArgv: string[] } };
 
-        expect(Object.keys(forkOpts.env)).toEqual(['SWCRC']);
+        expect(forkOpts.env).toEqual({});
         expect(forkOpts.execArgv).toContain(`--max-old-space-size=${limits.maxHeapMb}`);
     });
 
