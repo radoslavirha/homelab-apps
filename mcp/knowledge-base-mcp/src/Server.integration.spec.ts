@@ -1,6 +1,6 @@
 import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { CircuitState, HealthCheckService, ShutdownState } from '@radoslavirha/tsed-health';
+import { HealthCheckService, ShutdownState } from '@radoslavirha/tsed-health';
 import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { CommonUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
@@ -85,8 +85,8 @@ describe('Server (integration)', () => {
         it('reports knowledge-base-api degraded while its circuit breaker is open, and stays ready', async () => {
             expect.assertions(3);
 
-            vi.spyOn(PlatformTest.get<HttpProviderService<ExternalApi>>(HttpProviderService), 'breakers')
-                .mockReturnValue(new Map([[ExternalApi.KnowledgeBaseApi, { state: CircuitState.Open }]]) as never);
+            vi.spyOn(PlatformTest.get<HttpProviderService<ExternalApi>>(HttpProviderService), 'degraded')
+                .mockReturnValue([ExternalApi.KnowledgeBaseApi]);
 
             const response = await request.get('/health');
 

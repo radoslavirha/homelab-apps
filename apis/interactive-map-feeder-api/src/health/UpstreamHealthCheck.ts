@@ -1,14 +1,13 @@
 import { CommonUtils } from '@radoslavirha/utils';
 import {
     HEALTH_CHECKS,
-    breakerCheck,
+    HealthStatus,
     type HealthCheck,
     type HealthCheckResult
 } from '@radoslavirha/tsed-health';
-import { HttpProviderService, type CircuitStateLike } from '@radoslavirha/tsed-http-provider';
+import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { Inject, Injectable, ProviderScope, Scope } from '@tsed/di';
 import { ExternalApi } from '../models/config/ExternalApi.enum.js';
-import { HealthStatus } from '@radoslavirha/tsed-health';
 
 /**
  * Reports the circuit-breaker state of the upstream HTTP APIs.
@@ -20,7 +19,8 @@ import { HealthStatus } from '@radoslavirha/tsed-health';
  * schedule either way; meanwhile every other route in this app still works.
  *
  * So the state is reported, not enforced: `/health` degrades to `warn` and `/health/ready`
- * keeps answering 200. Alert on the `warn`, do not act on it in the cluster.
+ * keeps answering 200. Alert on the `warn`, do not act on it in the cluster. The names in the
+ * detail are the configured API keys, never a URL.
  *
  * The signal is **passive** — it reads the breaker that already guards real traffic. No
  * synthetic request is issued, so this adds no load to a service that may already be
@@ -37,25 +37,11 @@ export class UpstreamHealthCheck implements HealthCheck {
     @Inject(HttpProviderService)
     private readonly http!: HttpProviderService<ExternalApi>;
 
-    public check(signal: AbortSignal): HealthCheckResult {
-        // A failing token endpoint opens only the auth breaker: the request itself is never sent.
-        const breakers = [this.http.breakers(), this.http.authBreakers()];
-        const degraded: string[] = Object.values(ExternalApi).filter((api) => breakers.some((states) => this.isDegraded(api, states.get(api), signal)));
+    public check(): HealthCheckResult {
+        const degraded = this.http.degraded();
 
-        if (CommonUtils.isEmpty(degraded)) {
-            return { status: HealthStatus.Pass };
-        }
-
-        // `warn`, never `fail` — see the note on criticality above. The names are the
-        // configured API keys, which are already public in this service's own config.
-        return { status: HealthStatus.Warn, detail: `degraded: ${degraded.sort().join(', ')}` };
-    }
-
-    private isDegraded(api: ExternalApi, breaker: CircuitStateLike | undefined, signal: AbortSignal): boolean {
-        if (CommonUtils.isUndefined(breaker)) {
-            return false;
-        }
-
-        return (breakerCheck(api, breaker).check(signal) as HealthCheckResult).status !== HealthStatus.Pass;
+        return CommonUtils.isEmpty(degraded)
+            ? { status: HealthStatus.Pass }
+            : { status: HealthStatus.Warn, detail: `degraded: ${degraded.join(', ')}` };
     }
 }

@@ -3,7 +3,7 @@ import axios, {
     type AxiosInstance,
     type InternalAxiosRequestConfig
 } from 'axios';
-import { createResiliencePolicy, type CircuitStateLike, type ResiliencePolicy } from '@radoslavirha/resilience';
+import { CircuitState, createResiliencePolicy, type CircuitStateLike, type ResiliencePolicy } from '@radoslavirha/resilience';
 import { CommonUtils } from '@radoslavirha/utils';
 import { AuthStrategy } from './schemas/auth.schema.js';
 import {
@@ -116,33 +116,21 @@ export class HttpProviderFactory<K extends string> {
     }
 
     /**
-     * Circuit breakers for the providers created so far, keyed by provider key.
+     * Keys of the providers with a circuit breaker that is not closed, each once and sorted.
      *
-     * Clients are built lazily by {@link get}, so a provider that has never been used has
-     * no entry here — and a provider configured without `resilience.circuitBreaker` never
-     * will. Callers must treat a missing key as "no signal", not as a failure.
+     * Covers the breaker of the requests and, for `token-exchange`, the one of the token request: a
+     * failing token endpoint fails every call before it is sent, so only the second one opens.
      *
-     * Intended for reporting, not control: feed an entry to `breakerCheck` from
-     * `@radoslavirha/health` to surface an upstream's state on `/health` without issuing a
-     * single extra request.
-     *
-     * The token endpoint of a `token-exchange` provider has a breaker of its own, see
-     * {@link authBreakers}.
+     * A provider that {@link get} has not built yet, or without `resilience.circuitBreaker`, is left
+     * out: there is no evidence of a fault. Reading costs no request, so a health check can report
+     * its upstreams with this.
      */
-    public breakers(): ReadonlyMap<K, CircuitStateLike> {
-        return this.breakerStates;
-    }
+    public degraded(): K[] {
+        const degraded = [...this.breakerStates, ...this.authBreakerStates]
+            .filter(([, breaker]) => breaker.state !== CircuitState.Closed)
+            .map(([key]) => key);
 
-    /**
-     * Circuit breakers of the token requests, keyed by the key of the provider they serve.
-     *
-     * Only `token-exchange` providers with `resilience.circuitBreaker` have one, once built by
-     * {@link get}. A failing token endpoint fails every call of its provider without the
-     * request being sent, so the breaker in {@link breakers} stays closed: read both to know
-     * whether the upstream can be reached.
-     */
-    public authBreakers(): ReadonlyMap<K, CircuitStateLike> {
-        return this.authBreakerStates;
+        return [...new Set(degraded)].sort();
     }
 
     /**
@@ -226,7 +214,7 @@ export class HttpProviderFactory<K extends string> {
             shouldHandle: (error) => isRetriableHttpError(error, retriableStatusCodes)
         });
 
-        // Retained so callers can read the breaker's state. It is the cheapest signal
+        // Retained for `degraded()`. The breaker's state is the cheapest signal
         // there is about an external dependency — it comes from real traffic, so it
         // costs no extra request and cannot raise a false alarm while idle.
         if (policy.breaker) {

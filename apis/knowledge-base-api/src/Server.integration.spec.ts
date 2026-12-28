@@ -1,4 +1,4 @@
-import { CircuitState, HealthCheckService } from '@radoslavirha/tsed-health';
+import { HealthCheckService } from '@radoslavirha/tsed-health';
 import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
@@ -64,7 +64,7 @@ describe('Server', () => {
 
             const http = PlatformTest.get<HttpProviderService<ExternalApi>>(HttpProviderService);
 
-            vi.spyOn(http, 'breakers').mockReturnValue(new Map([[ExternalApi.Ollama, { state: CircuitState.Open }]]));
+            vi.spyOn(http, 'degraded').mockReturnValue([ExternalApi.Ollama]);
 
             expect((await request.get('/health/ready')).status).toBe(200);
 
@@ -73,16 +73,6 @@ describe('Server', () => {
             expect(response.status).toBe(200);
 
             expect(response.body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: OLLAMA' });
-        });
-
-        it('warns while only the token circuit of an upstream is open', async () => {
-            expect.assertions(1);
-
-            const http = PlatformTest.get<HttpProviderService<ExternalApi>>(HttpProviderService);
-
-            vi.spyOn(http, 'authBreakers').mockReturnValue(new Map([[ExternalApi.Ollama, { state: CircuitState.Open }]]));
-
-            expect((await request.get('/health')).body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: OLLAMA' });
         });
 
         it('fails readiness, without saying why in detail, when the database is gone', async () => {

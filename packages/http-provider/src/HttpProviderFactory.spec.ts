@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingHttpHeaders, type RequestListener, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CircuitState, isTaskCancelledError } from '@radoslavirha/resilience';
+import { isTaskCancelledError } from '@radoslavirha/resilience';
 import { AuthStrategy } from './schemas/auth.schema.js';
 import { createProvidersSchema } from './schemas/providers.schema.js';
 import { HttpProviderFactory } from './HttpProviderFactory.js';
@@ -53,90 +53,130 @@ describe('HttpProviderFactory', () => {
         expect(instance.baseURL).toBe('http://my-api.example.com');
     });
 
-    describe('breakers()', () => {
+    describe('degraded()', () => {
+        // Opens on the first failure, and lets a trial call through right away.
+        const resilience = { circuitBreaker: { minimumCalls: 1, halfOpenAfterMs: 0 } };
+        const tokenExchange = {
+            strategy: AuthStrategy.TokenExchange as const,
+            request: { method: 'POST' as const, url: 'https://auth.example.com/token' },
+            tokenExtractor: [{ field: 'access_token', as: 'value' }],
+            expiresIn: 'expires_in',
+            transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+        };
+
+        /** A factory with one provider behind a token endpoint, and the transports of both. */
+        const withTokenEndpoint = () => {
+            const created: AxiosInstance[] = [];
+            const factory = new HttpProviderFactory({
+                'test-api': { baseURL: 'http://localhost:4000', resilience, auth: tokenExchange }
+            }, { onInstanceCreated: (instance) => created.push(instance) });
+            const client = factory.get('test-api');
+
+            return { factory, client, api: new MockAdapter(created[0]!), auth: new MockAdapter(created[1]!) };
+        };
+
         it('is empty before any client is built', () => {
             const factory = new HttpProviderFactory({
-                'test-api': { baseURL: 'http://localhost:4000', resilience: { circuitBreaker: {} } }
+                'test-api': { baseURL: 'http://localhost:4000', resilience }
             });
 
-            expect(factory.breakers().size).toBe(0);
+            expect(factory.degraded()).toEqual([]);
         });
 
-        it('exposes the breaker for a provider configured with one', () => {
+        it('is empty for a provider that was built but never called', () => {
             const factory = new HttpProviderFactory({
-                'test-api': { baseURL: 'http://localhost:4000', resilience: { circuitBreaker: {} } }
+                'test-api': { baseURL: 'http://localhost:4000', resilience, auth: tokenExchange }
             });
 
             factory.get('test-api');
 
-            // A breaker that has seen no traffic reports Closed, which is honest: there is
-            // no evidence of a fault.
-            expect(factory.breakers().get('test-api')?.state).toBe(CircuitState.Closed);
+            expect(factory.degraded()).toEqual([]);
         });
 
-        // A missing key means "no signal", not "healthy" — callers must not conflate them.
-        it('records nothing for a provider without a circuit breaker', () => {
+        it('leaves out a failing provider without a circuit breaker', async () => {
+            expect.assertions(3);
             const factory = new HttpProviderFactory({
                 'no-breaker': { baseURL: 'http://localhost:4000', resilience: { timeout: { ms: 100 } } },
                 'no-resilience': { baseURL: 'http://localhost:4000' }
             });
 
-            factory.get('no-breaker');
-            factory.get('no-resilience');
+            for (const key of ['no-breaker', 'no-resilience'] as const) {
+                const client = factory.get(key);
+                new MockAdapter(transport(client)).onGet('/x').reply(503);
 
-            expect(factory.breakers().size).toBe(0);
-        });
-
-        it('keeps the provider breaker distinct from the auth client that shares its key', () => {
-            const factory = new HttpProviderFactory({
-                'test-api': {
-                    baseURL: 'http://localhost:4000',
-                    resilience: { circuitBreaker: {} },
-                    auth: {
-                        strategy: AuthStrategy.TokenExchange,
-                        request: { method: 'POST', url: 'https://auth.example.com/token' },
-                        tokenExtractor: [{ field: 'access_token', as: 'value' }],
-                        transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
-                    }
-                }
-            });
-
-            factory.get('test-api');
-
-            // One entry, not overwritten by the auth client's separate policy.
-            expect(factory.breakers().size).toBe(1);
-        });
-    });
-
-    describe('authBreakers()', () => {
-        const tokenExchange = (url: string) => ({
-            baseURL: 'http://localhost:4000',
-            resilience: { circuitBreaker: {} },
-            auth: {
-                strategy: AuthStrategy.TokenExchange as const,
-                request: { method: 'POST' as const, url },
-                tokenExtractor: [{ field: 'access_token', as: 'value' }],
-                transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+                await expect(client.get('/x')).rejects.toThrow();
             }
+
+            expect(factory.degraded()).toEqual([]);
         });
 
-        it('exposes the breaker of the token request, apart from the provider breaker', () => {
-            const factory = new HttpProviderFactory({ 'test-api': tokenExchange('https://auth.example.com/token') });
+        it('leaves out a provider that answers', async () => {
+            expect.assertions(2);
+            const { factory, client, api, auth } = withTokenEndpoint();
+            auth.onPost().reply(200, { access_token: 't', expires_in: 3600 });
+            api.onGet('/x').reply(200, 'ok');
 
-            factory.get('test-api');
-
-            expect(factory.authBreakers().get('test-api')?.state).toBe(CircuitState.Closed);
-            expect(factory.authBreakers().get('test-api')).not.toBe(factory.breakers().get('test-api'));
+            await expect(client.get('/x')).resolves.toBe('ok');
+            expect(factory.degraded()).toEqual([]);
         });
 
-        it('records nothing for a provider without a token request', () => {
-            const factory = new HttpProviderFactory({
-                'test-api': { baseURL: 'http://localhost:4000', resilience: { circuitBreaker: {} } }
-            });
+        it('names the providers with an open circuit, sorted, and not the healthy one', async () => {
+            expect.assertions(4);
+            const entry = { baseURL: 'http://localhost:4000', resilience };
+            const factory = new HttpProviderFactory({ 'b-api': entry, 'c-api': entry, 'a-api': entry });
 
-            factory.get('test-api');
+            for (const [key, status] of [['b-api', 503], ['c-api', 200], ['a-api', 503]] as const) {
+                const client = factory.get(key);
+                new MockAdapter(transport(client)).onGet('/x').reply(status, 'ok');
 
-            expect(factory.authBreakers().size).toBe(0);
+                await expect(client.get('/x').then(() => 200, () => 503)).resolves.toBe(status);
+            }
+
+            expect(factory.degraded()).toEqual(['a-api', 'b-api']);
+        });
+
+        it('still names a provider while the trial call of a half-open circuit runs', async () => {
+            expect.assertions(3);
+            const factory = new HttpProviderFactory({ 'test-api': { baseURL: 'http://localhost:4000', resilience } });
+            const client = factory.get('test-api');
+            const mock = new MockAdapter(transport(client));
+            let answer: ((reply: [number, string]) => void) | undefined;
+            mock.onGet('/x').replyOnce(503).onGet('/x').reply(() => new Promise((resolve) => {
+                answer = resolve;
+            }));
+
+            await expect(client.get('/x')).rejects.toThrow();
+            const trial = client.get('/x');
+            await vi.waitUntil(() => answer);
+            expect(factory.degraded()).toEqual(['test-api']);
+
+            answer!([200, 'ok']);
+            await trial;
+            expect(factory.degraded()).toEqual([]);
+        });
+
+        // The request itself is never sent, so the provider's own circuit stays closed.
+        it('names a provider when only its token endpoint is down', async () => {
+            expect.assertions(3);
+            const { factory, client, api, auth } = withTokenEndpoint();
+            auth.onPost().reply(503);
+
+            await expect(client.get('/x')).rejects.toThrow();
+            expect(api.history['get'] ?? []).toHaveLength(0);
+            expect(factory.degraded()).toEqual(['test-api']);
+        });
+
+        it('names a provider once when both of its circuits are open', async () => {
+            expect.assertions(4);
+            const { factory, client, api, auth } = withTokenEndpoint();
+            // The first token has expired on arrival, so the second call asks for another one.
+            auth.onPost().replyOnce(200, { access_token: 't', expires_in: 0 }).onPost().reply(503);
+            api.onGet('/x').reply(502);
+
+            await expect(client.get('/x')).rejects.toThrow('502');
+            await expect(client.get('/x')).rejects.toThrow('503');
+            expect(auth.history['post']).toHaveLength(2);
+            expect(factory.degraded()).toEqual(['test-api']);
         });
     });
 
@@ -765,7 +805,7 @@ describe('HttpProviderFactory', () => {
             mock.onPost('/write').reply(502);
 
             await expect(instance.post('/write', {})).rejects.toThrow();
-            expect(factory.breakers().get('api')?.state).toBe(CircuitState.Open);
+            expect(factory.degraded()).toEqual(['api']);
             mock.restore();
         });
 

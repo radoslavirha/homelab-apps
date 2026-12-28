@@ -534,10 +534,12 @@ means writing a sibling of `AxiosHttpClient` and nothing else.
 
 ## Circuit breaker state
 
-`factory.breakers()` maps a provider key to the circuit breaker of its requests, and
-`factory.authBreakers()` to the breaker of its token requests (`token-exchange` only). Both hold
-only providers already built by `get` that configure `resilience.circuitBreaker`. A failing token
-endpoint opens only the second one, so a health check reads both.
+`factory.degraded()` returns the keys of the providers with a circuit breaker that is not closed, each
+once and sorted. It covers the breaker of the requests and, for `token-exchange`, the one of the token
+request, which is the only one that opens when the token endpoint fails.
+
+A provider that was never used, or has no `resilience.circuitBreaker`, is left out. Reading sends no
+request, so a health check can call it on every probe.
 
 ## Extending instances — `onInstanceCreated`
 
