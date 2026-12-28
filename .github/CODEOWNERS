@@ -1,0 +1,67 @@
+# What no check would notice when it breaks. GitHub asks the owner to review a change to these files,
+# and lets the agents merge none without that approval.
+#
+# The last line that matches decides, and a line without an owner takes files out again. A name
+# matches files and folders at any depth. Upper and lower case differ, hence the pairs.
+
+# The tooling: the files in the root, and the hidden folders
+/*                @radoslavirha
+/.*               @radoslavirha
+/scripts/         @radoslavirha
+
+# Dependencies
+package.json      @radoslavirha
+.npmrc            @radoslavirha
+apm.yml           @radoslavirha
+
+# Images
+*Dockerfile*      @radoslavirha
+*.dockerignore    @radoslavirha
+*docker-entrypoint* @radoslavirha
+*nginx*           @radoslavirha
+deploy.json       @radoslavirha
+
+# Who may do what, and what proves who somebody is
+*auth*            @radoslavirha
+*Auth*            @radoslavirha
+*access*          @radoslavirha
+*Access*          @radoslavirha
+*role*            @radoslavirha
+*Role*            @radoslavirha
+*behalf*          @radoslavirha
+*Behalf*          @radoslavirha
+*token*           @radoslavirha
+*Token*           @radoslavirha
+*jwt*             @radoslavirha
+*Jwt*             @radoslavirha
+*credential*      @radoslavirha
+*Credential*      @radoslavirha
+*secret*          @radoslavirha
+*Secret*          @radoslavirha
+*security*        @radoslavirha
+*Security*        @radoslavirha
+strategies/       @radoslavirha
+
+# Device code
+*miot*            @radoslavirha
+*Miot*            @radoslavirha
+
+# Migrations. The reconcilers create and drop indexes
+*migrat*          @radoslavirha
+*Migrat*          @radoslavirha
+*reconcil*        @radoslavirha
+*Reconcil*        @radoslavirha
+
+# Configuration, also of the build, the linter and the tests
+*config*          @radoslavirha
+*Config*          @radoslavirha
+*schema.ts        @radoslavirha
+*Schema.ts        @radoslavirha
+schemas/          @radoslavirha
+
+# Prose breaks nothing, except what agents are told
+*.md
+.apm/             @radoslavirha
+AGENTS.md         @radoslavirha
+CLAUDE.md         @radoslavirha
+/.github/         @radoslavirha

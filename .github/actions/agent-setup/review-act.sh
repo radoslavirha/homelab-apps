@@ -3,7 +3,9 @@
 #
 #   merge         merged, when neither merge-rules.sh nor the reviewer calls the change sensitive
 #                 and every check is green on this commit. A branch behind its base is brought up
-#                 to date first; the run after its checks merges it
+#                 to date first; the run after its checks merges it. GitHub holds the App that
+#                 merges to the same: the rules of the branch ask for green checks on its tip, for
+#                 the check `Agent review`, and for the owner's approval of files in CODEOWNERS
 #   not-worth-it  closed, and its issue as not planned
 #   fix           goes to the feedback agent, once. So does a conflict or a red check
 #   owner         gets the label agent-needs-human, and so does what is still wrong after that round
@@ -12,7 +14,7 @@
 # Nothing happens unless AGENT_MERGE is `on`, except for pull requests into the branch agent-test.
 #
 # Needs what agent-pulls.sh needs, and AGENT_MERGE, MERGE_METHOD, MERGE_TOKEN of the App that may
-# merge, a git identity, and an origin that git may push to.
+# merge, and UPDATE_TOKEN of an App, for an update by the workflow itself would start no checks.
 set -euo pipefail
 
 scripts=$(dirname "$0")
@@ -46,8 +48,8 @@ behind=''
 
 while read -r pull; do
   [ -n "$pull" ] || continue
-  IFS=$'\t' read -r number base commit merge_base verdict sensitive repairs busy < <(
-    jq -r '[.number, .base, .commit, .mergeBase, .verdict, .sensitive, .repairs, .busy] | @tsv' <<<"$pull")
+  IFS=$'\t' read -r number base commit merge_base verdict sensitive repairs owned busy < <(
+    jq -r '[.number, .base, .commit, .mergeBase, .verdict, .sensitive, .repairs, .owned, .busy] | @tsv' <<<"$pull")
   labels=()
   while IFS= read -r label; do labels+=("$label"); done < <(jq -r '.labels[]' <<<"$pull")
 
@@ -112,7 +114,7 @@ while read -r pull; do
     continue
   fi
 
-  reasons=$("$scripts/merge-rules.sh" "$merge_base" "$commit" "${labels[@]}")
+  reasons=$("$scripts/merge-rules.sh" "$merge_base" "$commit" "$owned" "${labels[@]}")
   if [ -n "$reasons" ] || [ "$sensitive" != no ]; then
     # The verdict comment names the reasons.
     wait_for_owner
@@ -129,20 +131,32 @@ while read -r pull; do
     continue
   fi
 
+  # Only a workflow of this repository can set this check, so the App that merges cannot do it alone.
+  gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" -f name='Agent review' -f head_sha="$commit" \
+    -f status=completed -f conclusion=success -f 'output[title]=May be merged' \
+    -f "output[summary]=The verdict on this diff is a comment on #$number." --silent
   # The commit that was reviewed and checked, or none: GitHub refuses when the branch has moved on.
-  GH_TOKEN=$MERGE_TOKEN gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
-    -f sha="$commit" -f merge_method="$MERGE_METHOD" --silent
+  if ! answer=$(GH_TOKEN=$MERGE_TOKEN gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
+    -f sha="$commit" -f merge_method="$MERGE_METHOD" 2>&1); then
+    echo "#$number: $answer" >&2
+    # GitHub asks for no review when the line in CODEOWNERS is newer than the pull request.
+    [[ "$answer" == *'code owner review'* ]] || exit 1
+    # shellcheck disable=SC2016 # backticks for Markdown
+    wait_for_owner 'It changes files that the owner has to approve (`.github/CODEOWNERS`). **Question:** may it be merged?'
+    continue
+  fi
   echo "#$number: merged"
   git fetch --quiet origin "+refs/heads/$base:refs/remotes/origin/$base"
 done <<<"$pulls"
 
 if [ -n "$behind" ] && [ -z "$checking" ]; then
-  IFS=$'\t' read -r number branch base commit < <(jq -r '[.number, .branch, .base, .commit] | @tsv' <<<"$behind")
-  # Again, for a merge in this run has moved the base. Without a checkout, so nothing of the pull
-  # request lands on the disk, and without force, so a branch that has moved on is left alone.
-  if tree=$(git merge-tree --write-tree --no-messages "origin/$base" "$commit"); then
-    update=$(git commit-tree "$tree" -p "$commit" -p "origin/$base" -m "Merge branch '$base' into $branch")
-    git push --quiet origin "$update:refs/heads/$branch"
-    echo "#$number: brought up to date with $base"
+  IFS=$'\t' read -r number commit < <(jq -r '[.number, .commit] | @tsv' <<<"$behind")
+  if answer=$(GH_TOKEN=$UPDATE_TOKEN gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/update-branch" \
+    -f expected_head_sha="$commit" 2>&1); then
+    echo "#$number: brought up to date"
+  else
+    # 422: the branch has moved on, or a merge of this run made a conflict. The next run sees which.
+    echo "#$number: $answer" >&2
+    [[ "$answer" == *'HTTP 422'* ]] || exit 1
   fi
 fi

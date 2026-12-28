@@ -12,6 +12,7 @@
 #             update from the base branch that changes nothing here keeps it
 #   verdict   the reviewer's word on this diff, or `none`
 #   repairs   the repair rounds since the owner last wrote
+#   owned     GitHub has asked the owner to review it, for a file in .github/CODEOWNERS
 #   busy      the feedback agent works on it, or is about to
 #
 # Needs GH_TOKEN, GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER, GITHUB_RUN_NUMBER, AGENT_BOT_NAME and
@@ -33,6 +34,7 @@ pulls=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPO
           closingIssuesReferences(first: 10) { nodes { '"$issue"' } }
           comments(last: 100) { nodes { body createdAt lastEditedAt author { __typename login } } }
           reviews(last: 50) { nodes { state body submittedAt lastEditedAt author { __typename login } } }
+          reviewRequests(first: 50) { nodes { asCodeOwner } }
         }
       }
     }
@@ -99,6 +101,7 @@ while read -r pull; do
        mergeBase: $mergeBase, patch: $patch,
        verdict: $review.verdict, sensitive: $review.sensitive,
        repairs: ([$own[] | select(.createdAt > $ownerAt and (.body | startswith("<!-- agent-review repair -->")))] | length),
+       owned: any(.reviewRequests.nodes[]; .asCodeOwner),
        busy: ([.number, .issues[].number | "Agent feedback #\(.)"] | any(.[]; IN($running[])))}' <<<"$pull"
 done <<<"$pulls" | jq -sc --argjson run "$GITHUB_RUN_NUMBER" '
   sort_by(.number) | if . == [] then . else ($run % length) as $first | .[$first:] + .[:$first] end | .[]'
