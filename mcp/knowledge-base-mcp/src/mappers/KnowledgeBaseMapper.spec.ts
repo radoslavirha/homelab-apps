@@ -13,6 +13,7 @@ import { DocumentResponseDTO } from '../endpoints/knowledge-base-api/dto/Documen
 import { DocumentWriteRequestDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteRequestDTO.js';
 import { DocumentWriteResponseDTO } from '../endpoints/knowledge-base-api/dto/DocumentWriteResponseDTO.js';
 import { SearchResponseDTO } from '../endpoints/knowledge-base-api/dto/SearchResponseDTO.js';
+import { SearchResultDTO } from '../endpoints/knowledge-base-api/dto/SearchResultDTO.js';
 import { Backlink } from '../models/Backlink.js';
 import { ConventionsOutput } from '../models/ConventionsOutput.js';
 import { CurrentDocument } from '../models/CurrentDocument.js';
@@ -74,19 +75,53 @@ describe('KnowledgeBaseMapper', () => {
             computed: { area: 'notes' }
         })]);
         expect(output.hits[0]).not.toHaveProperty('kb');
+        // Not looked for, which is not the same as nothing found.
+        expect(output.reserved).toBeUndefined();
     });
 
-    it('turns a listing page into the tool\'s output, the path under `id` and no `kb`, the cursor kept', () => {
+    it('turns the results for the reserved places into a list of their own, with the fields of a hit, and keeps an empty one', () => {
+        const response = Serializer.deserialize({ mode: 'VECTOR', models: [], results: [] }, SearchResponseDTO);
+        const reserved = Serializer.deserialize({
+            kb: 'development',
+            externalId: 'notes/b.md',
+            anchor: 'notes/b.md#fact',
+            title: 'B',
+            heading: 'Fact',
+            snippet: 's',
+            score: 0.4,
+            date: null,
+            url: null,
+            metadata: { type: 'gotcha' },
+            computed: { area: 'notes' }
+        }, SearchResultDTO);
+
+        const output = mapper.toSearch(response, [reserved]);
+
+        expect(output.hits).toEqual([]);
+        expect(output.reserved).toEqual([{
+            id: 'notes/b.md',
+            anchor: 'notes/b.md#fact',
+            title: 'B',
+            heading: 'Fact',
+            snippet: 's',
+            date: null,
+            metadata: { type: 'gotcha' },
+            computed: { area: 'notes' }
+        }]);
+        expect(mapper.toSearch(response, []).reserved).toEqual([]);
+    });
+
+    it.each([
+        ['id and title only', false, {}],
+        ['the rest too when asked for', true, { version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }]
+    ])('turns a listing page into the tool\'s output, the path under `id` and no `kb`, the cursor kept: %s', (_, withMetadata, rest) => {
         const output = mapper.toList(Serializer.deserialize({
             documents: [{ kb: 'development', path: 'specs/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }],
             nextCursor: 'next'
-        }, DocumentListResponseDTO));
+        }, DocumentListResponseDTO), withMetadata);
 
         expect(output).toBeInstanceOf(ListOutput);
-        expect(output).toEqual({
-            documents: [{ id: 'specs/a/spec.md', title: null, version: 'b1', url: 'https://example.test', metadata: { status: 'draft' }, computed: { area: 'specs' } }],
-            nextCursor: 'next'
-        });
+        expect(output).toEqual({ documents: [{ id: 'specs/a/spec.md', title: null, ...rest }], nextCursor: 'next' });
     });
 
     it('turns a knowledge base\'s conventions into the tool\'s output, "publishes none" as empty markdown', () => {

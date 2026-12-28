@@ -881,7 +881,7 @@ Required.
 | `mcpServers[].description` | string (non-empty) |  |  | What the server is for. Defaults to the package description. |
 | `mcpServers[].instructions` | string (non-empty) |  |  | The MCP server `instructions` clients hand their agent: how to use this knowledge base. Defaults to `DEFAULT_INSTRUCTIONS` — search first, call `conventions` before writing or preparing files. |
 | `mcpServers[].auth` | one of (see below) | yes |  | Who may call the endpoint, by `type`: `oauth` (the default when `type` is absent) or `unauthenticated`. Required: an endpoint is never open by omission. |
-| `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model and RRF weights. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
+| `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model, RRF weights and places kept for chosen documents. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
 
 <details>
 <summary><code>mcpServers[].auth</code>: one of 3</summary>
@@ -1062,16 +1062,17 @@ Pick the variant with `source`.
 </details>
 
 <details>
-<summary><code>mcpServers[].search</code> — How the endpoint searches: limits, embedding model and RRF weights. Absent: <code>DEFAULT_SEARCH_CONFIG</code>. A second endpoint on the same <code>kb</code> with other settings is how an alternative is tried side by side.</summary>
+<summary><code>mcpServers[].search</code> — How the endpoint searches: limits, embedding model, RRF weights and places kept for chosen documents. Absent: <code>DEFAULT_SEARCH_CONFIG</code>. A second endpoint on the same <code>kb</code> with other settings is how an alternative is tried side by side.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model and RRF weights. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
+| `mcpServers[].search` | object |  |  | How the endpoint searches: limits, embedding model, RRF weights and places kept for chosen documents. Absent: `DEFAULT_SEARCH_CONFIG`. A second endpoint on the same `kb` with other settings is how an alternative is tried side by side. |
 | `mcpServers[].search.defaultLimit` | integer (≥ 1, ≤ 50) |  | `8` | Hits returned when the agent gives no `limit`. |
 | `mcpServers[].search.maxLimit` | integer (≥ 1, ≤ 50) |  | `50` | The most hits an agent gets: a larger `limit` is lowered to this. At most 50, the API's own cap. |
 | `mcpServers[].search.model` | string (non-empty) |  |  | Embedding model that answers the vector leg. Unset: the knowledge base's first configured model. |
 | `mcpServers[].search.weights` | object |  | `{}` | RRF weights, always sent: they override the API's configured weights. |
+| `mcpServers[].search.reserved` | object |  |  | Places kept for chosen documents next to the hits. A search without a `filter` then also returns `reserved`: the best documents this `filter` matches that are not among the hits. It costs a second search. Absent: hits only. |
 
 <details>
 <summary><code>mcpServers[].search.weights</code> — RRF weights, always sent: they override the API's configured weights.</summary>
@@ -1082,6 +1083,19 @@ Pick the variant with `source`.
 | `mcpServers[].search.weights` | object |  | `{}` | RRF weights, always sent: they override the API's configured weights. |
 | `mcpServers[].search.weights.vector` | number (≥ 0, ≤ 10) |  | `1` | RRF weight of the vector leg (0–10). |
 | `mcpServers[].search.weights.fullText` | number (≥ 0, ≤ 10) |  | `0` | RRF weight of the full-text leg (0–10). |
+
+</blockquote>
+</details>
+
+<details>
+<summary><code>mcpServers[].search.reserved</code> — Places kept for chosen documents next to the hits. A search without a <code>filter</code> then also returns <code>reserved</code>: the best documents this <code>filter</code> matches that are not among the hits. It costs a second search. Absent: hits only.</summary>
+<blockquote>
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mcpServers[].search.reserved` | object |  |  | Places kept for chosen documents next to the hits. A search without a `filter` then also returns `reserved`: the best documents this `filter` matches that are not among the hits. It costs a second search. Absent: hits only. |
+| `mcpServers[].search.reserved.filter` | string | yes |  | Which documents get the places: `key:value` pairs separated by commas, as the `filter` of the `search` tool. A repeated key means "or", different keys "and". Checked at start. |
+| `mcpServers[].search.reserved.limit` | integer (≥ 1, ≤ 10) | yes |  | How many documents at most, one section each. |
 
 </blockquote>
 </details>

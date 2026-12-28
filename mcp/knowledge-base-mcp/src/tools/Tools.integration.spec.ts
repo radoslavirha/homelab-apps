@@ -412,6 +412,69 @@ describe('Tools (integration, through MCP)', () => {
 
             expect(api.search).toHaveBeenCalledWith(expect.objectContaining({ model: undefined, vectorWeight: 1, fullTextWeight: 0 }));
         });
+
+        describe('with reserved places', () => {
+            const RESERVED = { filter: 'kind:short', limit: 4 };
+            const HIT = { title: 'T', heading: 'Body', snippet: 's', date: null, metadata: {}, computed: {} };
+            /** The API's answer with one section of each document. */
+            const found = (...documents: string[]): SearchResponseDTO => Serializer.deserialize({
+                mode: 'VECTOR',
+                models: [],
+                results: documents.map((externalId) => ({ kb: 'development', externalId, anchor: externalId, score: 0.5, url: null, ...HIT }))
+            }, SearchResponseDTO);
+
+            beforeEach(() => configure({ reserved: RESERVED }));
+
+            it('returns them beside the hits, which the output schema accepts', async () => {
+                expect.assertions(4);
+
+                const search = vi.spyOn(api, 'search').mockImplementation(async ({ filter }) => filter === RESERVED.filter ? found('specs/a.md', 'notes/b.md') : found('specs/a.md'));
+
+                const result = await callTool('search', { query: 'q' });
+
+                expect(result.isError).toBeUndefined();
+                expect(search).toHaveBeenCalledTimes(2);
+                expect(search).toHaveBeenCalledWith(expect.objectContaining({ q: 'q', kb: 'development', filter: RESERVED.filter, limit: 20 }));
+                expect(result.structuredContent).toEqual({
+                    hits: [{ id: 'specs/a.md', anchor: 'specs/a.md', ...HIT }],
+                    reserved: [{ id: 'notes/b.md', anchor: 'notes/b.md', ...HIT }]
+                });
+            });
+
+            it('returns an empty list when nothing was found for them', async () => {
+                expect.assertions(1);
+
+                empty();
+
+                await expect(callTool('search', { query: 'q' })).resolves.toEqual(expect.objectContaining({ structuredContent: { hits: [], reserved: [] } }));
+            });
+
+            it('leaves them out when the caller filters', async () => {
+                expect.assertions(2);
+
+                empty();
+
+                await expect(callTool('search', { query: 'q', filter: 'area:notes' })).resolves.toEqual(expect.objectContaining({ structuredContent: { hits: [] } }));
+                expect(api.search).toHaveBeenCalledTimes(1);
+            });
+
+            it('is an error when only the search for them fails', async () => {
+                expect.assertions(2);
+
+                vi.spyOn(api, 'search').mockImplementation(async ({ filter }) => {
+                    if (filter === RESERVED.filter) {
+                        throw new GatewayTimeout('External API KNOWLEDGE_BASE_API did not respond in time.');
+                    }
+
+                    return found('specs/a.md');
+                });
+
+                const result = await callTool('search', { query: 'q' });
+
+                expect(result.isError).toBe(true);
+                expect(JSON.stringify(result.content)).toContain('did not respond in time');
+            });
+        });
     });
 
     it('conventions: the endpoint\'s knowledge base\'s conventions, with structured content its output schema accepts', async () => {
@@ -755,7 +818,10 @@ describe('Tools (integration, through MCP)', () => {
         expect(JSON.stringify(result.content)).toContain('filter');
     });
 
-    it('list: one page of the endpoint\'s knowledge base, ids under `id`, with the cursor to the next page', async () => {
+    it.each([
+        ['ids and titles only', {}, {}],
+        ['with `metadata: true` the rest too', { metadata: true }, { version: 'c1', url: null, metadata: { type: 'gotcha' }, computed: { area: 'notes' } }]
+    ])('list: one page of the endpoint\'s knowledge base, ids under `id`, with the cursor to the next page: %s', async (_, input, rest) => {
         expect.assertions(3);
 
         const list = vi.spyOn(api, 'list').mockResolvedValue(Serializer.deserialize({
@@ -763,14 +829,11 @@ describe('Tools (integration, through MCP)', () => {
             nextCursor: 'next-page'
         }, DocumentListResponseDTO));
 
-        const result = await callTool('list', { filter: 'area:notes', prefix: 'notes/', cursor: 'this-page', limit: 1 });
+        const result = await callTool('list', { filter: 'area:notes', prefix: 'notes/', cursor: 'this-page', limit: 1, ...input });
 
         expect(result.isError).toBeUndefined();
         expect(list).toHaveBeenCalledWith(expect.objectContaining({ kb: 'development', filter: 'area:notes', prefix: 'notes/', cursor: 'this-page', limit: 1 }));
-        expect(result.structuredContent).toEqual({
-            documents: [{ id: DOCUMENT.externalId, title: 'A note', version: 'c1', url: null, metadata: { type: 'gotcha' }, computed: { area: 'notes' } }],
-            nextCursor: 'next-page'
-        });
+        expect(result.structuredContent).toEqual({ documents: [{ id: DOCUMENT.externalId, title: 'A note', ...rest }], nextCursor: 'next-page' });
     });
 
     it('list: the last page has a null nextCursor, which the output schema accepts, and a caller cannot name another knowledge base', async () => {

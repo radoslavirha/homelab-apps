@@ -84,4 +84,15 @@ describe('McpServersSchema', () => {
         expect(result.success).toBe(false);
         expect(result.error?.issues[0].path).toEqual([0, 'search', 'defaultLimit']);
     });
+
+    it.each([
+        ['filter', { filter: 'notes', limit: 4 }],
+        ['limit', { filter: 'area:notes', limit: 0 }],
+        ['limit', { filter: 'area:notes', limit: 11 }]
+    ])('refuses reserved places with a bad `%s` at boot, naming the entry', (key, reserved) => {
+        const result = McpServersSchema.safeParse([{ ...TEST_SERVER, search: { reserved } }]);
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0].path).toEqual([0, 'search', 'reserved', key]);
+    });
 });
