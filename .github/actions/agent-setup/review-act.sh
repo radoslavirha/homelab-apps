@@ -139,10 +139,11 @@ while read -r pull; do
   if ! answer=$(GH_TOKEN=$MERGE_TOKEN gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
     -f sha="$commit" -f merge_method="$MERGE_METHOD" 2>&1); then
     echo "#$number: $answer" >&2
-    # GitHub asks for no review when the line in CODEOWNERS is newer than the pull request.
-    [[ "$answer" == *'code owner review'* ]] || exit 1
+    # Somebody has requested changes, or GitHub never asked for the review of the owner, because the
+    # line in CODEOWNERS is newer than the pull request. A yes in a comment changes neither.
+    [[ "$answer" == *'code owner review'* || "$answer" == *'requesting changes'* ]] || exit 1
     # shellcheck disable=SC2016 # backticks for Markdown
-    wait_for_owner 'It changes files that the owner has to approve (`.github/CODEOWNERS`). **Question:** may it be merged?'
+    wait_for_owner 'Only the owner can merge it: it changes files in `.github/CODEOWNERS`, or a review requests changes. **Question:** will you merge it, or what should change?'
     continue
   fi
   echo "#$number: merged"

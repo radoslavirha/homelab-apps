@@ -24,6 +24,7 @@ deploy.json       @radoslavirha
 # Who may do what, and what proves who somebody is
 *auth*            @radoslavirha
 *Auth*            @radoslavirha
+*AUTH*            @radoslavirha
 *access*          @radoslavirha
 *Access*          @radoslavirha
 *role*            @radoslavirha
@@ -34,6 +35,7 @@ deploy.json       @radoslavirha
 *Token*           @radoslavirha
 *jwt*             @radoslavirha
 *Jwt*             @radoslavirha
+*JWT*             @radoslavirha
 *credential*      @radoslavirha
 *Credential*      @radoslavirha
 *secret*          @radoslavirha
@@ -45,6 +47,7 @@ strategies/       @radoslavirha
 # Device code
 *miot*            @radoslavirha
 *Miot*            @radoslavirha
+*MIoT*            @radoslavirha
 
 # Migrations. The reconcilers create and drop indexes
 *migrat*          @radoslavirha
