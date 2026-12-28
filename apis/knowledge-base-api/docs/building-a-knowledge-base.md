@@ -260,7 +260,10 @@ description: Write a spec for this knowledge base. Use before adding a file unde
 The API serves that folder with `GET /skills` and `GET /skills/file` (see *Skills* in the
 [README](../README.md#skills)). It never indexes what is under it and never writes there, so
 change a skill in the repository, by commit. A skill that does not fit the rules above is left out,
-and the pod log says why (`KB_SKILL_SKIPPED`). No MCP server serves skills yet.
+and the pod log says why (`KB_SKILL_SKIPPED`).
+
+[knowledge-base-mcp](../../../mcp/knowledge-base-mcp/README.md) offers the same skills to MCP clients
+that support the Skills extension of MCP.
 
 With `content.dir: content`, the OpenKnowledge editor (0.89.22) shows the skills in these folders:
 
