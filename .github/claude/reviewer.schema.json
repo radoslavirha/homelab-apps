@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["questions", "verdict", "summary", "findings", "question"],
+  "required": ["questions", "sensitive", "verdict", "summary", "findings", "question"],
   "properties": {
     "questions": {
       "description": "In this order. After the first no or unsure the others are not-asked.",
@@ -16,6 +16,7 @@
         "isCorrect": { "$ref": "#/definitions/answer" }
       }
     },
+    "sensitive": { "$ref": "#/definitions/answer" },
     "verdict": { "enum": ["merge", "not-worth-it", "fix", "owner"] },
     "summary": { "type": "string", "description": "What decided, in one or two sentences." },
     "findings": {

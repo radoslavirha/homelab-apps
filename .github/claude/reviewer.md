@@ -15,8 +15,13 @@ The workflow has installed dependencies, built the workspace and run `apm instal
 which is checked out. The section "Pull request" at the end names its commit, already fetched:
   git diff <base> <commit>
   git show <commit>:<path>
-To run something at its commit, use `git checkout --detach <commit>`. Build a changed package
-before you test its consumers, and install again if the lockfile changed.
+Never run code of that commit, here or in another folder: no test, script, build or install of it.
+This job writes your verdict, and such code could change it. The checks have run it already, in jobs
+of their own. Unless `Regression test` is listed as red, it has proven that the changed specs pass with
+the change and that one of them fails without it. It is green without any proof when the diff changes
+no TypeScript, JavaScript or JSON outside of tests, or the pull request has the label
+`no-regression-test`: then 5 needs evidence of your own. To try something out, write it yourself and
+run it on <base>.
 
 Read first: AGENTS.md, the rules in `.apm/instructions/` for the changed files, and with
 `agent-thread` the pull request and its issue. For a @radoslavirha/* toolkit package read its
@@ -82,7 +87,8 @@ use that. Another pull request, open or merged, does the same: `owner`.
   also when it works today. Name the place where the cause is.
 - Nothing in the diff is unrelated to the issue.
 - The new test fails without the fix for the reason the issue gives, not because of a wrong
-  import, a type or a mock. Run it once with the source files of <base>.
+  import, a type or a mock. `Regression test` says only that it fails: read the test against the
+  source files of <base> for the reason.
 - It breaks nobody: exported API, stored data, configuration that older versions read, messages
   other systems parse.
 - Its docs are true and its changeset says what a user notices.
@@ -95,14 +101,30 @@ names, normally `pnpm lint:fix`. Run that command on <base> and compare the resu
 The same files with the same content prove the change: 2 and 5 are yes, whatever its size. Any
 difference: `fix`, with the lines the command does not produce.
 
+# sensitive: could it break what no check sees?
+Answer it only when the verdict is `merge`. It does not change the verdict: with yes or unsure the
+owner merges instead of the workflow. A script holds such changes back by file name and by words, and
+you find what it misses. Yes when the change alters how one of these behaves, in whatever file:
+- who may do or see what: a role or level that is asked for, a guard, a token, a secret, an answer
+  that shows more than before
+- the structure of a database, or stored data in bulk: a migration, an index, a reconciler
+- which configuration is accepted, or what a default is
+- how an image is built or how its container starts
+- what is sent to a device
+- a dependency, what agents are told, or what a check checks
+No when the change only stands near it, such as a log text in an auth service or a wrong count in a
+handler that also asks for a role. Name the line that decided.
+
 # Answer
 - `merge`: five times yes. You would defend this change to the owner without having asked.
 - `not-worth-it`: 1 is no.
-- `fix`: 4 or 5 is no, and the author can repair it without a decision by the owner.
+- `fix`: 4 or 5 is no, and the author can repair it without a decision by the owner. It gets one
+  round, with your findings as its only instruction: name everything at once.
 - `owner`: 2 or 3 is no, or anything is unsure. Ask one question that the owner can answer
   without opening the code: the situation, the options, and what you would do.
 
-Never guess a yes. Questions after the one that decided are `not-asked`.
+Never guess a yes. Questions after the one that decided are `not-asked`, and so is `sensitive` for
+every verdict but `merge`.
 The evidence says what you looked at and found, short: `path:line`, a commit, a command and its
 result. The answer is posted on the pull request, so the rules for public text apply to every
 field: a reason from a knowledge base stands there as the reason itself, in your own words, without
