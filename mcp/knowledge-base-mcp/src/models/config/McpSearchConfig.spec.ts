@@ -39,6 +39,38 @@ describe('McpSearchConfigSchema', () => {
         expect(McpSearchConfigSchema.safeParse(search).success).toBe(false);
     });
 
+    it('has no reserved places unless configured', () => {
+        expect(McpSearchConfigSchema.parse({})).not.toHaveProperty('reserved');
+    });
+
+    it.each([
+        ['one pair', { filter: 'area:notes', limit: 1 }],
+        ['several pairs, a repeated key among them', { filter: 'area:notes,area:specs,state:current', limit: 10 }],
+        ['what the API accepts too: spaces, an empty part, a value with a colon', { filter: ' area : notes ,, link:https://example.test/a', limit: 4 }]
+    ])('accepts reserved places with %s', (_, reserved) => {
+        expect(McpSearchConfigSchema.parse({ reserved }).reserved).toEqual(reserved);
+    });
+
+    it.each(['', ' , ', 'notes', 'area:', 'area: ,state:current', ':notes', 'my area:notes', 'area:notes,specs'])('refuses reserved places with the malformed filter %j', (filter) => {
+        const result = McpSearchConfigSchema.safeParse({ reserved: { filter, limit: 4 } });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]).toMatchObject({ path: ['reserved', 'filter'], message: 'Expected `key:value` pairs separated by commas, at least one.' });
+    });
+
+    it.each([
+        ['no filter', { limit: 4 }, 'filter'],
+        ['no limit', { filter: 'area:notes' }, 'limit'],
+        ['a limit of 0', { filter: 'area:notes', limit: 0 }, 'limit'],
+        ['a limit of 11, whose search would exceed the API\'s cap', { filter: 'area:notes', limit: 11 }, 'limit'],
+        ['a fractional limit', { filter: 'area:notes', limit: 2.5 }, 'limit']
+    ])('refuses reserved places with %s', (_, reserved, key) => {
+        const result = McpSearchConfigSchema.safeParse({ reserved });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0].path).toEqual(['reserved', key]);
+    });
+
     it('refuses both weights at 0, since such a search finds nothing', () => {
         const result = McpSearchConfigSchema.safeParse({ weights: { vector: 0, fullText: 0 } });
 

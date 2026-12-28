@@ -28,7 +28,7 @@ export class ListHandler {
                 prefix: input.prefix,
                 cursor: input.cursor,
                 limit: input.limit
-            })));
+            })), input.metadata === true);
         } catch (error) {
             // http-provider reports the API's 400 as a bad gateway; the agent's input is what was wrong.
             if (this.errors.status(error) === BadRequest.STATUS) {

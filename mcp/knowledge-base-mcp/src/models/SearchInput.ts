@@ -11,7 +11,7 @@ export class SearchInput {
     @Property()
     public filter?: string;
 
-    @Description('How many sections to return. Leave it out for the endpoint\'s default; a large value is capped by the endpoint.')
+    @Description('How many sections to return in `hits`. Leave it out for the endpoint\'s default; a large value is capped by the endpoint.')
     @Integer()
     @Min(1)
     @Max(50)

@@ -11,8 +11,11 @@ the code changes. Why it is so is in the private knowledge base (`knowledge-base
   (`McpEndpointService`).
 - **A caller never names a knowledge base.** No tool takes a `kb`: handlers ask `McpEndpointService.knowledgeBase()`. Without
   it the API would search every knowledge base this server may read. A new audience is a new endpoint.
-- **How an endpoint searches is its config, never an argument of a tool.** `SearchHandler` always sends both weights, so that
+- **How an endpoint searches is its config, never an argument of a tool.** `SearchService` always sends both weights, so that
   those of the API never decide. All endpoints share `SearchInput`, so its `limit` has the cap of the API and no default.
+- **Which documents get the reserved places of a search is config too** (`search.reserved.filter`). They are a list of their
+  own, because scores of two searches cannot be compared. When their search fails, the whole search fails: an answer without
+  them would read as "there are none".
 - **Tools and default instructions stay generic:** this repository is public. They name no folder and no frontmatter key.
   Instructions are config and never fetched at start, so that the server starts without the API.
 - The link id comes from the API (`conventions`), never from config, and is not in the server instructions, where it could

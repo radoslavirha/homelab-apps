@@ -49,16 +49,21 @@ const CONFLICT_CODE = 'E_MCP_TOOL_CONFLICT';
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
 export class KnowledgeBaseMapper extends MappingUtils {
-    public toSearch(response: SearchResponseDTO): SearchOutput {
+    /** `reserved` is left out when the search did not look for it, and empty when there is none beyond the hits. */
+    public toSearch(response: SearchResponseDTO, reserved?: SearchResultDTO[]): SearchOutput {
         return CommonUtils.buildModelStrict(SearchOutput, {
-            hits: response.results.map((result) => this.toHit(result))
+            hits: response.results.map((result) => this.toHit(result)),
+            reserved: reserved?.map((result) => this.toHit(result))
         });
     }
 
-    /** The document id under `id`, as `search` and `read` name it; no `kb`: the endpoint is the knowledge base. */
-    public toList(response: DocumentListResponseDTO): ListOutput {
+    /**
+     * The document id under `id`, as `search` and `read` name it; no `kb`: the endpoint is the knowledge base. The API
+     * always sends the metadata; it is dropped unless asked for, so that a long page stays readable.
+     */
+    public toList(response: DocumentListResponseDTO, withMetadata: boolean): ListOutput {
         return CommonUtils.buildModelStrict(ListOutput, {
-            documents: response.documents.map((document) => this.toListed(document)),
+            documents: response.documents.map((document) => this.toListed(document, withMetadata)),
             nextCursor: response.nextCursor
         });
     }
@@ -229,14 +234,11 @@ export class KnowledgeBaseMapper extends MappingUtils {
         });
     }
 
-    private toListed(document: DocumentListItemDTO): ListedDocument {
+    private toListed({ path, title, version, url, metadata, computed }: DocumentListItemDTO, withMetadata: boolean): ListedDocument {
         return CommonUtils.buildModelStrict(ListedDocument, {
-            id: document.path,
-            title: document.title,
-            version: document.version,
-            url: document.url,
-            metadata: document.metadata,
-            computed: document.computed
+            id: path,
+            title,
+            ...(withMetadata ? { version, url, metadata, computed } : {})
         });
     }
 
