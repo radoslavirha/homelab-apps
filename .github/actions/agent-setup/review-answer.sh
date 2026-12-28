@@ -32,7 +32,7 @@ jq -e '
   .questions as $q
   | [$q.worthIt, $q.notAnotherPatch, $q.fitsDecisions, $q.isNew, $q.isCorrect | .answer] as $answers
   | {
-      "merge": all($answers[]; . == "yes"),
+      "merge": (all($answers[]; . == "yes") and (.sensitive.answer | IN("yes", "no", "unsure"))),
       "not-worth-it": ($q.worthIt.answer == "no"),
       "fix": (.findings != [] and $answers[:3] == ["yes", "yes", "yes"]
         and ($answers[3] == "no" or $answers[3:] == ["yes", "no"])),

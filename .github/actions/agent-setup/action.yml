@@ -1,4 +1,6 @@
 ---
+# The scripts beside this file are the same in radoslavirha/toolkit-hub, and only that
+# repository tests them (scripts/agent-scripts.test.mjs). Change both.
 name: Agent setup
 description: >-
   Prepare a checkout for a Claude agent workflow: toolchain, registry auth,
