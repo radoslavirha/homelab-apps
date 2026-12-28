@@ -1,6 +1,6 @@
 import { TestTokenMinter } from '@radoslavirha/tsed-auth';
 import { HealthCheckService } from '@radoslavirha/tsed-health';
-import { CircuitState, HttpProviderService } from '@radoslavirha/tsed-http-provider';
+import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -23,11 +23,9 @@ describe('HealthController (integration)', () => {
     afterEach(PlatformTest.reset);
     afterEach(vi.restoreAllMocks);
 
-    /** Pretends the named upstreams' breakers are in the given cockatiel state. */
-    const withBreakers = (states: Partial<Record<ExternalApi, CircuitState>>): void => {
-        vi.spyOn(http, 'breakers').mockReturnValue(
-            new Map(Object.entries(states).map(([api, state]) => [api as ExternalApi, { state: state as CircuitState }]))
-        );
+    /** Pretends that the circuits of exactly these upstreams are not closed. */
+    const withDegraded = (...apis: ExternalApi[]): void => {
+        vi.spyOn(http, 'degraded').mockReturnValue(apis);
     };
 
     describe('Registration', () => {
@@ -54,8 +52,7 @@ describe('HealthController (integration)', () => {
     describe('Upstream outage', () => {
         it('Should stay 200 on /health/ready when every upstream breaker is open', async () => {
             expect.assertions(2);
-            // CircuitState.Open — both third-party APIs are effectively down.
-            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Open, [ExternalApi.ChmiOpendata]: CircuitState.Open });
+            withDegraded(ExternalApi.ChmiOpendata, ExternalApi.ChmiPortal);
 
             const ready = await request.get('/health/ready').expect(200);
             const detail = await request.get('/health').expect(200);
@@ -70,7 +67,7 @@ describe('HealthController (integration)', () => {
 
         it('Should stay 200 on /health/live when every upstream breaker is open', async () => {
             expect.assertions(1);
-            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Open, [ExternalApi.ChmiOpendata]: CircuitState.Open });
+            withDegraded(ExternalApi.ChmiOpendata, ExternalApi.ChmiPortal);
 
             const response = await request.get('/health/live').expect(200);
 
@@ -79,7 +76,7 @@ describe('HealthController (integration)', () => {
 
         it('Should name only the degraded upstream', async () => {
             expect.assertions(1);
-            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Closed, [ExternalApi.ChmiOpendata]: CircuitState.Open });
+            withDegraded(ExternalApi.ChmiOpendata);
 
             const response = await request.get('/health').expect(200);
 
@@ -87,16 +84,6 @@ describe('HealthController (integration)', () => {
                 status: 'warn',
                 detail: 'degraded: CHMI_OPENDATA'
             });
-        });
-
-        // Half-open is recovering, not down — still degraded, still 200.
-        it('Should warn while a breaker is half-open', async () => {
-            expect.assertions(1);
-            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.HalfOpen });
-
-            const response = await request.get('/health').expect(200);
-
-            expect(response.body.checks['upstream-apis'].status).toBe('warn');
         });
 
         // Real breakers, at the call volume of one map: no call rate per second would ever open them.
@@ -134,22 +121,10 @@ describe('HealthController (integration)', () => {
         }, 30_000);
     });
 
-    describe('Token endpoint outage', () => {
-        it('Should name an upstream whose token breaker is open while its own is closed', async () => {
+    describe('No sign of an outage', () => {
+        // Nothing has been called yet: no evidence of a fault is a `pass`, not a failure.
+        it('Should pass before the first call to an upstream', async () => {
             expect.assertions(1);
-            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Closed });
-            vi.spyOn(http, 'authBreakers').mockReturnValue(new Map([[ExternalApi.ChmiPortal, { state: CircuitState.Open }]]));
-
-            const response = await request.get('/health').expect(200);
-
-            expect(response.body.checks['upstream-apis']).toEqual({ status: 'warn', detail: 'degraded: CHMI_PORTAL' });
-        });
-    });
-
-    describe('Healthy and unknown states', () => {
-        it('Should pass when every breaker is closed', async () => {
-            expect.assertions(1);
-            withBreakers({ [ExternalApi.ChmiPortal]: CircuitState.Closed, [ExternalApi.ChmiOpendata]: CircuitState.Closed });
 
             const response = await request.get('/health').expect(200);
 
@@ -157,19 +132,6 @@ describe('HealthController (integration)', () => {
                 status: 'pass',
                 checks: { 'upstream-apis': { status: 'pass' } }
             });
-        });
-
-        /**
-         * Clients are built lazily and an upstream may have no breaker configured at all.
-         * No breaker means no evidence of a fault, which is `pass` — not a failure.
-         */
-        it('Should pass when no breaker exists yet', async () => {
-            expect.assertions(1);
-            withBreakers({});
-
-            const response = await request.get('/health').expect(200);
-
-            expect(response.body.checks['upstream-apis']).toEqual({ status: 'pass' });
         });
     });
 

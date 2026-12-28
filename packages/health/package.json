@@ -34,7 +34,6 @@
     },
     "dependencies": {
         "@radoslavirha/config-typescript": "catalog:",
-        "@radoslavirha/resilience": "workspace:*",
         "typescript": "catalog:",
         "zod": "catalog:"
     },

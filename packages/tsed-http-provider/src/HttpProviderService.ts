@@ -1,6 +1,5 @@
 import { Inject, Injectable, Opts, ProviderScope, Scope } from '@tsed/di';
 import { HttpProviderFactory, type HttpClient, type HttpInstanceRole } from '@radoslavirha/http-provider';
-import type { CircuitStateLike } from '@radoslavirha/resilience';
 import { Logger } from '@radoslavirha/tsed-logger';
 import type { AxiosInstance } from 'axios';
 import { HTTP_CLIENT_LOG_SCOPE, attachRequestLogging } from './attachRequestLogging.js';
@@ -70,29 +69,16 @@ export class HttpProviderService<K extends string = string> {
     }
 
     /**
-     * Circuit breakers for the providers created so far, keyed by provider key.
+     * Keys of the external APIs with a circuit breaker that is not closed, each once and sorted: the
+     * breaker of the requests or, for `token-exchange`, the one of the token request.
      *
-     * Only providers already built by {@link get} appear, and only those configured with
-     * `resilience.circuitBreaker`. A missing key means "no signal", not "healthy".
-     *
-     * Pair with `breakerCheck` from `@radoslavirha/health` to report an upstream's state
-     * on `/health` at zero I/O cost. Register those checks as **non-critical**: a
-     * third-party outage must degrade the report, never remove this pod from Endpoints.
+     * An API without a call so far, or without `resilience.circuitBreaker`, is left out. Report the
+     * list on `/health` with a **non-critical** check: a third-party outage must degrade the report,
+     * never remove this pod from Endpoints.
      */
-    public breakers(): ReadonlyMap<K, CircuitStateLike> {
+    public degraded(): K[] {
         this.factory ??= this.createFactory();
-        return this.factory.breakers();
-    }
-
-    /**
-     * Circuit breakers of the token requests of `token-exchange` providers, keyed by provider key.
-     *
-     * A token endpoint that is down fails every call of its provider while the breaker in
-     * {@link breakers} stays closed, so an upstream health check reads both.
-     */
-    public authBreakers(): ReadonlyMap<K, CircuitStateLike> {
-        this.factory ??= this.createFactory();
-        return this.factory.authBreakers();
+        return this.factory.degraded();
     }
 
     private createFactory(): HttpProviderFactory<K> {
