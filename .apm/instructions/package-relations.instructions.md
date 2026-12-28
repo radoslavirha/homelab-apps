@@ -5,8 +5,8 @@ applyTo: "{apis,mcp,packages,ui}/*/package.json,packages/*/src/**/*.{ts,tsx}"
 
 # Relations between packages
 
-1. **One direction:** app → `tsed-x` → its core `x`. A core never imports a `tsed-` package, and a `tsed-` package does not
-   reach past its core. An app may use a core directly.
+1. **One direction:** app → `tsed-x` → its core `x`. A core never imports a `tsed-` package. An app may use a core
+   directly.
 2. **Depend on a package only for what it does.** For a name, a type or a state, the owner answers the question, or the app
    passes the value in.
 3. **No re-export of what another package owns.** Only `tsed-x` re-exports its own core.

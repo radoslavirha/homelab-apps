@@ -3,22 +3,20 @@ import { Store, decorateMethodsOf, decoratorTypeOf, DecoratorTypes, useDecorator
 import { UseAuth } from '@tsed/platform-middlewares';
 import { ParamTypes, UseParam, UsePipe } from '@tsed/platform-params';
 import { Returns, Security } from '@tsed/schema';
-import { SwaggerSecurityScheme } from '@radoslavirha/tsed-swagger';
 import { AuthGuard } from './AuthGuard.js';
 import type { AuthGuardOptions } from './AuthGuard.js';
 import { PrincipalPipe } from './PrincipalPipe.js';
 import { RoleRequirements } from './RoleRequirements.js';
 
 /**
- * The OpenAPI security scheme these decorators reference.
+ * The name of the OpenAPI security scheme these decorators reference.
  *
- * Taken from `@radoslavirha/tsed-swagger`, which owns the scheme and maps it to
- * `{ type: http, scheme: bearer, bearerFormat: JWT }` under
- * `components.securitySchemes`. Re-exported so a service can name it without a
- * second import, and so the operation-level reference and the document-level
- * definition are provably the same value rather than two matching literals.
+ * The app declares the scheme itself, with `SwaggerSecurityScheme.BEARER_JWT` of
+ * `@radoslavirha/tsed-swagger`. The name is written out here, because one string
+ * is no reason to depend on Swagger. OpenAPI requires the two names to match, so
+ * `decorators.spec.ts` compares them.
  */
-export const BEARER_JWT_SCHEME = SwaggerSecurityScheme.BEARER_JWT;
+export const BEARER_JWT_SCHEME = 'BEARER_JWT';
 
 /**
  * Requires a verified caller, and says so in the OpenAPI document.

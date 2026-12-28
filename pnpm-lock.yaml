@@ -349,7 +349,7 @@ importers:
         version: file:packages/otel(@opentelemetry/api@1.10.0)(supports-color@5.5.0)
       '@radoslavirha/tsed-auth':
         specifier: workspace:*
-        version: file:packages/tsed-auth(2a57f15d32d339188456b2d3fd76eef3)
+        version: file:packages/tsed-auth(@opentelemetry/api@1.10.0)(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))(@tsed/platform-middlewares@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/platform-params@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(tslib@2.9.1)
       '@radoslavirha/tsed-common':
         specifier: 'catalog:'
         version: 0.7.8(@tsed/core@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(zod@4.6.7)
@@ -1662,9 +1662,6 @@ importers:
       '@radoslavirha/config-typescript':
         specifier: 'catalog:'
         version: 1.2.2(tslib@2.9.1)(typescript@6.0.3)
-      '@radoslavirha/tsed-swagger':
-        specifier: 'catalog:'
-        version: 9.2.4(3ffa41e40a367d7d7bd978a5c029851c)
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.12.0
@@ -1681,6 +1678,9 @@ importers:
       '@radoslavirha/config-vitest':
         specifier: 'catalog:'
         version: 0.6.2(@testcontainers/mongodb@12.2.3(supports-color@8.1.1))(@vitest/coverage-v8@5.1.2)(vitest@5.1.2)
+      '@radoslavirha/tsed-swagger':
+        specifier: 'catalog:'
+        version: 9.2.4(3ffa41e40a367d7d7bd978a5c029851c)
       '@tsed/core':
         specifier: catalog:tsed
         version: 8.53.5
@@ -9334,11 +9334,10 @@ snapshots:
     transitivePeerDependencies:
       - tslib
 
-  '@radoslavirha/tsed-auth@file:packages/tsed-auth(2a57f15d32d339188456b2d3fd76eef3)':
-    dependencies:
+  ? '@radoslavirha/tsed-auth@file:packages/tsed-auth(@opentelemetry/api@1.10.0)(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))(@tsed/platform-middlewares@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/platform-params@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(tslib@2.9.1)'
+  : dependencies:
       '@radoslavirha/auth': file:packages/auth(@opentelemetry/api@1.10.0)(tslib@2.9.1)
       '@radoslavirha/config-typescript': 1.2.2(tslib@2.9.1)(typescript@6.0.3)
-      '@radoslavirha/tsed-swagger': 9.2.4(5c1e133a63019674b46b29b2010ff94f)
       '@radoslavirha/utils': 0.12.0
       '@tsed/core': 8.53.5
       '@tsed/di': 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7)
@@ -9350,13 +9349,6 @@ snapshots:
       typescript: 6.0.3
     transitivePeerDependencies:
       - '@opentelemetry/api'
-      - '@radoslavirha/tsed-configuration'
-      - '@radoslavirha/tsed-logger'
-      - '@radoslavirha/tsed-platform'
-      - '@tsed/json-mapper'
-      - '@tsed/openspec'
-      - '@tsed/platform-views'
-      - '@tsed/swagger'
       - tslib
 
   '@radoslavirha/tsed-common@0.7.8(@tsed/core@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(zod@4.6.7)':

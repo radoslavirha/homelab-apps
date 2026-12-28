@@ -128,9 +128,9 @@ describe('generated OpenAPI', () => {
     });
 
     it('references the very scheme the swagger package defines', () => {
-        // Not a matching literal — the same value. The document-level definition
-        // under components.securitySchemes comes from this enum too, so an
-        // operation cannot end up naming a scheme that was never declared.
+        // Two literals that have to match. The app declares the scheme under
+        // components.securitySchemes with this enum, so a renamed scheme would
+        // leave every operation naming one that was never declared.
         expect(BEARER_JWT_SCHEME).toBe(SwaggerSecurityScheme.BEARER_JWT);
     });
 });
