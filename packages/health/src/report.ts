@@ -33,7 +33,9 @@ export const rollUp = (evaluated: readonly EvaluatedCheck[]): HealthStatus => {
         return HealthStatus.Fail;
     }
 
-    const degraded = evaluated.some(({ result }) => result.status === HealthStatus.Warn);
+    const degraded = evaluated.some(
+        ({ result }) => result.status === HealthStatus.Warn || result.status === HealthStatus.Fail
+    );
 
     return degraded ? HealthStatus.Warn : HealthStatus.Pass;
 };
