@@ -1,5 +1,11 @@
 # @radoslavirha/health
 
+## 0.3.0
+
+### Minor Changes
+
+- [#681](https://github.com/radoslavirha/homelab-apps/pull/681) [`d0cad86`](https://github.com/radoslavirha/homelab-apps/commit/d0cad86cd195f2297435de3b1c5641cb795d8456) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `HealthRegistry.evaluate()` also returns the report, so that `HealthCheckService` no longer parses its configuration and builds the report again on every probe.
+
 ## 0.2.1
 
 ### Patch Changes
