@@ -5,6 +5,7 @@ import type { AxiosInstance } from 'axios';
 import { HTTP_CLIENT_LOG_SCOPE } from './attachRequestLogging.js';
 import { ExternalApiEntrySchema, type ExternalApiEntry } from './externalApi.schema.js';
 import type { ResolvedHttpLogConfig } from './logging.schema.js';
+import { TokenRequestFailures } from './TokenRequestFailures.js';
 import { UpstreamErrorTranslator } from './UpstreamErrorTranslator.js';
 import { UpstreamRequestLogger } from './UpstreamRequestLogger.js';
 
@@ -93,7 +94,13 @@ export class HttpProviderService<K extends string = string> {
         );
 
         return new HttpProviderFactory<K>(this.externalApis, {
-            onInstanceCreated: (instance, key, role) => this.attachLogging(instance, key, role, logging)
+            onInstanceCreated: (instance, key, role) => {
+                this.attachLogging(instance, key, role, logging);
+
+                if (role === 'auth') {
+                    TokenRequestFailures.attach(instance);
+                }
+            }
         });
     }
 

@@ -12,15 +12,8 @@ import axios, { type AxiosInstance } from 'axios';
  * `onInstanceCreated` seam: that seam runs first, so a `401` would be converted
  * into a `BadGateway` before the auth retry ever saw it.
  *
- * The original error is kept as `origin`, so a caller that cares about the
- * upstream status can still narrow:
- *
- * ```ts
- * catch (error) {
- *   if (error.origin?.response?.status === 404) throw new NotFound(...);
- *   throw error;
- * }
- * ```
+ * The original error is kept as `origin`. `UpstreamFailure` reads from it what the
+ * upstream answered.
  *
  * Its message is not part of the new one: that one reaches our own client, and the
  * original can name an internal host and port. `UpstreamRequestLogger` logs it.

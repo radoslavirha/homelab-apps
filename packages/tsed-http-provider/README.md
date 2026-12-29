@@ -152,23 +152,27 @@ passed through:
 | Upstream unreachable (network error) | `BadGateway` — 502 |
 | The caller's `signal` was aborted (`CanceledError` of axios) | not translated: the caller gave up, the upstream did not fail |
 
-Messages name the API (`External API CATALOG responded with 503.`) and the original error is
-kept as `origin`, so a caller that cares about the upstream status can still narrow:
+Messages name the API (`External API CATALOG responded with 503.`). A caller that cares about what the
+upstream answered asks `UpstreamFailure`, which takes whatever the `catch` got:
 
 ```ts
 try {
   return await this.endpoint.fetchItem(sku);
 } catch (error) {
-  if (error.origin?.response?.status === 404) throw new NotFound(`Item ${sku} not found.`);
+  if (new UpstreamFailure(error).status === 404) throw new NotFound(`Item ${sku} not found.`);
   throw error;
 }
 ```
 
-The message of the original error stays out of the new one, because an HTTP exception's message reaches
-your own client, and the original can name an internal host and port. Do the same in your own code:
-Ts.ED appends the message of an error passed as second argument (`new BadGateway('…', error)`). The
-original message is `error_message` in the log line of the call; with `logging.enabled: false` this
-package logs it nowhere.
+It has the `status` and the `body` of the answer, both `undefined` when there was none. When
+`tokenRequestFailed` is `true`, they are the answer of the token endpoint and the call itself was never
+sent, so check it before you read a status of an API with `token-exchange`.
+
+The original error is kept as `origin`. Its message stays out of the new one, because an HTTP
+exception's message reaches your own client, and the original can name an internal host and port. Do the
+same in your own code: Ts.ED appends the message of an error passed as second argument
+(`new BadGateway('…', error)`). The original message is `error_message` in the log line of the call; with
+`logging.enabled: false` this package logs it nowhere.
 
 Translation is attached **after** the auth interceptor, not through the `onInstanceCreated`
 seam — that seam runs first, so a `401` would become a `BadGateway` before the auth retry ever
@@ -269,6 +273,7 @@ per API.
 |---|---|
 | `AuthStrategy` | The values of `auth.strategy`, for code that builds an entry. |
 | `InjectHttpClient(key)` | Property decorator injecting the `HttpClient` for one configured API. |
+| `UpstreamFailure` | What an upstream answered when a call failed, read from any caught error. |
 | `HttpProviderService<K>` | Injectable factory wrapper. `get(key)` returns the cached `HttpClient`; throws for an unconfigured key. `degraded()` returns the keys whose circuit breaker is not closed, for health checks. |
 | `attachErrorTranslation` | The failure-translation interceptor, for wiring outside the service. |
 | `createExternalApisSchema(keys)` | Zod schema for the `externalApis` config block: listed enum keys are required; unknown extra keys are tolerated/stripped for rollout compatibility. |

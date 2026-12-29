@@ -38,7 +38,7 @@ const WRITES: [string, object][] = [
 /** As http-provider reports an upstream answer: a BadGateway whose origin is the Axios error. */
 const upstream = (status: number, data: object): BadGateway => new BadGateway(
     `External API KNOWLEDGE_BASE_API responded with ${status}`,
-    Object.assign(new Error(`Request failed with status code ${status}`), { response: { status, data } })
+    Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status, data } })
 );
 
 const DOCUMENT = {
@@ -553,7 +553,7 @@ describe('Tools (integration, through MCP)', () => {
         expect.assertions(2);
 
         // As http-provider reports it: a BadGateway whose origin is the upstream's Axios error.
-        const upstream = Object.assign(new Error('Request failed with status code 404'), { response: { status: 404 } });
+        const upstream = Object.assign(new Error('Request failed with status code 404'), { isAxiosError: true, response: { status: 404 } });
 
         vi.spyOn(api, 'document').mockRejectedValue(new BadGateway('External API KNOWLEDGE_BASE_API responded with 404', upstream));
 
@@ -808,7 +808,7 @@ describe('Tools (integration, through MCP)', () => {
         expect.assertions(2);
 
         // As http-provider reports knowledge-base-api's 400 `Invalid filter "area"; expected key:value.`
-        const upstream = Object.assign(new Error('Request failed with status code 400'), { response: { status: 400 } });
+        const upstream = Object.assign(new Error('Request failed with status code 400'), { isAxiosError: true, response: { status: 400 } });
 
         vi.spyOn(api, 'search').mockRejectedValue(new BadGateway('External API KNOWLEDGE_BASE_API responded with 400.', upstream));
 

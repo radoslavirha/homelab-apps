@@ -142,7 +142,7 @@ describe('SearchService', () => {
 
         search.mockRejectedValue(new BadGateway(
             'External API KNOWLEDGE_BASE_API responded with 400',
-            Object.assign(new Error('Request failed with status code 400'), { response: { status: 400 } })
+            Object.assign(new Error('Request failed with status code 400'), { isAxiosError: true, response: { status: 400 } })
         ));
 
         const failure = service.search('q', 'area');

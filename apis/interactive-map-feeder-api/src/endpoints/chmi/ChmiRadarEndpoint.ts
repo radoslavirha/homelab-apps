@@ -1,7 +1,7 @@
-import axios from 'axios';
-import { InjectHttpClient, type HttpClient } from '@radoslavirha/tsed-http-provider';
+import { InjectHttpClient, UpstreamFailure, type HttpClient } from '@radoslavirha/tsed-http-provider';
 import { NumberUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
+import { NotFound } from '@tsed/exceptions';
 import { ExternalApi } from '../../models/config/ExternalApi.enum.js';
 
 const SLOT_MS = 5 * 60 * 1000;
@@ -33,16 +33,11 @@ export class ChmiRadarEndpoint {
                     { responseType: 'binary' }
                 );
             } catch (error) {
-                if (slot >= MAX_FALLBACK_SLOTS || !this.isNotFound(error)) {
+                if (slot >= MAX_FALLBACK_SLOTS || new UpstreamFailure(error).status !== NotFound.STATUS) {
                     throw error;
                 }
             }
         }
-    }
-
-    private isNotFound(error: unknown): boolean {
-        const origin = (error as { origin?: unknown }).origin;
-        return axios.isAxiosError(origin) && origin.response?.status === 404;
     }
 
     /**

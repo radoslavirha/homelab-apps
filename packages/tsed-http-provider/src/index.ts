@@ -11,6 +11,7 @@ export type {
 export { InjectHttpClient } from './InjectHttpClient.js';
 export { attachErrorTranslation } from './attachErrorTranslation.js';
 export { HTTP_CLIENT_LOG_SCOPE, attachRequestLogging } from './attachRequestLogging.js';
+export { UpstreamFailure } from './UpstreamFailure.js';
 export {
     ExternalApiEntrySchema,
     createExternalApisSchema

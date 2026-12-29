@@ -401,9 +401,6 @@ importers:
       ajv:
         specifier: catalog:tsed
         version: 8.20.0
-      axios:
-        specifier: 'catalog:'
-        version: 1.23.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@5.5.0)
@@ -447,6 +444,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
+      axios:
+        specifier: 'catalog:'
+        version: 1.23.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
       axios-mock-adapter:
         specifier: ^2.1.0
         version: 2.1.0(axios@1.23.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0))

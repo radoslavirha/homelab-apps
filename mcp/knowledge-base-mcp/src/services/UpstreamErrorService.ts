@@ -1,5 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { Serializer } from '@radoslavirha/tsed-common';
+import { UpstreamFailure } from '@radoslavirha/tsed-http-provider';
 import { CommonUtils, ObjectUtils, StringUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { BadRequest, Conflict, Exception, NotFound, NotImplemented } from '@tsed/exceptions';
@@ -7,15 +8,6 @@ import { asToolResponse } from '@tsed/platform-mcp';
 import { ErrorResponseDTO } from '../endpoints/knowledge-base-api/dto/ErrorResponseDTO.js';
 import { KnowledgeBaseMapper } from '../mappers/KnowledgeBaseMapper.js';
 import { WriteRefusal } from '../models/WriteRefusal.js';
-
-/** What http-provider keeps of the upstream's answer, as the translated error's `origin`. */
-interface UpstreamOrigin {
-    readonly response?: { readonly status?: number; readonly data?: unknown };
-    readonly config?: { readonly url?: string };
-}
-
-/** The API is called by path under `baseURL`; an absolute URL is another host, such as the token endpoint. */
-const ABSOLUTE_URL = /^[a-z][a-z\d+.-]*:\/\//i;
 
 /** The refusals the API explains in its message, by status. Any other failure is thrown as it is. */
 const EXPLAINED: Record<number, new (message: string) => Exception> = {
@@ -28,7 +20,7 @@ const EXPLAINED: Record<number, new (message: string) => Exception> = {
 /**
  * What knowledge-base-api answered when a call failed. http-provider reports every upstream
  * error as a `BadGateway` "responded with <status>", which tells an agent nothing it can act on;
- * the status and body it keeps as the error's `origin` do.
+ * the status and body that `UpstreamFailure` reads from it do.
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
@@ -40,13 +32,9 @@ export class UpstreamErrorService {
      * failed request was not a call to it (the token request for this server's own credential).
      */
     public status(error: unknown): number | undefined {
-        const origin = UpstreamErrorService.originOf(error);
+        const failure = new UpstreamFailure(error);
 
-        if (StringUtils.isString(origin?.config?.url) && ABSOLUTE_URL.test(origin.config.url)) {
-            return undefined;
-        }
-
-        return origin?.response?.status;
+        return failure.tokenRequestFailed ? undefined : failure.status;
     }
 
     /**
@@ -88,13 +76,9 @@ export class UpstreamErrorService {
         throw explained;
     }
 
-    private static originOf(error: unknown): UpstreamOrigin | undefined {
-        return error instanceof Exception ? (error.origin as UpstreamOrigin | undefined) : undefined;
-    }
-
     private static bodyOf(error: unknown): ErrorResponseDTO | undefined {
-        const data = UpstreamErrorService.originOf(error)?.response?.data;
+        const { body } = new UpstreamFailure(error);
 
-        return ObjectUtils.isPlainObject(data) ? Serializer.deserialize(data, ErrorResponseDTO) : undefined;
+        return ObjectUtils.isPlainObject(body) ? Serializer.deserialize(body, ErrorResponseDTO) : undefined;
     }
 }
