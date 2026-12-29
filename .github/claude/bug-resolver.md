@@ -127,6 +127,8 @@ Stop instead — comment on the issue with your analysis and options, replace
 `agent-in-progress` with `agent-needs-human`, and open no PR — if any of these hold:
 - the right fix is ambiguous or needs a breaking change (including a change to a
   package's exported API)
+- the issue is an `agent-todo` order and needs more than one workspace member (a
+  dependency bump from "Upstream released" may touch several)
 - it touches packages/ui-auth or a UI's auth wiring: those changes must be verified
   in a real browser against the real IdP (`.apm/skills/verifying-auth-in-browser`),
   which this environment can't do. Once the owner has answered and you do resolve it,
