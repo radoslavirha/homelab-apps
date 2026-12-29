@@ -198,11 +198,11 @@ nothing", and it is what stops Swagger UI offering a padlock on a route that ign
 security: [SwaggerSecurityScheme.BEARER_JWT]   // replaces `security: []`
 ```
 
-Both sides use `SwaggerSecurityScheme.BEARER_JWT` from `@radoslavirha/tsed-swagger` — the same value,
-not two matching literals — so an operation cannot reference a scheme the document never defined.
-
 That puts `components.securitySchemes.BEARER_JWT` — `{ type: http, scheme: bearer, bearerFormat: JWT }`
 — into the document, and Swagger UI's **Authorize** button starts sending `Authorization: Bearer …`.
+
+The enum comes from `@radoslavirha/tsed-swagger`. The decorators write the name `BEARER_JWT` themselves, so
+this package does not need Swagger. OpenAPI requires the two names to match, and a test compares them.
 
 ## Integration tests
 

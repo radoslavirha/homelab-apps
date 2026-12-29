@@ -5,7 +5,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
     test: {
         // Console output (logger lines included) is printed only for a failing test.
         silent: 'passed-only',
-        // Importing @radoslavirha/tsed-swagger loads `config`, and a library has no config/ directory.
+        // decorators.spec.ts imports @radoslavirha/tsed-swagger. That loads `config`, and a library has no config/ directory.
         env: {
             SUPPRESS_NO_CONFIG_WARNING: '1',
             SUPPRESS_STRICTNESS_CHECK: '1'

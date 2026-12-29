@@ -35,7 +35,6 @@
     "dependencies": {
         "@radoslavirha/auth": "workspace:*",
         "@radoslavirha/config-typescript": "catalog:",
-        "@radoslavirha/tsed-swagger": "catalog:",
         "@radoslavirha/utils": "catalog:",
         "typescript": "catalog:"
     },
@@ -52,6 +51,7 @@
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
+        "@radoslavirha/tsed-swagger": "catalog:",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",
         "@tsed/exceptions": "catalog:tsed",
