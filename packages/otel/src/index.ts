@@ -3,6 +3,7 @@ export type { OTELConfig, OTELLogsConfig, OTELMetricsConfig, OTELTracesConfig } 
 export { DEFAULT_OTEL_SHUTDOWN_MS, OpenTelemetryService, openTelemetry } from './OpenTelemetryService.js';
 export type { OtelBootstrapOptions } from './OpenTelemetryService.js';
 export { getMeter, getTracer } from './telemetry.js';
+export { MeterInstruments } from './MeterInstruments.js';
 export { IGNORED_TRACE_PATHS, isIgnoredTracePath } from './ignoredPaths.js';
 export { recordSpanError, withClientSpan, withEntryPointSpan, withSpan } from './spanTracing.js';
 export type { ClientSpanOptions, EntryPointSpanOptions, WithSpanOptions } from './spanTracing.js';

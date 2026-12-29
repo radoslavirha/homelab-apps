@@ -1,4 +1,4 @@
-import { metrics, type Attributes, type Counter, type Histogram, type MeterProvider, type Span } from '@opentelemetry/api';
+import type { Attributes, Span } from '@opentelemetry/api';
 import {
     ATTR_ERROR_TYPE,
     ERROR_TYPE_VALUE_OTHER,
@@ -14,7 +14,7 @@ import {
     RPC_SYSTEM_NAME_VALUE_JSONRPC
 } from '@opentelemetry/semantic-conventions/incubating';
 import { MiotError, MIOT_DEFAULT_PORT, MIOT_ERROR_DEVICE_ERROR, type ActionResult, type MiotMethod } from '@radoslavirha/miot-device';
-import { getMeter, withClientSpan } from '@radoslavirha/otel';
+import { MeterInstruments, withClientSpan } from '@radoslavirha/otel';
 import { CommonUtils } from '@radoslavirha/utils';
 import {
     ATTR_MIOT_ACTION_RESULT,
@@ -182,7 +182,7 @@ export function recordMiotActionResult(span: Span, action: ActionResult): void {
  * is ~0 by construction, which is itself the tell that no packet was sent.
  */
 export function recordMiotLocalRejection(options: { readonly method: MiotMethod }): void {
-    miotInstruments().callDuration.record(0, {
+    miotInstruments.get().callDuration.record(0, {
         [ATTR_RPC_METHOD]: options.method,
         [ATTR_ERROR_TYPE]: MIOT_ERROR_TYPE_VALUE_REJECTED_LOCALLY
     });
@@ -200,7 +200,7 @@ export function recordPropertyRejection(options: {
     readonly source: MiotPropertySource;
     readonly statusCode: string | undefined;
 }): void {
-    miotInstruments().propertyRejections.add(1, {
+    miotInstruments.get().propertyRejections.add(1, {
         [ATTR_RPC_METHOD]: options.method,
         [ATTR_MIOT_PROPERTY_SOURCE]: options.source,
         [ATTR_RPC_RESPONSE_STATUS_CODE]: options.statusCode
@@ -216,61 +216,31 @@ export function recordPropertyRejection(options: {
  * there is no device call to hang an attribute on at all. That case is the one this exists for.
  */
 export function recordPropertyUnresolved(options: { readonly method: MiotMethod; readonly count: number }): void {
-    miotInstruments().propertyUnresolved.add(options.count, {
+    miotInstruments.get().propertyUnresolved.add(options.count, {
         [ATTR_RPC_METHOD]: options.method
     });
 }
 
 function recordCall(method: MiotMethod, startedAt: number, errorType?: string): void {
-    miotInstruments().callDuration.record((performance.now() - startedAt) / 1_000, {
+    miotInstruments.get().callDuration.record((performance.now() - startedAt) / 1_000, {
         [ATTR_RPC_METHOD]: method,
         // Absent on success, per semconv. `error_type=""` is the success series in PromQL.
         [ATTR_ERROR_TYPE]: errorType
     });
 }
 
-interface MiotInstruments {
-    readonly callDuration: Histogram;
-    readonly propertyRejections: Counter;
-    readonly propertyUnresolved: Counter;
-}
-
-/**
- * Instruments, built once per meter provider.
- *
- * Same reason as `jobTelemetry`: the metrics API has no proxy provider, so an instrument created at
- * module load binds to the no-op provider forever and silently disables every metric here depending
- * on import order. Keying the cache on the provider discards the no-op instruments the moment a
- * real provider registers.
- */
-const instrumentsByProvider = new WeakMap<MeterProvider, MiotInstruments>();
-
-function miotInstruments(): MiotInstruments {
-    const provider = metrics.getMeterProvider();
-    const cached = instrumentsByProvider.get(provider);
-
-    if (CommonUtils.notUndefined(cached)) {
-        return cached;
-    }
-
-    const meter = getMeter(MIOT_METER_NAME);
-    const created: MiotInstruments = {
-        callDuration: meter.createHistogram(METRIC_MIOT_CLIENT_CALL_DURATION, {
-            description: 'Duration of one miot (JSON-RPC over UDP) call to a device.',
-            unit: 's',
-            advice: { explicitBucketBoundaries: [...MIOT_CALL_DURATION_BUCKETS] }
-        }),
-        propertyRejections: meter.createCounter(METRIC_MIOT_PROPERTY_REJECTIONS, {
-            description: 'Spec entries a device refused, by status code and whether the entry is published or ours.',
-            unit: '{rejection}'
-        }),
-        propertyUnresolved: meter.createCounter(METRIC_MIOT_PROPERTY_UNRESOLVED, {
-            description: 'Spec keys a bulk read asked for that the merged spec could not resolve, so they never reached the device.',
-            unit: '{property}'
-        })
-    };
-
-    instrumentsByProvider.set(provider, created);
-
-    return created;
-}
+const miotInstruments = new MeterInstruments(MIOT_METER_NAME, (meter) => ({
+    callDuration: meter.createHistogram(METRIC_MIOT_CLIENT_CALL_DURATION, {
+        description: 'Duration of one miot (JSON-RPC over UDP) call to a device.',
+        unit: 's',
+        advice: { explicitBucketBoundaries: [...MIOT_CALL_DURATION_BUCKETS] }
+    }),
+    propertyRejections: meter.createCounter(METRIC_MIOT_PROPERTY_REJECTIONS, {
+        description: 'Spec entries a device refused, by status code and whether the entry is published or ours.',
+        unit: '{rejection}'
+    }),
+    propertyUnresolved: meter.createCounter(METRIC_MIOT_PROPERTY_UNRESOLVED, {
+        description: 'Spec keys a bulk read asked for that the merged spec could not resolve, so they never reached the device.',
+        unit: '{property}'
+    })
+}));

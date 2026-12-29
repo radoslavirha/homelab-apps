@@ -45,12 +45,12 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@opentelemetry/api": "catalog:otel",
         "@radoslavirha/utils": "catalog:",
         "jose": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
+        "@opentelemetry/api": "catalog:otel",
         "@opentelemetry/sdk-metrics": "catalog:otel",
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",

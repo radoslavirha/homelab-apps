@@ -1216,9 +1216,6 @@ importers:
 
   packages/auth:
     dependencies:
-      '@opentelemetry/api':
-        specifier: catalog:otel
-        version: 1.10.0
       '@radoslavirha/utils':
         specifier: 'catalog:'
         version: 0.12.0
@@ -1229,6 +1226,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@opentelemetry/api':
+        specifier: catalog:otel
+        version: 1.10.0
       '@opentelemetry/sdk-metrics':
         specifier: catalog:otel
         version: 3.2.0(@opentelemetry/api@1.10.0)
@@ -1405,9 +1405,6 @@ importers:
 
   packages/otel:
     dependencies:
-      '@opentelemetry/api':
-        specifier: catalog:otel
-        version: 1.10.0
       '@opentelemetry/core':
         specifier: catalog:otel
         version: 3.2.0(@opentelemetry/api@1.10.0)
@@ -1460,6 +1457,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@opentelemetry/api':
+        specifier: catalog:otel
+        version: 1.10.0
       '@opentelemetry/context-async-hooks':
         specifier: catalog:otel
         version: 3.2.0(@opentelemetry/api@1.10.0)

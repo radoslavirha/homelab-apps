@@ -1722,7 +1722,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.traces.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when traces are enabled. |
-| `otel.traces.exporter.url` | string | yes |  | OTLP/HTTP exporter endpoint URL. |
+| `otel.traces.exporter.url` | string (uri) | yes |  | Address of the OTLP/HTTP collector, `http` or `https`, with the path. Used as it is: usually it ends with `/v1/traces`. |
 
 </blockquote>
 </details>
@@ -1747,7 +1747,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.metrics.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when metrics are enabled. |
-| `otel.metrics.exporter.url` | string | yes |  | OTLP/HTTP exporter endpoint URL. |
+| `otel.metrics.exporter.url` | string (uri) | yes |  | Address of the OTLP/HTTP collector, `http` or `https`, with the path. Used as it is: usually it ends with `/v1/metrics`. |
 
 </blockquote>
 </details>
@@ -1772,7 +1772,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.logs.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when logs are enabled. |
-| `otel.logs.exporter.url` | string | yes |  | OTLP/HTTP exporter endpoint URL. |
+| `otel.logs.exporter.url` | string (uri) | yes |  | Address of the OTLP/HTTP collector, `http` or `https`, with the path. Used as it is: usually it ends with `/v1/logs`. |
 
 </blockquote>
 </details>

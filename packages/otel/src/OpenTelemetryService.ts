@@ -39,12 +39,9 @@ export class OpenTelemetryService {
     public init(options: OtelBootstrapOptions): void {
         const { otel, service, version, extraInstrumentations = [] } = options;
 
-        // Idempotent by instance. This deliberately does *not* address the CJS and ESM
-        // builds both being loaded — each copy would get its own class and its own field,
-        // so no instance check can see the other. That needs process-global state, and
-        // nothing here loads the CJS copy: every app is `"type": "module"` with a single
-        // `--import` entry, and `@opentelemetry/api` refuses duplicate global registration
-        // anyway.
+        // Idempotent by instance only. A process that loads the CJS build next to the ESM one has
+        // two instances, and none of them sees the other: `@opentelemetry/api` then refuses the
+        // second global registration.
         if (this.sdk) {
             return;
         }
@@ -66,8 +63,7 @@ export class OpenTelemetryService {
      * so a listener registered here would always fire first and tear down instrumentation
      * for the whole drain — the window it exists to preserve.
      *
-     * No-op when no SDK is running. That is the normal local path: `pnpm start` runs
-     * `nodemon src/index.ts` with no `--import` hook, and tests never bootstrap one.
+     * No-op when no SDK is running: in tests, and in an app started without the `--import` file.
      *
      * Time-boxed because the OTLP exporters retry. Against an unreachable collector —
      * exactly the case when a whole cluster is being disrupted — an unbounded flush burns
@@ -101,9 +97,6 @@ export class OpenTelemetryService {
         serviceVersion: string,
         extraInstrumentations: Instrumentation[]
     ): void {
-        const tracesEnabled = ObjectUtils.isEnabled(config.traces);
-        const logsEnabled = ObjectUtils.isEnabled(config.logs);
-
         const sdk = new NodeSDK({
             resource: resourceFromAttributes({
                 ...config.resourceAttributes,
@@ -113,9 +106,12 @@ export class OpenTelemetryService {
             spanProcessors: this.getSpanProcessors(config.traces),
             metricReaders: this.getMetricReaders(config.metrics),
             logRecordProcessors: this.getLoggerProcessors(config.logs),
+            // All of them, whichever signals are on: the SDK enables every instrumentation it is
+            // given, also one created with `enabled: false`. That is right for a service with metrics
+            // alone, whose `http.server.request.duration` comes from the HTTP instrumentation. A
+            // signal without a processor or reader is recorded nowhere.
             instrumentations: [
                 new HttpInstrumentation({
-                    enabled: tracesEnabled,
                     // One hook covers the whole trace: the ignore branch wraps the handler
                     // in `context.with(suppressTracing(...))`, and the SDK's tracer returns
                     // a non-recording span under suppression — so the Express child spans
@@ -127,11 +123,8 @@ export class OpenTelemetryService {
                     // *state* is a Kubernetes-layer fact and belongs to kube-state-metrics.
                     ignoreIncomingRequestHook: (request) => isIgnoredTracePath(request.url)
                 }),
-                new ExpressInstrumentation({ enabled: tracesEnabled }),
-                new WinstonInstrumentation({
-                    enabled: tracesEnabled || logsEnabled,
-                    disableLogSending: !logsEnabled
-                }),
+                new ExpressInstrumentation(),
+                new WinstonInstrumentation({ disableLogSending: !ObjectUtils.isEnabled(config.logs) }),
                 ...extraInstrumentations
             ]
         });

@@ -16,8 +16,7 @@ vi.mock('@opentelemetry/sdk-node', () => ({
     NodeSDK: mocks.NodeSDK
 }));
 
-// Constructing a real instrumentation with `enabled: true` patches the module registry for
-// the whole test process. These are mocked so the config the service builds can be asserted
+// Constructing a real instrumentation patches the module registry for the whole test process. These are mocked so the config the service builds can be asserted
 // without that side effect.
 vi.mock('@opentelemetry/instrumentation-http', () => ({ HttpInstrumentation: mocks.HttpInstrumentation }));
 vi.mock('@opentelemetry/instrumentation-express', () => ({ ExpressInstrumentation: mocks.ExpressInstrumentation }));
@@ -29,7 +28,7 @@ vi.mock('node:module', () => ({ register: vi.fn() }));
 
 const { DEFAULT_OTEL_SHUTDOWN_MS, OpenTelemetryService, openTelemetry } = await import('./OpenTelemetryService.js');
 
-const exporter = { url: 'http://localhost:4318' };
+const exporter = { url: 'http://localhost:4318/v1/traces' };
 
 const CONFIG: OTELConfig = { metrics: { enabled: true, exporter } };
 
@@ -82,15 +81,24 @@ describe('OpenTelemetryService', () => {
             expect(mocks.start).toHaveBeenCalledOnce();
         });
 
-        it('Should keep Winston log sending enabled when only logs are enabled', () => {
-            new OpenTelemetryService().init({
-                ...OPTIONS,
-                otel: { logs: { enabled: true, exporter } }
-            });
+        it('Should send log records of winston only when logs are enabled', () => {
+            new OpenTelemetryService().init({ ...OPTIONS, otel: { logs: { enabled: true, exporter } } });
+            new OpenTelemetryService().init(OPTIONS);
 
-            const options = mocks.WinstonInstrumentation.mock.calls[0][0] as { enabled: boolean; disableLogSending: boolean };
-            expect(options.disableLogSending).toBe(false);
-            expect(options.enabled).toBe(true);
+            expect(mocks.WinstonInstrumentation.mock.calls).toEqual([
+                [{ disableLogSending: false }],
+                [{ disableLogSending: true }]
+            ]);
+        });
+
+        it('Should give the SDK every instrumentation when metrics alone are enabled', () => {
+            new OpenTelemetryService().init(OPTIONS);
+
+            expect(sdkOptions().instrumentations).toEqual([
+                expect.any(mocks.HttpInstrumentation),
+                expect.any(mocks.ExpressInstrumentation),
+                expect.any(mocks.WinstonInstrumentation)
+            ]);
         });
 
         it('Should put configured resource attributes next to service name and version', () => {

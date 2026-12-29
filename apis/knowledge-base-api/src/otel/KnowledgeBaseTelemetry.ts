@@ -1,6 +1,5 @@
-import { metrics, type Counter, type MeterProvider, type ObservableGauge } from '@opentelemetry/api';
-import { getMeter } from '@radoslavirha/otel';
-import { CommonUtils } from '@radoslavirha/utils';
+import type { Counter, Meter, ObservableGauge } from '@opentelemetry/api';
+import { MeterInstruments } from '@radoslavirha/otel';
 import {
     ATTR_KNOWLEDGE_BASE_ID,
     KNOWLEDGE_BASE_METER_NAME,
@@ -24,22 +23,23 @@ export class KnowledgeBaseTelemetry {
     /** Last successful run per KB, observed by the gauge on every collection. */
     private static readonly lastSuccessByKnowledgeBase = new Map<string, number>();
 
-    /**
-     * Instruments, built once per meter provider — the metrics API has no proxy provider, so an
-     * instrument created at module load would bind to the no-op provider forever (same reasoning as
-     * `jobTelemetry` in `@radoslavirha/otel`).
-     */
-    private static readonly instrumentsByProvider = new WeakMap<MeterProvider, KnowledgeBaseInstruments>();
+    private static readonly meterInstruments = new MeterInstruments(
+        KNOWLEDGE_BASE_METER_NAME,
+        (meter) => KnowledgeBaseTelemetry.create(meter)
+    );
 
     public static instruments(): KnowledgeBaseInstruments {
-        const provider = metrics.getMeterProvider();
-        const cached = KnowledgeBaseTelemetry.instrumentsByProvider.get(provider);
+        return KnowledgeBaseTelemetry.meterInstruments.get();
+    }
 
-        if (CommonUtils.notUndefined(cached)) {
-            return cached;
-        }
+    /** Records a successful run for the gauge. `at` defaults to now. */
+    public static recordIndexSuccess(kb: string, at: Date = new Date()): void {
+        // Building the instruments here registers the gauge callback even if nothing else has yet.
+        KnowledgeBaseTelemetry.instruments();
+        KnowledgeBaseTelemetry.lastSuccessByKnowledgeBase.set(kb, Math.floor(at.getTime() / 1000));
+    }
 
-        const meter = getMeter(KNOWLEDGE_BASE_METER_NAME);
+    private static create(meter: Meter): KnowledgeBaseInstruments {
         const lastSuccess = meter.createObservableGauge(METRIC_INDEX_LAST_SUCCESS, {
             description: 'Unix time of the last successful indexing run of a knowledge base.',
             unit: 's'
@@ -51,7 +51,7 @@ export class KnowledgeBaseTelemetry {
             }
         });
 
-        const created: KnowledgeBaseInstruments = {
+        return {
             documentsIndexed: meter.createCounter(METRIC_DOCUMENTS_INDEXED, {
                 description: 'Documents written, left unchanged or deleted by the indexer.',
                 unit: '{document}'
@@ -70,16 +70,5 @@ export class KnowledgeBaseTelemetry {
             }),
             lastSuccess
         };
-
-        KnowledgeBaseTelemetry.instrumentsByProvider.set(provider, created);
-
-        return created;
-    }
-
-    /** Records a successful run for the gauge. `at` defaults to now. */
-    public static recordIndexSuccess(kb: string, at: Date = new Date()): void {
-        // Building the instruments here registers the gauge callback even if nothing else has yet.
-        KnowledgeBaseTelemetry.instruments();
-        KnowledgeBaseTelemetry.lastSuccessByKnowledgeBase.set(kb, Math.floor(at.getTime() / 1000));
     }
 }

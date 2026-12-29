@@ -1,5 +1,6 @@
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
 import { z } from 'zod';
+import { SignalSchemaFactory } from './SignalSchemaFactory.js';
 
 /** Set by the app from `serviceName` and package.json; config may not override them. */
 const RESERVED_RESOURCE_ATTRIBUTES: readonly string[] = [ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION];
@@ -10,42 +11,9 @@ const OtelResourceAttributesSchema = z.record(z.string().min(1), z.union([z.stri
         { message: `${ RESERVED_RESOURCE_ATTRIBUTES.join(' and ') } are set by the app and cannot be overridden here.` }
     );
 
-const OtelExporterSchema = z.object({
-    url: z.string().describe('OTLP/HTTP exporter endpoint URL.')
-});
-
-const OtelTracesConfigSchema = z.union([
-    z.object({
-        enabled: z.literal(true),
-        exporter: OtelExporterSchema.describe('OTLP/HTTP exporter configuration. Required when traces are enabled.')
-    }),
-    z.object({
-        enabled: z.literal(false).optional(),
-        exporter: OtelExporterSchema.optional()
-    })
-]);
-
-const OtelMetricsConfigSchema = z.union([
-    z.object({
-        enabled: z.literal(true),
-        exporter: OtelExporterSchema.describe('OTLP/HTTP exporter configuration. Required when metrics are enabled.')
-    }),
-    z.object({
-        enabled: z.literal(false).optional(),
-        exporter: OtelExporterSchema.optional()
-    })
-]);
-
-const OtelLogsConfigSchema = z.union([
-    z.object({
-        enabled: z.literal(true),
-        exporter: OtelExporterSchema.describe('OTLP/HTTP exporter configuration. Required when logs are enabled.')
-    }),
-    z.object({
-        enabled: z.literal(false).optional(),
-        exporter: OtelExporterSchema.optional()
-    })
-]);
+const OtelTracesConfigSchema = SignalSchemaFactory.create('traces');
+const OtelMetricsConfigSchema = SignalSchemaFactory.create('metrics');
+const OtelLogsConfigSchema = SignalSchemaFactory.create('logs');
 
 export const OtelConfigSchema = z.object({
     debug: z.boolean().optional().describe('Enable OTEL SDK debug logging via DiagConsoleLogger.'),
