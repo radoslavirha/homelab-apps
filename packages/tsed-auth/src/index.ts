@@ -18,12 +18,13 @@ export type { AuthGuardOptions } from './AuthGuard.js';
 export type { CredentialSource } from '@radoslavirha/auth';
 export { HeaderCredentialSource } from '@radoslavirha/auth';
 
-// Re-exported so a service wiring auth needs only this package — where the
-// logic lives is an implementation detail, not part of how auth is configured.
+// Re-exported for the code of a service that runs with the guard anyway. `AuthConfigSchemaFactory` is
+// left out on purpose: a config model takes it from `@radoslavirha/auth`, because an import of this
+// package registers `AuthenticationService`, which every unit test that reads the config would then
+// have to satisfy.
 export {
     AuthConfigDescriber,
     AuthConfigSchema,
-    AuthConfigSchemaFactory,
     AuthConfigurationError,
     VerificationReason,
     VerifierType
