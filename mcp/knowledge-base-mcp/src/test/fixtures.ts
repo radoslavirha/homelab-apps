@@ -1,4 +1,4 @@
-import { TEST_SECRET } from '@radoslavirha/auth';
+import { TEST_SECRET } from '@radoslavirha/auth/testing';
 import { McpAuthType } from '../models/config/McpAuthType.enum.js';
 import { DEFAULT_SCOPES, type McpServerLocalApiKeyConfig, type McpServerOAuthConfig, type McpServerUnauthenticatedConfig } from '../models/config/McpServerAuthConfig.js';
 import type { McpServerConfig } from '../models/config/McpServerConfig.js';

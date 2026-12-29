@@ -1,4 +1,4 @@
-import { TestTokenMinter, type MintTestTokenOptions } from '@radoslavirha/auth';
+import { TestTokenMinter, type MintTestTokenOptions } from '@radoslavirha/auth/testing';
 
 /**
  * An agent that can carry default headers on every request it makes.

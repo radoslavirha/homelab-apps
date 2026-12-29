@@ -1,5 +1,5 @@
-// Kept apart from `TestFakes.ts` for the reason `TestTokens.ts` is: importing `@radoslavirha/tsed-auth`
-// registers its `AuthenticationService` provider, which a unit spec cannot build.
+// Kept apart from `TestFakes.ts`: importing `@radoslavirha/tsed-auth` registers its `AuthenticationService`
+// provider, which a unit spec on `PlatformTest.create` cannot build without the app's `AuthProvider`.
 import { AuthConfigSchemaFactory, VerifierType } from '@radoslavirha/auth';
 import { AuthenticationService } from '@radoslavirha/tsed-auth';
 import { AuthMethod } from '../models/config/AuthMethod.enum.js';

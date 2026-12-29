@@ -1,4 +1,5 @@
-import { AuthConfigSchema, TEST_METHOD, TEST_SECRET, VerifierType } from '@radoslavirha/auth';
+import { AuthConfigSchema, VerifierType } from '@radoslavirha/auth';
+import { TEST_METHOD, TEST_SECRET } from '@radoslavirha/auth/testing';
 import { BaseLogger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

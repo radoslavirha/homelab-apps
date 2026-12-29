@@ -1,4 +1,5 @@
-import { AuthConfigSchema, TEST_METHOD, TEST_SECRET, VerifierType } from '@radoslavirha/auth';
+import { AuthConfigSchema, VerifierType } from '@radoslavirha/auth';
+import { TEST_METHOD, TEST_SECRET } from '@radoslavirha/auth/testing';
 import { Injectable, ProviderScope } from '@tsed/di';
 import { AuthenticationService } from '../AuthenticationService.js';
 import { OPEN_METHOD } from './OpenAccessController.js';

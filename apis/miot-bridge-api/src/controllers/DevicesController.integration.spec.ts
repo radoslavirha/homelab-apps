@@ -2,7 +2,7 @@ import { describe, beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
-import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth/testing';
 import { BaseLogger, type LoggerMetadata } from '@radoslavirha/tsed-logger';
 import { CommonUtils } from '@radoslavirha/utils';
 import { DeviceCache } from '../models/DeviceCache.js';

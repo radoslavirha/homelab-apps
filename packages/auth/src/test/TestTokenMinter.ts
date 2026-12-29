@@ -8,10 +8,8 @@ import { SignJWT } from 'jose';
  * round trip — mint, verify, assert on the `Principal` — with no infrastructure
  * whatsoever.
  *
- * **Test-only.** It is exported from the package root so other packages' tests
- * can use it, which does mean a signing helper ships in the bundle. That is a
- * deliberate trade for a private, in-repo package; anything reachable by it is
- * already reachable by the application code next to it.
+ * **Test-only,** and exported from `/testing` for that reason: the main entry has
+ * nothing that signs a token.
  */
 export class TestTokenMinter {
     /** Signs a token with `options`, every claim defaulted to something plausible. */

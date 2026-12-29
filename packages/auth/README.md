@@ -154,7 +154,8 @@ is decided by the mapping, or by an issuer that puts the lower roles into the to
 ## Tests
 
 ```ts
-import { FakeTokenVerifier, TestTokenMinter, VerificationReason } from '@radoslavirha/auth';
+import { VerificationReason } from '@radoslavirha/auth';
+import { FakeTokenVerifier, TestTokenMinter } from '@radoslavirha/auth/testing';
 
 // Signed with HS256 and TEST_SECRET: a full round trip without a key pair or a network.
 const token = await TestTokenMinter.mint({ claims: { roles: ['orders.admin'] } });

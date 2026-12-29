@@ -136,6 +136,8 @@ The decorators write the `security` requirement and the answers 401, 403 and 503
 `TestAgentAuthenticator.bearerJwt` signs a token and sends it with every request of an agent:
 
 ```ts
+import { TestAgentAuthenticator } from '@radoslavirha/tsed-auth/testing';
+
 let anonymous: SuperTest.Agent;
 let api: SuperTest.Agent;
 
@@ -150,3 +152,5 @@ beforeEach(async () => {
 - The token has the defaults of `TestTokenMinter`. An app whose `config/test.json` has a row with the same issuer,
   audience and secret needs no arguments.
 - For a token of your own: `agent.set('Authorization', 'Bearer …')`.
+- `/testing` has the helpers of [`@radoslavirha/auth/testing`](../auth/README.md#tests) too, and registers no provider. The
+  main entry registers `AuthenticationService`, which a unit test without the app's configuration cannot build.

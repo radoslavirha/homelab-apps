@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Store } from '@tsed/core';
 import { SpecTypes, getSpec } from '@tsed/schema';
 import { AuthGuard } from './AuthGuard.js';
-import { TEST_METHOD } from '@radoslavirha/auth';
+import { TEST_METHOD } from '@radoslavirha/auth/testing';
 import { SwaggerSecurityScheme } from '@radoslavirha/tsed-swagger';
 import { Authenticate, BEARER_JWT_SCHEME } from './decorators.js';
 import { DocumentedController } from './test/DocumentedController.js';

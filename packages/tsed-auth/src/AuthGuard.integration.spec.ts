@@ -1,4 +1,4 @@
-import { TEST_METHOD, TestTokenMinter } from '@radoslavirha/auth';
+import { TEST_METHOD, TestTokenMinter } from '@radoslavirha/auth/testing';
 import { BaseLogger } from '@radoslavirha/tsed-logger';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';

@@ -71,13 +71,6 @@ export { RoleMapping } from './roles/RoleMapping.js';
 
 export type { RoleList, RoleMappingConfig } from './roles/RoleMapping.js';
 
-// ─── Test kit ─────────────────────────────────────────────────────────────────
-
-export { TEST_SECRET, TestTokenMinter } from './test/TestTokenMinter.js';
-export { FakeTokenVerifier, TEST_METHOD } from './test/FakeTokenVerifier.js';
-
-export type { MintTestTokenOptions } from './test/TestTokenMinter.js';
-
 // ─── Verification ─────────────────────────────────────────────────────────────
 
 export { JwtVerifier } from './verifiers/JwtVerifier.js';

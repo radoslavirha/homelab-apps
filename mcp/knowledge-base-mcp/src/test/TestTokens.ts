@@ -1,4 +1,4 @@
-import { TestTokenMinter, type MintTestTokenOptions } from '@radoslavirha/auth';
+import { TestTokenMinter, type MintTestTokenOptions } from '@radoslavirha/auth/testing';
 import { TEST_ROLES } from './fixtures.js';
 
 /** Test tokens, signed with `TestTokenMinter.mint`'s defaults, which config/test.json trusts. */

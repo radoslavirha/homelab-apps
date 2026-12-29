@@ -2,11 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     AuthConfigSchema,
     AuthConfigurationError,
-    FakeTokenVerifier,
     VerificationReason,
-    VerifierType,
-    TEST_METHOD
+    VerifierType
 } from '@radoslavirha/auth';
+import { FakeTokenVerifier, TEST_METHOD } from '@radoslavirha/auth/testing';
 import type { Principal } from '@radoslavirha/auth';
 import { Forbidden, ServiceUnavailable, Unauthorized } from '@tsed/exceptions';
 import type { Exception } from '@tsed/exceptions';
