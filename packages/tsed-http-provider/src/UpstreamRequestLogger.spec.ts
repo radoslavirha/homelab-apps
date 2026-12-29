@@ -12,13 +12,11 @@ const MockAdapter = AxiosMockAdapter as unknown as new (
     options?: Record<string, unknown>
 ) => AxiosMockAdapter;
 
-/**
- * Only `info` and `error` are exercised, so the mock stands in for a real
- * `BaseLogger` rather than implementing its whole surface.
- */
+/** Has the levels that are used, not the whole surface of a `BaseLogger`. */
 function buildLogger() {
     return {
         info: vi.fn<(body: string, meta?: Record<string, unknown>) => void>(),
+        warn: vi.fn<(body: string, meta?: Record<string, unknown>) => void>(),
         error: vi.fn<(body: string, meta?: Record<string, unknown>) => void>()
     };
 }
@@ -46,7 +44,7 @@ function buildClient(entry: ExternalApiEntry, logger?: TestLogger): AxiosInstanc
     return factory.get('api').raw as AxiosInstance;
 }
 
-describe('outbound request logging', () => {
+describe('UpstreamRequestLogger', () => {
     it('redacts credentials the provider injects from its own transport config', async () => {
         const logger = buildLogger();
         const instance = buildClient({
@@ -242,6 +240,65 @@ describe('outbound request logging', () => {
         mock.restore();
     });
 
+    it('keeps a credential in the path out of the log', async () => {
+        expect.assertions(2);
+        const logger = buildLogger();
+        const instance = buildClient({ baseURL: 'http://api.example.com' }, logger);
+        const mock = new MockAdapter(instance);
+        mock.onGet('/x?token=abc').reply(200, {});
+
+        await instance.get('/x?token=abc');
+
+        const [, meta] = logger.info.mock.calls[0] as [string, Record<string, unknown>];
+        expect(meta['url']).toBe('http://api.example.com/x');
+        expect(JSON.stringify(meta)).not.toContain('abc');
+        mock.restore();
+    });
+
+    it('logs the parameters of the path under query, redacted like the others', async () => {
+        expect.assertions(1);
+        const logger = buildLogger();
+        const instance = buildClient({
+            baseURL: 'http://api.example.com',
+            logging: { query: { enabled: true, redactPaths: ['token'] } }
+        }, logger);
+        const mock = new MockAdapter(instance);
+        mock.onGet('/x?token=abc&page=2').reply(200, {});
+
+        await instance.get('/x?token=abc&page=2', { params: { size: 10 } });
+
+        const [, meta] = logger.info.mock.calls[0] as [string, Record<string, unknown>];
+        expect(JSON.parse(String(meta['query']))).toEqual({ token: '***', page: '2', size: 10 });
+        mock.restore();
+    });
+
+    it('keeps a credential in the address of the token request out of the log', async () => {
+        expect.assertions(2);
+        const logger = buildLogger();
+        const globalMock = new MockAdapter(axios as unknown as AxiosInstance);
+        globalMock.onGet('https://auth.example.com/token?token=abc').reply(200, { access_token: 'tok' });
+        const instance = buildClient({
+            baseURL: 'http://api.example.com',
+            auth: {
+                strategy: AuthStrategy.TokenExchange,
+                request: { method: 'GET', url: 'https://auth.example.com/token?token=abc' },
+                tokenExtractor: 'access_token',
+                transport: { headers: [{ name: 'Authorization', credential: 'value', prefix: 'Bearer ' }] }
+            },
+            logging: { query: { enabled: true, redactPaths: ['token'] } }
+        }, logger);
+        const mock = new MockAdapter(instance);
+        mock.onGet('/data').reply(200, {});
+
+        await instance.get('/data');
+
+        const auth = logger.info.mock.calls.map(([, meta]) => meta).find((meta) => meta?.['provider'] === 'api:auth');
+        expect(auth).toMatchObject({ url: 'https://auth.example.com/token', query: '{"token":"***"}' });
+        expect(JSON.stringify(logger.info.mock.calls)).not.toContain('abc');
+        mock.restore();
+        globalMock.restore();
+    });
+
     it('redacts the authorization header when headers logging is explicitly enabled', async () => {
         const logger = buildLogger();
         const instance = buildClient({
@@ -340,6 +397,27 @@ describe('outbound request logging', () => {
         const [, meta] = logger.error.mock.calls[0] as [string, Record<string, unknown>];
         expect(meta['status']).toBeUndefined();
         expect(meta['error_name']).toBeTypeOf('string');
+        mock.restore();
+    });
+
+    it('logs a call its caller gave up on as a warning, not as a failure', async () => {
+        expect.assertions(3);
+        const logger = buildLogger();
+        const instance = buildClient({ baseURL: 'http://api.example.com' }, logger);
+        const mock = new MockAdapter(instance);
+        const caller = new AbortController();
+        mock.onGet('/slow').reply(() => {
+            caller.abort();
+
+            return Promise.reject(new Error('socket hang up'));
+        });
+
+        await expect(instance.get('/slow', { signal: caller.signal })).rejects.toSatisfy(axios.isCancel);
+
+        expect(logger.warn.mock.calls).toEqual([
+            ['Upstream HTTP request aborted', { provider: 'api', method: 'GET', url: 'http://api.example.com/slow', duration: expect.any(Number) }]
+        ]);
+        expect(logger.error).not.toHaveBeenCalled();
         mock.restore();
     });
 

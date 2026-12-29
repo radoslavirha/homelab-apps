@@ -1,5 +1,6 @@
 export { HttpProviderService } from './HttpProviderService.js';
 // Re-exported so consumers need only this package — the core is an implementation detail.
+export { AuthStrategy } from '@radoslavirha/http-provider';
 export type {
     HttpClient,
     HttpMethod,

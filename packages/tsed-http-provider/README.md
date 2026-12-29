@@ -24,15 +24,15 @@ import type { HttpClient } from '@radoslavirha/http-provider';
 
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
-export class MiotSpecEndpoint {
-  @InjectHttpClient(ExternalApi.MiotSpec)
+export class CatalogEndpoint {
+  @InjectHttpClient(ExternalApi.Catalog)
   private readonly client!: HttpClient;
 
   // base URL, auth, resilience and logging all come from configuration;
   // failures already arrive as 502/503/504
-  public async fetchSpec(type: string): Promise<MiotSpecV2DTO> {
-    const spec = await this.client.get<object>('/instance', { params: { type } });
-    return Serializer.deserialize(spec, MiotSpecV2DTO);
+  public async fetchItem(sku: string): Promise<CatalogItemDTO> {
+    const item = await this.client.get<object>('/items', { params: { sku } });
+    return Serializer.deserialize(item, CatalogItemDTO);
   }
 }
 ```
@@ -44,7 +44,7 @@ export class MiotSpecEndpoint {
 ```ts
 // src/models/config/ExternalApi.enum.ts
 export enum ExternalApi {
-  MiotSpec = 'MIOT_SPEC'
+  Catalog = 'CATALOG'
 }
 ```
 
@@ -87,8 +87,8 @@ Export it from `providers/index.ts` so Ts.ED registers it. Do **not** also add a
 ```json
 {
   "externalApis": {
-    "MIOT_SPEC": {
-      "baseURL": "https://miot-spec.org/miot-spec-v2",
+    "CATALOG": {
+      "baseURL": "https://catalog.example.com/v1",
       "resilience": {
         "timeout": { "ms": 10000 },
         "retry": { "count": 2, "backoffMs": 500 },
@@ -120,13 +120,13 @@ narrow mechanisms, each doing one job:
 ```ts
 @Injectable()
 @Scope(ProviderScope.SINGLETON)
-export class MiotSpecV2Endpoint {
-  @InjectHttpClient(ExternalApi.MiotSpec)
+export class CatalogEndpoint {
+  @InjectHttpClient(ExternalApi.Catalog)
   private readonly client!: HttpClient;
 
-  public async fetchSpec(type: string): Promise<MiotSpecV2DTO> {
-    const spec = await this.client.get<object>('/instance', { params: { type } });
-    return Serializer.deserialize(spec, MiotSpecV2DTO);
+  public async fetchItem(sku: string): Promise<CatalogItemDTO> {
+    const item = await this.client.get<object>('/items', { params: { sku } });
+    return Serializer.deserialize(item, CatalogItemDTO);
   }
 }
 ```
@@ -147,18 +147,19 @@ passed through:
 | Cause | Becomes |
 |---|---|
 | Circuit open (`BrokenCircuitError`) | `ServiceUnavailable` — 503 |
-| Timeout or cancellation (`TaskCancelledError`) | `GatewayTimeout` — 504 |
+| Timeout (`TaskCancelledError`) | `GatewayTimeout` — 504 |
 | Upstream returned an error status | `BadGateway` — 502 |
 | Upstream unreachable (network error) | `BadGateway` — 502 |
+| The caller's `signal` was aborted (`CanceledError` of axios) | not translated: the caller gave up, the upstream did not fail |
 
-Messages name the API (`External API "MIOT_SPEC" responded with 503.`) and the original error is
+Messages name the API (`External API CATALOG responded with 503.`) and the original error is
 kept as `origin`, so a caller that cares about the upstream status can still narrow:
 
 ```ts
 try {
-  return await this.endpoint.fetchSpec(type);
+  return await this.endpoint.fetchItem(sku);
 } catch (error) {
-  if (error.origin?.response?.status === 404) throw new NotFound(`Spec ${type} not found.`);
+  if (error.origin?.response?.status === 404) throw new NotFound(`Item ${sku} not found.`);
   throw error;
 }
 ```
@@ -178,26 +179,31 @@ failures, so logging again would duplicate lines.
 
 ## Logging
 
-Every outbound call emits one line, scoped per API (`HTTP_CLIENT:MIOT_SPEC`), shaped like the
+Every outbound call emits one line, scoped per API (`HTTP_CLIENT:CATALOG`), shaped like the
 inbound entries from `@radoslavirha/tsed-logger`. The message names the direction and the
 transport — `Upstream HTTP request completed` / `Upstream HTTP request failed` — so a Grafana
 query can tell an outbound call apart from the inbound `Request completed` without leaning on
-`scope`, and a future non-HTTP client gets its own message:
+`scope`, and a future non-HTTP client gets its own message. A call whose caller gave up is no failure:
+it logs `Upstream HTTP request aborted` as a warning, like the inbound `Request aborted` of a client that
+disconnects.
 
 ```json
 {
-  "scope": "HTTP_CLIENT:MIOT_SPEC",
+  "scope": "HTTP_CLIENT:CATALOG",
   "body": "Upstream HTTP request completed",
-  "provider": "MIOT_SPEC",
+  "provider": "CATALOG",
   "method": "GET",
-  "url": "/instance",
+  "url": "https://catalog.example.com/v1/items",
   "status": 200,
   "duration": 148,
   "headers": "{\"authorization\":\"***\"}",
-  "query": "{\"type\":\"urn:...\"}",
-  "response": "{\"type\":\"urn:...\"}"
+  "query": "{\"sku\":\"A-1\"}",
+  "response": "{\"sku\":\"A-1\"}"
 }
 ```
+
+`url` never holds a query, because a credential can sit there. Parameters written into the path are logged
+under `query` with those given as `params`, and redacted by the same `redactPaths`.
 
 The token-exchange auth call is logged too, under `<key>:auth`.
 
@@ -240,10 +246,9 @@ Defaults are metadata-only: headers, query, request, and response sections are d
 explicitly enabled.
 
 When `headers` logging is enabled without custom `redactPaths`, it defaults to
-`authorization`, `Authorization`, `cookie`, `Cookie`, `["set-cookie"]`,
-`["proxy-authorization"]`. This deliberately differs from `tsed-logger`'s empty default: an
-**outbound** request carries credentials the provider itself injected, so logging them unredacted
-would leak your own secrets.
+`DEFAULT_HEADER_REDACT_PATHS`, the headers that usually carry a credential. A list of your own replaces
+that default. The headers and query parameters that the `auth.transport` of the entry sends are always
+added to it.
 
 Payloads, query strings and responses are **not** redacted by default — list sensitive paths
 per API.
@@ -262,6 +267,7 @@ per API.
 
 | Export | Purpose |
 |---|---|
+| `AuthStrategy` | The values of `auth.strategy`, for code that builds an entry. |
 | `InjectHttpClient(key)` | Property decorator injecting the `HttpClient` for one configured API. |
 | `HttpProviderService<K>` | Injectable factory wrapper. `get(key)` returns the cached `HttpClient`; throws for an unconfigured key. `degraded()` returns the keys whose circuit breaker is not closed, for health checks. |
 | `attachErrorTranslation` | The failure-translation interceptor, for wiring outside the service. |

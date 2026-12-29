@@ -24,16 +24,12 @@ const StaticEntrySchema = z.strictObject({
  * `prefix` and `suffix` wrap it. That covers `Bearer `, and a cookie's trailing
  * `; Path=/`, which is the only reason `suffix` exists.
  *
- * **Deliberately not a template string.** The previous shape was
- * `value: 'Bearer {{credential}}'`, interpolated here. It expressed one thing
- * more — two credentials inside a single value — that nothing has ever used, and
- * it cost a placeholder syntax that any config renderer downstream may claim as
- * its own. This deployment renders these files with ESO (Go templates), whose
- * `{{ }}` is exactly that syntax: the renderer consumes the placeholder before
- * this code ever sees it. The Jinja2 renderer before it was worse — an unknown
- * name became the empty string, so `Bearer {{value}}` rendered as `Bearer `, a
- * silent 401 rather than a loud failure. Naming the credential in its own field
- * means there is no placeholder for any renderer, present or future, to consume.
+ * **Deliberately not a template string.** `value: 'Bearer {{credential}}'` could
+ * express one thing more — two credentials inside a single value — and would cost
+ * a placeholder that a tool rendering the configuration file may claim as its own.
+ * Many use `{{ }}`: the renderer consumes the placeholder before this code sees
+ * it, and one that turns an unknown name into the empty string leaves `Bearer `,
+ * a silent 401 rather than a loud failure.
  *
  * If a value ever genuinely needs two credentials, a template field can be added
  * beside this one — additive, and by then its real shape will be known.

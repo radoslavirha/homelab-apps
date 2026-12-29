@@ -32,7 +32,7 @@ async function captureError(promise: Promise<unknown>): Promise<CapturedError> {
     return captured as CapturedError;
 }
 
-describe('attachErrorTranslation', () => {
+describe('UpstreamErrorTranslator', () => {
     let instance: AxiosInstance;
     let mock: AxiosMockAdapter;
 
@@ -70,7 +70,7 @@ describe('attachErrorTranslation', () => {
         expect(error.message).toContain('could not be reached');
     });
 
-    it('maps a cancellation or timeout to 504', async () => {
+    it('maps a timeout to 504', async () => {
         expect.assertions(2);
         instance.defaults.adapter = () => Promise.reject(new TaskCancelledError());
 
@@ -78,6 +78,18 @@ describe('attachErrorTranslation', () => {
 
         expect(error.status).toBe(504);
         expect(error.message).toContain('did not respond in time');
+    });
+
+    it('passes on the cancellation of a caller that gave up', async () => {
+        expect.assertions(1);
+        const caller = new AbortController();
+        mock.onGet('/slow').reply(() => {
+            caller.abort();
+
+            return Promise.reject(new Error('socket hang up'));
+        });
+
+        await expect(instance.get('/slow', { signal: caller.signal })).rejects.toSatisfy(axios.isCancel);
     });
 
     it('maps an open circuit to 503', async () => {

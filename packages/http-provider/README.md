@@ -37,14 +37,14 @@ pnpm add @radoslavirha/http-provider
 import { HttpProviderFactory, AuthStrategy } from '@radoslavirha/http-provider';
 
 enum ExternalApi {
-  QRManager = 'QR_MANAGER',
-  MiotBridge = 'MIOT_BRIDGE',
+  Orders = 'ORDERS',
+  Billing = 'BILLING',
 }
 
 const factory = new HttpProviderFactory({
-  [ExternalApi.QRManager]: { baseURL: 'http://qr-manager.svc.cluster.local' },
-  [ExternalApi.MiotBridge]: {
-    baseURL: 'http://miot-bridge.svc.cluster.local',
+  [ExternalApi.Orders]: { baseURL: 'http://orders.svc.cluster.local' },
+  [ExternalApi.Billing]: {
+    baseURL: 'http://billing.svc.cluster.local',
     auth: {
       strategy: AuthStrategy.KubernetesServiceAccount,
       transport: {
@@ -54,8 +54,8 @@ const factory = new HttpProviderFactory({
   },
 });
 
-const qrClient = factory.get(ExternalApi.QRManager);     // HttpClient
-const { items } = await qrClient.get('/qr-codes');       // resolves to the body
+const ordersClient = factory.get(ExternalApi.Orders);     // HttpClient
+const { items } = await ordersClient.get('/orders');       // resolves to the body
 ```
 
 ## Config Schema Integration
@@ -66,7 +66,7 @@ Use `createProvidersSchema` to embed HTTP provider config inside your own Zod co
 import { createProvidersSchema } from '@radoslavirha/http-provider';
 
 enum ExternalApi {
-  QRManager = 'QR_MANAGER',
+  Orders = 'ORDERS',
 }
 
 const HttpProvidersSchema = createProvidersSchema(Object.values(ExternalApi));
@@ -83,8 +83,8 @@ const AppConfigSchema = z.object({
 
 ```json
 {
-  "qr-manager": {
-    "baseURL": "http://qr-manager.svc.cluster.local"
+  "orders": {
+    "baseURL": "http://orders.svc.cluster.local"
   }
 }
 ```
@@ -220,7 +220,7 @@ until the upstream answers `401`. The `401` → invalidate → single retry stay
 
 ### 9. Token exchange — GET with Basic Auth header
 
-Static transport on the auth request itself (passed via `headers`/`queryParams` fields at the auth level).
+Static transport on the auth request itself (the `headers` and `queryParams` under `request`).
 
 ```json
 {
@@ -317,9 +317,9 @@ Static transport on the auth request itself (passed via `headers`/`queryParams` 
       "algorithm": "RS256",
       "key": { "source": "file", "path": "/run/secrets/jwt/private.pem" },
       "claims": {
-        "iss": "miot-bridge",
-        "sub": "miot-bridge",
-        "aud": "qr-manager",
+        "iss": "billing",
+        "sub": "billing",
+        "aud": "orders",
         "exp": 900,
         "additionalClaims": { "role": "service" }
       },
@@ -398,7 +398,7 @@ const response = await client.get('/resource', {
 | Strategy | Value | Description |
 |---|---|---|
 | `AuthStrategy.None` | `"none"` | No credential acquisition; transport applies static values only |
-| `AuthStrategy.KubernetesServiceAccount` | `"kubernetes-service-account"` | Reads SA token from file; re-reads on invalidation |
+| `AuthStrategy.KubernetesServiceAccount` | `"kubernetes-service-account"` | Reads the SA token from its file for every call |
 | `AuthStrategy.TokenExchange` | `"token-exchange"` | Calls an auth endpoint (GET/POST); caches response (optionally until `expiresIn`) |
 | `AuthStrategy.JwtSelfSigned` | `"jwt-self-signed"` | Generates a signed JWT locally using `jose`; caches until near expiry |
 
@@ -429,7 +429,7 @@ A **static** entry keeps the plain `value` field instead — for a fixed API key
 
 An entry naming a credential the strategy did not produce, or produced empty, **throws** rather than sending a bare prefix: `Authorization: Bearer ` would come back as a `401` from the far end and read like a genuine refusal.
 
-There is deliberately **no template syntax**. It could express one thing more — two credentials inside a single value — that nothing used, and it cost a placeholder that a downstream config renderer may claim. These files are rendered by ESO with Go templates, whose `{{ }}` is exactly that syntax — the renderer would consume the placeholder before this code saw it.
+There is deliberately **no template syntax**. It could express one thing more — two credentials inside a single value — and would cost a placeholder that a tool rendering the configuration file may claim: `{{ }}` is template syntax for many of them, and the renderer would consume it before this code sees it.
 
 For multi-field token exchange, use `as` to name each field → reference by that name in transport.
 
@@ -493,6 +493,9 @@ const client = factory.get('spec-api');
 await client.get('/spec', { signal: requestSignal });
 ```
 
+The error tells the two apart: a timeout rejects with `TaskCancelledError`, a cancellation by the caller
+with the `CanceledError` of axios (`axios.isCancel(error)`).
+
 ### Relationship to the 401 retry
 
 The automatic single retry on a `401` response is a separate auth concern and is **always
@@ -518,7 +521,7 @@ interface HttpClient {
   post<T>(url, body?, options?): Promise<T>;
   put<T>(url, body?, options?): Promise<T>;
   patch<T>(url, body?, options?): Promise<T>;
-  delete<T>(url, options?): Promise<T>;
+  delete<T>(url, options?): Promise<T>;   // the options also take a `body`
   request<T>(request): Promise<T>;
   readonly raw: unknown;      // escape hatch
 }
@@ -526,7 +529,8 @@ interface HttpClient {
 
 Methods resolve to the **response body** — no envelope unwrapping. Options are transport-neutral
 (`headers`, `params`, `signal`, `responseType: 'json' | 'text' | 'binary'`, `retry` — see
-[Which requests are retried](#which-requests-are-retried)).
+[Which requests are retried](#which-requests-are-retried)). A list in `params` repeats its key:
+`{ id: ['a', 'b'] }` is sent as `id=a&id=b`.
 
 `raw` exists for integrations that must attach interceptors and for tests that mock the
 transport. Application code using it is coupled to the current transport; swapping transports

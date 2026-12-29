@@ -1734,15 +1734,27 @@ importers:
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
         version: 0.8.6(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-request-signal':
+        specifier: workspace:*
+        version: link:../tsed-request-signal
+      '@tsed/core':
+        specifier: catalog:tsed
+        version: 8.53.5
       '@tsed/di':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7)
       '@tsed/exceptions':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)
+      '@tsed/platform-express':
+        specifier: catalog:tsed
+        version: 8.53.5(6746423bdadc6def527ba40479862e54)
       '@tsed/platform-http':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0)
+      '@tsed/platform-params':
+        specifier: catalog:tsed
+        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/schema':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)

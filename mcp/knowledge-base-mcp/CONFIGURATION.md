@@ -793,7 +793,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.KNOWLEDGE_BASE_API.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 | `externalApis.KNOWLEDGE_BASE_API.logging.headers` | object |  |  | Request headers. The names of the transport headers the auth config sends are always added to `redactPaths`. |
-| `externalApis.KNOWLEDGE_BASE_API.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.KNOWLEDGE_BASE_API.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.KNOWLEDGE_BASE_API.logging.request` | object |  |  | Request body. |
 | `externalApis.KNOWLEDGE_BASE_API.logging.response` | object |  |  | Response body. |
 | `externalApis.KNOWLEDGE_BASE_API.logging.enabled` | boolean |  | `true` | Log outbound requests. `false` turns the logging off entirely. |
@@ -813,12 +813,12 @@ Give exactly one of the shapes below.
 </details>
 
 <details>
-<summary><code>externalApis.KNOWLEDGE_BASE_API.logging.query</code> — Query parameters. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
+<summary><code>externalApis.KNOWLEDGE_BASE_API.logging.query</code> — Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `externalApis.KNOWLEDGE_BASE_API.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.KNOWLEDGE_BASE_API.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.KNOWLEDGE_BASE_API.logging.query.enabled` | boolean |  | `false` | Log this section. Off unless switched on. |
 | `externalApis.KNOWLEDGE_BASE_API.logging.query.redactPaths` | array of string (non-empty) |  | `[]` | Selectors of the values to censor before logging: `token` (root key), `user.password` (nested path), `items.*.token` (wildcard), `["x-api-key"]` (bracket form, required for a name with a hyphen). |
 
