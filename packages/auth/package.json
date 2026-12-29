@@ -1,6 +1,6 @@
 {
     "name": "@radoslavirha/auth",
-    "version": "0.6.4",
+    "version": "0.7.0",
     "description": "Framework-agnostic authentication contracts: Principal, verification outcomes, token verifiers and key sources",
     "private": true,
     "type": "module",
