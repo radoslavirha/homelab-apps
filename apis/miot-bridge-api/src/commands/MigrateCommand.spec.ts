@@ -47,7 +47,7 @@ describe('MigrateCommand', () => {
                 'export const up = async ({ context: db }) => { await db.collection("probe").insertOne({ ok: 1 }); };'
             );
             vi.spyOn(PlatformTest.get<MongoMigrationsService>(MongoMigrationsService), 'createMigrator')
-                .mockImplementation((events) => new MongoMigrator({ db, directory, events }));
+                .mockImplementation(() => new MongoMigrator({ db, directory }));
             const info = vi.spyOn(PlatformTest.get<Logger>(Logger), 'info');
 
             await expect(command.up()).resolves.toEqual({ applied: [MIGRATION] });

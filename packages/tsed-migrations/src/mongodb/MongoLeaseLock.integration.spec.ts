@@ -37,6 +37,7 @@ describe('MongoLeaseLock (real MongoDB)', () => {
         collection = database.db.collection<MongoLeaseDocument>('migrations_lock');
     });
     afterEach(async () => {
+        vi.useRealTimers();
         // Stops any heartbeat a test left running.
         await Promise.all(locks.splice(0).map((created) => created.release()));
         await database.close();
@@ -105,10 +106,22 @@ describe('MongoLeaseLock (real MongoDB)', () => {
 
         it('Should keep the lease while heartbeats extend it', async () => {
             expect.assertions(1);
-            const held = lock('me', { leaseMs: 100, heartbeatMs: 20 });
+            // Only the clock is set by the test, so the lease cannot run out on a busy machine.
+            vi.useFakeTimers({ toFake: ['Date'] });
+            const beats = vi.spyOn(collection, 'updateOne');
+            const held = lock('me', { heartbeatMs: 20 });
+            const almostOneLease = OPTIONS.leaseMs * 0.9;
 
             await held.acquire();
-            await new Promise((resolve) => setTimeout(resolve, 300));
+            vi.setSystemTime(Date.now() + almostOneLease);
+            // Of two heartbeats that end after this, the second also started after it.
+            const done = beats.mock.settledResults.filter((result) => result.type === 'fulfilled').length;
+            await vi.waitFor(() => {
+                if (beats.mock.settledResults.filter((result) => result.type === 'fulfilled').length < done + 2) {
+                    throw new Error('Heartbeats still to come');
+                }
+            }, { timeout: 5_000, interval: 20 });
+            vi.setSystemTime(Date.now() + almostOneLease);
 
             expect(() => held.assertHeld()).not.toThrow();
         });

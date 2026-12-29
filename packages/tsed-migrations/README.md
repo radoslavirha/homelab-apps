@@ -1,7 +1,7 @@
 ---
 type: component
 component: "@radoslavirha/tsed-migrations"
-description: "Forward-only database migrations for Ts.ED apps: an up/pending/verify contract, a MongoDB engine on umzug with a lease lock, a PostgreSQL engine on node-pg-migrate, an order check, reconcilers that the Job applies and the pod checks, a boot step that applies or verifies, and the runner behind the `migrate up` command."
+description: "Forward-only database migrations for Ts.ED apps: a MongoDB and a PostgreSQL engine behind one contract, reconcilers for declared state, a boot step that applies or verifies, and what an app needs for its `migrate up` command."
 tags: [migrations, tsed, mongodb, mongoose, postgres]
 ---
 
@@ -10,11 +10,8 @@ tags: [migrations, tsed, mongodb, mongoose, postgres]
 Forward-only migrations for Ts.ED apps. A Kubernetes Job applies them before each deploy
 (`dist/cli.js migrate up`); deployed pods only verify at boot. Nothing here has a `down`.
 
-| Import | What |
-| --- | --- |
-| `@radoslavirha/tsed-migrations` | `src/core/` (no Ts.ED imports): `MigrationsConfigSchema`, `MigrationMode`, the `Migrator` and `Reconciler` contracts, `MigrationEvents`, the errors. Plus `MigrationsBootStep`, and `MigrationCommandRunner` with `CommandInjectorLogger` for the command entry point. |
-| `@radoslavirha/tsed-migrations/mongodb` | `MongoMigrator` (umzug + `MongoDBStorage`), `MongoLeaseLock`, `MongoIndexReconciler`. `umzug` and `mongoose` are optional peers, needed only here. |
-| `@radoslavirha/tsed-migrations/postgres` | `PostgresMigrator` (node-pg-migrate's `runner`). `node-pg-migrate` and `pg` are optional peers, needed only here. |
+The engines have entries of their own, `/mongodb` and `/postgres`. Their drivers and runners are optional peers, so an
+app installs only those of the engine it imports.
 
 ## 🚀 Quick Reference for AI Agents
 
@@ -23,14 +20,14 @@ named so it sorts after every existing one. It uses the raw driver and literals,
 app's models, DTOs or enums: it is frozen history.
 
 ```ts
-// src/migrations/mongo/2026.12.10T00.00.00.qr-codes-add-archived.ts
+// src/migrations/mongo/2026.12.10T00.00.00.orders-add-archived.ts
 import type { MongoMigrationParams } from '@radoslavirha/tsed-migrations/mongodb';
 
-interface QrCodeAtThisMigration { slug: string; archived?: boolean }
+interface OrderAtThisMigration { number: string; archived?: boolean }
 
 export const up = async ({ context: db }: MongoMigrationParams): Promise<void> => {
     // The filter makes it resumable: MongoDB runs standalone, with no transactions.
-    await db.collection<QrCodeAtThisMigration>('qr_codes').updateMany(
+    await db.collection<OrderAtThisMigration>('orders').updateMany(
         { archived: { $exists: false } },
         { $set: { archived: false } }
     );
@@ -43,29 +40,49 @@ export const up = async ({ context: db }: MongoMigrationParams): Promise<void> =
 import { MigrationsConfigSchema } from '@radoslavirha/tsed-migrations';
 
 export const ConfigSchema = BaseConfig.extend({
-    migrations: MigrationsConfigSchema.prefault({}) // mode: APPLY (default) | VERIFY
+    migrations: MigrationsConfigSchema.prefault({})
 });
 ```
 
-**3. The boot step**: subclass `MigrationsBootStep` once in the app (its JSDoc has the full
-example). `$onInit` runs `apply()` in `APPLY` (`up()`, then every reconciler's `apply()`) and
-`verify()` in `VERIFY` (`verify()`, then every reconciler's `check()`). The migration command does
-not use it: `injector().load()` runs every registered provider's `$onInit`, so in `VERIFY` a
-command that registered the boot step would refuse to start before applying anything. The command
-runs the engine's `up()` and every reconciler's `apply()` itself; put the engine and the
-reconcilers in one app service both use (qr-manager-api: `MongoMigrationsService`).
+**3. One app service** creates the engine and the reconcilers, for the boot step and the command alike:
 
-**4. Instrument** through `MigrationEvents` (run started, migration applied, run finished, run
-failed, folder missing), passed to the engine as `events`. This package does not depend on the
-app's telemetry. `MigrationsBootStep` hands its own `events` to `createMigrator(events)` and logs a
-missing folder as a warning; pass them on to the engine.
+```ts
+@Service()
+@Scope(ProviderScope.SINGLETON)
+export class MongoMigrationsService {
+    public constructor(@Inject(OrderMongoDTO) private readonly orders: MongooseModel<OrderMongoDTO>) {}
 
-**A missing migrations folder holds no migrations.** An app with none yet keeps an empty
-`src/migrations/<engine>/` (a `.gitkeep`), and the build emits no folder for it, so the engine
-reads none and emits `FolderMissing` rather than failing at boot. A wrong `directory` looks the
-same, so log the event.
+    public createMigrator(): Migrator {
+        return new MongoMigrator({ db: this.orders.db.db!, directory: DIRECTORY });
+    }
 
-**5. The command entry point** (`src/cli.ts`, built to `dist/cli.js`) hands everything but the
+    public createReconcilers(): Reconciler[] {
+        return [new MongoIndexReconciler([this.orders])];
+    }
+}
+```
+
+**4. The boot step** is one subclass of `MigrationsBootStep` that takes both from that service; its JSDoc has the full
+example. In `APPLY` it applies, in `VERIFY` it only checks.
+
+**5. The command** applies with `MigrationApplier`, whatever the mode says, and adds the app's own telemetry around it:
+
+```ts
+@Injectable()
+@Scope(ProviderScope.SINGLETON)
+export class MigrateCommand {
+    public constructor(private readonly logger: Logger, private readonly migrations: MongoMigrationsService) {}
+
+    public up(): Promise<MigrationRunResult> {
+        return new MigrationApplier(this.logger, this.migrations.createMigrator(), this.migrations.createReconcilers()).apply();
+    }
+}
+```
+
+**The command must not register the boot step.** `injector().load()` runs the `$onInit` of every registered provider, so
+in `VERIFY` the command would refuse to start before it applied anything.
+
+**6. The command entry point** (`src/cli.ts`, built to `dist/cli.js`) hands everything but the
 imports to `MigrationCommandRunner`:
 
 ```ts
@@ -90,8 +107,19 @@ process.exit(await runner.run(process.argv.slice(2)));
   go through the app's `Logger` at info and above. `MongooseService` logs the connection options,
   password included, at debug, and the swap drops debug.
 - `cli.ts` imports only what the command needs: never `Server.ts`, the HTTP providers, the auth
-  provider or the app's `MigrationsProvider` (its `$onInit` in `VERIFY` would refuse to start).
-  Its logger provider builds the `Logger` from `config.logger` alone, with no request context.
+  provider or the boot step. Its logger provider builds the `Logger` from `config.logger` alone,
+  with no request context.
+
+## Events and log lines
+
+Each engine reports its run through `migrator.events`. Boot step and `MigrationApplier` listen there and log under
+`event: DB_MIGRATION`; subscribe to add telemetry of the app. A listener that throws fails the run, so only record in it.
+
+- **A failure is not logged here,** it is rethrown: `MigrationCommandRunner` logs it for the command, Ts.ED at boot.
+- **The first error wins.** When the database goes away during a migration, giving the lock back or rolling back fails as
+  well. The caller gets the error of the migration; the other one is thrown only when the run itself succeeded.
+- **A missing migrations folder holds no migrations.** An app with none yet keeps an empty folder with a `.gitkeep`, and
+  the build emits no folder for it, so this is a warning and no failure. A wrong `directory` looks the same.
 
 ## Reconcilers
 
@@ -104,8 +132,6 @@ and create-only; `check()` is read-only and returns the `ReconcileDrift` it find
   database that is behind fails with `MigrationsBehindError`. A `VERIFY` pod runs no DDL.
 - Extra state, such as an index a newer release created, is not drift: only missing or different
   state is, the same rule as "a database ahead is accepted".
-- Return them from the boot step's `createReconcilers()` (none by default), taken from the app
-  service the command uses too.
 
 `/mongodb` ships `MongoIndexReconciler(models)`: `apply()` awaits `init()`, then `createIndexes()`
 per model and never drops; `check()` reports what mongoose's `diffIndexes()` would create. `init()`
@@ -143,13 +169,14 @@ export const up = (pgm: MigrationBuilder): void => {
 ```
 
 ```ts
-new PostgresMigrator({ connection, directory, events }); // also: migrationsTable, lockTimeoutMs
+new PostgresMigrator({ connection, directory }); // also: migrationsTable, lockTimeoutMs
 ```
 
-- **Session**: each call opens its own `pg.Client` from `connection` and ends it, never a client
-  of the app's pool. It sets `lock_timeout` (default 10 s, `lockTimeoutMs`) and
-  `statement_timeout = 0`: a migration that waits for a table lock fails instead of stalling the
-  queries queued behind it, and a long one is bounded by the Job's deadline.
+- **Session**: each call runs on a `PostgresSession`, a `pg.Client` of its own and never one of the
+  app's pool. `lock_timeout` (10 s by default) makes a migration that waits for a table lock fail
+  instead of stalling the queries queued behind it. There is no statement timeout: a long migration
+  is bounded by the Job's deadline. Use `PostgresSession` for the app's own reconcilers too: a bare
+  `pg.Client` without an `error` listener ends the process when its connection drops.
 - **`up()`** is node-pg-migrate's `runner` with `checkOrder`, `singleTransaction` (every pending
   migration commits together or none does) and `advisoryLockMode: 'wait'` on its default lock key.
   A second runner waits for the first, then finds nothing pending; `lock_timeout` bounds that wait
@@ -163,5 +190,4 @@ new PostgresMigrator({ connection, directory, events }); // also: migrationsTabl
 ## Pitfalls
 
 - Do not import app code into a migration, and do not call `syncIndexes()`: it drops indexes.
-- A listener on `MigrationEvents` that throws fails the run. Keep listeners to recording.
 - A migration interrupted mid-way is re-run from the start next time: write it idempotent.

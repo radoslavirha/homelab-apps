@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { MigrationEvents, Migrator, Reconciler } from '@radoslavirha/tsed-migrations';
+import type { Migrator, Reconciler } from '@radoslavirha/tsed-migrations';
 import { MongoMigrator } from '@radoslavirha/tsed-migrations/mongodb';
 import { CommonUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
@@ -32,14 +32,14 @@ export class MongoMigrationsService {
     }
 
     /** @throws Error when there is no connection, instead of waiting forever on one. */
-    public createMigrator(events?: MigrationEvents): Migrator {
+    public createMigrator(): Migrator {
         const db = this.mongoose.get()?.db;
 
         if (!this.isConnected() || CommonUtils.isNil(db)) {
             throw new Error('MongoDB is not connected: migrations need `mongodb.url` in the configuration.');
         }
 
-        return new MongoMigrator({ db, directory: MongoMigrationsService.DIRECTORY, events });
+        return new MongoMigrator({ db, directory: MongoMigrationsService.DIRECTORY });
     }
 
     /**

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { Logger } from '@radoslavirha/tsed-logger';
-import type { MigrationEvents, Migrator, Reconciler } from '@radoslavirha/tsed-migrations';
+import type { Migrator, Reconciler } from '@radoslavirha/tsed-migrations';
 import { PostgresMigrator } from '@radoslavirha/tsed-migrations/postgres';
 import { Inject, ProviderScope, Scope, Service } from '@tsed/di';
 import { KnowledgeBaseReconciler } from '../storage/postgres/KnowledgeBaseReconciler.js';
@@ -34,12 +34,11 @@ export class PostgresMigrationsService {
         @Inject(Logger) private readonly logger: Logger
     ) {}
 
-    public createMigrator(events?: MigrationEvents): Migrator {
+    public createMigrator(): Migrator {
         return new PostgresMigrator({
             connection: this.connection.client(),
             directory: PostgresMigrationsService.DIRECTORY,
-            migrationsTable: PostgresMigrationsService.TABLE,
-            events
+            migrationsTable: PostgresMigrationsService.TABLE
         });
     }
 

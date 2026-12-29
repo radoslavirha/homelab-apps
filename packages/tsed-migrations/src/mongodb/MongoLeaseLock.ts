@@ -12,9 +12,8 @@ export interface MongoLeaseDocument {
 }
 
 /**
- * A lease document, so two runners never apply migrations at once (spec D7). MongoDB runs
- * standalone here, with no transactions, so the lock is one document and every step is a
- * single atomic write:
+ * A lease document, so two runners never apply migrations at once. A standalone MongoDB has no
+ * transactions, so the lock is one document and every step is a single atomic write:
  *
  * - **take**: `insertOne({ _id })`. A duplicate key means someone holds it.
  * - **take over**: an expired lease is replaced with `findOneAndUpdate` filtered on

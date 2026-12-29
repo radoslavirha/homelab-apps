@@ -1,11 +1,14 @@
+import path from 'node:path';
 import { Logger } from '@radoslavirha/tsed-logger';
 import { MigrationMode, MigrationsBehindError } from '@radoslavirha/tsed-migrations';
+import { MongoMigrator } from '@radoslavirha/tsed-migrations/mongodb';
 import { MongooseService } from '@tsed/mongoose';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import type { mongo } from 'mongoose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfigService } from '../services/ConfigService.js';
+import { MongoMigrationsService } from '../services/MongoMigrationsService.js';
 import { MigrationsProvider } from './MigrationsProvider.js';
 
 const BASELINE = '2026.12.07T00.00.00.baseline';
@@ -53,6 +56,18 @@ describe('MigrationsProvider', () => {
             expect.assertions(1);
 
             await expect(boot(MigrationMode.Verify)).resolves.toBeInstanceOf(MigrationsProvider);
+        });
+
+        it('VERIFY boots without a migrations folder, and warns with the folder', async () => {
+            expect.assertions(2);
+            const directory = path.join(MongoMigrationsService.DIRECTORY, 'missing');
+            vi.spyOn(PlatformTest.get<MongoMigrationsService>(MongoMigrationsService), 'createMigrator')
+                .mockImplementation(() => new MongoMigrator({ db, directory }));
+            const warn = vi.spyOn(PlatformTest.get<Logger>(Logger), 'warn');
+
+            await expect(boot(MigrationMode.Verify)).resolves.toBeInstanceOf(MigrationsProvider);
+
+            expect(warn).toHaveBeenCalledExactlyOnceWith('The migrations folder does not exist; read as holding none.', { event: 'DB_MIGRATION', directory });
         });
     });
 

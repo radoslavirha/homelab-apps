@@ -1,9 +1,13 @@
+import path from 'node:path';
+import { Logger } from '@radoslavirha/tsed-logger';
 import { MigrationMode, MigrationsBehindError, ReconcileDriftError } from '@radoslavirha/tsed-migrations';
+import { PostgresMigrator } from '@radoslavirha/tsed-migrations/postgres';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Server } from '../Server.js';
 import { ConfigService } from '../services/ConfigService.js';
+import { PostgresMigrationsService } from '../services/PostgresMigrationsService.js';
 import { PostgresConnectionOptions } from '../storage/postgres/PostgresConnectionOptions.js';
 import { PostgresService } from '../storage/postgres/PostgresService.js';
 import { MigrationsProvider } from './MigrationsProvider.js';
@@ -67,6 +71,18 @@ describe('MigrationsProvider (integration)', () => {
         expect.assertions(1);
 
         await expect(boot(MigrationMode.Verify)).resolves.toBeInstanceOf(MigrationsProvider);
+    });
+
+    it('VERIFY boots without a migrations folder, and warns with the folder', async () => {
+        expect.assertions(2);
+        const directory = path.join(PostgresMigrationsService.DIRECTORY, 'missing');
+        vi.spyOn(PlatformTest.get<PostgresMigrationsService>(PostgresMigrationsService), 'createMigrator')
+            .mockImplementation(() => new PostgresMigrator({ connection, directory }));
+        const warn = vi.spyOn(PlatformTest.get<Logger>(Logger), 'warn');
+
+        await expect(boot(MigrationMode.Verify)).resolves.toBeInstanceOf(MigrationsProvider);
+
+        expect(warn).toHaveBeenCalledExactlyOnceWith('The migrations folder does not exist; read as holding none.', { event: 'DB_MIGRATION', directory });
     });
 
     it('VERIFY refuses a database that is behind, and applies nothing', async () => {

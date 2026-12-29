@@ -20,8 +20,7 @@ import type { MongoMigratorOptions } from './MongoMigratorOptions.js';
 
 /**
  * The MongoDB engine: umzug with `MongoDBStorage` for the record of applied migrations, plus
- * what umzug leaves out (spec D13): the lease lock, the order check, and names without
- * extensions.
+ * what umzug leaves out: the lease lock, the order check, and names without extensions.
  *
  * "Applied" is read from the storage, not from `umzug.executed()`, which drops every record
  * this release has no file for: a database that is ahead would look up to date, and the
@@ -29,7 +28,7 @@ import type { MongoMigratorOptions } from './MongoMigratorOptions.js';
  *
  * Migrations run one at a time, and the lease is checked before each, so a runner that lost
  * its lease stops between migrations. A migration that is running cannot be interrupted, which
- * is why every Mongo migration must be idempotent and resumable (spec D9).
+ * is why every Mongo migration must be idempotent and resumable.
  */
 export class MongoMigrator implements Migrator {
     public static readonly DEFAULT_LEASE: MongoLeaseOptions = {
@@ -39,17 +38,16 @@ export class MongoMigrator implements Migrator {
         waitTimeoutMs: 300_000
     };
 
-    private readonly files: MigrationFiles;
+    public readonly events = new MigrationEvents();
+
+    private readonly files = new MigrationFiles(this.events);
     private readonly orderCheck = new MigrationOrderCheck();
-    private readonly events: MigrationEvents;
     private readonly lock: MongoLeaseLock;
     private readonly storage: MongoDBStorage;
     private umzug?: Umzug<mongo.Db>;
     private known = new Set<string>();
 
     public constructor(private readonly options: MongoMigratorOptions) {
-        this.events = options.events ?? new MigrationEvents();
-        this.files = new MigrationFiles(this.events);
         this.lock = new MongoLeaseLock(
             options.db.collection<MongoLeaseDocument>(DefaultsUtil.string(options.lockCollectionName, 'migrations_lock')),
             DefaultsUtil.string(options.owner, randomUUID()),
@@ -62,38 +60,17 @@ export class MongoMigrator implements Migrator {
 
     public async up(): Promise<MigrationRunResult> {
         const started = Date.now();
-        let locked = false;
 
         try {
             const umzug = await this.getUmzug();
+            const applied = await this.locked(() => this.applyPending(umzug));
 
-            await this.lock.acquire();
-            locked = true;
+            this.events.emit({ type: MigrationEventType.RunFinished, applied, durationMs: Date.now() - started });
 
-            const applied = await this.storage.executed();
-            const pending = await this.pendingNames(umzug);
-
-            this.orderCheck.assert(applied, pending);
-            this.events.emit({ type: MigrationEventType.RunStarted, pending });
-
-            for (const name of pending) {
-                this.lock.assertHeld();
-                const migrationStarted = Date.now();
-
-                await umzug.up({ migrations: [name] });
-                this.events.emit({ type: MigrationEventType.MigrationApplied, name, durationMs: Date.now() - migrationStarted });
-            }
-
-            this.events.emit({ type: MigrationEventType.RunFinished, applied: pending, durationMs: Date.now() - started });
-
-            return { applied: pending };
+            return { applied };
         } catch (error) {
             this.events.emit({ type: MigrationEventType.RunFailed, error, durationMs: Date.now() - started });
             throw error;
-        } finally {
-            if (locked) {
-                await this.lock.release();
-            }
         }
     }
 
@@ -112,6 +89,44 @@ export class MongoMigrator implements Migrator {
         const applied = await this.storage.executed();
 
         return { applied, ahead: applied.filter((name) => !this.known.has(name)) };
+    }
+
+    /**
+     * The error of `work` wins over a failure to give the lock back, which usually has the same
+     * cause (the database went away). A lease left behind expires on its own.
+     */
+    private async locked<T>(work: () => Promise<T>): Promise<T> {
+        await this.lock.acquire();
+        let result: T;
+
+        try {
+            result = await work();
+        } catch (error) {
+            await this.lock.release().catch(() => undefined);
+            throw error;
+        }
+
+        await this.lock.release();
+
+        return result;
+    }
+
+    private async applyPending(umzug: Umzug<mongo.Db>): Promise<string[]> {
+        const applied = await this.storage.executed();
+        const pending = await this.pendingNames(umzug);
+
+        this.orderCheck.assert(applied, pending);
+        this.events.emit({ type: MigrationEventType.RunStarted, pending });
+
+        for (const name of pending) {
+            this.lock.assertHeld();
+            const started = Date.now();
+
+            await umzug.up({ migrations: [name] });
+            this.events.emit({ type: MigrationEventType.MigrationApplied, name, durationMs: Date.now() - started });
+        }
+
+        return pending;
     }
 
     private async pendingNames(umzug: Umzug<mongo.Db>): Promise<string[]> {

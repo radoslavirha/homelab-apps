@@ -51,7 +51,7 @@ describe('MigrateCommand', () => {
             expect.assertions(2);
             const directory = path.join(MongoMigrationsService.DIRECTORY, 'missing');
             vi.spyOn(PlatformTest.get<MongoMigrationsService>(MongoMigrationsService), 'createMigrator')
-                .mockImplementation((events) => new MongoMigrator({ db, directory, events }));
+                .mockImplementation(() => new MongoMigrator({ db, directory }));
             const warn = vi.spyOn(PlatformTest.get<Logger>(Logger), 'warn');
 
             await expect(command.up()).resolves.toEqual({ applied: [] });

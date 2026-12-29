@@ -66,4 +66,19 @@ describe('KnowledgeBaseReconciler (integration)', () => {
 
         await expect(reconciler('klingon').apply()).rejects.toThrow(/text search configuration "klingon" does not exist/);
     });
+
+    it('fails with the reason when the server ends the connection during a write', async () => {
+        expect.assertions(2);
+        await postgres.query(`CREATE FUNCTION disconnect() RETURNS trigger LANGUAGE plpgsql AS
+            $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); RETURN NEW; END $$`);
+        await postgres.query('CREATE TRIGGER disconnect BEFORE UPDATE ON knowledge_bases FOR EACH ROW EXECUTE FUNCTION disconnect()');
+
+        try {
+            await expect(reconciler('simple').apply()).rejects.toThrow('terminating connection due to administrator command');
+
+            await expect(reconciler('english').check()).resolves.toEqual([]);
+        } finally {
+            await postgres.query('DROP FUNCTION disconnect CASCADE');
+        }
+    });
 });

@@ -98,7 +98,8 @@ export class KnowledgeBaseReconciler implements Reconciler {
             await work();
             await client.query('COMMIT');
         } catch (error) {
-            await client.query('ROLLBACK');
+            // On a lost connection this fails too, and Postgres rolls back by itself. The first error is the reason.
+            await client.query('ROLLBACK').catch(() => undefined);
             throw error;
         }
     }

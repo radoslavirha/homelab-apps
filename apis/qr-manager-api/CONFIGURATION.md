@@ -323,7 +323,7 @@ Optional. Default `{}`.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` |  |
+| `migrations.mode` | `"APPLY"` \| `"VERIFY"` |  | `"APPLY"` | `APPLY` applies every pending migration and creates what the app declares. `VERIFY` changes nothing and refuses to start while any of that is missing |
 
 ## auth
 
