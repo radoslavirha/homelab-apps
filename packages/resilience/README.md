@@ -13,8 +13,8 @@ Transport-agnostic resilience for Node.js: **timeout, retry and circuit breaker*
 the MongoDB driver / mongoose, queues, UDP — anything that accepts an `AbortSignal` (or that you
 simply want bounded by a timeout and protected by a breaker).
 
-> Designed with zero framework coupling so it can graduate to `toolkit-hub` unchanged. For a
-> Ts.ED request-lifecycle signal to feed in as the parent, see `@radoslavirha/tsed-resilience`.
+> It depends on no framework. For a Ts.ED request-lifecycle signal to feed in as the parent, see
+> [`@radoslavirha/tsed-request-signal`](../tsed-request-signal/README.md).
 
 ## 🚀 Quick Reference for AI Agents
 
@@ -34,7 +34,7 @@ const data = await policy.execute((signal) => fetch(url, { signal }));
 
 | Section | Field | Default | Meaning |
 |---|---|---|---|
-| `timeout` | `ms` | `5000` | Per-call budget; aborts the signal and rejects with `TaskCancelledError`. |
+| `timeout` | `ms` | `5000` | Per-call budget (at least 1); aborts the signal and rejects with `TaskCancelledError`. |
 | `retry` | `count` | `0` | Additional attempts after the first (`0` disables retry). |
 | `retry` | `backoffMs` | `250` | Constant delay between attempts. |
 | `circuitBreaker` | `halfOpenAfterMs` | `10000` | Wait before a trial call after opening. |
@@ -48,7 +48,8 @@ section to enable it with all defaults (`{ circuitBreaker: {} }`). Note that `re
 `count: 0`, so `{ retry: {} }` enables the section but still performs no retries — set `count`
 explicitly.
 
-`samplingDurationMs` is validated as a positive integer; `0` is rejected at config load.
+`samplingDurationMs` is validated as a positive integer; `0` is rejected at config load. `ms` and
+`backoffMs` stop at 2 147 483 647: Node fires a timer with a longer delay at once.
 
 `minimumThroughput` cannot go below one call per second, so with the default window a breaker needs
 10 calls within 10 s at the very least. A dependency called less often needs `minimumCalls`, such as
@@ -176,7 +177,10 @@ cockatiel's timeout rejects the **caller**, but only the driver `signal` + `maxT
 query **server-side** — pass both:
 
 ```ts
-private readonly policy = createResiliencePolicy({ timeout: { ms: 2000 }, circuitBreaker: {} });
+private readonly policy = createResiliencePolicy({
+  timeout: { ms: 2000 },
+  circuitBreaker: { minimumCalls: 5 }
+});
 
 public async findBySlug(slug: string, signal?: AbortSignal) {
   return this.policy.execute(

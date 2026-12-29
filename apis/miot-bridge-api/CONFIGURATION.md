@@ -787,7 +787,7 @@ Give exactly one of the shapes below.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.resilience.timeout` | object |  |  | Per-attempt timeout. Omit to disable. |
-| `externalApis.MIOT_SPEC.resilience.timeout.ms` | integer (≥ 0) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
+| `externalApis.MIOT_SPEC.resilience.timeout.ms` | integer (≥ 1, ≤ 2147483647) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
 
 </blockquote>
 </details>
@@ -800,7 +800,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.resilience.retry` | object |  |  | Retry policy. Omit to disable. Retries wrap the circuit breaker and the timeout, so each attempt gets its own timeout. |
 | `externalApis.MIOT_SPEC.resilience.retry.count` | integer (≥ 0) |  | `0` | Additional attempts after the first one. `0` disables retry. |
-| `externalApis.MIOT_SPEC.resilience.retry.backoffMs` | integer (≥ 0) |  | `250` | Constant delay between attempts, in ms. |
+| `externalApis.MIOT_SPEC.resilience.retry.backoffMs` | integer (≥ 0, ≤ 2147483647) |  | `250` | Constant delay between attempts, in ms. |
 
 </blockquote>
 </details>

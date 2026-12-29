@@ -1,11 +1,11 @@
 ---
 type: component
-component: "@radoslavirha/tsed-resilience"
+component: "@radoslavirha/tsed-request-signal"
 description: "Ts.ED request cancellation: an AbortSignal tied to the HTTP request lifecycle, injected with @RequestSignal()."
 tags: [resilience, tsed]
 ---
 
-# @radoslavirha/tsed-resilience
+# @radoslavirha/tsed-request-signal
 
 Ts.ED request cancellation: a `@RequestSignal()` parameter decorator that injects an
 `AbortSignal` tied to the HTTP request lifecycle. The signal aborts when the client
@@ -17,7 +17,7 @@ parent signal to a resilience policy's `execute(fn, signal)` downstream.
 ## 🚀 Quick Reference for AI Agents
 
 ```ts
-import { RequestSignal } from '@radoslavirha/tsed-resilience';
+import { RequestSignal } from '@radoslavirha/tsed-request-signal';
 
 @Controller('/')
 @Scope(ProviderScope.SINGLETON)
@@ -43,8 +43,7 @@ share one instance. Making the controller request-scoped instead would force the
 dependency chain to be request-scoped.
 
 `@RequestSignal()` sidesteps that entirely: it is resolved by Ts.ED's **parameter pipeline** on
-every request, so it works unchanged in a `SINGLETON` controller — which is what this repo's
-conventions require.
+every request, so it works unchanged in a `SINGLETON` controller.
 
 ## Threading the signal down
 

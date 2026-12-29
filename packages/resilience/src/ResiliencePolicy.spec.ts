@@ -203,6 +203,23 @@ describe('createResiliencePolicy', () => {
             expect(policy.breaker?.state).toBe(CircuitState.Closed);
         });
 
+        it('waits for the backoff before the next attempt', async () => {
+            vi.useFakeTimers();
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            const policy = createResiliencePolicy({ retry: { count: 1, backoffMs: 1000 } });
+            const fn = vi.fn().mockRejectedValueOnce(new Error('transient')).mockResolvedValueOnce('ok');
+
+            const pending = policy.execute(fn);
+            await vi.advanceTimersByTimeAsync(999);
+            expect(fn).toHaveBeenCalledOnce();
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(fn).toHaveBeenCalledTimes(2);
+            await expect(pending).resolves.toBe('ok');
+        });
+
         it('cancels an active retry backoff without another attempt', async () => {
             const controller = new AbortController();
             const fn = vi.fn(async () => {

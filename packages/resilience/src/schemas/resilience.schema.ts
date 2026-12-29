@@ -1,11 +1,14 @@
 import { z } from 'zod';
 
+/** 2^31 - 1: Node fires a timer with a longer delay after 1 ms. */
+const MAX_TIMER_MS = 2_147_483_647;
+
 /**
  * Maximum time a single `execute()` is allowed to run before the operation is
  * aborted (via AbortSignal) and the call rejects.
  */
 export const TimeoutConfigSchema = z.object({
-    ms: z.number().int().min(0).default(5000)
+    ms: z.number().int().min(1).max(MAX_TIMER_MS).default(5000)
         .describe('Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects.')
 });
 
@@ -16,7 +19,7 @@ export const TimeoutConfigSchema = z.object({
 export const RetryConfigSchema = z.object({
     count: z.number().int().min(0).default(0)
         .describe('Additional attempts after the first one. `0` disables retry.'),
-    backoffMs: z.number().int().min(0).default(250)
+    backoffMs: z.number().int().min(0).max(MAX_TIMER_MS).default(250)
         .describe('Constant delay between attempts, in ms.')
 });
 

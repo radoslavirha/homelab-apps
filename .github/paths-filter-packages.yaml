@@ -10,7 +10,7 @@ tsed-auth: packages/tsed-auth/**
 tsed-health: packages/tsed-health/**
 tsed-http-provider: packages/tsed-http-provider/**
 tsed-migrations: packages/tsed-migrations/**
-tsed-resilience: packages/tsed-resilience/**
+tsed-request-signal: packages/tsed-request-signal/**
 ui-auth: packages/ui-auth/**
 ui-kit: packages/ui-kit/**
 ui-runtime: packages/ui-runtime/**

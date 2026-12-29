@@ -30,7 +30,7 @@
     "@radoslavirha/tsed-migrations": "workspace:*",
     "@radoslavirha/tsed-mongoose": "catalog:",
     "@radoslavirha/tsed-platform": "catalog:",
-    "@radoslavirha/tsed-resilience": "workspace:*",
+    "@radoslavirha/tsed-request-signal": "workspace:*",
     "@radoslavirha/tsed-swagger": "catalog:",
     "@radoslavirha/utils": "catalog:",
     "@tsed/ajv": "catalog:tsed",

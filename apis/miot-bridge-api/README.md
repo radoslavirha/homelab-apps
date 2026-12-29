@@ -84,7 +84,7 @@ Apply ConfigMap changes before rolling application images.
 			"resilience": {
 				"timeout": { "ms": 10000 },
 				"retry": { "count": 2, "backoffMs": 500 },
-				"circuitBreaker": {}
+				"circuitBreaker": { "minimumCalls": 5 }
 			},
 			"logging": {
 				"enabled": true,

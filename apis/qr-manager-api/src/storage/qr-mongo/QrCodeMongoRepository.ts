@@ -29,10 +29,11 @@ export class QrCodeMongoRepository extends MongoRepository<QrCodeMongoDTO> {
     protected mongo = QrCodeMongoDTO;
 
     // Shared across calls so the circuit breaker accumulates state for this
-    // dependency (the breaker is only useful when its state is shared).
+    // dependency (the breaker is only useful when its state is shared). Without
+    // `minimumCalls` it would take 50 lookups in 10 s to open.
     private readonly slugLookup: ResiliencePolicy = createResiliencePolicy({
         timeout: { ms: SLUG_LOOKUP_TIMEOUT_MS },
-        circuitBreaker: {}
+        circuitBreaker: { minimumCalls: 5 }
     });
 
     public async findAll(filter: QrCodeListFilter = {}): Promise<QrCodeMongoDTO[]> {

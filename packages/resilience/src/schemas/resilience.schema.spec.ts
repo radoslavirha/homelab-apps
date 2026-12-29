@@ -43,8 +43,19 @@ describe('resilience.schema', () => {
         expect(() => CircuitBreakerConfigSchema.parse({ samplingDurationMs: 0 })).toThrow();
     });
 
-    it('rejects a negative timeout', () => {
+    it('rejects a timeout that leaves a call no time', () => {
         expect(() => TimeoutConfigSchema.parse({ ms: -1 })).toThrow();
+        expect(() => TimeoutConfigSchema.parse({ ms: 0 })).toThrow();
+        expect(TimeoutConfigSchema.parse({ ms: 1 })).toEqual({ ms: 1 });
+    });
+
+    it('rejects a time that is longer than a Node timer can wait', () => {
+        const longest = 2 ** 31 - 1;
+
+        expect(TimeoutConfigSchema.parse({ ms: longest })).toEqual({ ms: longest });
+        expect(() => TimeoutConfigSchema.parse({ ms: longest + 1 })).toThrow();
+        expect(RetryConfigSchema.parse({ backoffMs: longest })).toEqual({ count: 0, backoffMs: longest });
+        expect(() => RetryConfigSchema.parse({ backoffMs: longest + 1 })).toThrow();
     });
 
     it('rejects a non-integer retry count', () => {

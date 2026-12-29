@@ -13,7 +13,7 @@ auth-aware, resilient, **logged** `HttpClient` instances.
 
 The core package is framework-free and has no logging. This package adds it, using the API's
 `Logger` and [`@radoslavirha/redaction`](https://github.com/radoslavirha/toolkit-hub/tree/main/packages/redaction)
-— the same split as [`resilience`](../resilience) / [`tsed-resilience`](../tsed-resilience).
+— the same split as [`health`](../health) / [`tsed-health`](../tsed-health).
 `tsed-logger` covers **inbound** request logging; this covers **outbound**.
 
 ## 🚀 Quick Reference for AI Agents

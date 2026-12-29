@@ -1,5 +1,5 @@
 {
-    "name": "@radoslavirha/tsed-resilience",
+    "name": "@radoslavirha/tsed-request-signal",
     "version": "0.2.8",
     "description": "Ts.ED request cancellation: a @RequestSignal() decorator injecting an AbortSignal tied to the HTTP request lifecycle",
     "private": true,
