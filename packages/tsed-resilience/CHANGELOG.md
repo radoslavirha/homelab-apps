@@ -1,5 +1,11 @@
 # @radoslavirha/tsed-resilience
 
+## 0.2.7
+
+### Patch Changes
+
+- [#631](https://github.com/radoslavirha/homelab-apps/pull/631) [`414dc12`](https://github.com/radoslavirha/homelab-apps/commit/414dc12fca63530fad6c46e61b8c634a2ac02be7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Remove the unused dependency `@swc/helpers`.
+
 ## 0.2.6
 
 ### Patch Changes

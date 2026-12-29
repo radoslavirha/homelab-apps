@@ -1,5 +1,20 @@
 # knowledge-base
 
+## 3.0.0
+
+### Major Changes
+
+- [#660](https://github.com/radoslavirha/homelab-apps/pull/660) [`cccbfe2`](https://github.com/radoslavirha/homelab-apps/commit/cccbfe2a2130d4b806053aed0aca3f682ac4e9cc) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `list` returns `id` and `title` only; `metadata: true` adds `version`, `url`, `metadata` and `computed`, which were always there before. An endpoint can keep places in a search for chosen documents (`mcpServers[].search.reserved`): a search without a `filter` then also returns them as `reserved`, beside `hits`.
+
+### Patch Changes
+
+- [#631](https://github.com/radoslavirha/homelab-apps/pull/631) [`414dc12`](https://github.com/radoslavirha/homelab-apps/commit/414dc12fca63530fad6c46e61b8c634a2ac02be7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build with tsdown instead of SWC. Behaviour does not change. The image no longer holds `@swc/helpers`.
+
+- [#630](https://github.com/radoslavirha/homelab-apps/pull/630) [`43eedb6`](https://github.com/radoslavirha/homelab-apps/commit/43eedb649358fac536e45e660227bd1b51dc7abb) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `degraded()` of the HTTP provider names the external APIs whose circuit breaker is not closed. It replaces `breakers()`, `authBreakers()` and `breakerCheck`, so `health` no longer depends on `resilience`, and none of the four packages re-exports what `resilience` owns. `/health` answers as before.
+- Updated dependencies [[`43eedb6`](https://github.com/radoslavirha/homelab-apps/commit/43eedb649358fac536e45e660227bd1b51dc7abb), [`414dc12`](https://github.com/radoslavirha/homelab-apps/commit/414dc12fca63530fad6c46e61b8c634a2ac02be7)]:
+  - @radoslavirha/tsed-health@0.5.0
+  - @radoslavirha/tsed-http-provider@0.4.0
+
 ## 2.3.0
 
 ### Minor Changes

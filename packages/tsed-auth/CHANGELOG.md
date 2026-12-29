@@ -1,5 +1,13 @@
 # @radoslavirha/tsed-auth
 
+## 0.5.6
+
+### Patch Changes
+
+- [#631](https://github.com/radoslavirha/homelab-apps/pull/631) [`414dc12`](https://github.com/radoslavirha/homelab-apps/commit/414dc12fca63530fad6c46e61b8c634a2ac02be7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Remove the unused dependency `@swc/helpers`.
+
+- [#672](https://github.com/radoslavirha/homelab-apps/pull/672) [`ce2d1e5`](https://github.com/radoslavirha/homelab-apps/commit/ce2d1e57ce1c1534b6db5902dfc7c60f22310343) Thanks [@radoslavirha](https://github.com/radoslavirha)! - No longer depends on `@radoslavirha/tsed-swagger`: the decorators write the name of the security scheme, `BEARER_JWT`, themselves. The OpenAPI documents stay the same.
+
 ## 0.5.5
 
 ### Patch Changes
