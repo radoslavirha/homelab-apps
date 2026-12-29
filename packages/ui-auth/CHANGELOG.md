@@ -1,5 +1,12 @@
 # @radoslavirha/ui-auth
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [[`22c6c77`](https://github.com/radoslavirha/homelab-apps/commit/22c6c77a11c4007b05b8405f7a2816899e9d2fbf)]:
+  - @radoslavirha/ui-runtime@0.4.0
+
 ## 0.4.1
 
 ### Patch Changes
