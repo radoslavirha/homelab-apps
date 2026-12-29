@@ -1,5 +1,18 @@
 # qr-manager-api
 
+## 0.15.1
+
+### Patch Changes
+
+- [#631](https://github.com/radoslavirha/homelab-apps/pull/631) [`414dc12`](https://github.com/radoslavirha/homelab-apps/commit/414dc12fca63530fad6c46e61b8c634a2ac02be7) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Build with tsdown instead of SWC. Behaviour does not change. The image no longer holds `@swc/helpers`.
+
+- [#639](https://github.com/radoslavirha/homelab-apps/pull/639) [`2dd7f45`](https://github.com/radoslavirha/homelab-apps/commit/2dd7f45d1ccf54f654e0f33df124d4f8217890b0) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `MongoIndexReconciler` waits until mongoose has created the collection before it creates the indexes. On a new database MongoDB could answer "ok" and leave a declared index out.
+- Updated dependencies [[`43eedb6`](https://github.com/radoslavirha/homelab-apps/commit/43eedb649358fac536e45e660227bd1b51dc7abb), [`2dd7f45`](https://github.com/radoslavirha/homelab-apps/commit/2dd7f45d1ccf54f654e0f33df124d4f8217890b0), [`414dc12`](https://github.com/radoslavirha/homelab-apps/commit/414dc12fca63530fad6c46e61b8c634a2ac02be7), [`ce2d1e5`](https://github.com/radoslavirha/homelab-apps/commit/ce2d1e57ce1c1534b6db5902dfc7c60f22310343)]:
+  - @radoslavirha/tsed-health@0.5.0
+  - @radoslavirha/tsed-migrations@0.4.6
+  - @radoslavirha/tsed-auth@0.5.6
+  - @radoslavirha/tsed-resilience@0.2.7
+
 ## 0.15.0
 
 ### Minor Changes
