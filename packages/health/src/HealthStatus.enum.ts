@@ -7,10 +7,8 @@
  * - {@link HealthStatus.Fail} — unhealthy. Removes the pod from Endpoints **only** when the
  *   failing check is `critical`.
  *
- * Values are lowercase rather than the repository's usual `UPPER_SNAKE_CASE` because they
- * are an external wire format — the IETF draft specifies these exact strings, and they go
- * out in the `/health` body. The enum rule in
- * `.apm/instructions/typescript.instructions.md` makes this exception for external formats.
+ * The values are a wire format: the IETF draft specifies these exact strings, and they go
+ * out in the `/health` body.
  */
 export enum HealthStatus {
     Pass = 'pass',

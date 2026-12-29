@@ -16,7 +16,7 @@ needs only this package.
 
 ## 🚀 Quick Reference for AI Agents
 
-Three steps to add health to an API.
+Four steps to add health to an API.
 
 **1. Write a check**, tagged with the `HEALTH_CHECKS` provider type:
 
@@ -95,20 +95,15 @@ dependency and is not. `Logger` and `HttpProviderService` follow the same contra
 
 ## Built-in: MongoDB
 
-`MongoHealthCheck` ships ready to register — the two Mongo-backed APIs had identical copies
-of it before it moved here:
+`MongoHealthCheck` ships ready to register:
 
 ```ts
-// apis/<api>/src/health/index.ts — the re-export is what registers it
+// src/health/index.ts — the re-export is what registers it
 export { MongoHealthCheck } from '@radoslavirha/tsed-health/mongoose';
 ```
 
 It reads `MongooseService.get()?.readyState` — a field read, not a `ping`, which would be a
 network round trip every few seconds for the life of the pod. `critical: true`.
-
-> **Moving soon.** This check belongs in `@radoslavirha/tsed-mongoose`, which already owns
-> mongoose. It lives here only because that package is in `toolkit-hub` and cannot depend
-> on an unpublished workspace package.
 
 **Why the `/mongoose` subpath.** `mongoose` and `@tsed/mongoose` are declared
 `optional: true` in `peerDependenciesMeta`, and the check is a separate build entry. An app
@@ -219,10 +214,11 @@ const shutdown = createShutdownHandler(platform, {
 Size it inside the pod's own budget:
 
 ```text
-preStop sleep + drainDelayMs + hardDeadlineMs < terminationGracePeriodSeconds
+preStop sleep + hardDeadlineMs < terminationGracePeriodSeconds
 ```
 
-For the IoT apps that is 10s + 5s + 10s < 30s.
+The deadline counts from the first signal, so the drain is part of it. `platform.stop()` and
+`onStopped` get what is left: `hardDeadlineMs - drainDelayMs`, 5 s in the example above.
 
 Two details that are easy to get wrong if you reimplement this:
 
@@ -234,7 +230,22 @@ Two details that are easy to get wrong if you reimplement this:
 
 ## Crashes
 
-`CrashHandler` takes `uncaughtException` and `unhandledRejection`: it logs the crash as
-`SERVER_UNCAUGHTEXCEPTION` or `SERVER_UNHANDLEDREJECTION`, stops the platform without a drain, then runs
-`onStopped`. Do not write this handler by hand: anything can be thrown, `Promise.reject()` arrives as
-`undefined`, and reading `.message` of it replaces the crash in the log with a `TypeError` of the handler.
+`CrashHandler` takes `uncaughtException` and `unhandledRejection`. On the first one it logs the crash, stops the
+platform without a drain, runs `onStopped` and ends the process with exit code 1.
+
+- **A step that fails is logged, and the next one still runs,** so telemetry is flushed also when the stop fails.
+- **Whatever crashes on the way down is logged and starts nothing.** A stop that rejects would otherwise be the next
+  unhandled rejection and call the handler again, for ever.
+- **A deadline ends the process when the stop or the flush hangs:** `deadlineMs`, 10 s by default.
+- **A normal shutdown that fails ends here too:** the promise of `createShutdownHandler` rejects and nobody handles it. The
+  platform is then stopped a second time, and the log holds the failure twice: once as the crash, once as the failed
+  stop.
+
+| `event` in the log | Says |
+| --- | --- |
+| `SERVER_UNCAUGHTEXCEPTION`, `SERVER_UNHANDLEDREJECTION` | What crashed the process, or crashed while it went down |
+| `SERVER_CRASH_STOP_FAILED`, `SERVER_CRASH_ON_STOPPED_FAILED` | Which step failed after a crash |
+| `SERVER_CRASH_TIMEOUT` | The deadline ended the process, so the telemetry flush did not finish |
+
+Do not write this handler by hand: anything can be thrown, `Promise.reject()` arrives as `undefined`, and reading
+`.message` of it replaces the crash in the log with a `TypeError` of the handler.

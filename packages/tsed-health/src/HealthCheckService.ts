@@ -1,4 +1,4 @@
-import { HealthConfigSchema, HealthRegistry, buildReport, type HealthCheck, type HealthConfig, type HealthReport } from '@radoslavirha/health';
+import { HealthRegistry, type HealthCheck, type HealthConfig, type HealthReport } from '@radoslavirha/health';
 import { Injectable, Opts, ProviderScope, Scope, injectMany } from '@tsed/di';
 import { HEALTH_CHECKS } from './HEALTH_CHECKS.js';
 
@@ -39,10 +39,9 @@ export class HealthCheckService {
      * cache would mask a double evaluation rather than prevent it.
      */
     public async evaluate(): Promise<{ ready: boolean; report: HealthReport }> {
-        const registry = this.get();
-        const { ready, evaluated } = await registry.evaluate();
+        const { ready, report } = await this.get().evaluate();
 
-        return { ready, report: buildReport(evaluated, HealthConfigSchema.parse(this.config).exposeDetail) };
+        return { ready, report };
     }
 
     /** Full `application/health+json` report. */

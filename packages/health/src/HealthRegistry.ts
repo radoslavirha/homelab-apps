@@ -7,6 +7,8 @@ import { HealthStatus } from './HealthStatus.enum.js';
 export interface HealthEvaluation {
     readonly ready: boolean;
     readonly evaluated: readonly EvaluatedCheck[];
+    /** The per-check breakdown is left out when `exposeDetail` is off. */
+    readonly report: HealthReport;
 }
 
 const truncate = (detail: string): string =>
@@ -75,13 +77,12 @@ export class HealthRegistry {
 
     /** Full report, including the per-check breakdown unless `exposeDetail` is off. */
     public async report(): Promise<HealthReport> {
-        const { evaluated } = await this.evaluate();
-        return buildReport(evaluated, this.config.exposeDetail);
+        return (await this.evaluate()).report;
     }
 
     private async runAll(): Promise<HealthEvaluation> {
         const evaluated = await Promise.all(this.checks.map((check) => this.runOne(check)));
-        return { ready: isReady(evaluated), evaluated };
+        return { ready: isReady(evaluated), evaluated, report: buildReport(evaluated, this.config.exposeDetail) };
     }
 
     private async runOne(check: HealthCheck): Promise<EvaluatedCheck> {
