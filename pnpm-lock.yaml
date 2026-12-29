@@ -107,12 +107,6 @@ catalogs:
       specifier: 4.6.7
       version: 4.6.7
   express:
-    '@types/compression':
-      specifier: ^1.8.1
-      version: 1.8.1
-    '@types/cookie-parser':
-      specifier: ^1.4.10
-      version: 1.4.10
     '@types/express':
       specifier: ^5.0.6
       version: 5.0.6
@@ -122,12 +116,6 @@ catalogs:
     body-parser:
       specifier: ^2.4.0
       version: 2.4.0
-    compression:
-      specifier: ^1.8.2
-      version: 1.8.2
-    cookie-parser:
-      specifier: ^1.4.7
-      version: 1.4.7
     express:
       specifier: ^5.3.0
       version: 5.3.0
@@ -266,9 +254,6 @@ catalogs:
     '@tsed/openspec':
       specifier: ^8.53.5
       version: 8.53.5
-    '@tsed/platform-cache':
-      specifier: ^8.53.5
-      version: 8.53.5
     '@tsed/platform-exceptions':
       specifier: ^8.53.5
       version: 8.53.5
@@ -347,9 +332,6 @@ importers:
       '@radoslavirha/tsed-auth':
         specifier: workspace:*
         version: file:packages/tsed-auth(@opentelemetry/api@1.10.0)(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))(@tsed/platform-middlewares@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/platform-params@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
-      '@radoslavirha/tsed-common':
-        specifier: 'catalog:'
-        version: 0.7.8(@tsed/core@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(zod@4.6.7)
       '@radoslavirha/tsed-configuration':
         specifier: 'catalog:'
         version: 0.12.1(@tsed/ajv@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(ajv-errors@3.0.0(ajv@8.20.0))(ajv@8.20.0))(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))(zod@4.6.7)
@@ -392,9 +374,6 @@ importers:
       '@tsed/openspec':
         specifier: catalog:tsed
         version: 8.53.5
-      '@tsed/platform-cache':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-exceptions':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
@@ -408,9 +387,6 @@ importers:
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-params':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
-      '@tsed/platform-response-filter':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-views':
@@ -431,12 +407,6 @@ importers:
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@5.5.0)
-      compression:
-        specifier: catalog:express
-        version: 1.8.2(supports-color@5.5.0)
-      cookie-parser:
-        specifier: catalog:express
-        version: 1.4.7
       express:
         specifier: catalog:express
         version: 5.3.0(supports-color@5.5.0)
@@ -462,12 +432,6 @@ importers:
       '@radoslavirha/config-vitest':
         specifier: 'catalog:'
         version: 0.6.2(@testcontainers/mongodb@12.2.3(supports-color@5.5.0))(@vitest/coverage-v8@5.1.2)(vitest@5.1.2)
-      '@types/compression':
-        specifier: catalog:express
-        version: 1.8.1
-      '@types/cookie-parser':
-        specifier: catalog:express
-        version: 1.4.10(@types/express@5.0.6)
       '@types/express':
         specifier: catalog:express
         version: 5.0.6
@@ -585,9 +549,6 @@ importers:
       '@tsed/openspec':
         specifier: catalog:tsed
         version: 8.53.5
-      '@tsed/platform-cache':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-exceptions':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
@@ -601,9 +562,6 @@ importers:
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-params':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
-      '@tsed/platform-response-filter':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-views':
@@ -624,12 +582,6 @@ importers:
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@8.1.1)
-      compression:
-        specifier: catalog:express
-        version: 1.8.2(supports-color@8.1.1)
-      cookie-parser:
-        specifier: catalog:express
-        version: 1.4.7
       express:
         specifier: catalog:express
         version: 5.3.0(supports-color@8.1.1)
@@ -682,12 +634,6 @@ importers:
       '@testcontainers/postgresql':
         specifier: 12.2.3
         version: 12.2.3(bare-buffer@3.7.4)(supports-color@8.1.1)
-      '@types/compression':
-        specifier: catalog:express
-        version: 1.8.1
-      '@types/cookie-parser':
-        specifier: catalog:express
-        version: 1.4.10(@types/express@5.0.6)
       '@types/express':
         specifier: catalog:express
         version: 5.0.6
@@ -748,9 +694,6 @@ importers:
       '@opentelemetry/semantic-conventions':
         specifier: catalog:otel
         version: 1.45.0
-      '@opentelemetry/winston-transport':
-        specifier: catalog:otel
-        version: 0.35.1(@opentelemetry/api@1.10.0)
       '@radoslavirha/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -817,9 +760,6 @@ importers:
       '@tsed/openspec':
         specifier: catalog:tsed
         version: 8.53.5
-      '@tsed/platform-cache':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-exceptions':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
@@ -856,12 +796,6 @@ importers:
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@8.1.1)
-      compression:
-        specifier: catalog:express
-        version: 1.8.2(supports-color@8.1.1)
-      cookie-parser:
-        specifier: catalog:express
-        version: 1.4.7
       express:
         specifier: catalog:express
         version: 5.3.0(supports-color@8.1.1)
@@ -911,12 +845,6 @@ importers:
       '@tsed/testcontainers-mongo':
         specifier: catalog:tsed
         version: 8.53.5(@testcontainers/mongodb@12.2.3(bare-buffer@3.7.4)(supports-color@8.1.1))(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))(mongodb@7.9.1(socks@2.8.11))(testcontainers@12.2.3(bare-buffer@3.7.4)(supports-color@8.1.1))
-      '@types/compression':
-        specifier: catalog:express
-        version: 1.8.1
-      '@types/cookie-parser':
-        specifier: catalog:express
-        version: 1.4.10(@types/express@5.0.6)
       '@types/express':
         specifier: catalog:express
         version: 5.0.6
@@ -968,9 +896,6 @@ importers:
       '@opentelemetry/instrumentation-mongoose':
         specifier: catalog:otel
         version: 0.73.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
-      '@opentelemetry/winston-transport':
-        specifier: catalog:otel
-        version: 0.35.1(@opentelemetry/api@1.10.0)
       '@radoslavirha/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -1037,9 +962,6 @@ importers:
       '@tsed/openspec':
         specifier: catalog:tsed
         version: 8.53.5
-      '@tsed/platform-cache':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-exceptions':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
@@ -1053,9 +975,6 @@ importers:
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-params':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
-      '@tsed/platform-response-filter':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/platform-views':
@@ -1073,12 +992,6 @@ importers:
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@8.1.1)
-      compression:
-        specifier: catalog:express
-        version: 1.8.2(supports-color@8.1.1)
-      cookie-parser:
-        specifier: catalog:express
-        version: 1.4.7
       express:
         specifier: catalog:express
         version: 5.3.0(supports-color@8.1.1)
@@ -1119,12 +1032,6 @@ importers:
       '@tsed/testcontainers-mongo':
         specifier: catalog:tsed
         version: 8.53.5(@testcontainers/mongodb@12.2.3(bare-buffer@3.7.4)(supports-color@8.1.1))(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))(mongodb@7.9.1(socks@2.8.11))(testcontainers@12.2.3(bare-buffer@3.7.4)(supports-color@8.1.1))
-      '@types/compression':
-        specifier: catalog:express
-        version: 1.8.1
-      '@types/cookie-parser':
-        specifier: catalog:express
-        version: 1.4.10(@types/express@5.0.6)
       '@types/express':
         specifier: catalog:express
         version: 5.0.6
@@ -1236,9 +1143,6 @@ importers:
       '@tsed/platform-params':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
-      '@tsed/platform-response-filter':
-        specifier: catalog:tsed
-        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/schema':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)
@@ -1248,12 +1152,6 @@ importers:
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@8.1.1)
-      compression:
-        specifier: catalog:express
-        version: 1.8.2(supports-color@8.1.1)
-      cookie-parser:
-        specifier: catalog:express
-        version: 1.4.7
       express:
         specifier: catalog:express
         version: 5.3.0(supports-color@8.1.1)
@@ -1276,12 +1174,6 @@ importers:
       '@radoslavirha/config-vitest':
         specifier: 'catalog:'
         version: 0.6.2(@testcontainers/mongodb@12.2.3(supports-color@8.1.1))(@vitest/coverage-v8@5.1.2)(vitest@5.1.2)
-      '@types/compression':
-        specifier: catalog:express
-        version: 1.8.1
-      '@types/cookie-parser':
-        specifier: catalog:express
-        version: 1.4.10(@types/express@5.0.6)
       '@types/express':
         specifier: catalog:express
         version: 5.0.6
@@ -4216,15 +4108,6 @@ packages:
       '@tsed/schema':
         optional: true
 
-  '@tsed/platform-cache@8.53.5':
-    resolution: {integrity: sha512-OBTOakdqs+R0lyguwijU1etjEAiiGMM3xCOkILt2r0VT7WVtI3pfF29EL8Zu/LnFqLlTSfTBSqz+tP2hmfKa8w==}
-    peerDependencies:
-      '@tsed/core': '>=8.0.0'
-      '@tsed/di': '>=8.0.0'
-      '@tsed/hooks': '>=8.0.0'
-      '@tsed/json-mapper': '>=8.0.0'
-      '@tsed/schema': '>=8.0.0'
-
   '@tsed/platform-exceptions@8.53.5':
     resolution: {integrity: sha512-uQTBAIvx+x6CttRuoIwuUOktEX+P7RudzuQ1Tb6Lc5gVnpb1T4gOM+TD7sme76orkl4MAUhqkVgMv/6ebX8qOw==}
     peerDependencies:
@@ -4399,16 +4282,8 @@ packages:
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
 
-  '@types/compression@1.8.1':
-    resolution: {integrity: sha512-kCFuWS0ebDbmxs0AXYn6e2r2nrGAb5KwQhknjSPSPgJcGd8+HVSILlUyFhGqML2gk39HcG7D1ydW9/qpYkN00Q==}
-
   '@types/connect@3.4.38':
     resolution: {integrity: sha512-K6uROf1LD88uDQqJCktA4yzL1YYAK6NgfsI0v/mTgyPKWsX1CnJ0XPSDhViejru1GcRkLWb8RlzFYJRqGUbaug==}
-
-  '@types/cookie-parser@1.4.10':
-    resolution: {integrity: sha512-B4xqkqfZ8Wek+rCOeRxsjMS9OgvzebEzzLYw7NHYuvzb7IdxOkI0ZHGgeEBX4PUM7QGVvNSK60T3OvWj3YfBRg==}
-    peerDependencies:
-      '@types/express': '*'
 
   '@types/cookiejar@2.1.5':
     resolution: {integrity: sha512-he+DHOWReW0nghN24E1WUqM0efK4kI9oTqDm6XmK8ZPe2djZ90BSNdGnIyCLzCPw7/pogPlGbzI2wHGGmi4O/Q==}
@@ -5040,10 +4915,6 @@ packages:
     resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
     engines: {node: '>=20.19.0'}
 
-  cache-manager@5.7.6:
-    resolution: {integrity: sha512-wBxnBHjDxF1RXpHCBD6HGvKER003Ts7IIm0CHpggliHzN1RZditb7rXoduE1rplc2DEFYKxhLKgFuchXMJje9w==}
-    engines: {node: '>= 18'}
-
   cacheable@2.6.0:
     resolution: {integrity: sha512-VluBvpFvZJHlgdtHed9KbiYojHJowXnGMeA2ynHZ5YtFHNx5upeqnwuw3U0C3IWRbjjolaRxC+l18zr96ei3KA==}
 
@@ -5656,9 +5527,6 @@ packages:
     resolution: {integrity: sha512-i/2XbnSz/uxRCU6+NdVJgKWDTM427+MqYbkQzD321DuCQJUqOuJKIA0IM2+W2xtYHdKOmZ4dR6fExsd4SXL+WQ==}
     engines: {node: '>=6'}
 
-  eventemitter3@5.0.4:
-    resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
-
   events-universal@1.0.1:
     resolution: {integrity: sha512-LUd5euvbMLpwOF8m6ivPCbhQeSiYVNb8Vs0fQ8QjXo0JTkEHpz8pxdQf0gStltaPpw0Cca8b39KxvK9cfKRiAw==}
 
@@ -6260,9 +6128,6 @@ packages:
 
   lodash.camelcase@4.3.0:
     resolution: {integrity: sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==}
-
-  lodash.clonedeep@4.5.0:
-    resolution: {integrity: sha512-H5ZhCF25riFd9uB5UCkVKo61m3S/xZk1x4wA6yp/L3RFP6Z/eHH1ymQcGLo7J3GMPfm0V/7m1tryHuGVxpqEBQ==}
 
   lodash.get@4.4.2:
     resolution: {integrity: sha512-z+Uw/vLuy6gQe8cfaFWD7p0wVv8fJl3mbzXh33RS+0oW2wvUqiRXiQ69gLWSLpgB5/6sU+r6BlQR0MBILadqTQ==}
@@ -6878,10 +6743,6 @@ packages:
   process@0.11.10:
     resolution: {integrity: sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==}
     engines: {node: '>= 0.6.0'}
-
-  promise-coalesce@1.5.0:
-    resolution: {integrity: sha512-cTJ30U+ur1LD7pMPyQxiKIwxjtAjLsyU7ivRhVWZrX9BNIXtf78pc37vSMc8Vikx7DVzEKNk2SEJ5KWUpSG2ig==}
-    engines: {node: '>=16'}
 
   prop-types@15.8.1:
     resolution: {integrity: sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==}
@@ -9839,17 +9700,6 @@ snapshots:
       '@tsed/di': 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7)
       '@tsed/schema': 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)
 
-  '@tsed/platform-cache@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/hooks@8.53.5)(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))':
-    dependencies:
-      '@tsed/core': 8.53.5
-      '@tsed/di': 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7)
-      '@tsed/hooks': 8.53.5
-      '@tsed/json-mapper': 8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
-      '@tsed/schema': 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)
-      cache-manager: 5.7.6
-      micromatch: 4.0.8
-      tslib: 2.9.1
-
   '@tsed/platform-exceptions@8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))':
     dependencies:
       '@tsed/core': 8.53.5
@@ -10071,18 +9921,9 @@ snapshots:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
 
-  '@types/compression@1.8.1':
-    dependencies:
-      '@types/express': 5.0.6
-      '@types/node': 26.6.12
-
   '@types/connect@3.4.38':
     dependencies:
       '@types/node': 26.6.12
-
-  '@types/cookie-parser@1.4.10(@types/express@5.0.6)':
-    dependencies:
-      '@types/express': 5.0.6
 
   '@types/cookiejar@2.1.5': {}
 
@@ -10882,13 +10723,6 @@ snapshots:
 
   cac@7.1.1: {}
 
-  cache-manager@5.7.6:
-    dependencies:
-      eventemitter3: 5.0.4
-      lodash.clonedeep: 4.5.0
-      lru-cache: 10.4.3
-      promise-coalesce: 1.5.0
-
   cacheable@2.6.0:
     dependencies:
       '@cacheable/memory': 2.2.2
@@ -11625,8 +11459,6 @@ snapshots:
 
   event-target-shim@5.0.1: {}
 
-  eventemitter3@5.0.4: {}
-
   events-universal@1.0.1:
     dependencies:
       bare-events: 2.10.3
@@ -12264,8 +12096,6 @@ snapshots:
   lodash-es@4.18.1: {}
 
   lodash.camelcase@4.3.0: {}
-
-  lodash.clonedeep@4.5.0: {}
 
   lodash.get@4.4.2: {}
 
@@ -13085,8 +12915,6 @@ snapshots:
   process-nextick-args@2.0.1: {}
 
   process@0.11.10: {}
-
-  promise-coalesce@1.5.0: {}
 
   prop-types@15.8.1:
     dependencies:

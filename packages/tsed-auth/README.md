@@ -41,8 +41,13 @@ fails at boot naming `auth.IDP`, rather than answering 500 on the first guarded 
 export enum AuthMethod { Idp = 'IDP' }
 
 // apis/<api>/src/models/config/ConfigModel.ts
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
+
 auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))
 ```
+
+The factory comes from `@radoslavirha/auth`, so a service lists that package too. An import of this one registers
+`AuthenticationService`, and every unit test that reads the config would then have to satisfy it.
 
 ## Protecting routes
 
