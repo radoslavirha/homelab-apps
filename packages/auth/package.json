@@ -34,21 +34,21 @@
     },
     "dependencies": {
         "@opentelemetry/api": "catalog:otel",
-        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/utils": "catalog:",
         "jose": "catalog:",
-        "typescript": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
         "@opentelemetry/sdk-metrics": "catalog:otel",
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@types/node": "catalog:",
         "@vitest/coverage-v8": "catalog:",
         "eslint": "catalog:",
         "tsdown": "catalog:",
+        "typescript": "catalog:",
         "typescript-eslint": "catalog:",
         "vitest": "catalog:"
     },

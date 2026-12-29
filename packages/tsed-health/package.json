@@ -45,13 +45,12 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@radoslavirha/config-typescript": "catalog:",
-        "@radoslavirha/health": "workspace:*",
-        "typescript": "catalog:"
+        "@radoslavirha/health": "workspace:*"
     },
     "devDependencies": {
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@testcontainers/mongodb": "12.2.3",
         "@tsed/core": "catalog:tsed",
@@ -70,6 +69,7 @@
         "supertest": "catalog:",
         "tsdown": "catalog:",
         "tslib": "catalog:",
+        "typescript": "catalog:",
         "typescript-eslint": "catalog:",
         "vitest": "catalog:"
     },
