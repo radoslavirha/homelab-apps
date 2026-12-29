@@ -40,7 +40,7 @@ describe('ImpactService', () => {
 
         vi.spyOn(api, 'impact').mockRejectedValue(new BadGateway(
             'External API KNOWLEDGE_BASE_API responded with 501',
-            Object.assign(new Error('Request failed with status code 501'), { response: { status: 501, data: { name: 'NOT_IMPLEMENTED', message, status: 501 } } })
+            Object.assign(new Error('Request failed with status code 501'), { isAxiosError: true, response: { status: 501, data: { name: 'NOT_IMPLEMENTED', message, status: 501 } } })
         ));
 
         await expect(service.dependents(['notes/a.md'], false)).rejects.toEqual(new NotImplemented(message));

@@ -14,7 +14,7 @@ export interface ShutdownHandlerOptions {
      *
      * This is a *different* window from the chart's `preStop` sleep. `preStop` runs to
      * completion **before** kubelet sends SIGTERM, and covers Endpoints removal
-     * propagating to Traefik — new requests. By the time SIGTERM arrives it is over, so
+     * propagating to the ingress — new requests. By the time SIGTERM arrives it is over, so
      * it does nothing for a request that is mid-Mongo-query when `platform.stop()`
      * destroys the injector underneath it. That is this window.
      *
@@ -32,8 +32,9 @@ export interface ShutdownHandlerOptions {
      * metrics and logs the drain produced — the exact telemetry that would have explained
      * why it hung.
      *
-     * Size it inside the pod's budget: `preStop + drainDelayMs + hardDeadlineMs <
-     * terminationGracePeriodSeconds`.
+     * It counts from the first signal, so the drain is part of it: `platform.stop()` and
+     * `onStopped` get `hardDeadlineMs - drainDelayMs`. Size it inside the pod's budget:
+     * `preStop + hardDeadlineMs < terminationGracePeriodSeconds`.
      */
     hardDeadlineMs?: number;
     /** Called when shutdown begins and when it completes. Wire to the app's logger. */

@@ -68,6 +68,20 @@ describe('report', () => {
             expect(report).not.toHaveProperty('checks');
         });
 
+        it('Should keep every check when several have the same name', () => {
+            const report = buildReport([
+                evaluated('mqtt', true, HealthStatus.Pass),
+                evaluated('mqtt', true, HealthStatus.Fail),
+                evaluated('mqtt', true, HealthStatus.Warn)
+            ]);
+
+            expect(report.checks).toEqual({
+                mqtt: { status: HealthStatus.Pass },
+                'mqtt#2': { status: HealthStatus.Fail },
+                'mqtt#3': { status: HealthStatus.Warn }
+            });
+        });
+
         it('Should emit an empty checks object for an empty set', () => {
             expect(buildReport([])).toEqual({ status: HealthStatus.Pass, checks: {} });
         });

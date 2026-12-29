@@ -787,7 +787,7 @@ Give exactly one of the shapes below.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.resilience.timeout` | object |  |  | Per-attempt timeout. Omit to disable. |
-| `externalApis.MIOT_SPEC.resilience.timeout.ms` | integer (≥ 0) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
+| `externalApis.MIOT_SPEC.resilience.timeout.ms` | integer (≥ 1, ≤ 2147483647) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
 
 </blockquote>
 </details>
@@ -800,7 +800,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.resilience.retry` | object |  |  | Retry policy. Omit to disable. Retries wrap the circuit breaker and the timeout, so each attempt gets its own timeout. |
 | `externalApis.MIOT_SPEC.resilience.retry.count` | integer (≥ 0) |  | `0` | Additional attempts after the first one. `0` disables retry. |
-| `externalApis.MIOT_SPEC.resilience.retry.backoffMs` | integer (≥ 0) |  | `250` | Constant delay between attempts, in ms. |
+| `externalApis.MIOT_SPEC.resilience.retry.backoffMs` | integer (≥ 0, ≤ 2147483647) |  | `250` | Constant delay between attempts, in ms. |
 
 </blockquote>
 </details>
@@ -832,7 +832,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.MIOT_SPEC.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 | `externalApis.MIOT_SPEC.logging.headers` | object |  |  | Request headers. The names of the transport headers the auth config sends are always added to `redactPaths`. |
-| `externalApis.MIOT_SPEC.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.MIOT_SPEC.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.MIOT_SPEC.logging.request` | object |  |  | Request body. |
 | `externalApis.MIOT_SPEC.logging.response` | object |  |  | Response body. |
 | `externalApis.MIOT_SPEC.logging.enabled` | boolean |  | `true` | Log outbound requests. `false` turns the logging off entirely. |
@@ -852,12 +852,12 @@ Give exactly one of the shapes below.
 </details>
 
 <details>
-<summary><code>externalApis.MIOT_SPEC.logging.query</code> — Query parameters. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
+<summary><code>externalApis.MIOT_SPEC.logging.query</code> — Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `externalApis.MIOT_SPEC.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.MIOT_SPEC.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.MIOT_SPEC.logging.query.enabled` | boolean |  | `false` | Log this section. Off unless switched on. |
 | `externalApis.MIOT_SPEC.logging.query.redactPaths` | array of string (non-empty) |  | `[]` | Selectors of the values to censor before logging: `token` (root key), `user.password` (nested path), `items.*.token` (wildcard), `["x-api-key"]` (bracket form, required for a name with a hyphen). |
 

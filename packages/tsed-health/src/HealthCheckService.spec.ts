@@ -29,4 +29,15 @@ describe('HealthCheckService', () => {
 
         expect(check).toHaveBeenCalledTimes(1);
     });
+
+    it('Should leave the checks out of the report when the configuration says so', async () => {
+        expect.assertions(2);
+        TestHealthProvider.configure({ exposeDetail: false });
+        await PlatformTest.reset();
+        await PlatformTest.create();
+        const service = PlatformTest.get<HealthCheckService>(HealthCheckService);
+
+        await expect(service.evaluate()).resolves.toEqual({ ready: true, report: { status: HealthStatus.Pass } });
+        await expect(service.report()).resolves.toEqual({ status: HealthStatus.Pass });
+    });
 });

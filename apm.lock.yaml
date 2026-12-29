@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-29T13:20:35.975535+00:00'
+generated_at: '2026-12-29T15:53:42.245486+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -203,7 +203,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:1a20789cc8cc26737308ece4484349ddad0ed82a534d66ca35ca6e704bd92bbb
+  content_hash: sha256:a7bf0043a0008397216dbd9bc2010be202b5551ffe19bcd3ae313ae3326c3d1b
 - kind: project-relative
   target: claude
   value: .claude/rules/tsed-testing.md
@@ -796,7 +796,7 @@ local_deployed_file_hashes:
   .claude/rules/package-relations.md: sha256:ce08e2d99fd8ff994c8116631ccd9ec0c4b0829ffbd8aea670eb9547151cd174
   .claude/rules/react-testing.md: sha256:cb4716a95c93acc24c4d8903e20fb78582e70294d0299f358a65e4fc09f6c286
   .claude/rules/react-ui.md: sha256:0bc673ffe701ec9868c25a6c74daa6ebffe13204a715899747f9186be1ebcd18
-  .claude/rules/tsed-api.md: sha256:1a20789cc8cc26737308ece4484349ddad0ed82a534d66ca35ca6e704bd92bbb
+  .claude/rules/tsed-api.md: sha256:a7bf0043a0008397216dbd9bc2010be202b5551ffe19bcd3ae313ae3326c3d1b
   .claude/rules/tsed-testing.md: sha256:0b4e797338c39934f9128ae4cf7595a5250d20435c104179d5305917b8fe6521
   .claude/rules/typescript.md: sha256:49953f3698042f08f01e8830e6d93aa7caa5708e918ffc1cd4043a19a82523a5
   .claude/rules/ui-design.md: sha256:a46bfb45beb3b1cd50f845524001447010e3f2f9759c00f22dfc2251f1393b1a

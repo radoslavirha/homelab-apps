@@ -68,9 +68,7 @@ try {
     const shutdown = createShutdownHandler(platform, {
         onShutdown: (phase) => logger.info(`Server ${phase}.`, { event: 'SERVER_SHUTDOWN' }),
         // Counts from the first signal, so the 5s drain is part of it and 5s are left to stop and
-        // flush. Budget: preStop 10s + this 10s, inside the chart's
-        // terminationGracePeriodSeconds of 30 — see
-        // homelab:gitops/helm-values/server1/apps/<app>/values.yaml.
+        // flush. Budget: preStop 10s + this 10s, inside a terminationGracePeriodSeconds of 30.
         hardDeadlineMs: 10_000,
         // Logged rather than silent. A pod that exits here has a connection that never
         // closed or a dependency that never released, and this line is the only evidence

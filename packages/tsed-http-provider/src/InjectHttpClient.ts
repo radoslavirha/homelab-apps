@@ -12,13 +12,13 @@ import { HttpProviderService } from './HttpProviderService.js';
  * ```ts
  * @Injectable()
  * @Scope(ProviderScope.SINGLETON)
- * export class MiotSpecV2Endpoint {
- *   @InjectHttpClient(ExternalApi.MiotSpec)
+ * export class CatalogEndpoint {
+ *   @InjectHttpClient(ExternalApi.Catalog)
  *   private readonly client!: HttpClient;
  *
- *   public async fetchSpec(type: string): Promise<MiotSpecV2DTO> {
- *     const spec = await this.client.get<object>('/instance', { params: { type } });
- *     return Serializer.deserialize(spec, MiotSpecV2DTO);
+ *   public async fetchItem(sku: string): Promise<CatalogItemDTO> {
+ *     const item = await this.client.get<object>('/items', { params: { sku } });
+ *     return Serializer.deserialize(item, CatalogItemDTO);
  *   }
  * }
  * ```

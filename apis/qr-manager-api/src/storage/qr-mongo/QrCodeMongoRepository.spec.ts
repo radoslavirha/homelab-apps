@@ -1,9 +1,11 @@
-import { describe, beforeEach, afterEach, expect, it } from 'vitest';
+import { describe, beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
-import { isTaskCancelledError } from '@radoslavirha/resilience';
+import type { MongooseModel } from '@tsed/mongoose';
+import { isBrokenCircuitError, isTaskCancelledError } from '@radoslavirha/resilience';
 import { Server } from '../../Server.js';
 import { QrType } from '../../models/QrType.enum.js';
+import { QrCodeMongoDTO } from './dto/QrCodeMongoDTO.js';
 import { QrCodeMongoRepository } from './QrCodeMongoRepository.js';
 
 const buildCreatePayload = (overrides: Record<string, unknown> = {}) => ({
@@ -23,6 +25,7 @@ describe('QrCodeMongoRepository', () => {
         repository = PlatformTest.get<QrCodeMongoRepository>(QrCodeMongoRepository);
     });
     afterEach(() => TestContainersMongo.reset());
+    afterEach(() => vi.restoreAllMocks());
 
     describe('create', () => {
         it('persists a document and returns the saved DTO', async () => {
@@ -131,6 +134,21 @@ describe('QrCodeMongoRepository', () => {
             controller.abort();
 
             await expect(repository.findBySlug('x7k2', controller.signal)).rejects.toSatisfy(isTaskCancelledError);
+        });
+
+        it('stops asking the database after five failed lookups', async () => {
+            expect.assertions(7);
+            const model = PlatformTest.get<MongooseModel<QrCodeMongoDTO>>(QrCodeMongoDTO);
+            const findOne = vi.spyOn(model, 'findOne').mockImplementation(() => {
+                throw new Error('database is down');
+            });
+
+            for (let lookup = 1; lookup <= 5; lookup++) {
+                await expect(repository.findBySlug('x7k2')).rejects.toThrow('database is down');
+            }
+
+            await expect(repository.findBySlug('x7k2')).rejects.toSatisfy(isBrokenCircuitError);
+            expect(findOne).toHaveBeenCalledTimes(5);
         });
     });
 

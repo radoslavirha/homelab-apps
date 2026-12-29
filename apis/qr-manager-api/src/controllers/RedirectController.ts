@@ -5,7 +5,7 @@ import { Description, Get, Pattern, Returns } from '@tsed/schema';
 import { Docs } from '@tsed/swagger';
 import { BadRequest, GatewayTimeout, NotFound, ServiceUnavailable } from '@tsed/exceptions';
 import { Anonymous } from '@radoslavirha/tsed-auth';
-import { RequestSignal } from '@radoslavirha/tsed-resilience';
+import { RequestSignal } from '@radoslavirha/tsed-request-signal';
 import { SLUG_PATTERN } from '../constants.js';
 import { RedirectHandler } from '../handlers/RedirectHandler.js';
 import { SwaggerDocs } from '../models/SwaggerDocs.enum.js';

@@ -1,7 +1,8 @@
 import axios, {
     type AxiosAdapter,
     type AxiosInstance,
-    type InternalAxiosRequestConfig
+    type InternalAxiosRequestConfig,
+    type ParamsSerializerOptions
 } from 'axios';
 import { CircuitState, createResiliencePolicy, type CircuitStateLike, type ResiliencePolicy } from '@radoslavirha/resilience';
 import { CommonUtils } from '@radoslavirha/utils';
@@ -38,6 +39,12 @@ interface PolicyRequestConfig extends InternalAxiosRequestConfig, Pick<RetryRequ
  * failed may still have taken effect, and sending it again would be a second write.
  */
 const RETRIED_METHODS: ReadonlySet<HttpMethod> = new Set<HttpMethod>(['GET', 'HEAD', 'OPTIONS', 'QUERY', 'PUT', 'DELETE']);
+
+/**
+ * A list repeats its key (`id=a&id=b`), the form the query parsers of Express read as a list. Axios
+ * alone sends `id[]=a&id[]=b`, which some of them take for a parameter called `id[]`.
+ */
+const REPEAT_LIST_KEYS: ParamsSerializerOptions = { indexes: null };
 
 /** The call's own {@link HttpRequestOptions.retry}, else whether its method is idempotent. */
 function mayRetry(config: PolicyRequestConfig): boolean {
@@ -146,6 +153,7 @@ export class HttpProviderFactory<K extends string> {
         // header: a key in `X-Api-Key` would go along.
         const instance = axios.create({
             baseURL: entry.baseURL,
+            paramsSerializer: REPEAT_LIST_KEYS,
             sensitiveHeaders: transport?.headers?.map((header) => header.name)
         });
 

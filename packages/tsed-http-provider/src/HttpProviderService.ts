@@ -2,10 +2,12 @@ import { Inject, Injectable, Opts, ProviderScope, Scope } from '@tsed/di';
 import { HttpProviderFactory, type HttpClient, type HttpInstanceRole } from '@radoslavirha/http-provider';
 import { Logger } from '@radoslavirha/tsed-logger';
 import type { AxiosInstance } from 'axios';
-import { HTTP_CLIENT_LOG_SCOPE, attachRequestLogging } from './attachRequestLogging.js';
-import { attachErrorTranslation } from './attachErrorTranslation.js';
+import { HTTP_CLIENT_LOG_SCOPE } from './attachRequestLogging.js';
 import { ExternalApiEntrySchema, type ExternalApiEntry } from './externalApi.schema.js';
 import type { ResolvedHttpLogConfig } from './logging.schema.js';
+import { TokenRequestFailures } from './TokenRequestFailures.js';
+import { UpstreamErrorTranslator } from './UpstreamErrorTranslator.js';
+import { UpstreamRequestLogger } from './UpstreamRequestLogger.js';
 
 /**
  * Ts.ED-injectable wrapper around `HttpProviderFactory`.
@@ -61,7 +63,7 @@ export class HttpProviderService<K extends string = string> {
 
         if (!this.translated.has(key)) {
             // After auth/resilience, so a 401 reaches the auth retry untranslated.
-            attachErrorTranslation(client.raw as AxiosInstance, key);
+            new UpstreamErrorTranslator(key).attach(client.raw as AxiosInstance);
             this.translated.add(key);
         }
 
@@ -92,7 +94,13 @@ export class HttpProviderService<K extends string = string> {
         );
 
         return new HttpProviderFactory<K>(this.externalApis, {
-            onInstanceCreated: (instance, key, role) => this.attachLogging(instance, key, role, logging)
+            onInstanceCreated: (instance, key, role) => {
+                this.attachLogging(instance, key, role, logging);
+
+                if (role === 'auth') {
+                    TokenRequestFailures.attach(instance);
+                }
+            }
         });
     }
 
@@ -114,11 +122,6 @@ export class HttpProviderService<K extends string = string> {
 
         const name = role === 'auth' ? `${key}:auth` : key;
 
-        attachRequestLogging(
-            instance,
-            this.logger.child(`${HTTP_CLIENT_LOG_SCOPE}:${name}`),
-            config,
-            name
-        );
+        new UpstreamRequestLogger(this.logger.child(`${HTTP_CLIENT_LOG_SCOPE}:${name}`), config, name).attach(instance);
     }
 }

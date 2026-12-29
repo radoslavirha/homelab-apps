@@ -1,6 +1,5 @@
 import { Serializer } from '@radoslavirha/tsed-common';
 import { InjectHttpClient, type HttpClient, type HttpRequestOptions } from '@radoslavirha/tsed-http-provider';
-import { ArrayUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
 import { ExternalApi } from '../../models/config/ExternalApi.enum.js';
 import { ConventionsQueryDTO } from './dto/ConventionsQueryDTO.js';
@@ -90,7 +89,7 @@ export class KnowledgeBaseApiEndpoint {
     }
 
     public async impact(query: DocumentsImpactQueryDTO): Promise<DocumentsImpactResponseDTO> {
-        const response = await this.client.get<object>(`${DOCUMENTS_IMPACT_PATH}?${KnowledgeBaseApiEndpoint.repeatedKeys(query, DocumentsImpactQueryDTO)}`);
+        const response = await this.client.get<object>(DOCUMENTS_IMPACT_PATH, { params: KnowledgeBaseApiEndpoint.params(query, DocumentsImpactQueryDTO) });
 
         return Serializer.deserialize(response, DocumentsImpactResponseDTO);
     }
@@ -121,10 +120,7 @@ export class KnowledgeBaseApiEndpoint {
     }
 
     public async deleteDocument(request: DocumentDeleteRequestDTO, onBehalfOf: string): Promise<DocumentDeleteResponseDTO> {
-        // `delete` takes no body; the API's DELETE does.
-        const response = await this.client.request<object>({
-            method: 'DELETE',
-            url: DOCUMENTS_PATH,
+        const response = await this.client.delete<object>(DOCUMENTS_PATH, {
             body: Serializer.serialize(request, DocumentDeleteRequestDTO),
             ...KnowledgeBaseApiEndpoint.write(onBehalfOf)
         });
@@ -140,16 +136,5 @@ export class KnowledgeBaseApiEndpoint {
     /** A query DTO as query-string parameters; an unset optional field is left out. */
     private static params<T extends object>(query: T, type: new () => T): Record<string, unknown> {
         return Serializer.serialize(query, type) as Record<string, unknown>;
-    }
-
-    /**
-     * A query DTO that holds a list, as a query string that repeats the key (`id=a&id=b`), the only form the API reads.
-     * As `params` the HTTP client would write `id[]=a`.
-     */
-    private static repeatedKeys<T extends object>(query: T, type: new () => T): string {
-        const entries = Object.entries(KnowledgeBaseApiEndpoint.params(query, type))
-            .flatMap(([key, value]) => ArrayUtils.toArray(value).map((item) => [key, String(item)]));
-
-        return new URLSearchParams(entries).toString();
     }
 }

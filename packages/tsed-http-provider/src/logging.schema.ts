@@ -2,9 +2,8 @@ import { RedactionFieldOptionsSchema, RedactionSelectorSchema } from '@radoslavi
 import { z } from 'zod';
 
 /**
- * Headers redacted by default. Unlike inbound logging, an outbound request
- * carries credentials **this package itself injected** via the auth strategy, so
- * the safe default is to censor them rather than start from an empty list.
+ * Headers redacted by default: an outbound request carries credentials **this
+ * package itself injected** via the auth strategy.
  *
  * A bare selector takes no hyphen — hyphenated header names must use bracket
  * notation.
@@ -38,7 +37,7 @@ const HttpLogSectionsSchema = z.object({
     ),
     query: section(
         [],
-        'Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`.'
+        'Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`.'
     ),
     request: section([], 'Request body.'),
     response: section([], 'Response body.')

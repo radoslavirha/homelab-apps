@@ -20,7 +20,7 @@ A request goes controller → handler → service → repository or endpoint. Ma
 | `mappers/` | DTO ↔ model, always both directions | Extends `MappingUtils` from `@radoslavirha/utils`. Never uses a service or an endpoint |
 | `endpoints/<group>/` | Calls to one external API (`<Name>Endpoint.ts`), with `dto/` | DTOs in, DTOs out. Not an HTTP controller |
 | `storage/<group>/` | One backend and entity (`qr-mongo/`, `<Name>Repository.ts`), with `dto/` | DTOs in, DTOs out |
-| `providers/` | Hands a toolkit service its config (`LoggerProvider`, `HealthProvider`, `AuthProvider`) | Subclasses the service and declares its token again. Needed because a plain config object has no token to resolve |
+| `providers/` | Hands a toolkit service its config (`LoggerProvider`, `HealthProvider`, `AuthProvider`) | Subclasses the service and declares its token again. Without it `AuthenticationService` cannot be resolved, and `HealthCheckService` runs on its defaults and ignores the config |
 | `otel/` | `instrument.ts` and `telemetry.ts`, the names of all spans, tracers, jobs and attributes | No such name as a literal elsewhere |
 
 - Each of these classes has `@Scope(ProviderScope.SINGLETON)` where possible. Controllers are `@Controller`,

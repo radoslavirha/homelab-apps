@@ -1,12 +1,19 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { AuthStrategy, HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { BadGateway, BadRequest, Conflict, GatewayTimeout, NotFound, NotImplemented } from '@tsed/exceptions';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ExternalApi } from '../models/config/ExternalApi.enum.js';
+// registers the HttpProviderService override bound to this server's config
+import '../providers/HttpProviderProvider.js';
+import { ConfigService } from './ConfigService.js';
 import { UpstreamErrorService } from './UpstreamErrorService.js';
 
 /** As http-provider reports an upstream answer: a BadGateway whose origin is the Axios error. */
 const upstream = (status: number, data?: unknown): BadGateway => new BadGateway(
     `External API KNOWLEDGE_BASE_API responded with ${status}`,
-    Object.assign(new Error(`Request failed with status code ${status}`), { response: { status, data } })
+    Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status, data } })
 );
 
 /** The error body knowledge-base-api answers a stale version with. */
@@ -39,10 +46,23 @@ describe('UpstreamErrorService', () => {
     });
 
     describe('status (token request)', () => {
-        it('is undefined when the failed request was the token endpoint\'s, not the API\'s', () => {
-            const token = new BadGateway('responded with 400', Object.assign(new Error('x'), { config: { url: 'https://auth.test/token' }, response: { status: 400 } }));
+        it('is undefined when the failed request was the token endpoint\'s, not the API\'s', async () => {
+            expect.assertions(3);
+            const server = createServer((_request, response) => response.writeHead(400).end());
+            await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+            const { config } = PlatformTest.get<ConfigService>(ConfigService);
+            const api = config.externalApis.KNOWLEDGE_BASE_API;
+            if (api.auth?.strategy === AuthStrategy.TokenExchange) {
+                api.auth.request.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/token`;
+            }
+            const provider = await PlatformTest.invoke<HttpProviderService<ExternalApi>>(HttpProviderService, [{ token: ConfigService, use: { config } }]);
 
-            expect(errors.status(token)).toBeUndefined();
+            const error: unknown = await provider.get(ExternalApi.KnowledgeBaseApi).get('/documents').catch((reason: unknown) => reason);
+            await new Promise((resolve) => server.close(resolve));
+
+            expect((error as Error).message).toContain('responded with 400');
+            expect(errors.status(error)).toBeUndefined();
+            expect(errors.explained(error)).toBe(error);
         });
     });
 

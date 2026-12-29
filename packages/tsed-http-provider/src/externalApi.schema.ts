@@ -51,10 +51,10 @@ export const ExternalApiEntrySchema = HttpProviderEntrySchema.extend({
  *
  * @example
  * ```ts
- * enum ExternalApi { MiotSpec = 'miot-spec' }
+ * enum ExternalApi { Catalog = 'CATALOG' }
  *
  * export const ConfigSchema = BaseConfig.extend({
- *   externalApis: createExternalApisSchema(Object.values(ExternalApi)).optional()
+ *   externalApis: createExternalApisSchema(Object.values(ExternalApi))
  * });
  * ```
  */

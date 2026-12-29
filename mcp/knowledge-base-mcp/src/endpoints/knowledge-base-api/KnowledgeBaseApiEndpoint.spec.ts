@@ -47,7 +47,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
     let endpoint: KnowledgeBaseApiEndpoint;
     let get: ReturnType<typeof vi.spyOn>;
     let put: ReturnType<typeof vi.spyOn>;
-    let request: ReturnType<typeof vi.spyOn>;
+    let del: ReturnType<typeof vi.spyOn>;
 
     beforeEach(PlatformTest.create);
     beforeEach(() => {
@@ -55,7 +55,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
 
         get = vi.spyOn(client, 'get');
         put = vi.spyOn(client, 'put');
-        request = vi.spyOn(client, 'request');
+        del = vi.spyOn(client, 'delete');
         endpoint = PlatformTest.get<KnowledgeBaseApiEndpoint>(KnowledgeBaseApiEndpoint);
     });
     afterEach(PlatformTest.reset);
@@ -197,7 +197,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
 
         const response = await endpoint.impact(CommonUtils.buildModelStrict(DocumentsImpactQueryDTO, { kb: 'development', ids: ['a.md', 'c.md'], include: 'metadata' }));
 
-        expect(get).toHaveBeenCalledWith('/documents/impact?kb=development&id=a.md&id=c.md&include=metadata');
+        expect(get).toHaveBeenCalledWith('/documents/impact', { params: { kb: 'development', id: ['a.md', 'c.md'], include: 'metadata' } });
         expect(response).toBeInstanceOf(DocumentsImpactResponseDTO);
         expect(response.dependents).toEqual([dependent]);
     });
@@ -239,7 +239,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
     it('deletes a document with a body, which DELETE carries here, naming the user it is for in On-Behalf-Of, sent once', async () => {
         expect.assertions(3);
 
-        request.mockResolvedValue({ id: 'raw/a.md', commit: 'c3' });
+        del.mockResolvedValue({ id: 'raw/a.md', commit: 'c3' });
 
         const response = await endpoint.deleteDocument(CommonUtils.buildModelStrict(DocumentDeleteRequestDTO, {
             kb: 'development',
@@ -248,9 +248,7 @@ describe('KnowledgeBaseApiEndpoint', () => {
             reason: 'mistake'
         }), 'radoslav');
 
-        expect(request).toHaveBeenCalledWith({
-            method: 'DELETE',
-            url: '/documents',
+        expect(del).toHaveBeenCalledWith('/documents', {
             body: { kb: 'development', id: 'raw/a.md', version: 'b1', reason: 'mistake' },
             headers: { 'On-Behalf-Of': 'radoslav' },
             retry: false

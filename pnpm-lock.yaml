@@ -401,9 +401,6 @@ importers:
       ajv:
         specifier: catalog:tsed
         version: 8.20.0
-      axios:
-        specifier: 'catalog:'
-        version: 1.23.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
       body-parser:
         specifier: catalog:express
         version: 2.4.0(supports-color@5.5.0)
@@ -447,6 +444,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
+      axios:
+        specifier: 'catalog:'
+        version: 1.23.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
       axios-mock-adapter:
         specifier: ^2.1.0
         version: 2.1.0(axios@1.23.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0))
@@ -929,9 +929,9 @@ importers:
       '@radoslavirha/tsed-platform':
         specifier: 'catalog:'
         version: 8.0.2(e1778ee47c8648ff249357b09f424345)
-      '@radoslavirha/tsed-resilience':
+      '@radoslavirha/tsed-request-signal':
         specifier: workspace:*
-        version: link:../../packages/tsed-resilience
+        version: link:../../packages/tsed-request-signal
       '@radoslavirha/tsed-swagger':
         specifier: 'catalog:'
         version: 9.2.4(3ffa41e40a367d7d7bd978a5c029851c)
@@ -1734,15 +1734,27 @@ importers:
       '@radoslavirha/tsed-logger':
         specifier: 'catalog:'
         version: 0.8.6(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/platform-http@8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0))
+      '@radoslavirha/tsed-request-signal':
+        specifier: workspace:*
+        version: link:../tsed-request-signal
+      '@tsed/core':
+        specifier: catalog:tsed
+        version: 8.53.5
       '@tsed/di':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7)
       '@tsed/exceptions':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)
+      '@tsed/platform-express':
+        specifier: catalog:tsed
+        version: 8.53.5(6746423bdadc6def527ba40479862e54)
       '@tsed/platform-http':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/engines@8.53.5)(@tsed/logger@8.0.7)(@tsed/openspec@8.53.5)(@types/multer@2.3.0)
+      '@tsed/platform-params':
+        specifier: catalog:tsed
+        version: 8.53.5(@tsed/core@8.53.5)(@tsed/di@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/logger@8.0.7))(@tsed/exceptions@8.53.5(@tsed/core@8.53.5))(@tsed/json-mapper@8.53.5(@tsed/core@8.53.5)(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)))(@tsed/schema@8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5))
       '@tsed/schema':
         specifier: catalog:tsed
         version: 8.53.5(@tsed/core@8.53.5)(@tsed/hooks@8.53.5)(@tsed/openspec@8.53.5)
@@ -1859,7 +1871,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/tsed-resilience:
+  packages/tsed-request-signal:
     devDependencies:
       '@radoslavirha/config-eslint':
         specifier: 'catalog:'

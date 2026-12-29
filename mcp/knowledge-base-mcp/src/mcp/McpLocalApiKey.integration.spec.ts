@@ -1,5 +1,6 @@
 import { createServer, type IncomingHttpHeaders, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { AuthStrategy, ExternalApiEntrySchema } from '@radoslavirha/tsed-http-provider';
 import { ObjectUtils } from '@radoslavirha/utils';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
@@ -9,8 +10,6 @@ import { ConfigService } from '../services/ConfigService.js';
 import { TEST_KEY_SERVER, TEST_KEYS, TEST_PUBLIC_URL } from '../test/fixtures.js';
 import * as tools from '../tools/index.js';
 import { McpSettings } from './McpSettings.js';
-
-type Api = ConfigService['config']['externalApis']['KNOWLEDGE_BASE_API'];
 
 const MCP_HEADERS = { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' };
 const DOCUMENT = { id: 'notes/a-gotcha.md', content: '# A gotcha' };
@@ -52,9 +51,8 @@ describe('local-api-key MCP endpoint (integration)', () => {
 
         vi.spyOn(ConfigService.prototype, 'config', 'get').mockImplementation(function (this: ConfigService) {
             const value = original.call(this) as ConfigService['config'];
-            // http-provider's `api-key` strategy; its enum is not re-exported by tsed-http-provider.
-            const auth = { strategy: 'api-key', key: { source: 'value', value: UPSTREAM_KEY } } as Api['auth'];
-            const api: Api = { ...value.externalApis.KNOWLEDGE_BASE_API, baseURL, auth, resilience: undefined };
+            const auth = { strategy: AuthStrategy.ApiKey, key: { source: 'value', value: UPSTREAM_KEY } };
+            const api = ExternalApiEntrySchema.parse({ ...value.externalApis.KNOWLEDGE_BASE_API, baseURL, auth, resilience: undefined });
 
             return { ...value, mcpServers: MCP_SERVERS, externalApis: { KNOWLEDGE_BASE_API: api } };
         });

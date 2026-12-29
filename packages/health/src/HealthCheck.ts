@@ -32,8 +32,8 @@ export interface HealthCheck {
     readonly critical: boolean;
     /**
      * @param signal aborts at the per-check deadline. Honour it — an abandoned check
-     *   still holds its connection. Every I/O path in this repository already accepts an
-     *   `AbortSignal` (`ResiliencePolicy.execute`, mongoose `QueryOptions.signal`).
+     *   still holds its connection. Pass it on to whatever does the I/O, such as `fetch` or
+     *   mongoose's `QueryOptions.signal`.
      */
     check(signal: AbortSignal): Promise<HealthCheckResult> | HealthCheckResult;
 }

@@ -24,7 +24,7 @@ export type HttpResponseType = 'json' | 'text' | 'binary';
 /** Per-call options, independent of any HTTP library. */
 export interface HttpRequestOptions {
     headers?: Record<string, string>;
-    /** Query-string parameters. */
+    /** Query-string parameters. A list repeats its key: `{ id: ['a', 'b'] }` is sent as `id=a&id=b`. */
     params?: Record<string, unknown>;
     /** Cancels the call — e.g. a request-lifecycle signal. */
     signal?: AbortSignal;
@@ -71,7 +71,8 @@ export interface HttpClient {
     post<T = unknown>(url: string, body?: unknown, options?: HttpRequestOptions): Promise<T>;
     put<T = unknown>(url: string, body?: unknown, options?: HttpRequestOptions): Promise<T>;
     patch<T = unknown>(url: string, body?: unknown, options?: HttpRequestOptions): Promise<T>;
-    delete<T = unknown>(url: string, options?: HttpRequestOptions): Promise<T>;
+    /** A body goes into the options, since few APIs take one here. */
+    delete<T = unknown>(url: string, options?: HttpRequestOptions & Pick<HttpRequest, 'body'>): Promise<T>;
 
     /** Safe, body-carrying lookup — `GET` semantics with a request payload. */
     query<T = unknown>(url: string, body?: unknown, options?: HttpRequestOptions): Promise<T>;

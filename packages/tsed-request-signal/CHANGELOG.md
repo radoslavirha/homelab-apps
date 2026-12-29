@@ -1,4 +1,4 @@
-# @radoslavirha/tsed-resilience
+# @radoslavirha/tsed-request-signal
 
 ## 0.2.8
 

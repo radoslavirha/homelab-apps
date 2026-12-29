@@ -45,7 +45,7 @@ export class AxiosHttpClient implements HttpClient {
         return this.request<T>({ ...options, method: 'PATCH', url, body });
     }
 
-    public delete<T = unknown>(url: string, options?: HttpRequestOptions): Promise<T> {
+    public delete<T = unknown>(url: string, options?: HttpRequestOptions & Pick<HttpRequest, 'body'>): Promise<T> {
         return this.request<T>({ ...options, method: 'DELETE', url });
     }
 

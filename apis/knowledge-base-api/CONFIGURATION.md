@@ -776,7 +776,7 @@ Give exactly one of the shapes below.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA.resilience.timeout` | object |  |  | Per-attempt timeout. Omit to disable. |
-| `externalApis.OLLAMA.resilience.timeout.ms` | integer (≥ 0) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
+| `externalApis.OLLAMA.resilience.timeout.ms` | integer (≥ 1, ≤ 2147483647) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
 
 </blockquote>
 </details>
@@ -789,7 +789,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA.resilience.retry` | object |  |  | Retry policy. Omit to disable. Retries wrap the circuit breaker and the timeout, so each attempt gets its own timeout. |
 | `externalApis.OLLAMA.resilience.retry.count` | integer (≥ 0) |  | `0` | Additional attempts after the first one. `0` disables retry. |
-| `externalApis.OLLAMA.resilience.retry.backoffMs` | integer (≥ 0) |  | `250` | Constant delay between attempts, in ms. |
+| `externalApis.OLLAMA.resilience.retry.backoffMs` | integer (≥ 0, ≤ 2147483647) |  | `250` | Constant delay between attempts, in ms. |
 
 </blockquote>
 </details>
@@ -821,7 +821,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 | `externalApis.OLLAMA.logging.headers` | object |  |  | Request headers. The names of the transport headers the auth config sends are always added to `redactPaths`. |
-| `externalApis.OLLAMA.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.OLLAMA.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.OLLAMA.logging.request` | object |  |  | Request body. |
 | `externalApis.OLLAMA.logging.response` | object |  |  | Response body. |
 | `externalApis.OLLAMA.logging.enabled` | boolean |  | `true` | Log outbound requests. `false` turns the logging off entirely. |
@@ -841,12 +841,12 @@ Give exactly one of the shapes below.
 </details>
 
 <details>
-<summary><code>externalApis.OLLAMA.logging.query</code> — Query parameters. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
+<summary><code>externalApis.OLLAMA.logging.query</code> — Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `externalApis.OLLAMA.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.OLLAMA.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.OLLAMA.logging.query.enabled` | boolean |  | `false` | Log this section. Off unless switched on. |
 | `externalApis.OLLAMA.logging.query.redactPaths` | array of string (non-empty) |  | `[]` | Selectors of the values to censor before logging: `token` (root key), `user.password` (nested path), `items.*.token` (wildcard), `["x-api-key"]` (bracket form, required for a name with a hyphen). |
 
@@ -1521,7 +1521,7 @@ Give exactly one of the shapes below.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA_SEARCH.resilience.timeout` | object |  |  | Per-attempt timeout. Omit to disable. |
-| `externalApis.OLLAMA_SEARCH.resilience.timeout.ms` | integer (≥ 0) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
+| `externalApis.OLLAMA_SEARCH.resilience.timeout.ms` | integer (≥ 1, ≤ 2147483647) |  | `5000` | Time limit for one attempt, in ms. When it runs out the attempt is aborted through its AbortSignal and rejects. |
 
 </blockquote>
 </details>
@@ -1534,7 +1534,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA_SEARCH.resilience.retry` | object |  |  | Retry policy. Omit to disable. Retries wrap the circuit breaker and the timeout, so each attempt gets its own timeout. |
 | `externalApis.OLLAMA_SEARCH.resilience.retry.count` | integer (≥ 0) |  | `0` | Additional attempts after the first one. `0` disables retry. |
-| `externalApis.OLLAMA_SEARCH.resilience.retry.backoffMs` | integer (≥ 0) |  | `250` | Constant delay between attempts, in ms. |
+| `externalApis.OLLAMA_SEARCH.resilience.retry.backoffMs` | integer (≥ 0, ≤ 2147483647) |  | `250` | Constant delay between attempts, in ms. |
 
 </blockquote>
 </details>
@@ -1566,7 +1566,7 @@ Give exactly one of the shapes below.
 | --- | --- | --- | --- | --- |
 | `externalApis.OLLAMA_SEARCH.logging` | object |  | `{"enabled":true,"headers":{"enabled":false,"redactPaths":[]},"query":{"enabled":false,"redactPaths":[]},"request":{"enabled":false,"redactPaths":[]},"response":{"enabled":false,"redactPaths":[]},"stack":false}` | Outbound request logging. Metadata only by default; each payload section is opt-in and redacted before it reaches the logger. |
 | `externalApis.OLLAMA_SEARCH.logging.headers` | object |  |  | Request headers. The names of the transport headers the auth config sends are always added to `redactPaths`. |
-| `externalApis.OLLAMA_SEARCH.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.OLLAMA_SEARCH.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.OLLAMA_SEARCH.logging.request` | object |  |  | Request body. |
 | `externalApis.OLLAMA_SEARCH.logging.response` | object |  |  | Response body. |
 | `externalApis.OLLAMA_SEARCH.logging.enabled` | boolean |  | `true` | Log outbound requests. `false` turns the logging off entirely. |
@@ -1586,12 +1586,12 @@ Give exactly one of the shapes below.
 </details>
 
 <details>
-<summary><code>externalApis.OLLAMA_SEARCH.logging.query</code> — Query parameters. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
+<summary><code>externalApis.OLLAMA_SEARCH.logging.query</code> — Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to <code>redactPaths</code>.</summary>
 <blockquote>
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `externalApis.OLLAMA_SEARCH.logging.query` | object |  |  | Query parameters. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
+| `externalApis.OLLAMA_SEARCH.logging.query` | object |  |  | Query parameters, also those written into the path. The names of the transport query parameters the auth config sends are always added to `redactPaths`. |
 | `externalApis.OLLAMA_SEARCH.logging.query.enabled` | boolean |  | `false` | Log this section. Off unless switched on. |
 | `externalApis.OLLAMA_SEARCH.logging.query.redactPaths` | array of string (non-empty) |  | `[]` | Selectors of the values to censor before logging: `token` (root key), `user.password` (nested path), `items.*.token` (wildcard), `["x-api-key"]` (bracket form, required for a name with a hyphen). |
 

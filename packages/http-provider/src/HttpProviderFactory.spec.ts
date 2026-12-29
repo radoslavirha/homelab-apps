@@ -1,4 +1,4 @@
-import { type AxiosAdapter, type AxiosInstance } from 'axios';
+import axios, { type AxiosAdapter, type AxiosInstance } from 'axios';
 import AxiosMockAdapter from 'axios-mock-adapter';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingHttpHeaders, type RequestListener, type Server } from 'node:http';
@@ -51,6 +51,20 @@ describe('HttpProviderFactory', () => {
         });
         const instance = factory.get('my-api');
         expect(instance.baseURL).toBe('http://my-api.example.com');
+    });
+
+    it('repeats the key of a list parameter', async () => {
+        expect.assertions(1);
+        const client = new HttpProviderFactory({
+            'my-api': { baseURL: 'http://my-api.example.com' }
+        }).get('my-api');
+        const mock = new MockAdapter(transport(client));
+        mock.onGet('/things').reply(200, {});
+
+        await client.get('/things', { params: { id: ['a', 'b'], page: 2 } });
+
+        expect(transport(client).getUri(mock.history['get']?.[0])).toBe('http://my-api.example.com/things?id=a&id=b&page=2');
+        mock.restore();
     });
 
     describe('degraded()', () => {
@@ -352,6 +366,7 @@ describe('HttpProviderFactory', () => {
         });
 
         it('does not retry a second 401 (no infinite loop)', async () => {
+            expect.assertions(2);
             vi.mocked(readFile).mockResolvedValue('token' as never);
 
             const factory = new HttpProviderFactory({
@@ -370,7 +385,8 @@ describe('HttpProviderFactory', () => {
             const mock = new MockAdapter(transport(instance));
             mock.onGet('/secure').reply(401);
 
-            await expect(instance.get('/secure')).rejects.toThrow();
+            await expect(instance.get('/secure')).rejects.toThrow('401');
+            expect(mock.history['get']).toHaveLength(2);
             mock.restore();
         });
 
@@ -852,6 +868,7 @@ describe('HttpProviderFactory', () => {
         });
 
         it('aborts the request when the caller signal aborts', async () => {
+            expect.assertions(1);
             const factory = new HttpProviderFactory({
                 'api': {
                     baseURL: 'http://api.example.com',
@@ -866,7 +883,7 @@ describe('HttpProviderFactory', () => {
             const pending = instance.get('/hang', { signal: controller.signal });
             controller.abort();
 
-            await expect(pending).rejects.toBeDefined();
+            await expect(pending).rejects.toSatisfy(axios.isCancel);
             mock.restore();
         });
 

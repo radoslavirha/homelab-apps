@@ -64,6 +64,18 @@ describe('JwtSelfSignedStrategy', () => {
         expect(importPKCS8).toHaveBeenCalledWith('-----BEGIN PRIVATE KEY-----', 'RS256');
     });
 
+    it('imports the private key for ES256 and names the algorithm in the header', async () => {
+        expect.assertions(2);
+        vi.mocked(readFile).mockResolvedValue('-----BEGIN PRIVATE KEY-----' as never);
+        const strategy = new JwtSelfSignedStrategy({ ...RS256_FILE_CONFIG, algorithm: 'ES256' });
+
+        await strategy.getCredentials();
+
+        const jwt = vi.mocked(SignJWT).mock.results[0]?.value as InstanceType<typeof SignJWT>;
+        expect(importPKCS8).toHaveBeenCalledWith('-----BEGIN PRIVATE KEY-----', 'ES256');
+        expect(jwt.setProtectedHeader).toHaveBeenCalledWith({ alg: 'ES256' });
+    });
+
     it('uses inline key value for HS256 without reading a file', async () => {
         const strategy = new JwtSelfSignedStrategy(HS256_VALUE_CONFIG);
         await strategy.getCredentials();

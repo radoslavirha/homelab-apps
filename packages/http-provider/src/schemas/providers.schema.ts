@@ -14,7 +14,7 @@ export const HttpProvidersConfigSchema = z.record(z.string(), HttpProviderEntryS
  *
  * @example
  * ```ts
- * enum ExternalApi { QRManager = 'QR_MANAGER', MiotSpec = 'MIOT_SPEC' }
+ * enum ExternalApi { Orders = 'ORDERS', Billing = 'BILLING' }
  * const ProvidersSchema = createProvidersSchema(Object.values(ExternalApi));
  * const ConfigSchema = BaseConfig.extend({
  *   http: z.object({ providers: ProvidersSchema }).optional()

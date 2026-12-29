@@ -70,6 +70,15 @@ describe('AxiosHttpClient', () => {
             await expect(client.delete('/things/1')).resolves.toEqual({ deleted: true });
         });
 
+        it('delete sends the body given in its options', async () => {
+            expect.assertions(1);
+            mock.onDelete('/things').reply(200, {});
+
+            await client.delete('/things', { body: { id: 1 } });
+
+            expect(JSON.parse(String(mock.history['delete']?.[0]?.data))).toEqual({ id: 1 });
+        });
+
         it('defaults to GET for a bare request', async () => {
             expect.assertions(1);
             mock.onGet('/things').reply(200, {});
@@ -118,7 +127,7 @@ describe('AxiosHttpClient', () => {
             controller.abort();
             mock.onGet('/slow').reply(200, {});
 
-            await expect(client.get('/slow', { signal: controller.signal })).rejects.toBeDefined();
+            await expect(client.get('/slow', { signal: controller.signal })).rejects.toSatisfy(axios.isCancel);
         });
 
         it('omits options that were not provided', async () => {

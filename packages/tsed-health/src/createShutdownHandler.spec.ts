@@ -155,6 +155,19 @@ describe('createShutdownHandler', () => {
         expect(onHardDeadline.mock.calls[0][0]).toBeGreaterThanOrEqual(19);
     });
 
+    it('Should end the process with 1 at the deadline unless the app says otherwise', async () => {
+        expect.assertions(1);
+        const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+
+        await createShutdownHandler(
+            { stop: () => new Promise<void>((resolve) => setTimeout(resolve, 80)) },
+            { drainDelayMs: 0, hardDeadlineMs: 20 }
+        )();
+
+        expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+        exit.mockRestore();
+    });
+
     it('Should NOT call onHardDeadline when shutdown finishes in time', async () => {
         const onHardDeadline = vi.fn();
 
