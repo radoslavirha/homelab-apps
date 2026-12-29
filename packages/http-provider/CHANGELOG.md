@@ -1,5 +1,16 @@
 # @radoslavirha/http-provider
 
+## 0.8.0
+
+### Minor Changes
+
+- [#681](https://github.com/radoslavirha/homelab-apps/pull/681) [`d0cad86`](https://github.com/radoslavirha/homelab-apps/commit/d0cad86cd195f2297435de3b1c5641cb795d8456) Thanks [@radoslavirha](https://github.com/radoslavirha)! - A list in `params` repeats its key (`id=a&id=b`) and is no longer sent as `id[]=a`, which Ts.ED APIs do not read. `delete` takes a `body` in its options, and `@radoslavirha/tsed-http-provider` exports `AuthStrategy`.
+
+### Patch Changes
+
+- Updated dependencies [[`d0cad86`](https://github.com/radoslavirha/homelab-apps/commit/d0cad86cd195f2297435de3b1c5641cb795d8456)]:
+  - @radoslavirha/resilience@0.4.0
+
 ## 0.7.1
 
 ### Patch Changes

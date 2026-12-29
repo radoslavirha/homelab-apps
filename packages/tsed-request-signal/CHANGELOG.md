@@ -1,5 +1,11 @@
 # @radoslavirha/tsed-request-signal
 
+## 0.3.0
+
+### Minor Changes
+
+- [#681](https://github.com/radoslavirha/homelab-apps/pull/681) [`d0cad86`](https://github.com/radoslavirha/homelab-apps/commit/d0cad86cd195f2297435de3b1c5641cb795d8456) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The package has a new name that says what it does. It never used `@radoslavirha/resilience`; its exports are the same.
+
 ## 0.2.8
 
 ### Patch Changes
