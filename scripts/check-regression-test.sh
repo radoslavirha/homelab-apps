@@ -21,8 +21,8 @@
 #
 # Environment:
 #   BASE=<commit>    compare against this commit instead of the merge base
-#   ALLOW_NO_TEST=1  source changes without a changed spec are accepted
-#                    (CI sets it from the `no-regression-test` label)
+#   ALLOW_NO_TEST=1  nothing has to be proven, for a change that no new test
+#                    could show (CI sets it from the `no-regression-test` label)
 #   DEBUG=1          keep the Vitest reports and logs
 #
 # Exit status: 0 when proven or nothing to check, 1 otherwise. A report goes
@@ -90,11 +90,11 @@ if (( ${#sources[@]} == 0 )); then
     report "⏭️ Nothing to check: no source changes."
     exit 0
 fi
+if [[ "${ALLOW_NO_TEST:-0}" == 1 ]]; then
+    report "⏭️ No proof is due: the pull request has the label \`no-regression-test\`."
+    exit 0
+fi
 if (( ${#specs[@]} == 0 )); then
-    if [[ "${ALLOW_NO_TEST:-0}" == 1 ]]; then
-        report "⏭️ Source changed without a spec; accepted by \`no-regression-test\`."
-        exit 0
-    fi
     fail "Source changed, but no spec was added or changed. Add a regression test, or label the PR \`no-regression-test\` if none is needed."
 fi
 

@@ -48,8 +48,8 @@ behind=''
 
 while read -r pull; do
   [ -n "$pull" ] || continue
-  IFS=$'\t' read -r number base commit merge_base verdict sensitive repairs owned busy < <(
-    jq -r '[.number, .base, .commit, .mergeBase, .verdict, .sensitive, .repairs, .owned, .busy] | @tsv' <<<"$pull")
+  IFS=$'\t' read -r number base commit merge_base verdict sensitive repairs owned debt busy < <(
+    jq -r '[.number, .base, .commit, .mergeBase, .verdict, .sensitive, .repairs, .owned, .debt, .busy] | @tsv' <<<"$pull")
   labels=()
   while IFS= read -r label; do labels+=("$label"); done < <(jq -r '.labels[]' <<<"$pull")
 
@@ -114,7 +114,7 @@ while read -r pull; do
     continue
   fi
 
-  reasons=$("$scripts/merge-rules.sh" "$merge_base" "$commit" "$owned" "${labels[@]}")
+  reasons=$("$scripts/merge-rules.sh" "$merge_base" "$commit" "$owned" "$debt" "${labels[@]}")
   if [ -n "$reasons" ] || [ "$sensitive" != no ]; then
     # The verdict comment names the reasons.
     wait_for_owner

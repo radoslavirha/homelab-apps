@@ -15,7 +15,7 @@ Read AGENTS.md first and follow it. Before changing code that uses a
 `/tmp/toolkit-hub/**/.apm/skills/<skill>/SKILL.md`.
 
 # 0. Budget
-The owner reviews at most about 3 agent PRs a day, opened overnight. The Budget section at the
+As long as the owner merges every agent PR, about 3 a night are enough. The Budget section at the
 end of this prompt gives today's mode:
 - `normal` or `owner` — work as below. No Budget section (a run the owner
   started, e.g. through feedback) means `owner`.
@@ -29,7 +29,8 @@ end of this prompt gives today's mode:
 
 # 1. Pick an issue
 Two kinds of issue are in scope:
-- `agent-found` — filed by a finder, in the finder format, with a failing test.
+- `agent-found` — filed by a finder, in the finder format, with a failing test. With the label
+  `debt` too, it is small debt instead of a bug: see "Debt" at the end.
 - `agent-todo` — filed or approved by the owner. Free-form: a bug or a small
   feature, usually without a test, severity or location. Only collaborators can
   apply labels, so the label itself is the owner's approval.
@@ -50,8 +51,8 @@ Exceptions, also candidates:
   completed AND whose fix is released — see "Upstream released" below
 Order: `agent-todo` issues first, oldest first — the owner asked for them. Then
 `agent-found` issues by the `## Severity` section (critical > high > medium >
-low), then oldest first. Take the first one. If there are no candidates, stop
-and say so.
+low), then oldest first, and the ones with the label `debt` last. Take the first one.
+If there are no candidates, stop and say so.
 The top-level directory of the file in `## Location` (`apis/`, `mcp/`,
 `packages/`, `ui/`) tells you which area rules below apply; for an `agent-todo` issue, work
 out the member from its description.
@@ -104,8 +105,9 @@ test, handle it like the stop case in step 4.
 
 # 4. Fix
 Make the smallest change that makes the test pass. Fix the root cause, not the
-symptom. No unrelated refactors, renames or formatting changes. A feature must
-stay additive. Never edit .github/claude/ or .github/workflows/.
+symptom, in every member that it needs. No unrelated refactors, renames or
+formatting changes. A feature must stay additive. Never edit .github/claude/ or
+.github/workflows/.
 Don't edit AGENTS.md unless the owner explicitly asks for it.
 - Configuration changes must stay backward compatible (AGENTS.md → "Configuration
   backward compatibility"): additive only, no removed or renamed keys.
@@ -125,8 +127,6 @@ Stop instead — comment on the issue with your analysis and options, replace
 `agent-in-progress` with `agent-needs-human`, and open no PR — if any of these hold:
 - the right fix is ambiguous or needs a breaking change (including a change to a
   package's exported API)
-- it touches more than one workspace member (a dependency bump from "Upstream
-  released" may touch several)
 - it touches packages/ui-auth or a UI's auth wiring: those changes must be verified
   in a real browser against the real IdP (`.apm/skills/verifying-auth-in-browser`),
   which this environment can't do. Once the owner has answered and you do resolve it,
@@ -143,7 +143,7 @@ First decide whether the fix **needs E2E** — see "Needs E2E" below. Unit tests
 required either way; E2E is verification on top of them, done later by an agent that has
 `claude-e2e` and a browser. The label only marks the PR for it — it never replaces a stop in step 4.
 
-Check what CI checks for the member you changed — lint, build and test:
+Check what CI checks for each member you changed — lint, build and test:
 - Area `apis`, `mcp` or `ui`:
     pnpm --filter ./<member-path> lint
     pnpm --filter ./<member-path> build
@@ -234,6 +234,29 @@ Then comment on the issue with the PR link (and, for `needs-e2e`, that the fix a
 issue — merging the PR closes it.
 If the issue has an `## Origin` section pointing to an issue in another repo,
 also comment the PR link there.
+
+# Debt
+An issue with the label `debt` is no bug: a session of the owner found code or docs that go
+against a rule of the repository. The steps above hold, except for this:
+- **Reproduce:** nothing fails, so write no test. Look at every place the issue names. If none is
+  as it says any more, go on as for a bug that you cannot reproduce.
+- **Fix:** do what the issue asks, in every place and every member it means, and nothing else.
+  What the code does stays the same.
+- **Verify:** the tests that exist are the proof. Adapt them to a new name or import, never what
+  they expect. No regression test is due: put the label `no-regression-test` on the PR instead of
+  running `scripts/check-regression-test.sh`.
+- **Changeset:** `patch` for each member whose shipped code changed. None when only tests or docs
+  did.
+- **Commit and PR:** the type is `refactor`, `style`, `docs`, `test` or `chore`. The Background
+  names the rule, and why nothing behaves differently.
+
+When a command can make the whole change, normally `pnpm lint:fix` after an edit of the lint rule,
+let it, and change nothing of its output by hand. The Background names that edit and the command:
+the reviewer repeats both and compares. Its output may touch auth and device code: the two stops for
+them do not hold for it, and it needs no E2E.
+
+Stop as in step 4 when it needs a decision, would change behaviour, or is about auth or security.
+Never set or remove the label `debt` yourself: what counts as debt is not for you to say.
 
 # Finish
 End with a short summary: area, issue picked and why, root cause, PR link, whether it

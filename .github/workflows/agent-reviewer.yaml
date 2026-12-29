@@ -46,6 +46,7 @@ jobs:
       commit: ${{ steps.pick.outputs.commit }}
       patch: ${{ steps.pick.outputs.patch }}
       owned: ${{ steps.pick.outputs.owned }}
+      debt: ${{ steps.pick.outputs.debt }}
       began: ${{ steps.pick.outputs.began }}
       red: ${{ steps.pick.outputs.red }}
     steps:
@@ -204,6 +205,7 @@ jobs:
           COMMIT: ${{ needs.pick.outputs.commit }}
           PATCH: ${{ needs.pick.outputs.patch }}
           OWNED: ${{ needs.pick.outputs.owned }}
+          DEBT: ${{ needs.pick.outputs.debt }}
           BEGAN: ${{ needs.pick.outputs.began }}
           MODE: ${{ (vars.AGENT_MERGE == 'on' || needs.pick.outputs.into == 'agent-test') && 'on' || 'trial' }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -211,7 +213,7 @@ jobs:
           git fetch --quiet origin "$COMMIT"
           labels=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')
           mapfile -t labels <<<"$labels"
-          reasons=$(.github/actions/agent-setup/merge-rules.sh "$BASE" "$COMMIT" "$OWNED" "${labels[@]}")
+          reasons=$(.github/actions/agent-setup/merge-rules.sh "$BASE" "$COMMIT" "$OWNED" "$DEBT" "${labels[@]}")
           body=$(.github/actions/agent-setup/review-comment.sh "$COMMIT" "$PATCH" "$BEGAN" "$RUN" "$MODE" "$reasons" <<<"$ANSWER")
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$body"

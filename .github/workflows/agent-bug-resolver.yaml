@@ -47,17 +47,20 @@ jobs:
           permission-pull-requests: write
           permission-checks: read
           permission-actions: read
-      # At most 3 agent PRs a night, up to 5 when the extra ones are tiny.
-      # Runs the owner starts (agent-todo label, manual dispatch) aren't capped.
+      # As long as the owner merges them all: at most 3 agent PRs a night, up to 5
+      # when the extra ones are tiny. Runs the owner starts (agent-todo label,
+      # manual dispatch) aren't capped.
       - name: Check daily PR budget
         id: budget
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           EVENT: ${{ github.event_name }}
+          AGENT_MERGE: ${{ vars.AGENT_MERGE }}
         run: |
           opened=$(gh pr list -R "$GITHUB_REPOSITORY" --label agent-pr --state all \
             --search "created:>=$(date -u -d '12 hours ago' +%FT%TZ)" --json number --jq length)
           if [ "$EVENT" != schedule ]; then mode=owner
+          elif [ "$AGENT_MERGE" = on ]; then mode=normal
           elif [ "$opened" -ge 5 ]; then mode=skip
           elif [ "$opened" -ge 3 ]; then mode=tiny
           else mode=normal; fi
