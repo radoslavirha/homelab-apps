@@ -204,6 +204,7 @@ describe('createResiliencePolicy', () => {
         });
 
         it('waits for the backoff before the next attempt', async () => {
+            expect.assertions(3);
             vi.useFakeTimers();
             onTestFinished(() => {
                 vi.useRealTimers();
