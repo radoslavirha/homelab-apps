@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-29T12:05:33.128748+00:00'
+generated_at: '2026-12-29T13:20:35.975535+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -257,7 +257,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:b9206a9a248b2b85d695e60519d0597673103ead68bf2908a76f932d8871bb70
+  content_hash: sha256:c007bb47f1e5d4856afdfde09396e6d362a55b792acfed0990b1fcddabf6cf12
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/reference/dockerfile.md
@@ -266,7 +266,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:f7bb185f221038d159bbad2ee244abb62e63456a4edf99f2d6e2379546e87717
+  content_hash: sha256:e7486999e22dd961117fa10275fe77ce4c03875f1490c0620863f8afac2b7298
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/reference/package.md
@@ -801,8 +801,8 @@ local_deployed_file_hashes:
   .claude/rules/typescript.md: sha256:49953f3698042f08f01e8830e6d93aa7caa5708e918ffc1cd4043a19a82523a5
   .claude/rules/ui-design.md: sha256:a46bfb45beb3b1cd50f845524001447010e3f2f9759c00f22dfc2251f1393b1a
   .claude/skills/adding-a-workspace-member/SKILL.md: sha256:e6a286bbfb316c7471d0be313b28415308f0e492f7d84e9e9aa7bfb17704c47b
-  .claude/skills/adding-a-workspace-member/reference/api.md: sha256:b9206a9a248b2b85d695e60519d0597673103ead68bf2908a76f932d8871bb70
-  .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:f7bb185f221038d159bbad2ee244abb62e63456a4edf99f2d6e2379546e87717
+  .claude/skills/adding-a-workspace-member/reference/api.md: sha256:c007bb47f1e5d4856afdfde09396e6d362a55b792acfed0990b1fcddabf6cf12
+  .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:e7486999e22dd961117fa10275fe77ce4c03875f1490c0620863f8afac2b7298
   .claude/skills/adding-a-workspace-member/reference/package.md: sha256:b00d7c3900bd06a37651b168eb4b3c8141be608680d59f4cb7ac18aaa389c3bf
   .claude/skills/adding-a-workspace-member/reference/ui.md: sha256:74c8aafe05486bdbb93ef0d1e25ff26a32a1f153938f4a2f81d3a996ad25a484
   .claude/skills/adding-a-workspace-member/scripts/check-member.sh: sha256:302b588ee5f6d5554e1f0f911d9ee3ad61c0afff4fe9cc45ec4de4e4cb029dde

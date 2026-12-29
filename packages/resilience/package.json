@@ -33,14 +33,13 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@radoslavirha/config-typescript": "catalog:",
         "cockatiel": "catalog:",
-        "typescript": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@tsed/testcontainers-mongo": "catalog:tsed",
         "@types/node": "catalog:",
@@ -48,6 +47,7 @@
         "eslint": "catalog:",
         "mongoose": "catalog:",
         "tsdown": "catalog:",
+        "typescript": "catalog:",
         "typescript-eslint": "catalog:",
         "vitest": "catalog:"
     }
