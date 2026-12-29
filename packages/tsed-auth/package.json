@@ -34,9 +34,7 @@
     },
     "dependencies": {
         "@radoslavirha/auth": "workspace:*",
-        "@radoslavirha/config-typescript": "catalog:",
-        "@radoslavirha/utils": "catalog:",
-        "typescript": "catalog:"
+        "@radoslavirha/utils": "catalog:"
     },
     "peerDependencies": {
         "@tsed/core": "catalog:tsed",
@@ -50,6 +48,7 @@
     "devDependencies": {
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@radoslavirha/tsed-swagger": "catalog:",
         "@tsed/core": "catalog:tsed",
@@ -66,6 +65,7 @@
         "eslint": "catalog:",
         "supertest": "catalog:",
         "tsdown": "catalog:",
+        "typescript": "catalog:",
         "typescript-eslint": "catalog:",
         "vitest": "catalog:"
     },

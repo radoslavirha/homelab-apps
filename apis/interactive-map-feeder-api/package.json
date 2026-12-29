@@ -19,7 +19,6 @@
   "dependencies": {
     "@opentelemetry/api": "catalog:otel",
     "@radoslavirha/auth": "workspace:*",
-    "@radoslavirha/config-typescript": "catalog:",
     "@radoslavirha/otel": "workspace:*",
     "@radoslavirha/tsed-auth": "workspace:*",
     "@radoslavirha/tsed-common": "catalog:",
@@ -60,6 +59,7 @@
     "@oxc-node/core": "catalog:",
     "@radoslavirha/config-eslint": "catalog:",
     "@radoslavirha/config-tsdown": "catalog:",
+    "@radoslavirha/config-typescript": "catalog:",
     "@radoslavirha/config-vitest": "catalog:",
     "@types/compression": "catalog:express",
     "@types/cookie-parser": "catalog:express",

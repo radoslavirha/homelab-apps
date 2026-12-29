@@ -15,7 +15,7 @@ Copy the two `qr-manager-api` stages (`build-<name>` from `deps`, then `<name>` 
 | `CMD` keeps `--import /home/app/dist/otel/instrument.js` | Dropping it silently removes every trace and every `trace_id` from logs. Nothing fails; the data just stops. |
 | Never add `USER`, `WORKDIR` or `ENV NODE_ENV` to an app stage | `runtime-base` sets all three (`USER 65532`, `/home/app`, production). Re-declaring them is how they drift apart. |
 | `COPY --from=build-<app> --chown=65532:65532` | Without the chown the files land as root. 65532 is distroless's `nonroot`; the homelab values pin the same UID. |
-| Build-only packages (`typescript`, `tsdown`, `@oxc-node/core`) in `devDependencies` | `pnpm deploy --prod` copies `dependencies` into the image. A compiler there is shipped, not used. |
+| Build-only packages (`typescript`, `@radoslavirha/config-typescript`, `tsdown`, `@oxc-node/core`) in `devDependencies` | `pnpm deploy --prod` copies `dependencies` into the image. A compiler there is shipped, not used. |
 | `tsdown.config.ts` keeps specs and `src/test/` out of `entry`, and sets no `sourcemap` | Otherwise `dist/` ships compiled tests and source maps. |
 | `tsdown.config.ts` keeps `fixedExtension: false` | tsdown writes `.mjs` by default, and `CMD` names `.js` files. |
 | The npm token arrives only as `--mount=type=secret,id=npmrc` | An `ARG` or `ENV` token is readable forever in `docker history`. |

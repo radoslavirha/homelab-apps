@@ -33,17 +33,16 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/http-provider": "workspace:*",
         "@radoslavirha/redaction": "catalog:",
         "@radoslavirha/resilience": "workspace:*",
         "@radoslavirha/utils": "catalog:",
-        "typescript": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@radoslavirha/tsed-logger": "catalog:",
         "@tsed/di": "catalog:tsed",
@@ -57,6 +56,7 @@
         "eslint": "catalog:",
         "tsdown": "catalog:",
         "tslib": "catalog:",
+        "typescript": "catalog:",
         "typescript-eslint": "catalog:",
         "vitest": "catalog:"
     },

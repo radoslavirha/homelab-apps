@@ -33,18 +33,18 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@radoslavirha/config-typescript": "catalog:",
-        "@radoslavirha/utils": "catalog:",
-        "typescript": "catalog:"
+        "@radoslavirha/utils": "catalog:"
     },
     "devDependencies": {
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",
+        "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
         "@types/node": "catalog:",
         "@vitest/coverage-v8": "catalog:",
         "eslint": "catalog:",
         "tsdown": "catalog:",
+        "typescript": "catalog:",
         "typescript-eslint": "catalog:",
         "vitest": "catalog:"
     }
