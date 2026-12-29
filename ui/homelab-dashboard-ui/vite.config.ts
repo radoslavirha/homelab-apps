@@ -5,8 +5,8 @@ import react from '@vitejs/plugin-react';
 // the root path, so no sub-path prefix is needed.
 export default defineConfig(({ mode }) => {
     // UNIFI_HOST and UNIFI_API_KEY come from a gitignored .env.local, never
-    // from public/config.json — that file is committed and must never carry a
-    // credential again. The third argument is '' so the vars are picked up
+    // from public/config.json — the browser can read that file, so it must never
+    // carry a credential. The third argument is '' so the vars are picked up
     // without a VITE_ prefix: they are for this config, not for the bundle.
     const env = loadEnv(mode, process.cwd(), '');
 

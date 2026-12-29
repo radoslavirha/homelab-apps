@@ -14,7 +14,7 @@ export type AuthClient = UserManager | UnauthenticatedAuthClient | LocalApiKeyAu
  * Authentik sets `X-Frame-Options: DENY` on every response, verified in a real
  * browser on 2026-09-05:
  *
- *     Refused to display 'https://auth.irha.cz/' in a frame because it set
+ *     Refused to display 'https://auth.example.com/' in a frame because it set
  *     'X-Frame-Options' to 'deny'.
  *
  * A 302 passes through a frame unblocked, so the hidden-iframe strategy appears

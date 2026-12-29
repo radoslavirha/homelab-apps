@@ -42,7 +42,7 @@ This area — React SPAs:
 - tokens stored or sent unsafely; protected routes reachable without login
 - XSS: unescaped HTML, `dangerouslySetInnerHTML`, user input in URLs
 - API client errors swallowed or shown as success; loading states that never end
-- runtime config (`public/config.json`) read wrongly or too late
+- runtime config (`config.json`, example in `public/config.example.json`) read wrongly or too late
 
 # 3. Deduplicate before filing
 Search issues and PRs in radoslavirha/homelab-apps, open AND closed, by file path

@@ -13,6 +13,9 @@ pnpm install
 # The shared packages the UI imports. Again after a change in packages/.
 pnpm --filter="qr-manager-ui^..." build
 
+# Once per clone, because Git ignores the copy. Put your identity provider's address into auth.issuer.
+cp -n ui/qr-manager-ui/public/config.example.json ui/qr-manager-ui/public/config.json
+
 pnpm --filter=qr-manager-ui dev      # http://localhost:5173
 ```
 

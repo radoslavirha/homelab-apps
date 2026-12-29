@@ -27,8 +27,17 @@ pnpm install
 pnpm --filter="qr-manager-api^..." --filter="qr-manager-ui^..." build
 ```
 
-`apis/qr-manager-api/config/localhost.json` is not in git, and the API refuses to start without it. **Keep the file when it
-exists.** Otherwise write it. The issuer and client come from the UI's own configuration, so a login there is accepted here:
+The configuration of both apps is not in git. **Keep a file that exists.** Otherwise write it, the UI's first: its example
+gets the address of the identity provider, which `claude-e2e idp` prints (`~/.local/bin/claude-e2e`). Without that helper,
+copy the example and put the address into `auth.issuer` by hand.
+
+```bash
+[ -f ui/qr-manager-ui/public/config.json ] || { idp=$(claude-e2e idp) && jq --arg idp "$idp" \
+  '.auth.issuer |= sub("^https://[^/]+"; $idp)' \
+  ui/qr-manager-ui/public/config.example.json > ui/qr-manager-ui/public/config.json; }
+```
+
+The API refuses to start without its file. The issuer and client come from the UI's, so a login there is accepted here:
 
 ```bash
 [ -f apis/qr-manager-api/config/localhost.json ] || jq '{

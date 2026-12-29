@@ -10,7 +10,7 @@ The template's files, and what to adapt in each:
 | `vitest.config.ts` | jsdom environment, `setupFiles: ['./src/test-setup.ts']`, coverage thresholds 70%. |
 | `eslint.config.mjs` | Re-exports `@radoslavirha/config-eslint`. |
 | `index.html` | `<title>`. Keep the inline script: it sets the theme before the first paint. |
-| `public/config.json` | Dev config only. Never copied into `dist/`. |
+| `public/config.example.json` | Dev config with `example.com` hosts. Copy it to `public/config.json`, which is not in git, and put the real hosts there. Neither is copied into `dist/`. |
 | `src/runtime/RuntimeConfig.ts` | The app's Zod schema + `loadConfig()` via `loadRuntimeConfig` from `@radoslavirha/ui-runtime`. Use `httpUrl()`, not `z.url()`. |
 | `src/runtime/validate-config.ts` | `runConfigValidatorCli(<Schema>, process.argv[2], '<name>')` — bundled into the validator image. |
 | `src/main.tsx` | Nothing. Awaits `loadConfig()`, then mounts `<App />`, or `<ConfigError />` with the advice of `RuntimeConfigError.hintFor(error)`, inside `UiProvider`. |

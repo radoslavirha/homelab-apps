@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { RuntimeConfigSchema } from './RuntimeConfig.js';
 
 const auth = {
-    issuer: 'https://auth.irha.cz/application/o/knowledge-base-ui/',
+    issuer: 'https://auth.example.com/application/o/knowledge-base-ui/',
     clientId: 'knowledge-base-ui',
     scope: 'openid profile email roles',
-    redirectUri: 'https://apps.server1.homelab.irha.cz/knowledge-base/callback',
-    postLogoutRedirectUri: 'https://apps.server1.homelab.irha.cz/knowledge-base/'
+    redirectUri: 'https://apps.server1.homelab.example.com/knowledge-base/callback',
+    postLogoutRedirectUri: 'https://apps.server1.homelab.example.com/knowledge-base/'
 };
 
 const intro = [

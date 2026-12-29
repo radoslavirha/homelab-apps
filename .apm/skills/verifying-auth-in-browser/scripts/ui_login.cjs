@@ -7,6 +7,8 @@
 // One login per call, in a fresh 30-second TOTP window (a code is accepted once).
 // <state.json> holds a live Authentik session: write it under $TMPDIR, never into a repo.
 // Prints hop counts only -- never a credential.
+// E2E_IDP_URL, from claude-e2e, is the only address the credentials go to. A UI whose config.json names
+// another issuer stops the script before the first request to the identity provider.
 // Uses the browser CHROME_PATH names, when it is set, else Playwright's own.
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
@@ -17,10 +19,21 @@ if (!UI || !STATE) {
     console.error('usage: ui_login.cjs <ui-base-url> <state.json>');
     process.exit(2);
 }
-for (const v of ['E2E_USERNAME', 'E2E_PASSWORD', 'E2E_TOTP_SECRET']) {
+for (const v of ['E2E_IDP_URL', 'E2E_USERNAME', 'E2E_PASSWORD', 'E2E_TOTP_SECRET']) {
     if (!process.env[v]) {
         console.error(`${v} missing -- run me under \`claude-e2e run --\``);
         process.exit(2);
+    }
+}
+
+const IDP = process.env.E2E_IDP_URL;
+const onIdp = (url) => url.origin === IDP;
+
+async function checkIssuer() {
+    const url = new URL('config.json', base);
+    const issuer = (await (await fetch(url)).json()).auth?.issuer;
+    if (!URL.canParse(issuer) || !onIdp(new URL(issuer))) {
+        throw new Error(`auth.issuer of ${url} is ${issuer}, not on E2E_IDP_URL ${IDP} -- stopping before the login`);
     }
 }
 
@@ -45,6 +58,7 @@ async function settle(page) {
 }
 
 (async () => {
+    await checkIssuer();
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
     try {
         const ctx = await browser.newContext();
@@ -52,7 +66,7 @@ async function settle(page) {
         const idp = [];
         const frames = [];
         page.on('request', (r) => {
-            if (r.isNavigationRequest() && r.frame() === page.mainFrame() && r.url().startsWith('https://auth.irha.cz/')) idp.push(r.url());
+            if (r.isNavigationRequest() && r.frame() === page.mainFrame() && onIdp(new URL(r.url()))) idp.push(r.url());
         });
         page.on('framenavigated', (f) => f !== page.mainFrame() && frames.push(f.url()));
 
@@ -63,10 +77,10 @@ async function settle(page) {
         // first: isVisible() does not wait, and runs before the SPA has rendered the button.
         const signIn = page.getByRole('button', { name: /sign in/i });
         await Promise.race([
-            page.waitForURL(/auth\.irha\.cz/, { timeout: 20000 }),
+            page.waitForURL(onIdp, { timeout: 20000 }),
             signIn.waitFor({ state: 'visible', timeout: 20000 }).then(() => signIn.click()),
         ]);
-        await page.waitForURL(/auth\.irha\.cz/, { timeout: 20000 });
+        await page.waitForURL(onIdp, { timeout: 20000 });
         await settle(page);
 
         // Every input must be :visible -- the stages also carry hidden autofill inputs.

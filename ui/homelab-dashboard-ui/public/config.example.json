@@ -3,9 +3,9 @@
     "unifi": {
         "site": "default"
     },
-    "serverPattern": "^server(\\d+)\\.homelab\\.irha\\.cz$",
+    "serverPattern": "^server(\\d+)\\.homelab\\.example\\.com$",
     "scheme": "http",
-    "exclude": ["dashboard.server3.homelab.irha.cz"],
+    "exclude": ["dashboard.server3.homelab.example.com"],
     "paths": {
         "traefik": "/dashboard"
     }

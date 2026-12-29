@@ -100,9 +100,15 @@ grey node. Logging out ends on Authentik's own page.
 ## Runtime Config
 
 Every key of `config.json`: [CONFIGURATION.md](./CONFIGURATION.md). The file is served to the browser and
-nothing in it is secret. A deployment mounts it from a ConfigMap; `pnpm dev` serves `public/config.json`.
+nothing in it is secret. A deployment mounts it from a ConfigMap; `pnpm dev` serves `public/config.json`, a copy of
+`public/config.example.json` that is not in git.
 
 ## Local Development
+
+```bash
+cp -n public/config.example.json public/config.json   # once
+pnpm dev
+```
 
 `pnpm dev` serves the UI on port 5175 with `public/config.json`, which calls the API same-origin at
 `/api`. Vite proxies `/api` to `http://localhost:4003` (a local `knowledge-base-api`), stripping the

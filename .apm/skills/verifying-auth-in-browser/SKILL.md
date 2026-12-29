@@ -10,13 +10,17 @@ been checked in under a minute and was assumed instead**:
 
 | Assumed | Reality | The check that would have caught it |
 | --- | --- | --- |
-| Hidden-iframe silent renew works | `X-Frame-Options: DENY` on every Authentik response | `curl -sI https://auth.irha.cz \| grep -i x-frame` |
+| Hidden-iframe silent renew works | `X-Frame-Options: DENY` on every Authentik response | `curl -sI <idp> \| grep -i x-frame` |
 | The IdP gate keeps people out of the app | It gates tokens, not pages; the app was fully usable signed out | Open the app without signing in |
 | Skipping the probe on the callback fixes the loop | It did, and replaced it with a permanent `Loading…` | Sign in and watch |
 | One `Log out` ends the session | It ran the *provider* flow, which preserves the session | `prompt=none` after logout |
 | A session that stops working shows as broken | It reported healthy: `401` classified as an ordinary client error | Force a `401` and read the banner |
 
 The tests passed for all five. **Unit tests cannot see redirects, framing, cookies, or the IdP.**
+
+In the commands below, `<idp>` is the identity provider's address, which `claude-e2e idp` prints, and
+`<ui-base-url>` is where the UI is served, with a trailing slash. This repository is public and names
+neither: the hosts of deployed apps are in the homelab repo, `docs/architecture.md`.
 
 ## The rule
 
@@ -28,7 +32,7 @@ cannot run it, say which specific thing is unverified and why — never let it r
 An Authentik test user, for every check below: **`claude`** on the operator's machine,
 **`claude-cloud`** in a Claude Code cloud session. The `claude-e2e` helper (`~/.local/bin/claude-e2e`)
 picks the user and hands its password and TOTP secret to **one** child process as `E2E_USERNAME`,
-`E2E_PASSWORD` and `E2E_TOTP_SECRET`:
+`E2E_PASSWORD` and `E2E_TOTP_SECRET`, with the identity provider's address as `E2E_IDP_URL`:
 
 ```bash
 claude-e2e run -- <cmd>
@@ -38,6 +42,8 @@ The design lives in the homelab repo, `docs/identity.md` § The E2E test user.
 
 - **Never ask the operator for credentials**, and never type them into the built-in browser pane. The
   login happens inside `<cmd>`: `scripts/ui_login.cjs` or `scripts/authentik_token.py`, below.
+- **They go to `E2E_IDP_URL` only.** Both scripts stop when `auth.issuer` in the UI's `config.json` is
+  on another host, so a wrong `<ui-base-url>` never receives them. Keep that check in a script of your own.
 - **Never print them.** No `env` or `printenv` under `claude-e2e run`. In a cloud session never
   list the environment at all: every command there can read the credentials.
 - **Log in once per run, then reuse** the saved browser session or the token. Authentik accepts each
@@ -88,7 +94,8 @@ developer's own `config/localhost.json`, which never ships.
 pnpm --filter=<ui> dev          # http://localhost:5173
 ```
 
-`public/config.json` already carries the localhost redirect URIs. It is not a bypass: localhost is a
+`public/config.json` is not in git. Missing: copy `public/config.example.json`, which already carries the
+localhost redirect URIs, and put `<idp>` into `auth.issuer`. It is not a bypass: localhost is a
 secure context, PKCE is real, the token is the same token.
 
 **Never point a UI's local config at a production client**, and never add a loopback redirect URI to a
@@ -159,12 +166,12 @@ page.on('request', r => {
 **Use `request`, not `framenavigated`.** `framenavigated` fires only for *committed documents*, and
 the healthy `prompt=none` path never commits one: with a live SSO session the IdP answers the
 authorize request with a `302` straight back to `/callback`, so Chromium commits nothing at
-`auth.irha.cz`. Measured on 2026-09-07, a reload of a signed-in app reported **0 IdP hops by
+`<idp>`. Measured on 2026-09-07, a reload of a signed-in app reported **0 IdP hops by
 `framenavigated` and 1 by `request`** — and 1 is the correct answer. A loop built out of `302`s, which
 is the common shape, is exactly what `framenavigated` cannot see.
 
 Count hops **to the IdP**, not to the callback: `/callback` legitimately appears twice (document load,
-then the router's `replace`). One request to `auth.irha.cz` is healthy. Four callbacks with repeated
+then the router's `replace`). One request to `<idp>` is healthy. Four callbacks with repeated
 IdP hops is a loop that happened to terminate — the user sees it as "never ending".
 
 Count **sub-frame** navigations too, and assert there are none. That is the check that catches an
@@ -230,10 +237,10 @@ you test the wrong build. Use local dev (1) instead. That is what the registered
 Faster than a browser for anything about the IdP itself, and it catches a whole class of assumption:
 
 ```bash
-curl -sI https://auth.irha.cz/ | grep -i x-frame                    # framing
-curl -s  https://auth.irha.cz/application/o/<client>/.well-known/openid-configuration \
+curl -sI <idp>/ | grep -i x-frame      # framing
+curl -s  <idp>/application/o/<client>/.well-known/openid-configuration \
   | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['scopes_supported'], d['grant_types_supported'])"
-curl -sI -H 'Origin: https://<app-host>' https://auth.irha.cz/application/o/token/ | grep -i access-control
+curl -sI -H 'Origin: https://<app-host>' <idp>/application/o/token/ | grep -i access-control
 ```
 
 ### Headless login recipe
@@ -243,8 +250,8 @@ exactly the one that UI would get: same `iss`, `aud` and `roles`. stdout carries
 else; capture it, never echo it.
 
 ```bash
-TOKEN=$(claude-e2e run -- python3 -I scripts/authentik_token.py https://apps.sandbox.server1.homelab.irha.cz/qr-manager/)
-curl -H "Authorization: Bearer $TOKEN" https://api.sandbox.server1.homelab.irha.cz/iot/qr-manager/qr-codes
+TOKEN=$(claude-e2e run -- python3 -I scripts/authentik_token.py <ui-base-url>)
+curl -H "Authorization: Bearer $TOKEN" <api-base-url>/qr-codes
 ```
 
 The token lives 30 minutes and comes with no refresh token. Fetch one per run.

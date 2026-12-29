@@ -53,10 +53,10 @@ describe('parseDnsRecords', () => {
     });
 
     it('groups a CNAME by the anchor\'s own matched hostname, not a hardcoded suffix', () => {
-        const config = { ...baseConfig, serverPattern: '^server(\\d+)\\.homelab\\.irha\\.cz$' };
+        const config = { ...baseConfig, serverPattern: '^server(\\d+)\\.homelab\\.example\\.com$' };
         const records = [
-            aRecord('server1.homelab.irha.cz', '192.168.1.10'),
-            cnameRecord('grafana.irha.cz', 'server1.homelab.irha.cz')
+            aRecord('server1.homelab.example.com', '192.168.1.10'),
+            cnameRecord('grafana.example.com', 'server1.homelab.example.com')
         ];
         const clusters = parseDnsRecords(records, config);
         expect(clusters).toHaveLength(1);
@@ -64,10 +64,10 @@ describe('parseDnsRecords', () => {
     });
 
     it('matches a CNAME target case-insensitively', () => {
-        const config = { ...baseConfig, serverPattern: '^server(\\d+)\\.homelab\\.irha\\.cz$' };
+        const config = { ...baseConfig, serverPattern: '^server(\\d+)\\.homelab\\.example\\.com$' };
         const records = [
-            aRecord('server1.homelab.irha.cz', '192.168.1.10'),
-            cnameRecord('grafana.irha.cz', 'SERVER1.homelab.irha.cz')
+            aRecord('server1.homelab.example.com', '192.168.1.10'),
+            cnameRecord('grafana.example.com', 'SERVER1.homelab.example.com')
         ];
         const clusters = parseDnsRecords(records, config);
         expect(clusters[0].services).toHaveLength(1);
@@ -137,7 +137,7 @@ describe('parseDnsRecords', () => {
     });
 
     it('derives a clean label in the subnet fallback for any domain, not a hardcoded-suffix strip', () => {
-        const records = [aRecord('grafana.irha.cz', '10.0.0.5')];
+        const records = [aRecord('grafana.example.com', '10.0.0.5')];
         const clusters = parseDnsRecords(records, { ...baseConfig, serverPattern: '^NOMATCH$' });
         expect(clusters[0].services[0].name).toBe('grafana');
     });

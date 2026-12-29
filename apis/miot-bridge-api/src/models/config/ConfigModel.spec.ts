@@ -13,7 +13,7 @@ describe('ConfigSchema', () => {
     it('Should accept and ignore a legacy http.notifications block', () => {
         const result = ConfigSchema.safeParse({
             ...testConfig(),
-            http: { notifications: { enabled: true, address: 'http://192.168.1.140:5001/notify' } }
+            http: { notifications: { enabled: true, address: 'http://192.0.2.10:5001/notify' } }
         });
 
         expect(result.success).toBe(true);

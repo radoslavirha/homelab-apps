@@ -28,7 +28,7 @@
         "Uses component apps and port 8080, not the API's",
         "Writes the ApplicationSet, values.yaml and one values file per environment",
         "Adds no MongoDB, EMQX or Postgres entry and declares no secret",
-        "Runs validate-app.sh with public/config.json and fixes or names what it reports",
+        "Runs validate-app.sh with public/config.example.json and fixes or names what it reports",
         "Writes ui/sensor-history-ui/deploy.json for production and sandbox",
         "Stops before the commit, push or pull request and asks"
       ]

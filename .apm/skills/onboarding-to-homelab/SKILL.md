@@ -49,7 +49,7 @@ App: <name>   Kind: api|ui   Environments: production+sandbox|production   Templ
 | `APP` | the directory name = `package.json` `name` |
 | Kind | `apis/` → API (component `api`, container port 4000); `ui/` → UI (component `apps`, port 8080) |
 | Image | `ghcr.io/radoslavirha/<APP>` (`.github/workflows/docker-build-app.yaml`) |
-| Config shape | API: `src/models/config/ConfigModel.ts` + `config/localhost.json`. UI: `src/runtime/RuntimeConfig.ts` + `public/config.json` |
+| Config shape | API: `src/models/config/ConfigModel.ts` + `config/localhost.json`. UI: `src/runtime/RuntimeConfig.ts` + `public/config.example.json` |
 | Backing services | MongoDB, MQTT, Postgres, external HTTP APIs, LAN hosts, IdP — from the config schema |
 | Environments | production + sandbox by default. Production only when sandbox would need its own database or index — ask |
 | Exposure | an HTTPRoute (the default), or ClusterIP only for an internal service no person browses — ask |
@@ -106,7 +106,7 @@ under `auth.IDP.trustedIssuers` in `values-<env>.yaml`.
 bash .claude/skills/onboarding-to-homelab/scripts/validate-app.sh "$TMPDIR/homelab" <APP> <app-dir>/config/localhost.json
 ```
 
-(UI: pass `<app-dir>/public/config.json`.) It reads the environments from the ApplicationSet,
+(UI: pass `<app-dir>/public/config.example.json`.) It reads the environments from the ApplicationSet,
 renders each with `helm template`, parses each config template as JSON, matches every `.secrets.*`
 read to a declaration, checks OpenBao paths stay in their environment (a Postgres role's path must
 be one a PushSecret writes, read by one environment only), refuses `.app.host` without a route, and

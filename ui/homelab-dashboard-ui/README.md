@@ -38,7 +38,12 @@ that fail-fast property lives.
 
 ## Local development
 
-Put the two values in `ui/homelab-dashboard-ui/.env.local` (gitignored):
+```bash
+cp -n public/config.example.json public/config.json   # once, then put your domain in; Git ignores the copy
+pnpm dev                                              # http://localhost:5174
+```
+
+Put the two server-side values in `ui/homelab-dashboard-ui/.env.local` (gitignored):
 
 ```sh
 UNIFI_HOST=https://192.168.1.1

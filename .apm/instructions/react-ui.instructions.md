@@ -14,6 +14,6 @@ applyTo: "ui/**/src/**/*.{ts,tsx}"
 
 - The Zod schema in `src/runtime/RuntimeConfig.ts` is the only definition of `config.json`. The app checks the file with
   it at start, and `validate-config.ts` packs the same schema into the `<ui>-config-validator` image.
-- `public/config.json` is for development only and never reaches `dist/` (`copyPublicDir: false`). A deployment mounts its
-  own file.
+- `public/config.json` is for development only, is not in git and never reaches `dist/` (`copyPublicDir: false`). It is a
+  copy of `public/config.example.json`, which holds every key a developer has to set. A deployment mounts its own file.
 - The browser can read `config.json`, so it never holds a credential.
