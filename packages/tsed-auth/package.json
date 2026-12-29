@@ -37,6 +37,7 @@
         "@radoslavirha/utils": "catalog:"
     },
     "peerDependencies": {
+        "@radoslavirha/tsed-logger": "catalog:",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",
         "@tsed/exceptions": "catalog:tsed",
@@ -50,6 +51,7 @@
         "@radoslavirha/config-tsdown": "catalog:",
         "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
+        "@radoslavirha/tsed-logger": "catalog:",
         "@radoslavirha/tsed-swagger": "catalog:",
         "@tsed/core": "catalog:tsed",
         "@tsed/di": "catalog:tsed",

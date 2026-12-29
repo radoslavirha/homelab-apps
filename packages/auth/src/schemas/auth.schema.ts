@@ -1,16 +1,35 @@
 import { z } from 'zod';
+import { PublicKeyPem } from '../keys/PublicKeyPem.js';
+import { PrincipalKind } from '../PrincipalKind.js';
 import { VerifierType } from '../VerifierType.js';
+
+/** 2^31 - 1: Node fires a timer with a longer delay after 1 ms. */
+const MAX_TIMER_MS = 2_147_483_647;
+
+/** Signature algorithms verified with a public key. `ML-DSA-*` is left out: Node calls it experimental. */
+const PUBLIC_KEY_ALGORITHMS = [
+    'RS256',
+    'RS384',
+    'RS512',
+    'PS256',
+    'PS384',
+    'PS512',
+    'ES256',
+    'ES384',
+    'ES512',
+    'EdDSA',
+    'Ed25519'
+] as const;
+
+/** Algorithms verified with a shared secret. Never in a JWKS, whose keys anybody may read. */
+const SECRET_ALGORITHMS = ['HS256', 'HS384', 'HS512'] as const;
 
 /**
  * An inline key, carried in the configuration itself.
  *
- * This is what lets `config/localhost.json` be a real *issuer row* rather than a
- * bypass flag: local development verifies against an HS256 secret, so the code
- * exercised locally is the code that runs in production and the 401 path stops
- * being the only one never covered. The outbound half already exists —
- * `JwtSelfSignedStrategy` in `http-provider` signs with the same
- * `{ source: 'value' }` shape — so the two halves meet in a real signed round
- * trip on a laptop.
+ * This is what lets a local configuration be a real *issuer row* rather than a
+ * bypass flag: development verifies against an HS256 secret, so the code
+ * exercised locally is the code that runs in production, the 401 path included.
  *
  * It fails closed in a way a disable flag does not: a leftover dev issuer row is
  * exploitable only by someone who also holds the dev secret, where a leftover
@@ -25,30 +44,37 @@ export const StaticKeySchema = z.object({
      * algorithm named in the JWS header is the classic JWT failure — `alg:
      * none`, or an RSA public key accepted as an HMAC secret.
      */
-    algorithm: z.string().min(1).default('HS256')
+    algorithm: z.enum([...SECRET_ALGORITHMS, ...PUBLIC_KEY_ALGORITHMS]).default('HS256')
         .describe('Algorithm this key is for, and the only one accepted from this issuer. The `alg` in the token header is never trusted on its own.'),
     /** `HS*`: the shared secret. Otherwise: a PEM-encoded public key. */
     value: z.string().min(1)
-        .describe('For `HS*`: the shared secret. Otherwise: a PEM-encoded public key.')
-});
+        .describe('For `HS*`: the shared secret. Otherwise: a PEM-encoded public key that fits `algorithm`, starting with `-----BEGIN PUBLIC KEY-----`.')
+}).refine(
+    ({ algorithm, value }) => algorithm.startsWith('HS') || PublicKeyPem.fits(value, algorithm),
+    {
+        path: ['value'],
+        // The message goes to the log, so it never repeats the value.
+        error: 'is not a public key that fits `algorithm`: a PEM text starting with `-----BEGIN PUBLIC KEY-----`, RSA with at least 2048 bits'
+    }
+);
 
 /** Keys fetched from a remote JWKS endpoint. */
 export const JwksKeySchema = z.object({
     source: z.literal('jwks').describe('Keys fetched from a remote JWKS endpoint.'),
-    uri: z.url().describe('URL of the JWKS endpoint.'),
+    uri: z.url({ protocol: /^https?$/ }).describe('URL of the JWKS endpoint, `http` or `https`.'),
     /**
      * Whether the JWKS fetch itself needs a credential.
      *
-     * This single field is the whole of the Kubernetes special case: the
-     * apiserver's JWKS is not anonymously readable, the IdP's is. Configuration,
-     * not a branch in the verifier — which is what lets the same binary run
-     * outside a cluster.
+     * This single field is all that Kubernetes needs: the apiserver's JWKS is not
+     * anonymously readable, the IdP's is.
      */
     auth: z.enum(['none', 'serviceAccountToken']).default('none')
         .describe('Credential for the JWKS fetch itself. `serviceAccountToken` sends the pod\'s Kubernetes service account token, for the apiserver JWKS, which is not anonymously readable.'),
     /** Signature algorithms accepted from this issuer. An allowlist, always. */
-    algorithms: z.array(z.string().min(1)).default(['RS256'])
-        .describe('Signature algorithms accepted from this issuer (an allowlist).'),
+    algorithms: z.array(z.enum(PUBLIC_KEY_ALGORITHMS))
+        .min(1, 'at least one algorithm is needed; with none no token could ever be accepted')
+        .default(['RS256'])
+        .describe('Signature algorithms accepted from this issuer (an allowlist). At least one.'),
     /** How long a fetched key set is reused, so the IdP is not on every request's path. */
     cacheTtlSeconds: z.number().int().positive().default(300)
         .describe('How long a fetched key set is reused, in seconds.'),
@@ -69,7 +95,7 @@ export const JwksKeySchema = z.object({
      * rather than a refusal, exhausting the connection pool and taking down
      * routes that need no authentication at all.
      */
-    timeoutMs: z.number().int().positive().default(3000)
+    timeoutMs: z.number().int().positive().max(MAX_TIMER_MS).default(3000)
         .describe('Time limit for one JWKS fetch, in ms.')
 });
 
@@ -79,8 +105,7 @@ export const KeySchema = z.discriminatedUnion('source', [StaticKeySchema, JwksKe
 /**
  * One trust source: an issuer we are willing to believe, and the terms.
  *
- * Kubernetes is a row here, not a code path. Add a cluster, swap IdPs, or run
- * with no Kubernetes at all — each is a configuration change.
+ * A cluster is a row here, not a code path, and so is another IdP.
  */
 export const TrustedIssuerSchema = z.object({
     /**
@@ -94,9 +119,8 @@ export const TrustedIssuerSchema = z.object({
      * Exact `iss` value to match, compared as a string.
      *
      * Never normalised, and in particular the trailing slash is never stripped:
-     * Authentik's per-provider issuers carry one and `iss` comparison is exact.
-     * A helpful normalisation here would silently accept a token from a
-     * different issuer.
+     * many issuers carry one, and `iss` comparison is exact. A helpful
+     * normalisation here would silently accept a token from a different issuer.
      */
     issuer: z.string().min(1)
         .describe('Exact `iss` value to match, compared as a string. Never normalised: a trailing slash matters.'),
@@ -112,14 +136,13 @@ export const TrustedIssuerSchema = z.object({
      * Which caller class tokens from this issuer represent. Stamped onto the
      * `Principal`; a property of the trust source, not of the token.
      */
-    subjectKind: z.enum(['human', 'service', 'device']).default('human')
+    subjectKind: z.enum(PrincipalKind).default(PrincipalKind.Human)
         .describe('Caller class that tokens from this issuer represent, stamped onto the principal.'),
     /**
-     * Claim to read roles from. Authentik puts them in `roles`; the Kubernetes
-     * apiserver has no equivalent, so a source with no such claim yields an
-     * empty list rather than an error.
+     * Claim to read roles from. The Kubernetes apiserver has no such claim, so a
+     * token without it yields an empty list rather than an error.
      */
-    rolesClaim: z.string().default('roles')
+    rolesClaim: z.string().min(1).default('roles')
         .describe('Token claim the roles are read from. A token without it has no roles.')
 });
 
@@ -205,7 +228,7 @@ export const UnauthenticatedVerifierSchema = z.object({
     subjectHeader: z.string().min(1).optional()
         .describe('Header whose value, when present and matching the subject pattern, becomes the subject (e.g. `X-User`). Unverified: a label for logs and attribution, never a basis for access.'),
     /** Which caller class the principal is. Stamped onto the `Principal`. */
-    subjectKind: z.enum(['human', 'service', 'device']).default('human')
+    subjectKind: z.enum(PrincipalKind).default(PrincipalKind.Human)
         .describe('Caller class of the principal.')
 });
 
@@ -229,13 +252,13 @@ export const LocalApiKeyUserSchema = z.object({
     key: LocalApiKeySchema,
     roles: z.array(z.string().min(1))
         .describe('Roles this user holds, the same strings an IdP would put in a token.'),
-    subjectKind: z.enum(['human', 'service', 'device']).default('human')
+    subjectKind: z.enum(PrincipalKind).default(PrincipalKind.Human)
         .describe('Caller class of this user.')
 });
 
 /**
  * Settings for a `local-api-key` verifier: `Authorization: Bearer <key>` against a
- * fixed set of users. A workaround for a deployment with no IdP.
+ * fixed set of users. A workaround for running without an IdP.
  *
  * A user's name becomes the principal's `subject`, so it has the same shape as
  * an `unauthenticated` subject. Keys themselves are not checked for length,
@@ -255,7 +278,7 @@ export const LocalApiKeyVerifierSchema = z.object({
  * say — is a new member here plus a new `ITokenVerifier`, and no change to
  * any controller. Controllers name an `AuthMethod`; they never name a type.
  *
- * **The one permissive member, `unauthenticated`, is explicit and named.** What
+ * **The one member that admits everyone, `unauthenticated`, is explicit and named.** What
  * this schema makes unrepresentable is the *accidental* open state: an on/off
  * switch, a missing key, a default that admits everyone. None of those exist —
  * a forgotten entry still fails at boot. `unauthenticated` is a deliberate
@@ -276,10 +299,9 @@ export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, U
  * ```
  *
  * **The names are the service's, not this package's.** They describe which
- * callers a deployment admits — its people, its cluster, its devices — which is
+ * callers a service admits — its people, its cluster, its devices — which is
  * knowledge no shared package has. Each service declares its own enum and passes
- * it to {@link AuthConfigSchemaFactory.create}, exactly as it declares `ExternalApi` and
- * passes it to `createExternalApisSchema` on the outbound side.
+ * it to {@link AuthConfigSchemaFactory.create}.
  *
  * This open form is the runtime's view: `Authenticator` builds whatever it finds
  * and knows nothing about which routes exist. Services should configure with
@@ -287,13 +309,13 @@ export const VerifierSchema = z.discriminatedUnion('type', [JwtVerifierSchema, U
  * anything.
  *
  * The block is *only* that map. There is no wrapper key and nothing beside it —
- * no on/off switch, no route list. Every field ever proposed for this level
- * turned out to be either a state where a forgotten config key leaves a service
- * unauthenticated, or a copy of something the source already says. A route is
- * guarded by `@Authenticate()` or opened by `@Anonymous()`, and both are visible
- * next to the route rather than in a file that can drift from it. (An entry of
- * type `unauthenticated` still guards: its route keeps its `@Authenticate` and
- * role checks; only *who* is admitted is decided by the deployment.)
+ * no on/off switch, no route list. Either would be a state where a forgotten
+ * config key leaves a service unauthenticated, or a copy of something the source
+ * already says. A route is guarded by `@Authenticate()` or opened by
+ * `@Anonymous()`, and both are visible next to the route rather than in a file
+ * that can drift from it. (An entry of type `unauthenticated` still guards: its
+ * route keeps its `@Authenticate` and role checks; only *who* is admitted is
+ * decided by the configuration.)
  */
 export const AuthConfigSchema = z.record(z.string(), VerifierSchema);
 

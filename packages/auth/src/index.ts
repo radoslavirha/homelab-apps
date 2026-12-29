@@ -1,23 +1,13 @@
-/**
- * Public surface of `@radoslavirha/auth`.
- *
- * **Written complete by P1.0 and touched by nobody else.** A barrel only
- * re-exports, so several units appending their own line to it in parallel is
- * several conflicts on one file. The exports for units that have not been built
- * yet are listed below in the order they will land, so a later unit adds its
- * line rather than deciding where to put it.
- */
-
 // ─── Contracts ────────────────────────────────────────────────────────────────
 
 export { HeaderCredentialSource } from './HeaderCredentialSource.js';
 export type { CredentialSource } from './CredentialSource.js';
-export type { RefusedOutcome, VerifiedOutcome } from './VerificationOutcome.js';
 export { VerifierType } from './VerifierType.js';
 export { VerificationReason } from './VerificationOutcome.js';
+export { PrincipalKind } from './PrincipalKind.js';
 
-export type { Principal, PrincipalKind } from './Principal.js';
-export type { VerificationOutcome } from './VerificationOutcome.js';
+export type { Principal } from './Principal.js';
+export type { RefusedOutcome, TokenClaims, VerificationOutcome, VerifiedOutcome } from './VerificationOutcome.js';
 export type { Credential, ITokenVerifier } from './ITokenVerifier.js';
 export { AmbiguousKeyError } from './AmbiguousKeyError.js';
 export { UnresolvableKeyError } from './IKeySource.js';

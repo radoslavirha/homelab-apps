@@ -8,20 +8,18 @@ import type { CredentialSource } from '../CredentialSource.js';
 import type { Credential, ITokenVerifier } from '../ITokenVerifier.js';
 import type { Principal } from '../Principal.js';
 import type { TrustedIssuer } from '../schemas/auth.schema.js';
-import { VerificationReason, type VerificationOutcome } from '../VerificationOutcome.js';
+import { VerificationReason, type TokenClaims, type VerificationOutcome } from '../VerificationOutcome.js';
 import { ArrayUtils, CommonUtils, StringUtils } from '@radoslavirha/utils';
 
 /**
  * Verifies a JWT against the configured trust sources.
  *
- * The only verifier this repo needs today, and the one every caller class flows
- * through: a human's IdP token and a Kubernetes ServiceAccount token are the
- * same RS256 JWT verified by the same code, differing only in which issuer row
- * matched.
+ * Every caller class flows through it: a human's IdP token and a Kubernetes
+ * ServiceAccount token are the same RS256 JWT verified by the same code,
+ * differing only in which issuer row matched.
  *
  * It owns no keys. Where a key comes from — inline config or a remote JWKS — is
- * the `IKeySource`'s problem, which is what lets this class be written and
- * tested with no infrastructure and have JWKS swapped in behind it later.
+ * the `IKeySource`'s problem.
  */
 export class JwtVerifier implements ITokenVerifier {
     readonly #byIssuer: ReadonlyMap<string, TrustedIssuer>;
@@ -32,21 +30,19 @@ export class JwtVerifier implements ITokenVerifier {
         this.#keys = keys;
     }
 
-    /**
-     * `Authorization: Bearer <token>`, and nothing else.
-     *
-     * This used to live in the Ts.ED guard, where it made every route
-     * bearer-shaped whatever verifier it named. It belongs here: the mechanism
-     * knows how its credential travels.
-     */
+    /** `Authorization: Bearer <token>`, and nothing else. */
     extract(source: CredentialSource): Credential | undefined {
         return BearerHeader.read(source);
     }
 
+    challenge(credentialSent: boolean): string {
+        return BearerHeader.challenge(credentialSent);
+    }
+
     async verify(credential: Credential): Promise<VerificationOutcome> {
-        // An absent or blank credential is `missing`, not `invalid`. P1.3 counts
-        // these separately, and the difference is what tells "a caller nobody
-        // remembered" apart from "a caller sending rubbish".
+        // An absent or blank credential is `missing`, not `invalid`. The metric
+        // counts them separately, and the difference is what tells "a caller
+        // nobody remembered" apart from "a caller sending rubbish".
         if (!StringUtils.isNotEmpty(credential.trim())) {
             return { reason: VerificationReason.Missing };
         }
@@ -94,8 +90,7 @@ export class JwtVerifier implements ITokenVerifier {
         //
         // Anything else means the source could not be consulted at all. An
         // unreachable JWKS says nothing about the token, so counting it as a bad
-        // one would make an outage look like an attack and `enforced` mode
-        // indistinguishable from a broken dependency.
+        // one would make an outage look like an attack.
         //
         // `AmbiguousKeyError` is the exception: several keys fit and the source
         // would not choose. Not a refusal — the loop below lets the signature
@@ -134,7 +129,12 @@ export class JwtVerifier implements ITokenVerifier {
                 if (!StringUtils.isNotEmpty(payload.sub)) {
                     return { reason: VerificationReason.Invalid, detail: 'token carries no sub claim' };
                 }
-                return { reason: VerificationReason.Ok, principal: JwtVerifier.toPrincipal(payload, payload.sub, row) };
+                return {
+                    reason: VerificationReason.Ok,
+                    principal: JwtVerifier.toPrincipal(payload, payload.sub, row),
+                    // `jose` parsed it from JSON and types it as `unknown`.
+                    claims: payload as TokenClaims
+                };
             } catch (error) {
                 // A signature that does not verify says only "not this key", so
                 // the next candidate gets its turn. Every other failure means this

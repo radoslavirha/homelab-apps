@@ -4,7 +4,7 @@ import { SpecTypes, getSpec } from '@tsed/schema';
 import { AuthGuard } from './AuthGuard.js';
 import { TEST_METHOD } from '@radoslavirha/auth';
 import { SwaggerSecurityScheme } from '@radoslavirha/tsed-swagger';
-import { BEARER_JWT_SCHEME } from './decorators.js';
+import { Authenticate, BEARER_JWT_SCHEME } from './decorators.js';
 import { DocumentedController } from './test/DocumentedController.js';
 import { EmptyController } from './test/EmptyController.js';
 import { ExplicitController } from './test/ExplicitController.js';
@@ -49,6 +49,12 @@ describe('@CurrentPrincipal', () => {
 });
 
 describe('@Authenticate(method)', () => {
+    it('does not compile without a method, which would be a route that answers 500 to everybody', () => {
+        // @ts-expect-error At least one method is required.
+        const withoutMethod = (): unknown => Authenticate();
+
+        expect(withoutMethod).toBeTypeOf('function');
+    });
 
     it('records the method the route asked for', () => {
         const options = Store.fromMethod(ExplicitController, 'list').get(AuthGuard) as { methods?: string };

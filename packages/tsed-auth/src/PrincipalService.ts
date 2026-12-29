@@ -18,7 +18,8 @@ import { AuthGuard } from './AuthGuard.js';
 export class PrincipalService {
     /**
      * The verified caller, or `undefined` when there is none: outside a request (a scheduled job,
-     * a startup hook) and on an `@Anonymous()` route the caller sent no credential to.
+     * a startup hook) and on an `@Anonymous()` route, where a credential is not looked at, not even
+     * a valid one.
      */
     public current(): Principal | undefined {
         const ctx = getContext<PlatformContext>();

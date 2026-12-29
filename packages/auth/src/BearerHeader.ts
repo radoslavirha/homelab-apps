@@ -2,7 +2,7 @@ import { CommonUtils, StringUtils } from '@radoslavirha/utils';
 import type { CredentialSource } from './CredentialSource.js';
 import type { Credential } from './ITokenVerifier.js';
 
-/** The credential of `Authorization: Bearer <credential>`, for the verifiers that take one. */
+/** The scheme `Authorization: Bearer <credential>`, for the verifiers that take one. */
 export class BearerHeader {
     /**
      * Anything that is not a bearer scheme returns `undefined` rather than the
@@ -26,5 +26,14 @@ export class BearerHeader {
         }
 
         return rest.join(' ');
+    }
+
+    /**
+     * RFC 6750, section 3: a request without a credential is told the scheme and no
+     * error, one with a credential that was refused gets `invalid_token`. The reason
+     * itself stays in the log.
+     */
+    public static challenge(credentialSent: boolean): string {
+        return credentialSent ? 'Bearer error="invalid_token"' : 'Bearer';
     }
 }

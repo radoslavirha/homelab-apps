@@ -11,9 +11,8 @@ import type { VerificationKey } from './IKeySource.js';
  * tries each in turn.
  *
  * It is an `UnresolvableKeyError` so that a caller who knows nothing of
- * candidates still reports `invalid`, exactly as before this class existed.
- * Being several matches rather than none takes nothing away from that: the key
- * set answered, so nothing about it can be an outage.
+ * candidates reports `invalid`. Several matches instead of none change nothing
+ * about that: the key set answered, so this can not be an outage.
  */
 export class AmbiguousKeyError extends UnresolvableKeyError {
     constructor(

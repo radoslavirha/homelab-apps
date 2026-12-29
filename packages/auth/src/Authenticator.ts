@@ -10,7 +10,7 @@ import type { CredentialSource } from './CredentialSource.js';
 import type { ITokenVerifier } from './ITokenVerifier.js';
 import type { Principal } from './Principal.js';
 import type { AuthConfig, VerifierConfig } from './schemas/auth.schema.js';
-import { VerificationReason, type RefusedOutcome, type VerificationOutcome } from './VerificationOutcome.js';
+import { VerificationReason, type RefusedOutcome, type TokenClaims } from './VerificationOutcome.js';
 
 /**
  * What the caller should do with a request, once the credential has been
@@ -20,17 +20,30 @@ import { VerificationReason, type RefusedOutcome, type VerificationOutcome } fro
  * attribute. No synthetic "local-dev" principal is ever fabricated — a fake
  * subject in an audit column is worse than an empty one, because it is
  * indistinguishable from a real one later. (An `unauthenticated` entry's
- * principal is not fabricated here: the deployment configures it, and its
+ * principal is not fabricated here: the configuration names it, and its
  * `issuer` says `unauthenticated` so it is never mistaken for a verified one.)
  */
 export type AuthDecision =
-    | { readonly allowed: true; readonly principal: Principal; readonly reason: typeof VerificationReason.Ok }
+    | {
+        readonly allowed: true;
+        readonly principal: Principal;
+        readonly reason: typeof VerificationReason.Ok;
+        /** The verified payload, when the caller was admitted by a token. Never log it whole. */
+        readonly claims?: TokenClaims;
+    }
     | {
         readonly allowed: false;
         readonly reason: Exclude<VerificationReason, typeof VerificationReason.Ok>;
         /** What the transport should answer with. See `Authenticator.statusForReason`. */
         readonly status: number;
+        /** For the operator's log. The caller is told the status and the challenges, nothing else. */
         readonly detail?: string;
+        /**
+         * `WWW-Authenticate` challenges of the methods the route admits, each once.
+         * Empty for a `503`, which says nothing about the credential, and when no
+         * method has one.
+         */
+        readonly challenges: readonly string[];
     };
 
 /**
@@ -67,15 +80,14 @@ export class Authenticator {
      * Tries each method the route admits, in the order the route listed them,
      * and stops at the first that verifies.
      *
-     * The chain is the point: a route can admit a person's IdP token *or* a
-     * device's API key, and neither verifier learns about the other. Each is
-     * asked to find its own credential — a verifier that finds nothing steps
-     * aside rather than failing the request, so "no API key present" does not
-     * refuse a caller who sent a perfectly good bearer token.
+     * A route can admit a person's IdP token *or* a device's API key, and neither
+     * verifier learns about the other. Each is asked to find its own credential —
+     * a verifier that finds nothing steps aside rather than failing the request,
+     * so "no API key present" does not refuse a caller who sent a perfectly good
+     * bearer token.
      *
      * **When every method fails, the reason is folded by severity, not taken
-     * from the last one tried.** That ordering is the whole difference between
-     * this and a naive chain:
+     * from the last one tried:**
      *
      * 1. `indeterminate` wins outright. A JWKS fetch that timed out is our
      *    problem, and it maps to `503` — retriable. Letting a later
@@ -86,6 +98,8 @@ export class Authenticator {
      *    rejected, and `invalid` or `wrong-audience` is what the operator needs
      *    in the log.
      * 3. `missing` last, because it only means nobody presented anything.
+     *
+     * The metric counts the request once, under the reason it is answered with.
      *
      * `methods` is required and never defaulted: the route says which callers it
      * admits, and a default here would silently pick one for a route that asked
@@ -105,7 +119,7 @@ export class Authenticator {
         const chain = methods.map((method) => {
             const verifier = this.#verifiers.get(method);
             if (CommonUtils.isUndefined(verifier)) {
-                // Programmer or deployment error, not a caller's — so it is loud
+                // Programmer or configuration error, not a caller's — so it is loud
                 // rather than a 401 that would send someone hunting for a token
                 // that was never the problem.
                 throw new AuthConfigurationError(`No verifier is configured for auth method '${method}'.`);
@@ -115,26 +129,34 @@ export class Authenticator {
         });
 
         const failures: RefusedOutcome[] = [];
+        const challenges = new Set<string>();
 
         for (const verifier of chain) {
             const credential = verifier.extract(source);
             const outcome = await verifier.verify(credential ?? '');
-            AuthTelemetry.recordVerification(outcome.reason, Authenticator.issuerOf(outcome));
 
             if (outcome.reason === VerificationReason.Ok) {
-                return { allowed: true, principal: outcome.principal, reason: outcome.reason };
+                AuthTelemetry.recordVerification(outcome.reason, outcome.principal.issuer);
+
+                return { allowed: true, principal: outcome.principal, reason: outcome.reason, claims: outcome.claims };
             }
 
             failures.push(outcome);
+            const challenge = verifier.challenge?.(CommonUtils.notUndefined(credential));
+            if (CommonUtils.notUndefined(challenge)) {
+                challenges.add(challenge);
+            }
         }
 
         const worst = Authenticator.mostTelling(failures);
+        AuthTelemetry.recordVerification(worst.reason);
 
         return {
             allowed: false,
             reason: worst.reason,
             status: Authenticator.statusForReason(worst.reason),
-            detail: worst.detail
+            detail: worst.detail,
+            challenges: worst.reason === VerificationReason.Indeterminate ? [] : [...challenges]
         };
     }
 
@@ -204,10 +226,6 @@ export class Authenticator {
         return failures.find((f) => f.reason === VerificationReason.Indeterminate)
             ?? failures.find((f) => f.reason !== VerificationReason.Missing)
             ?? failures[0]!;
-    }
-
-    private static issuerOf(outcome: VerificationOutcome): string | undefined {
-        return outcome.reason === VerificationReason.Ok ? outcome.principal.issuer : undefined;
     }
 }
 

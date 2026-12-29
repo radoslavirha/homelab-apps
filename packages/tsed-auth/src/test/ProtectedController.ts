@@ -14,8 +14,8 @@ export class ProtectedController {
 
     @Get('/public')
     @Anonymous()
-    open(): string {
-        return 'open';
+    open(@CurrentPrincipal() principal: Principal | undefined): string {
+        return principal?.subject ?? 'anonymous';
     }
 }
 

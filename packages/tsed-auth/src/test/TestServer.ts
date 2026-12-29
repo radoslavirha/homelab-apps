@@ -1,6 +1,8 @@
 import { Configuration } from '@tsed/di';
 import '@tsed/platform-express';
 import { OpenAccessController } from './OpenAccessController.js';
+import { ProtectedController } from './ProtectedController.js';
+import { RoledController } from './RoledController.js';
 import './TestAuthProvider.js';
 
 /**
@@ -12,7 +14,7 @@ import './TestAuthProvider.js';
  */
 @Configuration({
     mount: {
-        '/': [OpenAccessController]
+        '/': [OpenAccessController, ProtectedController, RoledController]
     },
     logger: {
         level: 'off'

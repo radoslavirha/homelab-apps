@@ -9,6 +9,7 @@ import {
 } from '@radoslavirha/auth';
 import type { Principal } from '@radoslavirha/auth';
 import { Forbidden, ServiceUnavailable, Unauthorized } from '@tsed/exceptions';
+import type { Exception } from '@tsed/exceptions';
 import type { PlatformContext } from '@tsed/platform-http';
 import { AuthGuard, PRINCIPAL_CONTEXT_KEY } from './AuthGuard.js';
 import { AuthenticationService } from './AuthenticationService.js';
@@ -50,12 +51,18 @@ const contextOf = (header?: string, endpointOptions?: unknown) => {
     } as unknown as PlatformContext;
 };
 
-const guardWith = (service: AuthenticationService): AuthGuard => {
+const fakeLogger = () => ({ info: vi.fn(), warn: vi.fn() });
+
+const guardWith = (service: AuthenticationService, logger = fakeLogger()): AuthGuard => {
     const guard = new AuthGuard();
-    // Stands in for the container: the guard resolves its service per call.
+    // Stands in for the container: the guard resolves both per call.
     Object.defineProperty(guard, 'authenticator', { value: () => service, configurable: true });
+    Object.defineProperty(guard, 'logger', { value: () => logger, configurable: true });
     return guard;
 };
+
+const refusalOf = (guard: AuthGuard, ctx: PlatformContext): Promise<Exception | undefined> =>
+    guard.use(ctx).then(() => undefined, (error: Exception) => error);
 
 describe('AuthGuard', () => {
     it('parks the principal on the context when verification succeeds', async () => {
@@ -156,6 +163,85 @@ describe('AuthGuard', () => {
     });
 });
 
+describe('AuthGuard — what a refusal says', () => {
+    const serviceWith = (...verifiers: [string, FakeTokenVerifier][]) => new AuthenticationService(config, new Map(verifiers));
+
+    it('names in the 401 how to authenticate, for every method of the route', async () => {
+        expect.assertions(1);
+        const service = serviceWith(
+            ['IDP', new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing)).challengesWith('Bearer')],
+            ['SIGNATURE', new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing)).challengesWith('Signature realm="test"')]
+        );
+
+        const refusal = await refusalOf(guardWith(service), contextOf(undefined, { methods: AuthGuard.encodeMethods(['IDP', 'SIGNATURE']) }));
+
+        expect(refusal?.headers).toEqual({ 'WWW-Authenticate': 'Bearer, Signature realm="test"' });
+    });
+
+    it('sends no challenge for a method that has none', async () => {
+        expect.assertions(2);
+        const service = serviceWith(['IDP', new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing))]);
+
+        const refusal = await refusalOf(guardWith(service), contextOf(undefined, { methods: AuthGuard.encodeMethods(['IDP']) }));
+
+        expect(refusal).toBeInstanceOf(Unauthorized);
+        expect(refusal?.headers).toEqual({});
+    });
+
+    it('sends no challenge with a 503, because the credential may be good', async () => {
+        expect.assertions(2);
+        const service = serviceWith(['IDP', new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Indeterminate)).challengesWith('Bearer')]);
+
+        const refusal = await refusalOf(guardWith(service), contextOf('Bearer t', { methods: AuthGuard.encodeMethods(['IDP']) }));
+
+        expect(refusal).toBeInstanceOf(ServiceUnavailable);
+        expect(refusal?.headers).toEqual({});
+    });
+
+    it('logs at info why a credential was refused, with the methods of the route', async () => {
+        expect.assertions(2);
+        const logger = fakeLogger();
+        const service = serviceWith(['IDP', new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.WrongAudience, 'aud was other-api'))]);
+
+        await refusalOf(guardWith(service, logger), contextOf('Bearer t', { methods: AuthGuard.encodeMethods(['IDP']) }));
+
+        expect(logger.info.mock.calls).toEqual([
+            ['Authentication refused', { event: 'AUTH_REFUSED', methods: ['IDP'], reason: 'wrong-audience', detail: 'aud was other-api' }]
+        ]);
+        expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('logs at warn when nothing could be verified, because that outage is ours', async () => {
+        expect.assertions(2);
+        const logger = fakeLogger();
+        const service = serviceWith(['IDP', new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Indeterminate, 'JWKS timeout'))]);
+
+        await refusalOf(guardWith(service, logger), contextOf('Bearer t', { methods: AuthGuard.encodeMethods(['IDP']) }));
+
+        expect(logger.warn.mock.calls).toEqual([
+            ['Authentication refused', { event: 'AUTH_REFUSED', methods: ['IDP'], reason: 'indeterminate', detail: 'JWKS timeout' }]
+        ]);
+        expect(logger.info).not.toHaveBeenCalled();
+    });
+
+    it('logs who lacked which roles, and nothing for a caller it admits', async () => {
+        expect.assertions(2);
+        const logger = fakeLogger();
+        const service = serviceWith(['IDP', new FakeTokenVerifier(FakeTokenVerifier.success({ subject: 'jdoe', roles: ['items.reader'] }))]);
+        const guarded = (...roles: string[][]) => contextOf('Bearer t', { methods: AuthGuard.encodeMethods(['IDP']), roles });
+
+        await refusalOf(guardWith(service, logger), guarded(['items.reader']));
+
+        expect(logger.info).not.toHaveBeenCalled();
+
+        await refusalOf(guardWith(service, logger), guarded(['items.reader'], ['items.admin']));
+
+        expect(logger.info.mock.calls).toEqual([
+            ['Insufficient permissions', { event: 'AUTH_FORBIDDEN', subject: 'jdoe', requiredRoles: [['items.reader'], ['items.admin']] }]
+        ]);
+    });
+});
+
 describe('AuthGuard — several methods on one route', () => {
     it('passes every named method through, in order', async () => {
         const idp = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing));
@@ -252,7 +338,6 @@ describe('AuthGuard role checks', () => {
     it('refuses someone holding only the narrower role, since the floor still applies', async () => {
         // Fail-closed, and the argument for issuing roles hierarchically: an
         // admin-only token satisfies the admin entry and not the reader one.
-        // Authentik group parentage is what makes that token carry both.
         const ctx = contextOf('Bearer t', withRoles(['qr-manager.reader'], ['qr-manager.admin']));
 
         await expect(guardWith(holder(['qr-manager.admin'])).use(ctx)).rejects.toBeInstanceOf(Forbidden);

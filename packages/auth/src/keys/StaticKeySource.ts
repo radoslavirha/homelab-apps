@@ -10,8 +10,8 @@ import { CommonUtils } from '@radoslavirha/utils';
  * Serves keys carried inline in the configuration.
  *
  * No network, no cache, no expiry — which is exactly why it exists. It lets the
- * JWT verifier be built and exercised end to end with nothing running, and it
- * makes `config/localhost.json` a real enforced issuer row rather than a bypass.
+ * JWT verifier be exercised end to end with nothing running, and it makes a
+ * local configuration a real issuer row rather than a bypass.
  *
  * Symmetric algorithms (`HS*`) take the secret's bytes directly. Anything else
  * is a PEM-encoded **public** key: the verifier never needs a private key, and

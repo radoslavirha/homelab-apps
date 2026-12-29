@@ -1,11 +1,3 @@
-/**
- * Ts.ED wiring for `@radoslavirha/auth`.
- *
- * The core package decides; this one reads a header, throws the right
- * exception, and makes the result injectable. Keeping the split means every
- * outcome is testable without a server.
- */
-
 export { AuthGuard, PRINCIPAL_CONTEXT_KEY } from './AuthGuard.js';
 export { AuthenticationService } from './AuthenticationService.js';
 export { PrincipalPipe } from './PrincipalPipe.js';
@@ -26,6 +18,7 @@ export {
     AuthConfigDescriber,
     AuthConfigSchema,
     AuthConfigurationError,
+    PrincipalKind,
     VerificationReason,
     VerifierType
 } from '@radoslavirha/auth';
@@ -37,7 +30,7 @@ export type {
     AuthConfigInput,
     AuthConfigSummary,
     Principal,
-    PrincipalKind,
+    TokenClaims,
     TrustedIssuer,
     UnauthenticatedSummary,
     UnauthenticatedVerifierConfig

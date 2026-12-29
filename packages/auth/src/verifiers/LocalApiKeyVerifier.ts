@@ -18,7 +18,7 @@ export const LOCAL_API_KEY_ISSUER = 'local-api-key';
 /**
  * Matches `Authorization: Bearer <key>` against the configured users' keys.
  *
- * A workaround for a deployment with no IdP.
+ * A workaround for running without an IdP.
  *
  * Key files are read once, at construction, so a missing or empty one fails the
  * boot and a rotated one needs a restart. Only SHA-256 digests are kept: they
@@ -36,6 +36,10 @@ export class LocalApiKeyVerifier implements ITokenVerifier {
 
     public extract(source: CredentialSource): Credential | undefined {
         return BearerHeader.read(source);
+    }
+
+    public challenge(credentialSent: boolean): string {
+        return BearerHeader.challenge(credentialSent);
     }
 
     /** No `detail` ever carries the credential: it may be a valid key sent to the wrong service. */

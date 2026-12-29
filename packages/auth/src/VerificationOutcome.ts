@@ -3,22 +3,19 @@ import type { Principal } from './Principal.js';
 /**
  * Why a verification succeeded or failed.
  *
- * **These strings are load-bearing in three places at once**: they are P1.3's
- * metric label values, the vocabulary the logs use, and what the HTTP status
- * mapping switches on. Three units inventing three spellings for the same
- * condition is the likely failure, so they are defined here, once, and used
- * verbatim.
+ * **These strings are load-bearing in three places at once**: they are metric
+ * label values, the vocabulary the logs use, and what the HTTP status mapping
+ * switches on. They are defined here, once, and used verbatim.
  *
  * They are deliberately about *the credential*, never about the caller. There
  * is no `forbidden` — authorization is a separate decision made after a
  * `Principal` exists.
  *
- * A frozen object plus a union type rather than a TypeScript `enum`, because
- * here **the string is the contract**, not a name for it: these values leave the
- * process as metric label values and log fields. A union of literals lets a
- * test, a switch or a label map use `'wrong-audience'` directly and still
- * typecheck, where a string enum would force an import to name a value that is
- * already a string. See `AuthMode` for the same call.
+ * An object of constants plus a union type rather than a TypeScript `enum`,
+ * because here **the string is the contract**, not a name for it: these values
+ * leave the process as metric label values and log fields. A union of literals
+ * lets a test, a switch or a label map use `'wrong-audience'` directly and still
+ * typecheck. `PrincipalKind` is built the same way.
  */
 export const VerificationReason = {
     /** Verified. A `Principal` is available. */
@@ -35,12 +32,9 @@ export const VerificationReason = {
      * Verification could not be attempted — a JWKS fetch timed out, DNS failed,
      * the key source was unreachable.
      *
-     * This is the member that keeps the type honest. A transport failure is not
-     * a verification failure: the credential may well be perfectly good, and we
-     * simply cannot say. Collapsing it into `invalid` would report an outage as
-     * a wave of bad tokens, and would make `enforced` mode indistinguishable
-     * from a broken IdP. It is also what lets an introspection-based or API-key
-     * verifier be added later without changing this type.
+     * A transport failure is not a verification failure: the credential may well
+     * be perfectly good, and we simply cannot say. Collapsing it into `invalid`
+     * would report an outage as a wave of bad tokens.
      */
     Indeterminate: 'indeterminate'
 } as const;
@@ -56,7 +50,24 @@ export type VerificationReason = (typeof VerificationReason)[keyof typeof Verifi
  */
 export type VerificationOutcome = VerifiedOutcome | RefusedOutcome;
 
-export type VerifiedOutcome = { readonly reason: typeof VerificationReason.Ok; readonly principal: Principal };
+export type VerifiedOutcome = {
+    readonly reason: typeof VerificationReason.Ok;
+    readonly principal: Principal;
+    /** What the token says, once its signature is verified. Left out by a verifier whose credential is no token. */
+    readonly claims?: TokenClaims;
+};
+
+/**
+ * The verified payload of a token, for an app that needs more than `Principal` has.
+ *
+ * Kept off the `Principal` because that one goes into logs, and a payload may hold
+ * an e-mail address or anything else the issuer put there. The type of each claim
+ * is the issuer's word: check it before use.
+ */
+export type TokenClaims = Readonly<Partial<Record<string, ClaimValue>>>;
+
+/** Whatever JSON can hold, and not `unknown`, which the guards of `@radoslavirha/utils` cannot narrow. */
+export type ClaimValue = string | number | boolean | null | readonly ClaimValue[] | { readonly [key: string]: ClaimValue };
 
 /**
  * Every outcome that is not a pass, named so a chain of verifiers can collect

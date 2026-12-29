@@ -3,13 +3,14 @@ import { StringUtils } from '@radoslavirha/utils';
 import type { CredentialSource } from '../CredentialSource.js';
 import type { Credential, ITokenVerifier } from '../ITokenVerifier.js';
 import type { Principal } from '../Principal.js';
+import { PrincipalKind } from '../PrincipalKind.js';
 import { VerificationReason, type VerificationOutcome } from '../VerificationOutcome.js';
 
 /**
  * An `ITokenVerifier` that returns whatever it was told to.
  *
- * P1.5's guard has to be tested against every outcome — including
- * `indeterminate`, which a real verifier only produces when its key source is
+ * A guard has to be tested against every outcome — including `indeterminate`,
+ * which a real verifier only produces when its key source is
  * unreachable, and which is therefore close to impossible to trigger honestly.
  * Faking the verifier tests the guard; faking the network tests the network.
  *
@@ -22,6 +23,9 @@ export class FakeTokenVerifier implements ITokenVerifier {
 
     #outcome: VerificationOutcome;
     #header = 'authorization';
+
+    /** Unset until `challengesWith`, like a mechanism with no HTTP authentication scheme. */
+    challenge?: (credentialSent: boolean) => string;
 
     constructor(outcome: VerificationOutcome = FakeTokenVerifier.success()) {
         this.#outcome = outcome;
@@ -56,6 +60,12 @@ export class FakeTokenVerifier implements ITokenVerifier {
         return this;
     }
 
+    /** Answers with a `WWW-Authenticate` challenge, for a fake standing in for a mechanism that has one. */
+    challengesWith(challenge: string): this {
+        this.challenge = () => challenge;
+        return this;
+    }
+
     /** Changes what the next `verify` returns, mid-test. */
     willReturn(outcome: VerificationOutcome): this {
         this.#outcome = outcome;
@@ -68,7 +78,7 @@ export class FakeTokenVerifier implements ITokenVerifier {
             reason: VerificationReason.Ok,
             principal: {
                 subject: 'test-subject',
-                kind: 'human',
+                kind: PrincipalKind.Human,
                 displayName: 'Test User',
                 roles: [],
                 issuer: 'https://issuer.test/',

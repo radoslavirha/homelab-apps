@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { AuthConfigSchemaFactory } from './AuthConfigSchemaFactory.js';
 import { describe, expect, it } from 'vitest';
 import { VerifierType } from '../VerifierType.js';
@@ -31,9 +32,8 @@ describe('AuthConfigSchema', () => {
     });
 
     it('is only the method map — no switch, no route list, nothing beside it', () => {
-        // Every field proposed for this level was either a state where a
-        // forgotten key leaves a service unauthenticated, or a copy of something
-        // the source already says. The open form cannot judge a *key* — the
+        // Each of these would be either a state where a forgotten key leaves a
+        // service unauthenticated, or a copy of something the source already says. The open form cannot judge a *key* — the
         // names are the service's — but every value must be a real verifier, so
         // none of these parses.
         for (const stray of [{ mode: 'disabled' }, { enabled: false }, { anonymousRoutes: ['/health'] }]) {
@@ -109,9 +109,8 @@ describe('JwtVerifierSchema', () => {
     });
 
     it('lets two entries share a type, which is why the name is not the mechanism', () => {
-        // The limitation the split exists to remove: one `jwt` key meant every
-        // guarded route shared one issuer list, so a cluster's ServiceAccount
-        // token was accepted anywhere a human's was.
+        // With one list per mechanism a cluster's ServiceAccount token would be
+        // accepted anywhere a human's is.
         const schema = AuthConfigSchemaFactory.create([TEST_METHOD]);
         const parsed = schema.parse({ [TEST_METHOD]: entry(devIssuer) });
 
@@ -143,6 +142,10 @@ describe('TrustedIssuerSchema', () => {
         expect(() => TrustedIssuerSchema.parse({ ...minimal, audience: '' })).toThrow();
     });
 
+    it('rejects an empty rolesClaim, which no token can have', () => {
+        expect(() => TrustedIssuerSchema.parse({ ...minimal, rolesClaim: '' })).toThrow(/rolesClaim/);
+    });
+
     it('rejects an empty issuer', () => {
         expect(() => TrustedIssuerSchema.parse({ ...minimal, issuer: '' })).toThrow();
     });
@@ -165,6 +168,29 @@ describe('KeySchema', () => {
 
     it('rejects a static key with no value', () => {
         expect(() => KeySchema.parse({ source: 'value', value: '' })).toThrow();
+    });
+
+    it.each(['HS265', 'none', 'ML-DSA-44', ''])('rejects the algorithm %j of a static key', (algorithm) => {
+        expect(() => KeySchema.parse({ source: 'value', algorithm, value: 'secret' })).toThrow(/algorithm/);
+    });
+
+    describe('a static key for a public key algorithm', () => {
+        const publicKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'pem' }).toString();
+
+        it('accepts a PEM public key that fits the algorithm', () => {
+            expect(KeySchema.parse({ source: 'value', algorithm: 'RS256', value: publicKey })).toHaveProperty('algorithm', 'RS256');
+        });
+
+        it.each([
+            ['RS256', 'a-shared-secret'],
+            ['ES256', publicKey]
+        ])('rejects for %s a value that does not fit, naming the key and never its value', (algorithm, value) => {
+            const issue = KeySchema.safeParse({ source: 'value', algorithm, value }).error?.issues[0];
+
+            expect(issue?.path).toEqual(['value']);
+            expect(issue?.message).toContain('BEGIN PUBLIC KEY');
+            expect(JSON.stringify(issue)).not.toContain(value);
+        });
     });
 
     it('defaults a JWKS key to anonymous RS256 with a cache and a timeout', () => {
@@ -191,6 +217,18 @@ describe('KeySchema', () => {
         expect(() => KeySchema.parse({ ...jwksKey, timeoutMs: -1 })).toThrow();
     });
 
+    it('rejects a JWKS timeout that a timer of Node cannot hold and would turn into 1 ms', () => {
+        expect(KeySchema.parse({ ...jwksKey, timeoutMs: 2_147_483_647 })).toHaveProperty('timeoutMs', 2_147_483_647);
+        expect(() => KeySchema.parse({ ...jwksKey, timeoutMs: 2_147_483_648 })).toThrow(/timeoutMs/);
+    });
+
+    it('rejects JWKS algorithms with which no token could be accepted', () => {
+        // A key set is public, so a shared secret has no place in it.
+        expect(() => KeySchema.parse({ ...jwksKey, algorithms: [] })).toThrow(/at least one algorithm/);
+        expect(() => KeySchema.parse({ ...jwksKey, algorithms: ['HS256'] })).toThrow(/algorithms/);
+        expect(() => KeySchema.parse({ ...jwksKey, algorithms: ['RS265'] })).toThrow(/algorithms/);
+    });
+
     it('bounds how fast a miss may refetch, so unknown kids cannot hammer the IdP', () => {
         expect(KeySchema.parse(jwksKey)).toHaveProperty('refreshCooldownMs', 30_000);
         expect(() => KeySchema.parse({ ...jwksKey, refreshCooldownMs: 0 })).toThrow();
@@ -198,6 +236,8 @@ describe('KeySchema', () => {
 
     it('requires a real URL for a JWKS key', () => {
         expect(() => KeySchema.parse({ ...jwksKey, uri: 'auth.test/jwks' })).toThrow();
+        expect(() => KeySchema.parse({ ...jwksKey, uri: 'ftp://auth.test/jwks' })).toThrow(/uri/);
+        expect(KeySchema.parse({ ...jwksKey, uri: 'http://auth.test/jwks' })).toHaveProperty('uri', 'http://auth.test/jwks');
     });
 
     it('discriminates on source', () => {

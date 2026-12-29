@@ -30,7 +30,7 @@ describe('JwtVerifier — the HS256 round trip', () => {
 
         const outcome = await verifierFor(row).verify(token);
 
-        expect(outcome).toEqual({
+        expect(outcome).toMatchObject({
             reason: 'ok',
             principal: {
                 subject: 'test-subject',
@@ -40,6 +40,21 @@ describe('JwtVerifier — the HS256 round trip', () => {
                 issuer: ISSUER
             }
         });
+    });
+
+    it('hands over the verified payload as claims, beside the principal', async () => {
+        expect.assertions(2);
+
+        const outcome = await verifierFor(issuerRow()).verify(await TestTokenMinter.mint({ claims: { azp: 'a-client', scope: 'openid' } }));
+
+        expect(outcome).toHaveProperty('claims', expect.objectContaining({
+            iss: ISSUER,
+            sub: 'test-subject',
+            azp: 'a-client',
+            scope: 'openid',
+            exp: expect.any(Number)
+        }));
+        expect(outcome).not.toHaveProperty('principal.claims');
     });
 
     it('stamps subjectKind from the issuer row, not from the token', async () => {
@@ -190,10 +205,18 @@ describe('JwtVerifier — a JWKS-backed row', () => {
     it('takes its algorithm allowlist from the jwks row, not from the token header', async () => {
         // The key comes from a stand-in source; what is under test is that the
         // allowlist is read from `key.algorithms` when the row is jwks-backed.
-        const row = issuerRow({ key: { source: 'jwks', uri: 'https://idp.test/jwks', algorithms: ['HS256'] } });
-        const keys: IKeySource = { getKey: () => Promise.resolve(new TextEncoder().encode(TEST_SECRET)) };
+        const { publicKey, privateKey } = await generateKeyPair('ES256');
+        const row = issuerRow({ key: { source: 'jwks', uri: 'https://idp.test/jwks', algorithms: ['RS256', 'ES256'] } });
+        const keys: IKeySource = { getKey: () => Promise.resolve(publicKey) };
+        const token = await new SignJWT({})
+            .setProtectedHeader({ alg: 'ES256' })
+            .setSubject('test-subject')
+            .setIssuer(ISSUER)
+            .setAudience(AUDIENCE)
+            .setExpirationTime('1h')
+            .sign(privateKey);
 
-        const outcome = await new JwtVerifier([row], keys).verify(await TestTokenMinter.mint());
+        const outcome = await new JwtVerifier([row], keys).verify(token);
 
         expect(outcome).toHaveProperty('principal.subject', 'test-subject');
     });
@@ -229,7 +252,8 @@ describe('JwtVerifier — key source failures', () => {
     });
 
     it('does not report a malformed static PEM, a configuration fault, as indeterminate (503)', async () => {
-        const row = issuerRow({ key: { source: 'value', algorithm: 'RS256', value: 'not a pem' } });
+        // The schema refuses this row. The verifier must be right about it without the schema too.
+        const row = { ...issuerRow(), key: { source: 'value', algorithm: 'RS256', value: 'not a pem' } } as const;
         const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
         const token = `${b64({ alg: 'RS256' })}.${b64({ iss: ISSUER })}.c2ln`;
 
@@ -335,8 +359,7 @@ describe('JwtVerifier — several trust sources', () => {
 });
 
 describe('JwtVerifier.extract', () => {
-    // Moved here from the Ts.ED guard, which used to own bearer parsing. The
-    // mechanism knows how its credential travels; the transport does not.
+    // The mechanism knows how its credential travels; the transport does not.
     const verifier = () => new JwtVerifier([], new StaticKeySource([]));
     const from = (headers: Record<string, string>) => verifier().extract(new HeaderCredentialSource(headers));
 
@@ -372,5 +395,13 @@ describe('JwtVerifier.extract', () => {
 
     it('returns undefined when there is no header at all', () => {
         expect(from({})).toBeUndefined();
+    });
+});
+
+describe('JwtVerifier.challenge', () => {
+    it('is the bearer challenge', () => {
+        const verifier = new JwtVerifier([], new StaticKeySource([]));
+
+        expect([verifier.challenge(false), verifier.challenge(true)]).toEqual(['Bearer', 'Bearer error="invalid_token"']);
     });
 });

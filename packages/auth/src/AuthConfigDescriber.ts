@@ -1,18 +1,16 @@
 import { CommonUtils, ObjectUtils } from '@radoslavirha/utils';
 import { VerifierType } from './VerifierType.js';
+import type { PrincipalKind } from './PrincipalKind.js';
 import type { AuthConfig, TrustedIssuer, UnauthenticatedVerifierConfig } from './schemas/auth.schema.js';
 
 /**
  * The boot-time summary of what this service will accept.
- *
- * It exists for two reasons, and the second is the one that pays for it daily:
  *
  * 1. A service that ended up with no verifier at all becomes visible. That state
  *    is otherwise silent until the first guarded request answers 500.
  * 2. It is the answer to "why is my token rejected" nine times in ten. The
  *    issuer string and audience have to match *exactly*, and seeing both
  *    printed next to the token's own claims ends the guessing.
- *
  * 3. A method that admits everyone (`unauthenticated`) is never quiet: the level
  *    is `warn` while one is configured, and the line names it and its roles.
  *
@@ -128,7 +126,7 @@ export interface UnauthenticatedSummary {
     /** Every role every request on this method gets. */
     readonly roles: readonly string[];
     readonly defaultSubject: string;
-    readonly subjectKind: string;
+    readonly subjectKind: PrincipalKind;
     /** The unverified header a subject label is read from, if any. */
     readonly subjectHeader?: string;
 }
@@ -137,7 +135,7 @@ export interface IssuerSummary {
     readonly name: string;
     readonly issuer: string;
     readonly audience: string;
-    readonly subjectKind: string;
+    readonly subjectKind: PrincipalKind;
     /** Where keys come from, and how they are reached. Never the key itself. */
     readonly keySource: string;
     readonly algorithms: readonly string[];

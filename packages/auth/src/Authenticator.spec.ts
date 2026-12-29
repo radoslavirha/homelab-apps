@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeaderCredentialSource } from './HeaderCredentialSource.js';
 import { VerifierType } from './VerifierType.js';
 import { AuthConfigurationError } from './AuthConfigurationError.js';
+import { AuthTelemetry } from './AuthTelemetry.js';
 import { Authenticator } from './Authenticator.js';
 import { AuthConfigSchema } from './schemas/auth.schema.js';
 import { FakeTokenVerifier, TEST_METHOD } from './test/FakeTokenVerifier.js';
@@ -42,7 +43,7 @@ describe('Authenticator', () => {
 
         const decision = await authenticatorWith(verifier).authenticate(bearer('t'), [TEST_METHOD]);
 
-        expect(decision).toEqual({ allowed: false, reason: 'invalid', status: 401, detail: 'bad signature' });
+        expect(decision).toEqual({ allowed: false, reason: 'invalid', status: 401, detail: 'bad signature', challenges: [] });
     });
 
     it('refuses a missing credential with 401', async () => {
@@ -104,9 +105,8 @@ describe('Authenticator — the method registry', () => {
     });
 
     it('routes to the verifier registered under the name asked for', async () => {
-        // Two entries, same mechanism, different callers — the arrangement the
-        // old shape could not express, where one `jwt` key meant a cluster token
-        // was accepted anywhere a human's was.
+        // Two entries, same mechanism, different callers: a cluster's token is not
+        // accepted where only a human's is.
         const people = new FakeTokenVerifier(FakeTokenVerifier.success({ subject: 'a-person' }));
         const cluster = new FakeTokenVerifier(FakeTokenVerifier.success({ subject: 'a-pod' }));
         const authenticator = new Authenticator(config, new Map([
@@ -144,7 +144,7 @@ describe('Authenticator.buildVerifiers', () => {
             [TEST_METHOD]
         );
 
-        expect(decision).toMatchObject({ allowed: true, reason: 'ok' });
+        expect(decision).toMatchObject({ allowed: true, reason: 'ok', claims: { iss: 'dev', aud: 'my-api', sub: 'a-service' } });
         expect(decision).toHaveProperty('principal.kind', 'service');
     });
 
@@ -243,7 +243,7 @@ describe('Authenticator — a route admitting several methods', () => {
 
     describe('when every method fails, the reason is folded by severity', () => {
         it('lets 503 survive a later 401', async () => {
-            // The defect a naive chain has. A JWKS timeout followed by
+            // A JWKS timeout followed by
             // "no API key present" must not answer 401: the caller's token was
             // fine and the fault is ours, so they would retry forever against an
             // outage they cannot see.
@@ -283,6 +283,79 @@ describe('Authenticator — a route admitting several methods', () => {
             ).authenticate(new HeaderCredentialSource({}), [IDP, KEY]);
 
             expect(decision).toMatchObject({ status: 401, reason: VerificationReason.Missing });
+        });
+    });
+
+    describe('the metric', () => {
+        afterEach(() => vi.restoreAllMocks());
+
+        it('counts one admitted request once, with the issuer, whatever an earlier method said', async () => {
+            expect.assertions(1);
+            const record = vi.spyOn(AuthTelemetry, 'recordVerification');
+
+            await chain(
+                new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing)),
+                new FakeTokenVerifier(FakeTokenVerifier.success({ issuer: 'https://idp.test/' }))
+            ).authenticate(keyOnly(), [IDP, KEY]);
+
+            expect(record.mock.calls).toEqual([[VerificationReason.Ok, 'https://idp.test/']]);
+        });
+
+        it('counts one refused request once, under the reason it is answered with', async () => {
+            expect.assertions(1);
+            const record = vi.spyOn(AuthTelemetry, 'recordVerification');
+
+            await chain(
+                new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Invalid)),
+                new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Missing))
+            ).authenticate(idpOnly(), [IDP, KEY]);
+
+            expect(record.mock.calls).toEqual([[VerificationReason.Invalid]]);
+        });
+    });
+
+    describe('the challenges of a refusal', () => {
+        const refusing = (reason: Exclude<VerificationReason, typeof VerificationReason.Ok> = VerificationReason.Missing) =>
+            new FakeTokenVerifier(FakeTokenVerifier.failure(reason));
+
+        it('names each method that has one, in the order of the route', async () => {
+            expect.assertions(1);
+
+            const decision = await chain(refusing().challengesWith('Bearer'), refusing().challengesWith('Key'))
+                .authenticate(new HeaderCredentialSource({}), [KEY, IDP]);
+
+            expect(decision).toHaveProperty('challenges', ['Key', 'Bearer']);
+        });
+
+        it('names two methods with the same challenge once, and one without any not at all', async () => {
+            expect.assertions(2);
+            const nobody = new HeaderCredentialSource({});
+
+            expect(await chain(refusing().challengesWith('Bearer'), refusing().challengesWith('Bearer')).authenticate(nobody, [IDP, KEY]))
+                .toHaveProperty('challenges', ['Bearer']);
+            expect(await chain(refusing().challengesWith('Bearer'), refusing()).authenticate(nobody, [IDP, KEY]))
+                .toHaveProperty('challenges', ['Bearer']);
+        });
+
+        it('tells a method whether its own credential was sent', async () => {
+            expect.assertions(2);
+            const idp = refusing(VerificationReason.Invalid).challengesWith('Bearer');
+            const key = refusing().challengesWith('Key');
+            const asked = [idp, key].map(verifier => vi.spyOn(verifier, 'challenge'));
+
+            await chain(idp, key).authenticate(idpOnly(), [IDP, KEY]);
+
+            expect(asked[0]).toHaveBeenCalledWith(true);
+            expect(asked[1]).toHaveBeenCalledWith(false);
+        });
+
+        it('has none when the verification could not be attempted, since the credential may be good', async () => {
+            expect.assertions(1);
+
+            const decision = await chain(refusing(VerificationReason.Indeterminate).challengesWith('Bearer'), refusing().challengesWith('Key'))
+                .authenticate(idpOnly(), [IDP, KEY]);
+
+            expect(decision).toMatchObject({ status: 503, challenges: [] });
         });
     });
 

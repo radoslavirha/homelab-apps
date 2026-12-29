@@ -6,10 +6,7 @@ import { UnresolvableKeyError } from '../IKeySource.js';
 import type { IKeySource, KeyLookup, VerificationKey } from '../IKeySource.js';
 import type { JwksKey, TrustedIssuer } from '../schemas/auth.schema.js';
 
-/**
- * Where the kubelet projects a pod's ServiceAccount token. Same path
- * `KubernetesServiceAccountStrategy` reads on the outbound side.
- */
+/** Where the kubelet projects a pod's ServiceAccount token. */
 export const SERVICE_ACCOUNT_TOKEN_PATH = '/var/run/secrets/kubernetes.io/serviceaccount/token';
 
 /**
@@ -20,7 +17,7 @@ export const SERVICE_ACCOUNT_TOKEN_PATH = '/var/run/secrets/kubernetes.io/servic
  * refuses to refetch more often than the cooldown allows, and it aborts on a
  * timeout. Reimplementing that would be a cache with a subtle bug in it.
  *
- * Kubernetes is not a special case here either. The apiserver's JWKS needs a
+ * Kubernetes is no special case. The apiserver's JWKS needs a
  * bearer token where the IdP's does not, so `auth: 'serviceAccountToken'` on a
  * row adds one header — configuration, not a second code path.
  */

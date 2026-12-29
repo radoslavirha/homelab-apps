@@ -89,4 +89,8 @@ describe('LocalApiKeyVerifier', () => {
     it('cannot be built when a key file is empty', () => {
         expect(() => verifierWith({ jdoe: fromFile(join(directory, 'blank')) })).toThrow(/user 'jdoe' is empty/);
     });
+
+    it('answers a refused caller with the bearer challenge', () => {
+        expect(verifierWith({ jdoe: inline('first-key') }).challenge(true)).toBe('Bearer error="invalid_token"');
+    });
 });
