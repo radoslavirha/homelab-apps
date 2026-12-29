@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Choose the agent pull request to review and set the step outputs `pr`, `issue`, `into`, `base`,
-# `commit`, `patch`, `owned`, `began` and `red`. Sets none when no pull request is ready.
+# `commit`, `patch`, `owned`, `debt`, `began` and `red`. Sets none when no pull request is ready.
 #
 # Usage: review-pick.sh [--branch <name> | --again <number>]
 #   --branch  only the pull request of this branch, after its checks have finished
@@ -47,7 +47,7 @@ while read -r pull; do
   echo "#$number: goes to the reviewer"
   {
     jq -r '"pr=\(.number)", "issue=\(.issues | map("#\(.)") | join(", "))", "into=\(.base)",
-      "base=\(.mergeBase)", "commit=\(.commit)", "patch=\(.patch)", "owned=\(.owned)"' <<<"$pull"
+      "base=\(.mergeBase)", "commit=\(.commit)", "patch=\(.patch)", "owned=\(.owned)", "debt=\(.debt)"' <<<"$pull"
     echo "began=$began"
     echo "red=${checks#* }"
   } >> "$GITHUB_OUTPUT"

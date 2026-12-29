@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   regression:
@@ -50,5 +51,10 @@ jobs:
       - name: Check the regression test
         env:
           BASE_BRANCH: ${{ github.base_ref }}
-          ALLOW_NO_TEST: ${{ contains(github.event.pull_request.labels.*.name, 'no-regression-test') && '1' || '0' }}
-        run: bash scripts/check-regression-test.sh "$BASE_BRANCH"
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        # Not the labels of the event: `gh pr create` sets them after it, and the run it started would fail.
+        run: |
+          labels=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')
+          if grep -qx no-regression-test <<<"$labels"; then export ALLOW_NO_TEST=1; fi
+          bash scripts/check-regression-test.sh "$BASE_BRANCH"

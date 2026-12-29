@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Print the open pull requests of the agents that the reviewer handles, one JSON object per line:
-# by the agents' bot, with the label agent-pr, for an issue that a finder filed. What the owner
+# by the agents' bot, with the label agent-pr, for an issue labelled agent-found. What the owner
 # ordered (agent-todo) stays with the owner. Another one comes first each run, so that one that
 # fails does not hold up the others.
 #
 #   number, branch, commit, labels
 #   base      the branch it goes into: main, or agent-test for a test of the agents
-#   issues    the issues it fixes that a finder filed
+#   issues    the issues it fixes that a finder or a session of the owner filed
+#   debt      they are all small debt: the owner set the label `debt`. The agents can set it too, so
+#             who set it last decides
 #   mergeBase, patch
 #             where it left the base branch, and the id of its diff. The id has no line numbers: an
 #             update from the base branch that changes nothing here keeps it
@@ -21,6 +23,8 @@ set -euo pipefail
 
 issue='number
   labels(first: 50) { nodes { name } }
+  timelineItems(itemTypes: [LABELED_EVENT], last: 50) { nodes { ... on LabeledEvent {
+    label { name } author: actor { __typename login } } } }
   comments(last: 50) { nodes { body createdAt lastEditedAt author { __typename login } } }'
 # shellcheck disable=SC2016 # GraphQL variables
 pulls=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f query='
@@ -98,6 +102,8 @@ while read -r pull; do
       | last // {verdict: "none", sensitive: "none"}) as $review
     | {number, branch: .headRefName, commit: .headRefOid, labels: $labels, base: .baseRefName,
        issues: [.issues[] | select([.labels.nodes[].name] | index("agent-found")) | .number],
+       debt: all(.issues[]; any(.labels.nodes[]; .name == "debt")
+         and ([.timelineItems.nodes[] | select(.label.name == "debt")] | last | by("User"; $owner))),
        mergeBase: $mergeBase, patch: $patch,
        verdict: $review.verdict, sensitive: $review.sensitive,
        repairs: ([$own[] | select(.createdAt > $ownerAt and (.body | startswith("<!-- agent-review repair -->")))] | length),

@@ -3,16 +3,18 @@
 # Which files the owner has to approve stands in .github/CODEOWNERS. Here is what GitHub cannot
 # tell from the names of files. What both miss, the reviewer has to see (`sensitive`).
 #
-# Usage: merge-rules.sh <merge base> <commit> <owned> [<label of the pull request>...]
+# Usage: merge-rules.sh <merge base> <commit> <owned> <debt> [<label of the pull request>...]
 #   owned  `true` when GitHub has asked the owner to review the change
+#   debt   `true` when it settles small debt, not a bug
 # Needs a checkout that has both commits. Reads them, and runs nothing of them.
 set -euo pipefail
 
-usage='usage: merge-rules.sh <merge base> <commit> <owned> [<label of the pull request>...]'
+usage='usage: merge-rules.sh <merge base> <commit> <owned> <debt> [<label of the pull request>...]'
 base=${1:?$usage}
 commit=${2:?$usage}
 owned=${3:?$usage}
-shift 3
+debt=${4:?$usage}
+shift 4
 
 if git diff --quiet "$base" "$commit"; then
   echo 'There is no change to read.' >&2
@@ -46,8 +48,9 @@ while IFS= read -r -d '' path; do
   fi
 done < <(git diff --no-renames --name-only --diff-filter=d -z "$base" "$commit" -- '.changeset/*.md')
 
-# The agent sets this label itself, and the check is then green without a test.
+# The agent sets this label itself, and the check is then green without a test. Debt changes no
+# behaviour, so there is nothing that a new test could show.
 for label in "$@"; do
-  [ "$label" != no-regression-test ] || reasons+=$'a fix without a test (label `no-regression-test`)\n'
+  [ "$label" != no-regression-test ] || [ "$debt" = true ] || reasons+=$'a fix without a test (label `no-regression-test`)\n'
 done
 printf %s "$reasons"
