@@ -2,7 +2,7 @@ import { describe, beforeEach, afterEach, expect, it } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
-import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth/testing';
 import { Server } from '../Server.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
 import { getSpec } from '@tsed/schema';

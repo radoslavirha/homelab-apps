@@ -5,8 +5,7 @@
  * produce a permanent stream of identical, information-free spans that would dominate
  * trace volume and tell nobody anything.
  *
- * `/health` covers the Ts.ED APIs (`/health`, `/health/live`, `/health/ready`);
- * `/healthz` covers the nginx UIs.
+ * `/health` covers `/health/live` and `/health/ready` as well.
  */
 export const IGNORED_TRACE_PATHS = ['/health', '/healthz'] as const;
 

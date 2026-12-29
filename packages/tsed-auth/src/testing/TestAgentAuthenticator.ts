@@ -1,4 +1,4 @@
-import { TestTokenMinter, type MintTestTokenOptions } from '@radoslavirha/auth';
+import { TestTokenMinter, type MintTestTokenOptions } from '@radoslavirha/auth/testing';
 
 /**
  * An agent that can carry default headers on every request it makes.
@@ -25,8 +25,8 @@ export interface AuthenticatableAgent {
  *     api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
  * });
  *
- * await api.get('/qr-codes').expect(200);
- * await request.get('/qr-codes').expect(401);
+ * await api.get('/items').expect(200);
+ * await request.get('/items').expect(401);
  * ```
  *
  * **Named for the mechanism, not for authentication in general.** A second

@@ -35,6 +35,8 @@ Three instruments, and three is the whole set. `job.*` is a **namespace of this 
   routes. This is also why the startup subscription load records *no* items — its "items" are an
   inventory snapshot, and summing an inventory into a throughput counter would make
   `job.run.items` mean two different things depending on which series you look at.
+- **An app's own instruments live in `MeterInstruments`** of `@radoslavirha/otel`, never directly in a module constant or
+  a static field: one created before the SDK starts records nothing for good.
 - **Bucket boundaries are set explicitly** (`JOB_RUN_DURATION_BUCKETS`, 10ms–5min). The SDK default
   is built for milliseconds and tops out at 10000; against sub-second jobs every quantile reads 0.
 

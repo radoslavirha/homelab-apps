@@ -1,8 +1,8 @@
 import type { MigrationEvent, MigrationEventListener } from './MigrationEvent.js';
 
 /**
- * Where an engine reports what a run does, so the app can instrument it (`runJob`, metrics,
- * logs) without this package depending on the app's telemetry (spec D15).
+ * Where an engine reports what a run does, so the app can instrument it (spans, metrics, logs)
+ * without this package depending on the app's telemetry.
  *
  * Listeners run synchronously, in the order they subscribed. A listener that throws fails the
  * run, so keep them to recording.

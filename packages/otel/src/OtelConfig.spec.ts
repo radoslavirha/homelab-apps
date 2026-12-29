@@ -31,4 +31,19 @@ describe('OtelConfigSchema', () => {
             expect(OtelConfigSchema.safeParse({ resourceAttributes: { '': 'x' } }).success).toBe(false);
         });
     });
+
+    describe('signals', () => {
+        it.each(['traces', 'metrics', 'logs'])('Should name the usual path of %s when the address has none', (signal) => {
+            const result = OtelConfigSchema.safeParse({
+                [signal]: { enabled: true, exporter: { url: 'http://collector.example.com:4318' } }
+            });
+
+            expect(result.error?.issues).toEqual([
+                expect.objectContaining({
+                    path: [signal, 'exporter', 'url'],
+                    message: expect.stringContaining(`/v1/${ signal }`)
+                })
+            ]);
+        });
+    });
 });

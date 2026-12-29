@@ -4,12 +4,12 @@ import { MigrationMode } from './MigrationMode.enum.js';
 /**
  * The app's `migrations` configuration block.
  *
- * Every key has a default, so the block can be missing from a deployed config: an app adds it
- * as `migrations: MigrationsConfigSchema.prefault({})`, and an older config keeps parsing
- * (the repository's backward-compatibility rule for configuration).
+ * Every key has a default, so a configuration written before the app had migrations keeps parsing.
+ * An app adds the block as `migrations: MigrationsConfigSchema.prefault({})`.
  */
 export const MigrationsConfigSchema = z.object({
     mode: z.enum(MigrationMode).default(MigrationMode.Apply)
+        .describe('`APPLY` applies every pending migration and creates what the app declares. `VERIFY` changes nothing and refuses to start while any of that is missing')
 });
 
 export type MigrationsConfig = z.infer<typeof MigrationsConfigSchema>;

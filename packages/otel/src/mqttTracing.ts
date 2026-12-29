@@ -33,14 +33,14 @@ export const ATTR_MESSAGING_MQTT_QOS = 'messaging.mqtt.qos';
 export type MqttUserProperties = Record<string, string | string[]>;
 
 export interface MqttSpanOptions {
-    /** Concrete topic, e.g. `miot-bridge/device/442/command`. */
+    /** Concrete topic, e.g. `plant/pump/42/command`. */
     readonly topic: string;
     /**
-     * Low-cardinality form of {@link topic}, e.g. `miot-bridge/device/{deviceId}/command`.
+     * Low-cardinality form of {@link topic}, e.g. `plant/pump/{pumpId}/command`.
      *
-     * The span *name* is built from this, never from {@link topic}: every topic here embeds a
-     * device id, and naming spans after the concrete topic gives Tempo one span name per
-     * device — which breaks grouping, the service graph, and every latency aggregate.
+     * The span *name* is built from this, never from {@link topic}: a topic usually has an id in it,
+     * and spans named after the concrete topic get one name per id, which breaks grouping, the
+     * service graph and every latency aggregate.
      */
     readonly topicTemplate: string;
     readonly qos?: number;
@@ -48,7 +48,7 @@ export interface MqttSpanOptions {
     readonly clientId?: string;
     /** Broker URL. Only host and port are read from it; credentials are never touched. */
     readonly brokerUrl?: string;
-    /** Application attributes, e.g. `miot.device.id`. */
+    /** Application attributes, e.g. `pump.id`. */
     readonly attributes?: Attributes;
 }
 
@@ -178,10 +178,8 @@ function buildAttributes(options: MqttSpanOptions, operationName: string, operat
 /**
  * Splits a broker URL into `server.address` / `server.port`.
  *
- * Only host and port are read. Credentials never appear in this URL — `MqttClientProvider`
- * passes username and password as separate connect options — but the parse is scoped to the
- * two fields regardless, so a URL that ever grows a userinfo section cannot leak it into a
- * span attribute.
+ * Only host and port are read, so credentials in the URL never reach a span attribute. Pass them as
+ * separate connect options all the same.
  */
 function parseBroker(brokerUrl?: string): Attributes {
     if (CommonUtils.isUndefined(brokerUrl)) {

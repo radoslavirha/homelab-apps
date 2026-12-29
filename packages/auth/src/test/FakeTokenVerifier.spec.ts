@@ -38,6 +38,11 @@ describe('FakeTokenVerifier', () => {
         expect(after.reason).toBe(VerificationReason.Invalid);
     });
 
+    it('has a challenge only when it is told one', () => {
+        expect(new FakeTokenVerifier().challenge).toBeUndefined();
+        expect(new FakeTokenVerifier().challengesWith('Bearer').challenge?.(true)).toBe('Bearer');
+    });
+
     it('can produce indeterminate, which a real verifier only reaches via an unreachable key source', async () => {
         const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Indeterminate, 'JWKS timeout'));
 

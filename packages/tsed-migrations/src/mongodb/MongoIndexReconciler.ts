@@ -10,8 +10,8 @@ export interface IndexedModel {
 }
 
 /**
- * Every index the given models declare (spec D8). `apply()` runs after the numbered
- * migrations, in the Job, with mongoose's `autoIndex` off; `check()` runs in a `VERIFY` pod.
+ * Every index the given models declare. `apply()` runs after the numbered migrations, with
+ * mongoose's `autoIndex` off; `check()` runs in `VERIFY` mode.
  *
  * Create-only: mongoose's `createIndexes()` never drops, and an index that exists with the same
  * key and options is left alone. Dropping an index is a numbered migration. `syncIndexes()`,

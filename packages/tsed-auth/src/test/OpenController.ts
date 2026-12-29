@@ -1,6 +1,6 @@
 import { Controller } from '@tsed/di';
 import { Get } from '@tsed/schema';
-import { TEST_METHOD } from '@radoslavirha/auth';
+import { TEST_METHOD } from '@radoslavirha/auth/testing';
 import { Anonymous, Authenticate, RequireRoles } from '../decorators.js';
 
 @Controller('/open')

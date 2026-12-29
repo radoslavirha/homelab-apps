@@ -43,7 +43,7 @@ describe('MigrateCommand', () => {
         const directory = path.join(PostgresMigrationsService.DIRECTORY, 'missing');
         const connection = PlatformTest.get<PostgresConnectionOptions>(PostgresConnectionOptions).client();
         vi.spyOn(PlatformTest.get<PostgresMigrationsService>(PostgresMigrationsService), 'createMigrator')
-            .mockImplementation((events) => new PostgresMigrator({ connection, directory, events }));
+            .mockImplementation(() => new PostgresMigrator({ connection, directory }));
         const warn = vi.spyOn(PlatformTest.get<Logger>(Logger), 'warn');
 
         await expect(command.up()).resolves.toEqual({ applied: [] });

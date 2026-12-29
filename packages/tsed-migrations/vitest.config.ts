@@ -13,8 +13,8 @@ export default defineConfig(mergeConfig(defaultConfig, {
         coverage: {
             exclude: ['src/test/**'],
             // Branches sit below the 90 of the other packages. Not covered: a migration folder with
-            // two files of one name, a file without `up`, a lease insert failing with an error other
-            // than a duplicate key, and the boot step's "no pending migrations" log line.
+            // two files of one name, a file without `up`, and a lease insert failing with an error other
+            // than a duplicate key.
             thresholds: {
                 branches: 80,
                 functions: 90,

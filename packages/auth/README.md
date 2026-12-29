@@ -1,217 +1,169 @@
 ---
 type: component
 component: "@radoslavirha/auth"
-description: "Framework-agnostic authentication: the Principal, the accept and refuse vocabulary, the configuration schema, the JWT verifier and a shared test kit."
-tags: [auth, config, testing]
+description: "Authentication without a framework: named auth methods from configuration, a JWT verifier with inline and remote keys, a decision with its reason, levels mapped to roles, and helpers for tests."
+tags: [auth, config, jwt, observability, testing]
 ---
 
 # @radoslavirha/auth
 
-Framework-agnostic authentication: the `Principal` every mechanism resolves to, the vocabulary for why
-a credential was accepted or refused, the seams implementations plug into, the configuration schema,
-the shared test kit — and the JWT verifier itself.
+Decides whether a caller is who they say they are, and turns every kind of credential into one `Principal`. It knows no
+framework: a transport hands over a way to read headers and gets a decision back, so every outcome is testable without a
+server.
 
-**It reads no request.** Extraction is a transport's job; this package decides, and the Ts.ED guard in
-`@radoslavirha/tsed-auth` applies the decision. That split is what keeps every outcome testable
-without a server.
+A Ts.ED API uses [`@radoslavirha/tsed-auth`](../tsed-auth), which guards the routes with this package. Use this one
+directly for the configuration schema, for levels, and where no Ts.ED route is involved.
 
-## What is in here
+## 🚀 Quick Reference for AI Agents
 
-| Export | What it fixes |
-| --- | --- |
-| `Principal` | One shape every mechanism resolves to — IdP JWT, Kubernetes SA JWT, MQTT identity. Downstream code never learns which produced it |
-| `VerifierType` | `bearer-jwt`, `unauthenticated`. How an entry's credentials are checked — the `type` field, and the discriminant of `VerifierSchema` |
-| `VerificationReason` | `ok`, `missing`, `invalid`, `wrong-audience`, `unknown-issuer`, `indeterminate` |
-| `VerificationOutcome` | Discriminated union, so "verified" and "has a principal" cannot drift apart |
-| `ITokenVerifier` | Credential in, outcome out. Async, never throws for a bad credential |
-| `IKeySource` | The seam between inline static keys and a remote JWKS |
-| `AuthConfigSchema` | Zod. The `auth` block *is* the method map — the runtime's view, every method optional |
-| `AuthConfigSchemaFactory.create` | The same map tied to the methods a service's routes ask for — each becomes a **required** key |
-| `TestTokenMinter.mint`, `FakeTokenVerifier` | Shared test kit, so later units do not each invent one |
-| `JwtVerifier` | Verifies a JWT against the configured trust sources and yields a `Principal` |
-| `StaticKeySource` | Serves keys carried inline in the configuration — no network, no cache |
-| `RemoteJwksSource` | Serves keys from a remote JWKS: selected by `kid`, cached, bounded refresh, hard timeout |
-| `UnresolvableKeyError` | Marks a key failure as the *token's* fault, so it reports `invalid` rather than `indeterminate` |
-| `AmbiguousKeyError` | An `UnresolvableKeyError` carrying several candidate keys; the verifier tries each and the signature decides |
-| `Authenticator` | Routes a credential to the verifier the route asked for, and returns an allow/refuse decision |
-| `AuthConfigDescriber.describe` | The boot-time summary: every trusted issuer, and where its keys come from |
-| `AuthTelemetry.recordVerification` | The outcome counter |
-| `RoleMapping` | Authorization by **level**: the app declares its levels (`READER`, `EDITOR`, …) as an enum, configuration maps each to IdP roles (one string or a list), and code checks levels only — no IdP role name in code |
-
-## Three decisions worth knowing
-
-**The outcome strings are load-bearing in three places at once** — metric label values, log vocabulary,
-and the HTTP status mapping. They are defined once, here, and used verbatim. Three units inventing
-three spellings for the same condition is the failure this prevents.
-
-**`indeterminate` is not `invalid`.** A JWKS fetch is I/O and can fail; the credential may be perfectly
-good and we simply cannot say. Collapsing the two would report an outage as a wave of bad tokens and
-make `enforced` indistinguishable from a broken IdP.
-
-**Kubernetes is not a special case.** A ServiceAccount token is "an issuer whose JWKS fetch happens to
-need a bearer token" — `key.auth: serviceAccountToken` in configuration, not a branch in the verifier.
-Delete the row and the same binary runs on a VM.
-
-**The algorithm allowlist comes from configuration, never from the token.** Trusting the JWS header's
-own `alg` is the classic JWT failure — `alg: none`, or an RSA public key accepted as an HMAC secret.
-Both are covered by tests.
-
-**A key failure has two meanings and they must not collapse.** An unknown `kid` or a mismatched
-algorithm is the credential's fault and reports `invalid`; a timeout or refused connection is the key
-source's fault and reports `indeterminate`. Key sources signal the first by throwing
-`UnresolvableKeyError`, so the verifier never has to know which sources exist. Getting this backwards
-files an attack under "the IdP might be down".
-
-**Several matching keys are tried, not refused.** During rotation an IdP publishes the retiring and the
-new key side by side, and a token with no `kid` matches both. The source throws `AmbiguousKeyError`
-with the candidates and the verifier tries each: a signature mismatch moves on to the next key, and
-any other failure (expired, wrong audience) is the verdict of the key that matched. `jose` itself only
-throws here, so the loop is ours.
-
-**A JWKS fetch is bounded three ways.** `timeoutMs` aborts a hanging endpoint — a hang is worse than a
-refusal, because it exhausts the connection pool and takes down routes that need no authentication at
-all. `cacheTtlSeconds` keeps the IdP off the per-request path. `refreshCooldownMs` stops a stream of
-tokens carrying unknown `kid`s from becoming a fetch per request, which would turn a bad token into a
-denial of service against the IdP.
-
-**The ServiceAccount token is re-read on every fetch.** The kubelet rewrites the projected file at
-roughly 80% of its lifetime, so a token read once at construction works for about an hour and then
-fails in a way that looks like a permissions problem, long after the deploy that could be blamed.
-
-**`indeterminate` answers `503`, not `401`.** Every other reason is a statement about the credential;
-that one is a statement about us. A `401` when our own JWKS fetch timed out blames a token that was
-never the problem, and is not retriable — a client backing off correctly on a `503` would give up
-instead.
-
-**There is no way to say "not really on".** No disable flag, no observe-only mode. Every such switch
-is a state where a forgotten key in a values file leaves a service up, healthy and unauthenticated —
-which is exactly the failure the switch was added to prevent. A route is guarded by `@Authenticate()`
-or opened by `@Anonymous()`, and both are visible in the source next to the route.
-
-**A name is not a mechanism.** An entry's *name* says which callers a route admits;
-`VerifierType.BearerJwt` says how their credentials are checked, as the entry's `type` in
-configuration. Conflating them capped the design at one entry per mechanism — one `jwt` key meant every
-guarded route shared one list of trusted issuers, so a cluster's ServiceAccount token was accepted
-anywhere a person's was. Two entries of the same type is the ordinary case, not the exotic one.
-
-**A second name is for a route that must refuse an issuer another route admits.** No app here has one.
-A further issuer (another client, a device, a cluster) is one more row in `trustedIssuers`, and what a
-caller may do is decided by roles.
-
-**Only `iss` and `aud` tell environments apart.** Role names are the same in every environment, so a
-token from another one is refused by its issuer or its audience, never by its roles.
-
-**The names belong to the service, not to this package.** Which callers a deployment admits — its
-people, its cluster, its devices — is knowledge no shared package has, and a name like `homelab` baked
-into a library would be wrong the first time something ran anywhere else. Each service declares its own
-enum and hands it to `AuthConfigSchemaFactory.create`, exactly as it declares `ExternalApi` and hands it to
-`createExternalApisSchema` on the outbound side. This package takes plain strings.
-
-**A configuration that cannot work fails at boot, not at the first request.** A `bearer-jwt` entry must
-carry at least one trusted issuer, so the schema rejects an empty one. And because the block is a map,
-a service declares the names its routes use —
-`AuthConfigSchemaFactory.create(Object.values(AuthMethod))` — and Zod refuses a config that is missing one,
-naming `auth.IDP`. The array form this replaced could only count elements after the fact. That schema
-is **strict**, so `IPD` is a rejected typo rather than a silently stripped key.
-
-**The `auth` block is nothing but that map.** No wrapper key, no switch, and no route allowlist. An
-`anonymousRoutes` list lived here briefly and was deleted: nothing enforced it — `@Anonymous()` does —
-so it was a second copy of the truth, free to drift from the routes it claimed to describe. There is
-no `dummy` or `allow-all` verifier type either: that is `mode: disabled` wearing a different hat.
-
-**Metric instruments are built per meter provider, never eagerly.** The metrics API has no proxy
-provider: an instrument created before the SDK starts is bound to the no-op provider forever, and
-every auth metric would silently vanish depending on import order. A test registers a provider *after*
-importing the module and asserts the counter still records.
-
-## Observability
-
-| | |
-| --- | --- |
-| `auth.verifications` | Counter, labelled `auth.outcome` with `VerificationReason`'s strings verbatim |
-
-The issuer is attached as a label **only when one matched** — otherwise anyone could mint unbounded
-label values by sending tokens with made-up `iss` claims.
-
-The standing question it answers is "who is being turned away, and why": a rate of `invalid` that
-starts at a deploy is a broken caller, a rate of `indeterminate` is our own IdP. Neither is visible in
-a boot-time log line.
-
-## Levels in code, IdP roles in configuration
-
-`Principal.roles` holds whatever the IdP wrote. Code that compares them with literal strings ties the
-app to one IdP's naming. Instead the app declares its own levels and maps them in config:
+**1. Name the callers** the app admits, in an enum of its own:
 
 ```ts
-export enum KnowledgeBaseRole { Reader = 'READER', Editor = 'EDITOR' }
-
-const RolesSchema = RoleMapping.schema(Object.values(KnowledgeBaseRole));
-// config: { "READER": "kb-dev.reader", "EDITOR": ["kb-dev.editor", "kb-api.editor"] }
-
-new RoleMapping(config.roles).holds(principal, KnowledgeBaseRole.Editor);
+export enum AuthMethod { Idp = 'IDP' }
 ```
 
-- **One string or a list per level.** A string is read as a list of one, so a config from before
-  lists keeps parsing.
-- **No hierarchy.** A level is held only through the roles listed under it. Whether an editor may also
-  read is the mapping's call, or the IdP's when it puts the lower roles in the token too (Authentik's
-  group inheritance does).
-- `levelsOf(principal)` answers "does this caller hold anything here at all", `roles()` lists every
-  role a mapping names (what an `unauthenticated` entry should grant).
+**2. Declare the configuration** with these names. Each becomes a required key, and an unknown one is refused:
 
-## Local development is an issuer row, not a bypass
+```ts
+import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
+
+export const ConfigSchema = BaseConfig.extend({
+    auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))
+});
+```
 
 ```jsonc
 "auth": {
     "IDP": {
         "type": "bearer-jwt",
         "trustedIssuers": [{
-            "name": "dev-local",
-            "issuer": "dev",
-            "audience": "qr-manager-api",
-            "subjectKind": "service",
-            "key": { "source": "value", "algorithm": "HS256", "value": "local-dev-secret" }
+            "name": "idp",
+            "issuer": "https://idp.example.com/application/o/orders/",
+            "audience": "orders-api",
+            "key": { "source": "jwks", "algorithms": ["RS256"], "uri": "https://idp.example.com/application/o/orders/jwks/" }
         }]
     }
 }
 ```
 
-Verification is real locally, against an inline HS256 secret. The code exercised on a laptop is the
-code that runs in production, and 401 stops being the only path never covered. It also fails closed: a
-leftover dev issuer row needs the dev secret to exploit, where a leftover `enabled: false` *is* the
-vulnerability.
+Every key is described in the schema, and from there in the `CONFIGURATION.md` of each app.
 
-Where the IdP is reachable — which, for a homelab, is everywhere — the honest local config is the IdP
-itself, with `key.source: jwks`. `config/localhost.json` for `qr-manager-api` does exactly that.
-
-## The barrel is owned by this package
-
-`src/index.ts` is written complete, with the exports of unbuilt units listed in the order they land. A
-barrel only re-exports, so several units appending to it in parallel is several conflicts on one file.
-A later unit fills in its line; it does not decide where to put it.
-
-## Test kit
+**3. Authenticate.** Behind `@radoslavirha/tsed-auth` the guard does this. Elsewhere:
 
 ```ts
-import { TestTokenMinter, FakeTokenVerifier } from '@radoslavirha/auth';
+import { Authenticator, HeaderCredentialSource } from '@radoslavirha/auth';
 
-// HS256 with an inline secret: a full signed round trip, no key pair, no network.
-const token = await TestTokenMinter.mint({ claims: { roles: ['qr-manager.admin'] } });
+const authenticator = new Authenticator(config.auth);
+const decision = await authenticator.authenticate(new HeaderCredentialSource({ authorization }), [AuthMethod.Idp]);
 
-// An already-expired token.
-const stale = await TestTokenMinter.mint({ expiresIn: '-5m' });
-
-// Drive a guard through an outcome a real verifier can barely be made to produce.
-const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure('indeterminate', 'JWKS timeout'));
+if (!decision.allowed) {
+    // decision.status is 401 or 503, decision.challenges the values for WWW-Authenticate.
+    // decision.reason and decision.detail are for the log, never for the caller.
+}
 ```
 
-The kit is exported from the package root so other packages' tests can use it, which does mean a
-signing helper ships in the bundle. A deliberate trade for a private, in-repo package.
+A decision that admits a caller by token also has `claims`, the verified payload, for an app that needs more than
+`Principal` has. They are not on the `Principal`, because that one goes into logs.
 
-## Scripts
+## Methods and names
 
-```bash
-pnpm build   # tsc --noEmit && tsdown
-pnpm test    # vitest run, with coverage
-pnpm lint    # eslint .
+- **A name says who, a type says how.** `IDP` names a set of callers, `bearer-jwt` how their credentials are checked. Two
+  entries of one type are ordinary: a route that admits people then does not also admit the tokens of a cluster, although
+  both are JWTs.
+- **The names belong to the app.** A shared package cannot know which callers a deployment admits.
+- **Another issuer is another row in `trustedIssuers`,** not another method. A second method is for a route that must
+  refuse an issuer another route admits.
+- **`iss` and `aud` tell environments apart.** Role names are the same in all of them, so a token of another environment is
+  refused by its issuer or its audience, never by its roles.
+- **A cluster is an issuer like any other.** Its key set needs a token to read, which is `key.auth: serviceAccountToken`.
+
+## A configuration that cannot work stops the app at boot
+
+A method without a verifier, an entry without an issuer, an algorithm nobody knows, a public key that does not fit its
+algorithm, a key set address that is not `http` or `https`: all of these would answer 401 or 503 to everybody while the app
+looks healthy. The schema refuses them and names the key.
+
+There is no switch that turns auth off and no mode that only observes. With one, a key forgotten in a values file would
+leave an app up, healthy and open.
+
+**Local development is an issuer row too,** with an inline key:
+
+```jsonc
+"key": { "source": "value", "algorithm": "HS256", "value": "local-dev-secret" }
 ```
+
+The code that runs on a laptop is then the code that runs in production, refusals included. A row left behind is of use
+only to somebody who has the secret.
+
+## How a token is verified
+
+- **The accepted algorithms come from the configuration,** never from the header of the token. Trusting the header is the
+  classic JWT failure: `alg: none`, or a public RSA key taken for an HMAC secret.
+- **A key that cannot be found and a key set that cannot be reached are two outcomes.** The first is the token's fault and
+  reports `invalid`, the second is ours and reports `indeterminate`. A key source tells them apart by throwing
+  `UnresolvableKeyError` for the first.
+- **Several matching keys are tried.** While an issuer rotates its keys, a token without `kid` fits the old one and the new
+  one. The signature decides.
+- **A key set request has three limits.** `timeoutMs`, because a request that hangs uses up connections and takes down
+  routes without auth. `cacheTtlSeconds` keeps the issuer out of every request. `refreshCooldownMs` keeps tokens with an
+  unknown `kid` from causing a request each.
+- **The ServiceAccount token is read again for every key set request.** The kubelet rewrites the file during the token's
+  lifetime, so one read at start works for about an hour.
+
+## Reasons
+
+`VerificationReason` has the outcomes. Its strings are label values of the metric, log vocabulary and the source of the
+HTTP status at once, so they are a contract: changing one breaks dashboards.
+
+**`indeterminate` answers 503, every other refusal 401.** The others say something about the credential, this one about us:
+the credential may be good. A 401 would blame it, and a client does not try again after one.
+
+With several methods, the refusal carries the most telling reason and not the last one, so that an outage of the key set is
+not hidden behind the missing credential of the next method.
+
+## Metric
+
+| Counter | Label | Meaning |
+| --- | --- | --- |
+| `auth.verifications` | `auth.outcome` | One per request, also on a route with several methods. The value is the reason the caller is answered with |
+
+The issuer is a label only when it is a configured one. Otherwise anybody could create label values by sending tokens with
+an invented `iss`.
+
+The app installs `@opentelemetry/api`. Without a running SDK nothing is recorded.
+
+## Levels in code, roles in configuration
+
+`Principal.roles` holds what the issuer wrote. Code that compares it with literal strings is tied to the names of one
+issuer. An app can declare its own levels instead and map them in its configuration:
+
+```ts
+import { RoleMapping } from '@radoslavirha/auth';
+
+export enum OrdersRole { Reader = 'READER', Editor = 'EDITOR' }
+
+const RolesSchema = RoleMapping.schema(Object.values(OrdersRole));
+// { "READER": "orders.reader", "EDITOR": ["orders.editor", "orders.admin"] }
+
+new RoleMapping(config.roles).holds(principal, OrdersRole.Editor);
+```
+
+There is no hierarchy: a level is held through the roles listed under it and nothing else. Whether an editor may also read
+is decided by the mapping, or by an issuer that puts the lower roles into the token as well.
+
+## Tests
+
+```ts
+import { VerificationReason } from '@radoslavirha/auth';
+import { FakeTokenVerifier, TestTokenMinter } from '@radoslavirha/auth/testing';
+
+// Signed with HS256 and TEST_SECRET: a full round trip without a key pair or a network.
+const token = await TestTokenMinter.mint({ claims: { roles: ['orders.admin'] } });
+const expired = await TestTokenMinter.mint({ expiresIn: '-5m' });
+
+// An outcome that a real verifier hardly ever produces.
+const verifier = new FakeTokenVerifier(FakeTokenVerifier.failure(VerificationReason.Indeterminate, 'JWKS timeout'));
+```
+
+The defaults of `TestTokenMinter` are an issuer, an audience and a secret that an app copies into one inline-key row of
+its `config/test.json`.

@@ -1,6 +1,5 @@
 import { Logger } from '@radoslavirha/tsed-logger';
 import { Inject, Injectable, ProviderScope } from '@tsed/di';
-import type { MigrationEvents } from '../core/MigrationEvents.js';
 import type { MigrationsConfig } from '../core/MigrationsConfigSchema.js';
 import type { Migrator } from '../core/Migrator.js';
 import type { Reconciler } from '../core/Reconciler.js';
@@ -37,8 +36,8 @@ export class TestMigrationsBootStep extends MigrationsBootStep {
         TestMigrationsBootStep.setup = setup;
     }
 
-    protected createMigrator(events: MigrationEvents): Migrator {
-        return new MongoMigrator({ db: TestMigrationsBootStep.setup.database.db, directory: TestMigrationsBootStep.setup.directory, events });
+    protected createMigrator(): Migrator {
+        return new MongoMigrator({ db: TestMigrationsBootStep.setup.database.db, directory: TestMigrationsBootStep.setup.directory });
     }
 
     protected createReconcilers(): Reconciler[] {

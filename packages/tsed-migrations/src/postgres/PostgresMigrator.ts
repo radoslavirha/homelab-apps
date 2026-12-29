@@ -1,6 +1,6 @@
 import { CommonUtils, DefaultsUtil } from '@radoslavirha/utils';
 import { runner, type RunnerOption } from 'node-pg-migrate';
-import pg from 'pg';
+import type pg from 'pg';
 import { MigrationEventType } from '../core/MigrationEventType.enum.js';
 import { MigrationEvents } from '../core/MigrationEvents.js';
 import { MigrationFiles } from '../core/MigrationFiles.js';
@@ -10,15 +10,13 @@ import { MigrationsBehindError } from '../core/MigrationsBehindError.js';
 import type { MigrationVerifyResult } from '../core/MigrationVerifyResult.js';
 import type { Migrator } from '../core/Migrator.js';
 import type { PostgresMigratorOptions } from './PostgresMigratorOptions.js';
+import { PostgresSession } from './PostgresSession.js';
 
 /**
  * The PostgreSQL engine: node-pg-migrate's `runner` for `up`, and the package's own reads of the
  * migrations table for `pending` and `verify`.
  *
- * **Session.** Every call opens a dedicated `pg.Client` and ends it afterwards. The session sets
- * `lock_timeout`, so an `ALTER TABLE` that waits for a lock fails instead of blocking every query
- * queued behind it, and `statement_timeout = 0`, so a long migration is bounded by the Job's
- * deadline rather than by a request timeout. Neither may leak into a pool that serves requests.
+ * **Session.** Every call runs on a {@link PostgresSession} of its own.
  *
  * **`up`** runs the runner with `checkOrder`, `singleTransaction` (all pending migrations commit
  * together or not at all) and `advisoryLockMode: 'wait'` on node-pg-migrate's default lock key,
@@ -41,7 +39,6 @@ import type { PostgresMigratorOptions } from './PostgresMigratorOptions.js';
  * per migration, so there is no `RunStarted` and no `MigrationApplied`.
  */
 export class PostgresMigrator implements Migrator {
-    public static readonly DEFAULT_LOCK_TIMEOUT_MS = 10_000;
     public static readonly DEFAULT_MIGRATIONS_TABLE = 'pgmigrations';
 
     /**
@@ -50,17 +47,16 @@ export class PostgresMigrator implements Migrator {
      */
     private static readonly IGNORE_PATTERN = String.raw`\..*|.*\.d\.[cm]?ts|.*\.(?:spec|test)\.[cm]?[jt]s|.*(?<!\.[cm]?[jt]s)`;
 
-    private readonly files: MigrationFiles;
+    public readonly events = new MigrationEvents();
+
+    private readonly files = new MigrationFiles(this.events);
     private readonly orderCheck = new MigrationOrderCheck();
-    private readonly events: MigrationEvents;
+    private readonly session: PostgresSession;
     private readonly table: string;
-    private readonly lockTimeoutMs: number;
 
     public constructor(private readonly options: PostgresMigratorOptions) {
-        this.events = options.events ?? new MigrationEvents();
-        this.files = new MigrationFiles(this.events);
+        this.session = new PostgresSession(options.connection, options.lockTimeoutMs);
         this.table = DefaultsUtil.string(options.migrationsTable, PostgresMigrator.DEFAULT_MIGRATIONS_TABLE);
-        this.lockTimeoutMs = DefaultsUtil.number(options.lockTimeoutMs, PostgresMigrator.DEFAULT_LOCK_TIMEOUT_MS);
     }
 
     public async up(): Promise<MigrationRunResult> {
@@ -96,7 +92,7 @@ export class PostgresMigrator implements Migrator {
     }
 
     private async run(): Promise<string[]> {
-        const migrations = await this.withSession((client) => runner(this.runnerOptions(client)));
+        const migrations = await this.session.run((client) => runner(this.runnerOptions(this.quietRollback(client))));
 
         return migrations.map((migration) => migration.name);
     }
@@ -104,7 +100,7 @@ export class PostgresMigrator implements Migrator {
     /** Applied names from the table, pending names from the folder; fails when they are out of order. */
     private async state(): Promise<{ applied: string[]; pending: string[]; known: Set<string> }> {
         const files = await this.files.list(this.options.directory);
-        const applied = await this.withSession((client) => this.appliedNames(client));
+        const applied = await this.session.run((client) => this.appliedNames(client));
         const recorded = new Set(applied);
         const pending = files.map((file) => file.name).filter((name) => !recorded.has(name));
 
@@ -126,7 +122,22 @@ export class PostgresMigrator implements Migrator {
         return rows.rows.map((row) => row.name);
     }
 
-    private runnerOptions(client: pg.Client): RunnerOption {
+    /**
+     * The client as the runner uses it, with a `ROLLBACK` that never fails. The runner awaits
+     * `ROLLBACK` before it throws the error of a migration, so on a lost connection the failure of
+     * `ROLLBACK` would replace the reason. Postgres rolls back by itself then.
+     */
+    private quietRollback(client: pg.Client): pg.ClientBase {
+        const query = async (statement: string, values?: unknown[]): Promise<pg.QueryResult | undefined> => {
+            const result = client.query(statement, values);
+
+            return statement === 'ROLLBACK' ? result.catch(() => undefined) : result;
+        };
+
+        return { query } as unknown as pg.ClientBase;
+    }
+
+    private runnerOptions(client: pg.ClientBase): RunnerOption {
         return {
             dbClient: client,
             dir: this.options.directory,
@@ -139,22 +150,5 @@ export class PostgresMigrator implements Migrator {
             // The app reports from the events and the result; the runner's own lines would only repeat them.
             logger: { info: () => undefined, warn: () => undefined, error: () => undefined }
         };
-    }
-
-    private async withSession<T>(work: (client: pg.Client) => Promise<T>): Promise<T> {
-        const client = new pg.Client(this.options.connection);
-
-        await client.connect();
-
-        try {
-            await client.query(
-                "SELECT set_config('lock_timeout', $1, false), set_config('statement_timeout', '0', false)",
-                [`${this.lockTimeoutMs}ms`]
-            );
-
-            return await work(client);
-        } finally {
-            await client.end();
-        }
     }
 }

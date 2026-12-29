@@ -1,6 +1,4 @@
-// Kept apart from `TestFakes.ts`: importing `@radoslavirha/tsed-auth` registers its `AuthenticationService`
-// provider, which a unit spec on `PlatformTest.create` cannot build without the app's `AuthProvider`.
-import { TestTokenMinter } from '@radoslavirha/tsed-auth';
+import { TestTokenMinter } from '@radoslavirha/tsed-auth/testing';
 import { API_ROLES } from './roles.js';
 
 /** Test tokens, signed with `config/test.json`'s inline key, by what the caller holds. */

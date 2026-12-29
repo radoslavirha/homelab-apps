@@ -1,7 +1,7 @@
 import { describe, beforeEach, afterEach, expect, it } from 'vitest';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
-import { TestTokenMinter } from '@radoslavirha/tsed-auth';
+import { TestTokenMinter } from '@radoslavirha/tsed-auth/testing';
 import { Server } from '../Server.js';
 
 /**
@@ -45,7 +45,7 @@ describe('DataSourcesController (integration)', () => {
 
     describe('routes a person uses', () => {
         it.each(PERSON_ROUTES)('refuses %s with no credential', async (path) => {
-            await request.get(path).expect(401);
+            await request.get(path).expect(401).expect('WWW-Authenticate', 'Bearer');
         });
 
         it.each(PERSON_ROUTES)('does not answer 401 on %s for a person', async (path) => {

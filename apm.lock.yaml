@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-29T15:53:42.245486+00:00'
+generated_at: '2026-12-29T18:43:10.848762+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -212,7 +212,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:0b4e797338c39934f9128ae4cf7595a5250d20435c104179d5305917b8fe6521
+  content_hash: sha256:309b284e7130005e8cd46e825fc6d562efb1733a7f991ed8fc533f11eb769e35
 - kind: project-relative
   target: claude
   value: .claude/rules/typescript.md
@@ -338,7 +338,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:fe92d42f8e6357466ee70d78008f2898b51bddc4cebae659cd39386f8d464286
+  content_hash: sha256:1ece57a25ac4cdf6cdf9a95f77b7a62c84d02bfce158276c773edd9492a1857a
 - kind: project-relative
   target: claude
   value: .claude/skills/instrumenting-entry-points/reference/miot-calls.md
@@ -797,7 +797,7 @@ local_deployed_file_hashes:
   .claude/rules/react-testing.md: sha256:cb4716a95c93acc24c4d8903e20fb78582e70294d0299f358a65e4fc09f6c286
   .claude/rules/react-ui.md: sha256:0bc673ffe701ec9868c25a6c74daa6ebffe13204a715899747f9186be1ebcd18
   .claude/rules/tsed-api.md: sha256:a7bf0043a0008397216dbd9bc2010be202b5551ffe19bcd3ae313ae3326c3d1b
-  .claude/rules/tsed-testing.md: sha256:0b4e797338c39934f9128ae4cf7595a5250d20435c104179d5305917b8fe6521
+  .claude/rules/tsed-testing.md: sha256:309b284e7130005e8cd46e825fc6d562efb1733a7f991ed8fc533f11eb769e35
   .claude/rules/typescript.md: sha256:49953f3698042f08f01e8830e6d93aa7caa5708e918ffc1cd4043a19a82523a5
   .claude/rules/ui-design.md: sha256:a46bfb45beb3b1cd50f845524001447010e3f2f9759c00f22dfc2251f1393b1a
   .claude/skills/adding-a-workspace-member/SKILL.md: sha256:e6a286bbfb316c7471d0be313b28415308f0e492f7d84e9e9aa7bfb17704c47b
@@ -807,7 +807,7 @@ local_deployed_file_hashes:
   .claude/skills/adding-a-workspace-member/reference/ui.md: sha256:74c8aafe05486bdbb93ef0d1e25ff26a32a1f153938f4a2f81d3a996ad25a484
   .claude/skills/adding-a-workspace-member/scripts/check-member.sh: sha256:302b588ee5f6d5554e1f0f911d9ee3ad61c0afff4fe9cc45ec4de4e4cb029dde
   .claude/skills/instrumenting-entry-points/SKILL.md: sha256:7739c6dade195c0428d6901d3cf41652a9d4101da4d0bdd8e6244321138f7431
-  .claude/skills/instrumenting-entry-points/reference/job-metrics.md: sha256:fe92d42f8e6357466ee70d78008f2898b51bddc4cebae659cd39386f8d464286
+  .claude/skills/instrumenting-entry-points/reference/job-metrics.md: sha256:1ece57a25ac4cdf6cdf9a95f77b7a62c84d02bfce158276c773edd9492a1857a
   .claude/skills/instrumenting-entry-points/reference/miot-calls.md: sha256:8101f425cd08e468538f3e73d214f75de80c13f4e76c264394834d528cb4aae6
   .claude/skills/instrumenting-entry-points/reference/testing.md: sha256:0202ce1bce4d853adc632c47d0f3803d5a8eae8ab8cbeeee297d3395d647ddb0
   .claude/skills/onboarding-to-homelab/SKILL.md: sha256:9203e71a9ad83140623023e5855f4a7957a546e9f318594c7cf97fba88614720

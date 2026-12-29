@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
     AuthConfigSchema,
     AuthConfigurationError,
-    TEST_METHOD,
     VerifierType,
-    TestTokenMinter,
-    TEST_SECRET,
     HeaderCredentialSource
 } from '@radoslavirha/auth';
+import { TEST_METHOD, TestTokenMinter, TEST_SECRET } from '@radoslavirha/auth/testing';
 import { AuthenticationService } from './AuthenticationService.js';
 
 const ISSUER = 'dev';

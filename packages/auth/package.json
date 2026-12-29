@@ -1,17 +1,29 @@
 {
     "name": "@radoslavirha/auth",
     "version": "0.6.4",
-    "description": "Framework-agnostic authentication contracts: Principal, verification outcomes, token verifier and key source seams, and the shared test kit",
+    "description": "Framework-agnostic authentication contracts: Principal, verification outcomes, token verifiers and key sources",
     "private": true,
     "type": "module",
     "exports": {
-        "import": {
-            "types": "./dist/esm/index.d.mts",
-            "import": "./dist/esm/index.mjs"
+        ".": {
+            "import": {
+                "types": "./dist/esm/index.d.mts",
+                "import": "./dist/esm/index.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/index.d.cts",
+                "require": "./dist/cjs/index.cjs"
+            }
         },
-        "require": {
-            "types": "./dist/cjs/index.d.cts",
-            "require": "./dist/cjs/index.cjs"
+        "./testing": {
+            "import": {
+                "types": "./dist/esm/testing.d.mts",
+                "import": "./dist/esm/testing.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/testing.d.cts",
+                "require": "./dist/cjs/testing.cjs"
+            }
         }
     },
     "main": "./dist/cjs/index.cjs",
@@ -33,12 +45,12 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@opentelemetry/api": "catalog:otel",
         "@radoslavirha/utils": "catalog:",
         "jose": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
+        "@opentelemetry/api": "catalog:otel",
         "@opentelemetry/sdk-metrics": "catalog:otel",
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-tsdown": "catalog:",

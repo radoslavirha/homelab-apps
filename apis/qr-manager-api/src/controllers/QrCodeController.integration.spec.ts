@@ -10,7 +10,7 @@ import { QrCode } from '../models/QrCode.js';
 import { QrErrorCorrection } from '../models/QrErrorCorrection.enum.js';
 import { QrImageFormat } from '../models/QrImageFormat.enum.js';
 import { QrType } from '../models/QrType.enum.js';
-import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth';
+import { TestAgentAuthenticator, TestTokenMinter } from '@radoslavirha/tsed-auth/testing';
 import { getSpec } from '@tsed/schema';
 import { QrCodeController } from './QrCodeController.js';
 

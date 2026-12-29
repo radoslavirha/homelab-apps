@@ -915,8 +915,8 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `mcpServers[].auth.key.source` | `"value"` | yes |  | Inline key, carried in the configuration itself. |
-| `mcpServers[].auth.key.algorithm` | string (non-empty) |  | `"HS256"` | Algorithm this key is for, and the only one accepted from this issuer. The `alg` in the token header is never trusted on its own. |
-| `mcpServers[].auth.key.value` | string (non-empty) | yes |  | For `HS*`: the shared secret. Otherwise: a PEM-encoded public key. |
+| `mcpServers[].auth.key.algorithm` | `"HS256"` \| `"HS384"` \| `"HS512"` \| `"RS256"` \| `"RS384"` \| `"RS512"` \| `"PS256"` \| `"PS384"` \| `"PS512"` \| `"ES256"` \| `"ES384"` \| `"ES512"` \| `"EdDSA"` \| `"Ed25519"` |  | `"HS256"` | Algorithm this key is for, and the only one accepted from this issuer. The `alg` in the token header is never trusted on its own. |
+| `mcpServers[].auth.key.value` | string (non-empty) | yes |  | For `HS*`: the shared secret. Otherwise: a PEM-encoded public key that fits `algorithm`, starting with `-----BEGIN PUBLIC KEY-----`. |
 
 </blockquote>
 </details>
@@ -928,12 +928,12 @@ Pick the variant with `source`.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `mcpServers[].auth.key.source` | `"jwks"` | yes |  | Keys fetched from a remote JWKS endpoint. |
-| `mcpServers[].auth.key.uri` | string (uri) | yes |  | URL of the JWKS endpoint. |
+| `mcpServers[].auth.key.uri` | string (uri) | yes |  | URL of the JWKS endpoint, `http` or `https`. |
 | `mcpServers[].auth.key.auth` | `"none"` \| `"serviceAccountToken"` |  | `"none"` | Credential for the JWKS fetch itself. `serviceAccountToken` sends the pod's Kubernetes service account token, for the apiserver JWKS, which is not anonymously readable. |
-| `mcpServers[].auth.key.algorithms` | array of string (non-empty) |  | `["RS256"]` | Signature algorithms accepted from this issuer (an allowlist). |
+| `mcpServers[].auth.key.algorithms` | array of `"RS256"` \| `"RS384"` \| `"RS512"` \| `"PS256"` \| `"PS384"` \| `"PS512"` \| `"ES256"` \| `"ES384"` \| `"ES512"` \| `"EdDSA"` \| `"Ed25519"` (at least 1 item) |  | `["RS256"]` | Signature algorithms accepted from this issuer (an allowlist). At least one. |
 | `mcpServers[].auth.key.cacheTtlSeconds` | integer (> 0) |  | `300` | How long a fetched key set is reused, in seconds. |
 | `mcpServers[].auth.key.refreshCooldownMs` | integer (> 0) |  | `30000` | Minimum time between two key set fetches, in ms, so tokens with an unknown `kid` cannot force a fetch per request. |
-| `mcpServers[].auth.key.timeoutMs` | integer (> 0) |  | `3000` | Time limit for one JWKS fetch, in ms. |
+| `mcpServers[].auth.key.timeoutMs` | integer (> 0, ≤ 2147483647) |  | `3000` | Time limit for one JWKS fetch, in ms. |
 
 </blockquote>
 </details>
@@ -1231,7 +1231,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.traces.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when traces are enabled. |
-| `otel.traces.exporter.url` | string | yes |  | OTLP/HTTP exporter endpoint URL. |
+| `otel.traces.exporter.url` | string (uri) | yes |  | Address of the OTLP/HTTP collector, `http` or `https`, with the path. Used as it is: usually it ends with `/v1/traces`. |
 
 </blockquote>
 </details>
@@ -1256,7 +1256,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.metrics.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when metrics are enabled. |
-| `otel.metrics.exporter.url` | string | yes |  | OTLP/HTTP exporter endpoint URL. |
+| `otel.metrics.exporter.url` | string (uri) | yes |  | Address of the OTLP/HTTP collector, `http` or `https`, with the path. Used as it is: usually it ends with `/v1/metrics`. |
 
 </blockquote>
 </details>
@@ -1281,7 +1281,7 @@ Optional.
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `otel.logs.exporter` | object | yes |  | OTLP/HTTP exporter configuration. Required when logs are enabled. |
-| `otel.logs.exporter.url` | string | yes |  | OTLP/HTTP exporter endpoint URL. |
+| `otel.logs.exporter.url` | string (uri) | yes |  | Address of the OTLP/HTTP collector, `http` or `https`, with the path. Used as it is: usually it ends with `/v1/logs`. |
 
 </blockquote>
 </details>

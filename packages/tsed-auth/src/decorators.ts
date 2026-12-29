@@ -25,23 +25,25 @@ export const BEARER_JWT_SCHEME = 'BEARER_JWT';
  * `UseAuth` decorates every method of a class it is put on, so one decorator
  * protects the whole controller and a route added tomorrow is protected the
  * moment it is written. Protecting method by method is the arrangement where the
- * next route is one forgotten decorator away from being public.
+ * next route is one forgotten decorator away from being public. A controller that
+ * extends another needs its own `@Authenticate`: the one on the parent covers the
+ * routes that are inherited, not those the subclass adds.
  *
  * Everything it adds to the document is standard OpenAPI 3: a `security`
  * requirement naming the bearer scheme, and the two responses a caller can
  * actually receive from the guard. No vendor extensions, nothing invented.
  *
  * ```ts
- * @Controller('/qr-codes')
+ * @Controller('/documents')
  * @Authenticate(AuthMethod.Idp)
- * export class QrCodeController { }
+ * export class DocumentsController { }
  * ```
  *
  * **At least one method is required, and they name callers rather than a
  * mechanism.** A method says which set of callers the endpoint admits; how their
  * credentials are checked is the `type` inside that entry's configuration. So an
- * endpoint can admit a deployment's people without also admitting its cluster's
- * ServiceAccount tokens, even though both arrive as JWTs.
+ * endpoint can admit people without also admitting the cluster's ServiceAccount
+ * tokens, even though both arrive as JWTs.
  *
  * **Several methods means "any of these", tried in the order given**, and each
  * one looks for its own credential — so listing `Idp` before `ApiKey` does not
@@ -59,13 +61,13 @@ export const BEARER_JWT_SCHEME = 'BEARER_JWT';
  * never be an emergent property of two decorators meeting. If an endpoint under
  * a class-level `Idp` should also take an API key, it names both.
  *
- * `AuthMethod` above is the **service's own** enum, not this package's — which
- * callers a deployment admits is not something a shared package can name. Since
+ * `AuthMethod` above is the **service's own** enum, not this package's: which
+ * callers a service admits is not something a shared package can name. Since
  * that same enum keys the configuration,
  * `AuthConfigSchemaFactory.create(Object.values(AuthMethod))` makes a deployment that
  * never configured a method fail at boot instead of at the first request.
  */
-export const Authenticate = (...methods: string[]): ClassDecorator & MethodDecorator =>
+export const Authenticate = (...methods: [string, ...string[]]): ClassDecorator & MethodDecorator =>
     useDecorators(UseAuth(AuthGuard, { methods: AuthGuard.encodeMethods(methods) }), documentAuth()) as ClassDecorator & MethodDecorator;
 
 /**
@@ -76,18 +78,21 @@ export const Authenticate = (...methods: string[]): ClassDecorator & MethodDecor
  * help, and telling the caller to sign in again would send them round a loop
  * that has no exit.
  *
+ * It needs an `@Authenticate` on the same route or its class: without one there
+ * is no caller to check, and the route answers `500`.
+ *
  * Works on a class, on a method, or on both:
  *
  * ```ts
- * @Controller('/qr-codes')
+ * @Controller('/documents')
  * @Authenticate(AuthMethod.Idp)
- * @RequireRoles('qr-manager.reader')      // the floor for every route here
- * export class QrCodeController {
+ * @RequireRoles('documents.reader')        // the floor for every route here
+ * export class DocumentsController {
  *     @Get('/')
  *     list() {}                            // reader
  *
  *     @Delete('/:id')
- *     @RequireRoles('qr-manager.admin')    // reader AND admin
+ *     @RequireRoles('documents.admin')     // reader AND admin
  *     remove() {}
  * }
  * ```
@@ -99,22 +104,22 @@ export const Authenticate = (...methods: string[]): ClassDecorator & MethodDecor
  *
  * That is not a convention, it is the merge Ts.ED already performs. Endpoint
  * options concatenate arrays, so a flat `string[]` would have turned the example
- * above into `['qr-manager.reader', 'qr-manager.admin']` and — under "any one is
+ * above into `['documents.reader', 'documents.admin']` and — under "any one is
  * enough" — let a reader delete. Storing each decorator's roles as its own inner
- * array turns the same concatenation into the safe reading. Measured against
- * `Store.fromMethod` before this was written, both ways.
+ * array turns the same concatenation into the safe reading.
+ *
+ * **No argument admits every caller who signed in,** as if the decorator were not
+ * there.
  *
  * **Exact strings, no hierarchy.** Whether `admin` implies `reader` belongs to
- * whoever issues the roles: this deployment answers it with Authentik group
- * parentage, so a token already lists every role its holder effectively has and
- * this stays a set-membership test. Implying it here would make the token stop
- * describing what its holder can do, and oblige every other consumer to keep the
- * same ordering table.
+ * whoever issues the roles: a token lists every role its holder effectively has.
+ * Implying it here would make the token stop describing what its holder can do,
+ * and oblige every other consumer to keep the same ordering table.
  *
  * In the document it adds a `403` whose description names the effective
  * requirement. That is plain OpenAPI 3 and shows up in Swagger UI. The tempting
  * alternative — putting the roles in the security requirement as
- * `{ BEARER_JWT: ['qr-manager.admin'] }` — is **invalid** here: the spec requires
+ * `{ BEARER_JWT: ['documents.admin'] }` — is **invalid** here: the spec requires
  * that array to be empty for a scheme of `type: http`, and `BEARER_JWT` is one.
  * It would render, and it would be wrong.
  */
@@ -164,9 +169,11 @@ const documentRolesMethod = (): MethodDecorator =>
 /**
  * Opens one endpoint to anonymous callers.
  *
- * The explicit allowlist: `GET /r/:slug` resolving a QR code, `/health` for the
- * probes. It sits on the route it opens, so reviewing what is public means
- * reading the controller rather than cross-referencing a config file.
+ * The explicit allowlist. It sits on the route it opens, so reviewing what is
+ * public means reading the controller rather than cross-referencing a config file.
+ *
+ * The guard looks at no credential on such a route, so there is no
+ * `@CurrentPrincipal()` either, also for a caller who sent a valid token.
  *
  * In the document it emits `security: []`, which is OpenAPI's own way of saying
  * "this operation overrides the requirement and needs nothing" — so Swagger UI
@@ -178,10 +185,9 @@ export const Anonymous = (): MethodDecorator =>
 /**
  * Injects the verified caller, or `undefined`.
  *
- * `Principal | undefined` and never a fabricated stand-in. In `disabled`, and in
- * `permissive` with no credential, there genuinely is nobody — and a fake subject
- * written to an audit column is worse than an empty one, because later it cannot
- * be told apart from a real one.
+ * `undefined` on a route without a guard and on an `@Anonymous()` one, and never a
+ * fabricated stand-in: a fake subject written to an audit column is worse than an
+ * empty one, because later it cannot be told apart from a real one.
  */
 export const CurrentPrincipal = (): ParameterDecorator =>
     useDecorators(

@@ -1,6 +1,6 @@
 import { Controller } from '@tsed/di';
 import { Get } from '@tsed/schema';
-import { TEST_METHOD } from '@radoslavirha/auth';
+import { TEST_METHOD } from '@radoslavirha/auth/testing';
 import { Authenticate } from '../decorators.js';
 
 // Order is policy: the chain tries them in this sequence, so it must

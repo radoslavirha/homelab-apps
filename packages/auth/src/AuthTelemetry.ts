@@ -10,7 +10,8 @@ export const AUTH_METER_NAME = 'auth';
  *
  * The standing question this answers is "who is being turned away, and why" —
  * a rate of `invalid` that starts at a deploy is a broken caller, a rate of
- * `indeterminate` is our own IdP. Neither is visible in a boot-time log line.
+ * `indeterminate` is an IdP that does not answer. Neither is visible in a
+ * boot-time log line.
  */
 export const METRIC_AUTH_VERIFICATIONS = 'auth.verifications';
 
@@ -25,11 +26,11 @@ export class AuthTelemetry {
     private static readonly instrumentsByProvider = new WeakMap<MeterProvider, AuthInstruments>();
 
     /**
-     * Counts one verification outcome.
+     * Counts one request, under the reason it is answered with. A request on a route
+     * that admits several methods is still one.
      *
      * The `reason` values are `VerificationReason`'s own strings, used verbatim —
-     * the same vocabulary the logs and the HTTP status mapping use. Three units
-     * inventing three spellings is what P1.0 fixed them to prevent.
+     * the same vocabulary the logs and the HTTP status mapping use.
      *
      * `issuer` is included only when one matched. An unknown issuer would otherwise
      * let anybody create unbounded label values by sending tokens with made-up
@@ -65,7 +66,7 @@ export class AuthTelemetry {
         const meter = metrics.getMeter(AUTH_METER_NAME);
         const created: AuthInstruments = {
             verifications: meter.createCounter(METRIC_AUTH_VERIFICATIONS, {
-                description: 'Credential verification outcomes, by reason.',
+                description: 'Requests to guarded routes, by the outcome of their verification.',
                 unit: '{verification}'
             })
         };

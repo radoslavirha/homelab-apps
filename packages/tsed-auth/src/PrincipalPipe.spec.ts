@@ -25,8 +25,8 @@ describe('PrincipalPipe', () => {
     });
 
     it('returns undefined when nobody was verified, rather than a stand-in', () => {
-        // `disabled`, or `permissive` with no credential. A fabricated subject
-        // in an audit column is worse than an empty one.
+        // An `@Anonymous()` route. A fabricated subject in an audit column is
+        // worse than an empty one.
         expect(new PrincipalPipe().transform(contextHolding())).toBeUndefined();
     });
 });

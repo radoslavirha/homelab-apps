@@ -1,4 +1,4 @@
-import { TestTokenMinter } from '@radoslavirha/tsed-auth';
+import { TestTokenMinter } from '@radoslavirha/tsed-auth/testing';
 import { HealthCheckService } from '@radoslavirha/tsed-health';
 import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { PlatformTest } from '@tsed/platform-http/testing';

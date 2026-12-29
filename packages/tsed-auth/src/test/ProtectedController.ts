@@ -1,6 +1,6 @@
 import { Controller } from '@tsed/di';
 import { Get } from '@tsed/schema';
-import { TEST_METHOD } from '@radoslavirha/auth';
+import { TEST_METHOD } from '@radoslavirha/auth/testing';
 import type { Principal } from '@radoslavirha/auth';
 import { Anonymous, Authenticate, CurrentPrincipal } from '../decorators.js';
 
@@ -14,8 +14,8 @@ export class ProtectedController {
 
     @Get('/public')
     @Anonymous()
-    open(): string {
-        return 'open';
+    open(@CurrentPrincipal() principal: Principal | undefined): string {
+        return principal?.subject ?? 'anonymous';
     }
 }
 

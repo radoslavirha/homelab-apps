@@ -1,26 +1,24 @@
 ---
 type: component
 component: "@radoslavirha/tsed-auth"
-description: "Ts.ED wiring for @radoslavirha/auth: the request guard, the endpoint decorators and the injectable Principal."
+description: "Guards the routes of a Ts.ED API with @radoslavirha/auth: decorators for authentication and roles, the caller for controllers and services, log lines for refusals, and helpers for integration tests."
 tags: [auth, tsed, openapi, testing]
 ---
 
 # @radoslavirha/tsed-auth
 
-Ts.ED wiring for [`@radoslavirha/auth`](../auth): the request guard, the endpoint decorators, and the
-injectable `Principal`.
+Guards the routes of a Ts.ED API. [`@radoslavirha/auth`](../auth) decides about a credential, and its README has the
+configuration, the reasons of a refusal and the metric. This package reads the request, answers it, logs the refusal and
+makes the caller injectable.
 
-The core package **decides**; this one reads a header, throws the right exception, and makes the
-result injectable. Keeping the split is what lets every outcome be tested without a server.
+## 🚀 Quick Reference for AI Agents
 
-## Wiring it into a service
-
-`AuthenticationService` takes configuration through its constructor, the same contract `Logger`,
-`HttpProviderService` and `HealthCheckService` carry. **The override is mandatory** — Ts.ED reads
-`design:paramtypes` and cannot resolve a plain config object, so resolving it without one fails with
-"Given token is undefined".
+**1. Provide the service.** Ts.ED cannot resolve a plain configuration object, so an app without this override stops at
+start with "Given token is undefined":
 
 ```ts
+import { AuthenticationService } from '@radoslavirha/tsed-auth';
+
 @Injectable({ token: AuthenticationService, scope: ProviderScope.SINGLETON })
 export class AuthProvider extends AuthenticationService {
     public constructor(configService: ConfigService) {
@@ -29,242 +27,130 @@ export class AuthProvider extends AuthenticationService {
 }
 ```
 
-That is all. Left to itself it builds one verifier per configured entry, chosen by that entry's
-`type` — today a `JwtVerifier` over whichever key sources the configuration implies, inline rows, JWKS
-rows, or a mix.
+**2. Declare the configuration** with `AuthConfigSchemaFactory` and the app's own `AuthMethod` enum, as the
+[README of `@radoslavirha/auth`](../auth/README.md#-quick-reference-for-ai-agents) shows. A method without configuration
+then stops the app at boot. Import the factory from `@radoslavirha/auth`: an import of this package registers
+`AuthenticationService`, and every spec that reads the configuration would need the override.
 
-Declare the config with the methods the routes actually ask for, and a deployment that forgot one
-fails at boot naming `auth.IDP`, rather than answering 500 on the first guarded request:
-
-```ts
-// apis/<api>/src/models/config/AuthMethod.enum.ts — the service's own names
-export enum AuthMethod { Idp = 'IDP' }
-
-// apis/<api>/src/models/config/ConfigModel.ts
-import { AuthConfigSchemaFactory } from '@radoslavirha/auth';
-
-auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))
-```
-
-The factory comes from `@radoslavirha/auth`, so a service lists that package too. An import of this one registers
-`AuthenticationService`, and every unit test that reads the config would then have to satisfy it.
-
-## Protecting routes
+**3. Guard the controller:**
 
 ```ts
-@Controller('/qr-codes')
+@Controller('/orders')
 @Authenticate(AuthMethod.Idp)
-export class QrCodeController {
+@RequireRoles('orders.reader')          // the floor for every route here
+export class OrdersController {
     @Get('/')
-    list(@CurrentPrincipal() principal: Principal | undefined) { … }
+    public list(@CurrentPrincipal() principal: Principal | undefined) { … }
 
-    @Get('/:slug')
-    @Anonymous()
-    resolve() { … }
+    @Delete('/:id')
+    @RequireRoles('orders.admin')       // reader AND admin
+    public remove() { … }
+
+    @Get('/status')
+    @Anonymous()                        // open
+    public status() { … }
 }
 ```
 
-**Put `@Authenticate()` on the class, not on methods.** Ts.ED's `UseAuth` decorates every method of
-the class it sits on, so a route added tomorrow is protected the moment it is written. Applying it
-method by method is the arrangement where the next route is one forgotten decorator away from being
-public. `@Anonymous()` is then a visible, per-route opt-out sitting next to the thing it opens.
+**4. Declare the security scheme** once, in the app's Swagger configuration: `security: [SwaggerSecurityScheme.BEARER_JWT]`
+of `@radoslavirha/tsed-swagger`. The decorators only refer to it by name.
 
-**The method argument is required, and it names callers rather than a mechanism.**
-`AuthMethod.Idp` is *which set of callers* the endpoint admits; how their credentials are checked is
-the `type` inside that entry's config. So an endpoint can admit a deployment's people without also
-admitting its cluster's ServiceAccount tokens, even though both arrive as JWTs — which one `jwt` key
-could not express.
+The app installs `@radoslavirha/tsed-logger`: the package logs through the app's `Logger`.
 
-`AuthMethod` is the **service's own** enum, declared beside `ExternalApi` and for the same reason: a
-shared package cannot know which callers a deployment admits. The decorator takes a plain `string`;
-using the enum at both the decorator and `AuthConfigSchemaFactory.create` is what keeps the two in step.
+## Authentication
 
-`@CurrentPrincipal()` yields `Principal | undefined` and never a stand-in. It is `undefined` on an
-`@Anonymous()` route, which is the only place a request reaches a handler unverified.
+- **`@Authenticate` goes on the class, not on methods.** A route added later is then protected from its first line.
+  `@Anonymous()` is the visible exception, next to the route it opens.
+- **On every controller class, also on one that extends another.** The one on the parent covers the routes that are
+  inherited, not those the subclass adds.
+- **Several methods mean "any of these",** tried in the order given: `@Authenticate(AuthMethod.Idp, AuthMethod.Device)`.
+- **On a method it replaces the one of the class.** A route that admits one method more names them all.
+- **An `@Anonymous()` route has no caller,** also when a valid token was sent: the guard does not look at it.
 
-## Reading the principal in a service
+## Roles
 
-When a service decides something by the caller (which records they may see, whose name goes in an
-audit column), it injects `PrincipalService` and asks for the principal itself:
+- **"Or" within one `@RequireRoles`, "and" between them.** So the one on a method can only narrow what its class allows.
+- **It needs `@Authenticate`** on the route or its class. Without one there is no caller to check, and the route answers
+  `500`.
+- **`@RequireRoles()` without a role** admits everybody who signed in.
+- **Exact strings, no hierarchy.** Whether an admin may also read is decided by whoever issues the roles: the token lists
+  each role its holder effectively has. For levels of the app's own, mapped to roles in its configuration, use
+  [`RoleMapping`](../auth/README.md#levels-in-code-roles-in-configuration).
+- **403 for a user who has the role?** Look at the scopes of the client first. Many identity providers put roles into the
+  token only for a scope the client has to ask for.
+
+## What a refused caller sees, and what the log says
+
+| Answer | When | Log line |
+| --- | --- | --- |
+| 401 with `WWW-Authenticate` | No credential, or one that is not accepted | `AUTH_REFUSED` at `info`, with `methods`, `reason`, `detail` |
+| 503 | The credential could not be checked, for example because the key set did not answer | `AUTH_REFUSED` at `warn` |
+| 403 | A good credential without a required role | `AUTH_FORBIDDEN` at `info`, with `subject`, `requiredRoles` |
+
+- **The caller learns nothing beyond that.** The reason would tell an attacker what to fix next, and the name of the role
+  how permissions are built. Do not pass either as the inner exception: Ts.ED appends its message to the answer.
+- **The challenge is `Bearer`,** with `error="invalid_token"` when a token was sent. A verifier of another kind brings its
+  own, and the header has those of all methods the route admits.
+- **403 and not 401 for a missing role:** signing in again cannot help, and a UI would loop.
+
+At start the app logs `AUTH_CONFIG`: the issuers it trusts, with their audiences and where the keys come from. When a token
+is refused, compare this line with the claims of the token first. Both have to match exactly.
+
+## The caller in a service
+
+A service that decides by the caller injects `PrincipalService`. A controller that only hands the principal on would add a
+parameter to every layer in between.
 
 ```ts
 @Service()
-export class KnowledgeBaseAccessService {
+export class OrderAccessService {
     public constructor(private readonly principals: PrincipalService) {}
 
-    public readable(): KnowledgeBaseConfig[] {
-        const { roles } = this.principals.require();
-        …
+    public mayCancel(): boolean {
+        return this.principals.require().roles.includes('orders.admin');
     }
 }
 ```
 
-- `current()` returns `Principal | undefined`: `undefined` outside a request (a scheduled job, a
-  startup hook) and on an `@Anonymous()` route the caller sent no credential to.
-- `require()` returns the `Principal` or throws `Unauthorized`. Behind `@Authenticate()` the guard
-  has already refused a request without one, so this is a safe failure, not a second check.
+`require()` throws 401 without a caller, `current()` returns `undefined`: outside a request, and on an `@Anonymous()`
+route.
 
-**Background work started by a request inherits the request.** A job a route kicks off and does
-not await (a reindex, a sync) runs in the request's async context, and so does every timer it sets
-after: `current()` there returns the caller who triggered it, long after the response. Start such
-work outside the context:
+**Work that a request starts and does not await still has its caller,** and so has every timer set in it, long after the
+answer is sent. Start such work outside the request's context:
 
 ```ts
-getAsyncStore().exit(() => {      // from @tsed/di
+import { getAsyncStore } from '@tsed/di';
+
+getAsyncStore().exit(() => {
     void this.start(request);
 });
 ```
 
-**Prefer this to passing `@CurrentPrincipal()` down.** A controller that only forwards the principal
-through a handler to the one service that reads it adds a parameter to every layer between them.
-Ts.ED keeps the request context in async-local storage for the whole request, so a `SINGLETON`
-reads the right caller on every call. `@CurrentPrincipal()` stays for a controller that uses the
-principal itself.
+## OpenAPI
 
-## Requiring a role
-
-`@Authenticate` asks *who are you*. `@RequireRoles` asks *may you do this*:
-
-```ts
-@Controller('/qr-codes')
-@Authenticate(AuthMethod.Idp)
-@RequireRoles('qr-manager.reader')     // the floor for every route here
-export class QrCodeController {
-    @Get('/')
-    list() { … }                       // reader
-
-    @Delete('/:id')
-    @RequireRoles('qr-manager.admin')  // reader AND admin
-    remove() { … }
-}
-```
-
-**"Or" within one decorator, "and" between them.** `('a', 'b')` reads as "a or b". Stacking a second
-decorator *adds* a requirement, so a method can only ever narrow what its class allowed — never widen
-it. The store above resolves to `{ method: 'IDP', roles: [['qr-manager.reader'], ['qr-manager.admin']] }`.
-
-That nesting is not decoration. Ts.ED **concatenates arrays** when it merges endpoint options, so a
-flat `string[]` would have produced `['qr-manager.reader', 'qr-manager.admin']` — and under "any one
-is enough" the `@Delete` that meant to be *stricter* would have admitted readers instead. Each
-decorator's roles live in their own inner array precisely so that the merge cannot invert the meaning.
-Both shapes were measured against `Store.fromMethod` before this was written.
-
-(By contrast `method` is a string, and strings *replace* on merge — which is why a method-level
-`@Authenticate` overrides the class's. Same merge, opposite outcome, purely because of the value type.)
-
-**One guard runs both checks**, because roles live in the same store entry as the auth method rather
-than in a second middleware. So authentication cannot end up running second and turning a missing
-credential into a `403`.
-
-**A missing role is `403`, never `401`.** The credential is good and re-authenticating cannot help;
-answering `401` would send a frontend round a login loop with no exit. The refusal names no role —
-the caller cannot act on it, and naming it enumerates the permission model to anyone holding any valid
-token.
-
-**A client that does not request the `roles` scope gets the same `403`.** Authentik puts roles into the
-token only for that scope, so the caller is refused even though the user holds the role. Check the
-client's scopes before the user's groups.
-
-**Exact strings, no hierarchy, no wildcards.** Whether `admin` implies `reader` belongs to whoever
-issues the roles. In this deployment Authentik answers it with group parentage — `all_groups()`
-returns a user's groups *and their parents*, so a token already lists every role its holder
-effectively has, and this stays a set-membership test. Implying it here instead would mean the token
-stopped describing what its holder can do, and every other consumer would need to keep the same
-ordering table to agree.
-
-## What lands in the OpenAPI document
-
-The decorators emit the documentation themselves, so there is nothing to keep in step by hand:
-
-```jsonc
-"/qr-codes": {
-    "get": {
-        "security": [{ "BEARER_JWT": [] }],
-        "responses": { "401": { … }, "503": { … } }
-    }
-},
-"/qr-codes/{slug}": {
-    "get": { "security": [] }        // @Anonymous()
-}
-```
-
-All of it is standard OpenAPI 3 — a `security` requirement, an empty one as the operation-level
-override, and ordinary response codes. **No vendor extensions**: a test asserts the generated document
-contains no `x-` key, so any generator or client can read it.
-
-`@Anonymous()` emits `security: []` rather than simply omitting the requirement, because omission
-inherits the document-level default. The empty array is OpenAPI's own way to say "this operation needs
-nothing", and it is what stops Swagger UI offering a padlock on a route that ignores it.
-
-**The scheme itself is declared once, by the app**, not here. Operations only reference it:
-
-```ts
-// apis/<api>/src/index.ts
-security: [SwaggerSecurityScheme.BEARER_JWT]   // replaces `security: []`
-```
-
-That puts `components.securitySchemes.BEARER_JWT` — `{ type: http, scheme: bearer, bearerFormat: JWT }`
-— into the document, and Swagger UI's **Authorize** button starts sending `Authorization: Bearer …`.
-
-The enum comes from `@radoslavirha/tsed-swagger`. The decorators write the name `BEARER_JWT` themselves, so
-this package does not need Swagger. OpenAPI requires the two names to match, and a test compares them.
+The decorators write the `security` requirement and the answers 401, 403 and 503 into the document, in plain OpenAPI 3.
+`@Anonymous()` writes an empty `security`, because leaving it out would inherit the default of the document.
 
 ## Integration tests
 
-`TestAgentAuthenticator.bearerJwt` mints a valid token and points an agent's every request at it, so a suite needs
-no token variable and no per-call `.set`:
+`TestAgentAuthenticator.bearerJwt` signs a token and sends it with every request of an agent:
 
 ```ts
-let request: SuperTest.Agent;   // anonymous
-let api: SuperTest.Agent;       // authenticated
+import { TestAgentAuthenticator } from '@radoslavirha/tsed-auth/testing';
+
+let anonymous: SuperTest.Agent;
+let api: SuperTest.Agent;
 
 beforeEach(async () => {
-    request = SuperTest.agent(PlatformTest.callback());
-    api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()));
+    anonymous = SuperTest.agent(PlatformTest.callback());
+    api = await TestAgentAuthenticator.bearerJwt(SuperTest.agent(PlatformTest.callback()), { claims: { roles: ['orders.reader'] } });
 });
-
-await api.get('/qr-codes').expect(200);
-await request.get('/qr-codes').expect(401);
 ```
 
-**Build the agent with `SuperTest.agent(app)`, not `SuperTest(app)`.** Only the former is a persistent
-agent carrying default headers; the latter has no `set` at all, and the helper has nothing to attach to.
-
-It mutates and returns that agent, because that is exactly what `agent.set` does — so give the
-authenticated and anonymous cases their own agents. Two agents against one callback is cheap, and which
-is which stays visible at the call site.
-
-**Named for the mechanism, not for authentication in general.** A second mechanism gets its own
-function beside this one rather than a discriminator added to this one: mechanisms differ in what they
-mint *and* where it goes, and a bare `authenticate` would have to lie about one of them.
-
-The token comes from `TestTokenMinter.mint`'s defaults, which are deliberately the same issuer, audience and
-secret a service's `config/test.json` inline-key row uses — so a suite that copies that row needs no
-arguments, and the two cannot drift apart. Vary the caller with
-`TestAgentAuthenticator.bearerJwt(agent, { subject: 'someone' })`. For a token you already hold — a real one
-captured from a browser, or a deliberately broken one — no helper is needed:
-`agent.set('Authorization', \`Bearer ${token}\`)`.
-
-## Three things worth knowing
-
-**A refusal tells the caller nothing.** The verifier's `detail` — a JOSE error, the audience that did
-not match — is for operators, and handing it over tells an attacker which part of their forgery to
-fix next. Leaving it out of the message is not enough: Ts.ED's exceptions **append an inner
-exception's message to their own**, so passing it as `innerException` puts it straight back on the
-wire. A test pins that. The detail stays on the `AuthDecision` for whoever wants to log it.
-
-**`indeterminate` answers `503`, not `401`.** Every other reason is a statement about the credential;
-that one is a statement about us. A `401` when our own JWKS fetch timed out blames a token that was
-never the problem, and is not retriable.
-
-**A non-bearer `Authorization` header reads as no credential.** `Basic …` reaching the JWT verifier
-would be counted as `invalid`, which looks like an attack rather than a client using the wrong scheme.
-The scheme match is case-insensitive, because clients do send `bearer`.
-
-## Scripts
-
-```bash
-pnpm build   # tsc --noEmit && tsdown
-pnpm test    # vitest run, with coverage
-pnpm lint    # eslint .
-```
+- **`SuperTest.agent(app)`, not `SuperTest(app)`:** only the first one keeps headers.
+- **An agent each** for callers that differ, because the helper changes the agent it gets.
+- The token has the defaults of `TestTokenMinter`. An app whose `config/test.json` has a row with the same issuer,
+  audience and secret needs no arguments.
+- For a token of your own: `agent.set('Authorization', 'Bearer …')`.
+- `/testing` has the helpers of [`@radoslavirha/auth/testing`](../auth/README.md#tests) too, and registers no provider. The
+  main entry registers `AuthenticationService`, which a unit test without the app's configuration cannot build.

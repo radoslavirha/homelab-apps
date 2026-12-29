@@ -18,7 +18,7 @@ export interface WithSpanOptions {
      * carrying a device id, topic or request id belongs in an attribute instead.
      */
     readonly name: string;
-    /** Instrumentation scope, named after the thing being traced (`mqtt`, `udp`, `miot`). */
+    /** Instrumentation scope, named after the thing being traced (`mqtt`, `udp`). */
     readonly tracer: string;
     readonly kind?: SpanKind;
     readonly attributes?: Attributes;

@@ -2,8 +2,8 @@ import { CommonUtils } from '@radoslavirha/utils';
 import { MigrationOrderError } from './MigrationOrderError.js';
 
 /**
- * Pending migrations must all sort after every applied one. umzug runs whatever is pending
- * without this check (spec, "Libraries checked in source").
+ * Pending migrations must all sort after every applied one. umzug has no such
+ * check and runs whatever is pending.
  *
  * Names compare by UTF-16 code units, the same order the engines sort files in, never by locale.
  */

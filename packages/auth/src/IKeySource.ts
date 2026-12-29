@@ -3,23 +3,21 @@ import type { KeyInput } from 'jose';
 /**
  * Supplies the key a signature is checked against.
  *
- * This is the seam between P1.1 (JWT verification with inline static keys) and
- * P1.2 (keys fetched from a remote JWKS). `JwtVerifier` is written once against
- * this interface and never learns whether the key came from a config file or an
- * HTTP round trip — which is what lets P1.1 be built and tested with no
- * infrastructure at all, and P1.2 be swapped in behind it.
+ * `JwtVerifier` is written once against this interface and never learns whether
+ * the key came from a config file or an HTTP round trip, so it can be tested with
+ * no infrastructure at all.
  *
- * It is also where the Kubernetes-agnostic claim is cashed in: a ServiceAccount
- * token is verified by a `RemoteJwksSource` whose fetch happens to carry a
- * bearer token. That is transport configuration on one implementation, not a
- * branch in the verifier.
+ * It is also why Kubernetes needs no code of its own: a ServiceAccount token is
+ * verified by a `RemoteJwksSource` whose fetch happens to carry a bearer token.
+ * That is transport configuration on one implementation, not a branch in the
+ * verifier.
  */
 export interface IKeySource {
     /**
      * Resolves the verification key for one signature.
      *
-     * `kid` is optional because a JWS header may omit it — a static single-key
-     * deployment has nothing to select between. An implementation holding more
+     * `kid` is optional because a JWS header may omit it — with one static key
+     * there is nothing to select between. An implementation holding more
      * than one key that fits and given no `kid` must not guess: it rejects with
      * `AmbiguousKeyError` carrying every candidate, and the signature decides.
      *

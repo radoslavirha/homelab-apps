@@ -12,7 +12,7 @@ import { TestDatabase } from '../test/TestDatabase.js';
 import { TestMigrations } from '../test/TestMigrations.js';
 import { TestMigrationsBootStep } from '../test/TestMigrationsBootStep.js';
 
-const { SECOND_NAME } = TestMigrations;
+const { FIRST_NAME, SECOND_NAME } = TestMigrations;
 
 describe('MigrationsBootStep (real MongoDB)', () => {
     let database: TestDatabase;
@@ -23,6 +23,7 @@ describe('MigrationsBootStep (real MongoDB)', () => {
     });
     afterEach(() => database.close());
     afterEach(() => PlatformTest.reset());
+    afterEach(() => vi.restoreAllMocks());
 
     // `PlatformTest.invoke` builds the provider and runs its `$onInit`, as the platform does at boot.
     const boot = (
@@ -41,7 +42,8 @@ describe('MigrationsBootStep (real MongoDB)', () => {
 
     describe('APPLY', () => {
         it('Should apply the migrations, then every reconciler, and check none', async () => {
-            expect.assertions(5);
+            expect.assertions(6);
+            const info = vi.spyOn(Logger.prototype, 'info');
             const things = thingModel();
             const other = { name: 'other', apply: vi.fn(() => Promise.resolve()), check: vi.fn(() => Promise.resolve([])) };
 
@@ -52,18 +54,25 @@ describe('MigrationsBootStep (real MongoDB)', () => {
             expect((await things.collection.indexes()).map((index) => index.name)).toContain('slug_1');
             expect(other.apply).toHaveBeenCalledOnce();
             expect(other.check).not.toHaveBeenCalled();
+            expect(info).toHaveBeenLastCalledWith('Migrations applied.', {
+                event: 'DB_MIGRATION',
+                migrations: [FIRST_NAME, SECOND_NAME],
+                reconciled: ['mongo-indexes', 'other']
+            });
         });
     });
 
     describe('Missing migrations folder', () => {
-        it('Should boot with nothing applied, and warn', async () => {
+        it.each([MigrationMode.Apply, MigrationMode.Verify])('Should boot with nothing applied, and warn once in %s', async (mode) => {
             expect.assertions(2);
             const warn = vi.spyOn(Logger.prototype, 'warn');
             const directory = path.join(TestMigrations.ALL, 'missing');
 
-            await boot(MigrationMode.Apply, directory);
+            await boot(mode, directory);
 
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining('does not exist'), expect.objectContaining({ directory }));
+            expect(warn.mock.calls).toEqual([
+                ['The migrations folder does not exist; read as holding none.', { event: 'DB_MIGRATION', directory }]
+            ]);
             expect(await database.runs()).toEqual([]);
         });
     });
@@ -122,5 +131,4 @@ describe('MigrationsBootStep (real MongoDB)', () => {
             expect(info).toHaveBeenCalledWith('Database verified.', expect.objectContaining({ reconcilers: ['mongo-indexes'] }));
         });
     });
-
 });

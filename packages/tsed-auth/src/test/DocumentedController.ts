@@ -1,6 +1,6 @@
 import { Controller } from '@tsed/di';
 import { Get, Post } from '@tsed/schema';
-import { TEST_METHOD } from '@radoslavirha/auth';
+import { TEST_METHOD } from '@radoslavirha/auth/testing';
 import type { Principal } from '@radoslavirha/auth';
 import { Anonymous, Authenticate, CurrentPrincipal } from '../decorators.js';
 

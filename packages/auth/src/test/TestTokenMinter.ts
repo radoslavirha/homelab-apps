@@ -4,19 +4,12 @@ import { SignJWT } from 'jose';
  * Signs a JWT for tests.
  *
  * HS256 with an inline secret, deliberately. A symmetric key needs no key pair
- * generation, no fixture files and no network, so P1.1 can make a full signed
+ * generation, no fixture files and no network, so a test can make a full signed
  * round trip — mint, verify, assert on the `Principal` — with no infrastructure
- * whatsoever. P1.2 exercises RS256 against a real JWKS; that is its job, not
- * this helper's.
+ * whatsoever.
  *
- * It lives in P1.0 because three later units all need to mint a token, and
- * three hand-rolled fixtures would disagree about claim names on the day one of
- * them is wrong.
- *
- * **Test-only.** It is exported from the package root so other packages' tests
- * can use it, which does mean a signing helper ships in the bundle. That is a
- * deliberate trade for a private, in-repo package; anything reachable by it is
- * already reachable by the application code next to it.
+ * **Test-only,** and exported from `/testing` for that reason: the main entry has
+ * nothing that signs a token.
  */
 export class TestTokenMinter {
     /** Signs a token with `options`, every claim defaulted to something plausible. */
@@ -50,7 +43,7 @@ export class TestTokenMinter {
 export interface MintTestTokenOptions {
     /** Shared secret to sign with. Defaults to `TEST_SECRET`. */
     readonly secret?: string;
-    /** `iss`. Keeps its trailing slash, like a real Authentik issuer. */
+    /** `iss`. Keeps its trailing slash, as many real issuers have one. */
     readonly issuer?: string;
     /** `aud`. */
     readonly audience?: string;

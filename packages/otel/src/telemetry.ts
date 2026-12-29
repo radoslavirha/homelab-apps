@@ -1,13 +1,11 @@
 import { metrics, trace, type Meter, type Tracer } from '@opentelemetry/api';
 
 /**
- * Returns a Meter from the global meter provider.
+ * Returns a Meter from the global meter provider that is registered now.
  * No-op when the OpenTelemetry SDK is not initialized.
  *
- * @example
- * const meter = getMeter('notification-service');
- * const counter = meter.createCounter('notifications_processed_total');
- * counter.add(1, { status: 'ok' });
+ * Keep the instruments of an app in `MeterInstruments` instead: one created from a no-op meter
+ * stays without effect when the SDK starts later.
  */
 export const getMeter = (name: string, version?: string): Meter => {
     return metrics.getMeter(name, version);

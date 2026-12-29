@@ -1,4 +1,4 @@
-import { LOCAL_API_KEY_ISSUER, UNAUTHENTICATED_ISSUER } from '@radoslavirha/auth';
+import { LOCAL_API_KEY_ISSUER, PrincipalKind, UNAUTHENTICATED_ISSUER } from '@radoslavirha/auth';
 import { PrincipalService } from '@radoslavirha/tsed-auth';
 import { CommonUtils } from '@radoslavirha/utils';
 import { ProviderScope, Scope, Service } from '@tsed/di';
@@ -33,7 +33,7 @@ export class OnBehalfOfService {
     public resolve(header: string | undefined): string {
         const principal = this.principals.require();
         const withoutIdp = principal.issuer === UNAUTHENTICATED_ISSUER || principal.issuer === LOCAL_API_KEY_ISSUER;
-        const isService = principal.kind === 'service' && !withoutIdp;
+        const isService = principal.kind === PrincipalKind.Service && !withoutIdp;
 
         if (CommonUtils.isNil(header)) {
             return this.validation.onBehalfOf(isService ? undefined : principal.subject);
