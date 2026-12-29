@@ -14,9 +14,9 @@ const staticIssuer = {
 
 const jwksIssuer = {
     name: 'idp',
-    issuer: 'https://auth.irha.cz/application/o/app/',
+    issuer: 'https://auth.example.com/application/o/app/',
     audience: 'app',
-    key: { source: 'jwks', uri: 'https://auth.irha.cz/application/o/app/jwks/' }
+    key: { source: 'jwks', uri: 'https://auth.example.com/application/o/app/jwks/' }
 };
 
 const summaryOf = (...trustedIssuers: unknown[]) =>
@@ -37,11 +37,11 @@ describe('AuthConfigDescriber.describe', () => {
     it('names the issuer and audience, which is the answer to "why is my token rejected"', () => {
         const summary = summaryOf(jwksIssuer);
 
-        expect(summary.message).toContain('https://auth.irha.cz/application/o/app/');
+        expect(summary.message).toContain('https://auth.example.com/application/o/app/');
         expect(summary.message).toContain('aud app');
         expect(summary.issuers[0]).toMatchObject({
             name: 'idp',
-            issuer: 'https://auth.irha.cz/application/o/app/',
+            issuer: 'https://auth.example.com/application/o/app/',
             audience: 'app',
             algorithms: ['RS256']
         });

@@ -35,7 +35,7 @@ same Authentik, in every environment. There is no logout from this app alone.
 
 Every key of `config.json`: [CONFIGURATION.md](./CONFIGURATION.md). The file is served to the browser and
 nothing in it is secret; a public client has no secret. A deployment mounts it from a ConfigMap;
-`pnpm dev` serves `public/config.json`.
+`pnpm dev` serves `public/config.json`, a copy of `public/config.example.json` that is not in git.
 
 Template the URLs and the client id per deployment, from the same values as the route the app is served
 on. As literals they would send another deployment's users to the wrong application at the identity
@@ -44,7 +44,8 @@ provider.
 ## Local development
 
 ```bash
-pnpm dev        # http://localhost:5173
+cp -n public/config.example.json public/config.json   # once, then put your issuer in
+pnpm dev                                              # http://localhost:5173
 ```
 
 `public/config.json` signs in through a client that exists for local development only (`qr-manager-local`),

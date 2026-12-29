@@ -80,8 +80,8 @@ describe('McpSettings.build', () => {
 
 describe('McpSettings.resourceOf', () => {
     it('joins the public URL and the path, whether or not the URL ends in a slash', () => {
-        expect(McpSettings.resourceOf('https://mcp.irha.cz/kb', '/development')).toBe('https://mcp.irha.cz/kb/development');
-        expect(McpSettings.resourceOf('https://mcp.irha.cz/kb/', '/development')).toBe('https://mcp.irha.cz/kb/development');
+        expect(McpSettings.resourceOf('https://mcp.example.com/kb', '/development')).toBe('https://mcp.example.com/kb/development');
+        expect(McpSettings.resourceOf('https://mcp.example.com/kb/', '/development')).toBe('https://mcp.example.com/kb/development');
         expect(McpSettings.resourceOf('http://localhost:4004', '/development')).toBe('http://localhost:4004/development');
     });
 });

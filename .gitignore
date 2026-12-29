@@ -11,6 +11,7 @@ apis/**/config/*.json
 mcp/**/config/*.json
 !mcp/**/config/custom-environment-variables.json
 !mcp/**/config/test.json
+ui/*/public/config.json
 .env
 .env.local
 .env.*.local

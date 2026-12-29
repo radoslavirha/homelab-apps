@@ -8,11 +8,11 @@ import { RuntimeConfigSchema } from './RuntimeConfig.js';
  * appearing only in its own describe.
  */
 const auth = {
-    issuer: 'https://auth.irha.cz/application/o/qr-manager-server1-sandbox/',
+    issuer: 'https://auth.example.com/application/o/qr-manager-server1-sandbox/',
     clientId: 'qr-manager-server1-sandbox',
     scope: 'openid profile email roles',
-    redirectUri: 'https://apps.sandbox.server1.homelab.irha.cz/qr-manager/callback',
-    postLogoutRedirectUri: 'https://apps.sandbox.server1.homelab.irha.cz/qr-manager/'
+    redirectUri: 'https://apps.sandbox.server1.homelab.example.com/qr-manager/callback',
+    postLogoutRedirectUri: 'https://apps.sandbox.server1.homelab.example.com/qr-manager/'
 };
 
 const intro = [

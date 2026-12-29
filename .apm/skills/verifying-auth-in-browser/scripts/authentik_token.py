@@ -2,9 +2,12 @@
 
     claude-e2e run -- python3 -I scripts/authentik_token.py <ui-base-url>
 
-<ui-base-url> is where the UI is served, e.g. https://apps.sandbox.server1.homelab.irha.cz/qr-manager
-or http://localhost:5173. Its config.json names the client, scope and redirect URI, so the token is
+<ui-base-url> is where the UI is served, e.g. https://apps.example.com/qr-manager or
+http://localhost:5173. Its config.json names the client, scope and redirect URI, so the token is
 exactly the one that UI would get: same iss, aud and roles.
+
+E2E_IDP_URL, from claude-e2e, is the only address the credentials go to. A UI whose config.json names
+another issuer stops the script before the first request to the identity provider.
 
 stdout: the access token, nothing else -- capture it, never echo it.
 stderr: stage names, then the token's claims. Never a credential.
@@ -14,8 +17,6 @@ and reuse the token: it lives 30 minutes and there is no refresh token.
 """
 import base64, hashlib, hmac, http.cookiejar, json, os, secrets, struct, sys, time
 import urllib.error, urllib.parse, urllib.request
-
-AUTH = "https://auth.irha.cz"
 
 
 def log(*a):
@@ -29,9 +30,10 @@ def die(msg):
 
 if len(sys.argv) != 2:
     die("usage: authentik_token.py <ui-base-url>")
-for var in ("E2E_USERNAME", "E2E_PASSWORD", "E2E_TOTP_SECRET"):
-    if var not in os.environ:
+for var in ("E2E_IDP_URL", "E2E_USERNAME", "E2E_PASSWORD", "E2E_TOTP_SECRET"):
+    if not os.environ.get(var):
         die(f"{var} missing -- run me under `claude-e2e run --`")
+AUTH = os.environ["E2E_IDP_URL"]
 UI = sys.argv[1].rstrip("/")
 
 jar = http.cookiejar.CookieJar()
@@ -113,6 +115,9 @@ def code_from(url, redirect_uri):
 
 
 cfg = json.load(urllib.request.urlopen(UI + "/config.json", timeout=30))["auth"]
+issuer = urllib.parse.urlsplit(cfg.get("issuer") or "")
+if f"{issuer.scheme}://{issuer.netloc}" != AUTH:
+    die(f"auth.issuer of {UI}/config.json is {cfg.get('issuer')}, not on E2E_IDP_URL {AUTH} -- stopping before the login")
 verifier = secrets.token_urlsafe(48)
 challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
 url = f"{AUTH}/application/o/authorize/?" + urllib.parse.urlencode({

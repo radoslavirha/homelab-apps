@@ -36,7 +36,8 @@ Apps import the shared packages from their build output, so build once before th
 
 Start an API or MCP server with `pnpm --filter ./<member> start`, a UI with `pnpm --filter ./<member> dev`. An API or MCP
 server reads `config/localhost.json`, which Git ignores: write it first, its keys are in the app's
-`CONFIGURATION.md`. Some apps have a `DEVELOPMENT.md` with the rest.
+`CONFIGURATION.md`. A UI reads `public/config.json`, which Git ignores too: copy `public/config.example.json` and put your
+hosts in. Some apps have a `DEVELOPMENT.md` with the rest.
 
 ## Docker
 

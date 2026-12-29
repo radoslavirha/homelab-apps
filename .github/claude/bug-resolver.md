@@ -116,8 +116,8 @@ Don't edit AGENTS.md unless the owner explicitly asks for it.
   poller, timer, listener or other entry point, follow `.apm/skills/instrumenting-entry-points`.
 - Area `packages`: keep the exported API unchanged; consumers inside this repo must
   keep working without edits (step 5 checks every dependent).
-- Area `ui`: keep runtime config keys in `public/config.json` backward compatible. A schema change
-  regenerates `CONFIGURATION.md` per `.apm/skills/updating-docs`.
+- Area `ui`: keep the runtime config keys, shown in `public/config.example.json`, backward compatible. A schema
+  change regenerates `CONFIGURATION.md` per `.apm/skills/updating-docs`.
 
 If the root cause is in a toolkit-hub package rather than this repo: don't work
 around it here. Follow .github/claude/upstream.md, drop your branch, and stop

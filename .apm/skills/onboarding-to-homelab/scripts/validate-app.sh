@@ -7,7 +7,7 @@
 #   <homelab-dir>            local clone of radoslavirha/homelab
 #   <app-name>               e.g. sensor-bridge-api (the release name)
 #   <reference-config.json>  optional: the app's own config (config/localhost.json for an API,
-#                            public/config.json for a UI); keys it has and a rendered template
+#                            public/config.example.json for a UI); keys it has and a rendered template
 #                            lacks are reported as WARN
 #
 # Covers the server1 `apps` ArgoCD stage pattern: one ApplicationSet, values.yaml +

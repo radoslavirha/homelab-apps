@@ -94,6 +94,10 @@ you change something that looks odd or propose a design again.
 Docs and config descriptions of an app never name a deployment's instances, clients or hosts: use placeholders.
 Deployment facts live in the `homelab` repository.
 
+This repository is public, so examples, tests, skills and development configuration name no real host or address either:
+use `example.com` and `192.0.2.0/24`. The hosts a UI needs for development go into its `public/config.json`, which is not
+in git, never into `public/config.example.json`.
+
 ## Authentication
 
 `@radoslavirha/auth` decides, `@radoslavirha/tsed-auth` guards the request; [its README](./packages/tsed-auth/README.md)

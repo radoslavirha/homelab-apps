@@ -70,6 +70,8 @@ In it, a cloud session runs `bash scripts/cloud-bootstrap.sh`; on the owner's ma
 - **An API's `config/localhost.json` is gitignored,** so the worktree has none. Write it there from
   the app's `CONFIGURATION.md` and `config/test.json`, with the issuer and audience of its `-local`
   application. Never copy a deployed app's values.
+- **A UI's `public/config.json` is gitignored too.** Copy `public/config.example.json`. Where it has an
+  `auth.issuer`, replace `https://auth.example.com` in it with what `claude-e2e idp` prints.
 - **Logins** follow `.apm/skills/verifying-auth-in-browser/SKILL.md`, with the scripts from the
   `main` checkout: one login per app and run, then reuse the session, also for the next pull
   request. A rejected login is never repeated: report every check that needs it as not possible

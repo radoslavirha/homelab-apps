@@ -29,8 +29,8 @@ from [CONFIGURATION.md](./CONFIGURATION.md), with:
 - `server.httpPort` `4002`: the dev server of `qr-manager-ui` proxies to that port;
 - `mongodb.enabled` `true` and `mongodb.url` `mongodb://localhost:27017/qr-manager`;
 - one entry in `auth.IDP.trustedIssuers` for the client that `qr-manager-ui` signs in with: `issuer` is
-  `auth.issuer` of its [`public/config.json`](../../ui/qr-manager-ui/public/config.json), `audience` its
-  `auth.clientId`, and the key is the issuer's JWKS.
+  `auth.issuer` of its `public/config.json` ([how to write it](../../ui/qr-manager-ui/DEVELOPMENT.md#run-locally)),
+  `audience` its `auth.clientId`, and the key is the issuer's JWKS.
 
 With that entry a login in the UI (`pnpm --filter=qr-manager-ui dev`) sends a genuine token here, checked
 by the same code as in production. The boot log names every trusted issuer with its audience: when a token

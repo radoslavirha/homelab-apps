@@ -114,7 +114,7 @@ check_member() { # <member-path> [template-path]
 
     if [ "$kind" = ui ]; then
         check_files "$path" tsconfig.json eslint.config.mjs vite.config.ts vitest.config.ts index.html \
-            nginx.conf nginx.conf.template public/config.json \
+            nginx.conf nginx.conf.template public/config.example.json \
             src/main.tsx src/App.tsx src/test-setup.ts src/runtime/RuntimeConfig.ts src/runtime/validate-config.ts
         if grep -qE "^FROM .* AS ${name}-config-validator\$" Dockerfile; then pass "Dockerfile has the $name-config-validator stage"
         else fail "Dockerfile lacks the $name-config-validator stage (the chart's initContainer image)"; fi
