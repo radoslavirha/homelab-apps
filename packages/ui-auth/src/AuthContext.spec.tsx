@@ -253,7 +253,8 @@ describe('AuthProvider — token renewal', () => {
 
         await renderSignedIn(liveUser());
 
-        expect(window.sessionStorage.getItem('auth.renew-attempts')).toBeNull();
+        // An effect clears it, and React may run that only after the state is on screen.
+        await waitFor(() => expect(window.sessionStorage.getItem('auth.renew-attempts')).toBeNull());
     });
 
     it('does not renew a token with no expiry information at all', async () => {
