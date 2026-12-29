@@ -1,5 +1,17 @@
 # @radoslavirha/tsed-auth
 
+## 0.6.0
+
+### Minor Changes
+
+- [#678](https://github.com/radoslavirha/homelab-apps/pull/678) [`32d63b4`](https://github.com/radoslavirha/homelab-apps/commit/32d63b4db7835bcbc5cd0be91af1db1fec1e1807) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `AuthConfigSchemaFactory` is no longer re-exported. A config model takes it from `@radoslavirha/auth`, as all apps do already.
+
+### Patch Changes
+
+- [#677](https://github.com/radoslavirha/homelab-apps/pull/677) [`064d4f4`](https://github.com/radoslavirha/homelab-apps/commit/064d4f45b6717d02008a8c7f0fc2d8f15f7b9fad) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `typescript` and `@radoslavirha/config-typescript` are dev dependencies, so the images no longer contain the TypeScript compiler.
+- Updated dependencies [[`064d4f4`](https://github.com/radoslavirha/homelab-apps/commit/064d4f45b6717d02008a8c7f0fc2d8f15f7b9fad)]:
+  - @radoslavirha/auth@0.6.4
+
 ## 0.5.6
 
 ### Patch Changes

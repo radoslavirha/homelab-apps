@@ -1,6 +1,6 @@
 {
     "name": "@radoslavirha/ui-kit",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "private": true,
     "description": "Shared design system and UI components for homelab-apps UIs",
     "type": "module",

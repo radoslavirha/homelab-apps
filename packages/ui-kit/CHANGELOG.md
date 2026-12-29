@@ -1,5 +1,11 @@
 # @radoslavirha/ui-kit
 
+## 1.2.1
+
+### Patch Changes
+
+- [#675](https://github.com/radoslavirha/homelab-apps/pull/675) [`22c6c77`](https://github.com/radoslavirha/homelab-apps/commit/22c6c77a11c4007b05b8405f7a2816899e9d2fbf) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `RuntimeConfigError.hintFor(error)` says what to do when `config.json` cannot be used, and the app passes it to `ConfigError` as `hint`. `ui-kit` no longer depends on `ui-runtime`. The error page and the API banner look as before.
+
 ## 1.2.0
 
 ### Minor Changes
