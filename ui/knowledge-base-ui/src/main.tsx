@@ -2,6 +2,7 @@ import './runtime/zodWithoutEval.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfigError, UiProvider } from '@radoslavirha/ui-kit';
+import { RuntimeConfigError } from '@radoslavirha/ui-runtime';
 import { App } from './App.js';
 import { loadConfig } from './runtime/RuntimeConfig.js';
 import './styles.css';
@@ -13,7 +14,7 @@ if (!root) {
 
 void loadConfig()
     .then(config => <App config={config} />)
-    .catch((error: unknown) => <ConfigError error={error} />)
+    .catch((error: unknown) => <ConfigError error={error} hint={RuntimeConfigError.hintFor(error)} />)
     .then(page => {
         createRoot(root).render(<StrictMode><UiProvider>{page}</UiProvider></StrictMode>);
     });

@@ -1,9 +1,11 @@
 import type React from 'react';
-import type { ApiStatus } from '@radoslavirha/ui-runtime';
 import { StatusBar } from './StatusBar.js';
 
+/** The states the banner has a text for. An app that passes any other fails its type check. */
+export type ApiStatusBannerStatus = 'ok' | 'degraded' | 'unreachable' | 'unauthenticated';
+
 export interface ApiStatusBannerProps {
-    readonly status: ApiStatus;
+    readonly status: ApiStatusBannerStatus;
     /** Human name of the backend, e.g. "QR Manager API". Never a URL. */
     readonly serviceName: string;
 }
@@ -33,7 +35,7 @@ export const ApiStatusBanner = ({ status, serviceName }: ApiStatusBannerProps): 
  * backend and this one is about the viewer: nothing is broken, nothing is
  * retrying, and waiting will not help. It says what to do instead.
  */
-const messageFor = (status: Exclude<ApiStatus, 'ok'>, serviceName: string): string => {
+const messageFor = (status: Exclude<ApiStatusBannerStatus, 'ok'>, serviceName: string): string => {
     switch (status) {
         case 'unreachable':
             return `Cannot reach ${serviceName}.`;

@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.resetModules();
     document.body.innerHTML = '';
 });
 
@@ -24,5 +25,15 @@ describe('main', () => {
 
         expect(await screen.findByLabelText('API key')).toBeInTheDocument();
         expect(built).toEqual([]);
+    });
+
+    it('says what to do when config.json is missing', async () => {
+        document.body.innerHTML = '<div id="root"></div>';
+        vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 })));
+
+        await import('./main.js');
+
+        expect(await screen.findByText(/mount it as a ConfigMap/)).toBeInTheDocument();
+        expect(screen.getByText(/config\.json \(HTTP 404\)/)).toBeInTheDocument();
     });
 });

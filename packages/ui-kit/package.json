@@ -27,7 +27,6 @@
     "peerDependencies": {
         "@mantine/core": "catalog:react",
         "@mantine/hooks": "catalog:react",
-        "@radoslavirha/ui-runtime": "workspace:*",
         "react": "catalog:react",
         "react-dom": "catalog:react"
     },
@@ -37,7 +36,6 @@
         "@radoslavirha/config-eslint": "catalog:",
         "@radoslavirha/config-typescript": "catalog:",
         "@radoslavirha/config-vitest": "catalog:",
-        "@radoslavirha/ui-runtime": "workspace:*",
         "@testing-library/jest-dom": "catalog:react",
         "@testing-library/react": "catalog:react",
         "@testing-library/user-event": "catalog:react",
