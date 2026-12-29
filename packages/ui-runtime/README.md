@@ -9,8 +9,9 @@ tags: [ui, config, validation]
 
 Headless runtime primitives for the browser apps: loading and validating
 `config.json`, and modelling whether the backend is reachable. **No JSX** — the
-visual layer is `@radoslavirha/ui-kit`, which keeps the dependency arrow
-one-way and lets a non-React consumer use the status model.
+visual layer is [`@radoslavirha/ui-kit`](../ui-kit/README.md). Neither depends on the
+other: the app passes the status and the advice on. That also lets a non-React consumer
+use the status model.
 
 ## Runtime config
 
@@ -38,6 +39,12 @@ or JSON Schema.
 `z.url()` accepts `"localhost:4002"` — `new URL("localhost:4002")` parses as
 protocol `localhost:` with pathname `4002`. That is precisely the typo worth
 catching, so `httpUrl()` constrains the protocol to `http`/`https`.
+
+### What to do about a config that cannot be used
+
+`loadRuntimeConfig` rejects with a `RuntimeConfigError`, whose `reason` says what went wrong.
+`RuntimeConfigError.hintFor(error)` is the advice for that reason, and `undefined` for any other
+error. The app passes it to `ConfigError` of `ui-kit`.
 
 ### Error messages must not leak values
 

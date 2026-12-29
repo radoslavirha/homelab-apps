@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { ApiStatus } from '@radoslavirha/ui-runtime';
 import { ApiStatusBanner } from './ApiStatusBanner.js';
+import type { ApiStatusBannerStatus } from './ApiStatusBanner.js';
 import { UiProvider } from './UiProvider.js';
 
-const renderBanner = (status: ApiStatus) =>
+const renderBanner = (status: ApiStatusBannerStatus) =>
     render(<UiProvider env="test"><ApiStatusBanner status={status} serviceName="QR Manager API" /></UiProvider>);
 
 describe('ApiStatusBanner', () => {

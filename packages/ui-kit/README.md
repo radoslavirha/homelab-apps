@@ -38,9 +38,13 @@ import { ApiStatusBanner, AppShell, UiProvider } from '@radoslavirha/ui-kit';
 - **`SignIn`** is the page for a visitor who is not signed in. Put a **`SignInButton`** into it: it calls `onSignIn` and
   shows a message when that rejects. An app with a form of its own puts the form there instead.
 - **`layout="fill"`** makes the page as tall as the window and lays it out in a column, for a canvas or a map.
+- **`ConfigError`** stands in for the app when `config.json` cannot be used. The advice below the message comes from the
+  app: pass `RuntimeConfigError.hintFor(error)` of `ui-runtime` as `hint`. Without it the page only says that the error was
+  unexpected.
 - **`ApiStatusBanner`** takes the `status` of `useApiStatus()` and shows nothing while it is `ok`. It never
   shows a URL, a status code or a response, because the screen may be a wall display or end up in a photo.
-  Log those instead.
+  Log those instead. It names its states itself: one that is new in `ui-runtime` needs a text here first, and until then the
+  app does not type-check.
 - **`StatusBar`** shows one message. With `ok` it fades out by itself after a few seconds and comes back
   when the message or the status changes.
 

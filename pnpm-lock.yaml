@@ -2100,9 +2100,6 @@ importers:
       '@radoslavirha/config-vitest':
         specifier: 'catalog:'
         version: 0.6.2(@testcontainers/mongodb@12.2.3(supports-color@8.1.1))(@vitest/coverage-v8@5.1.2)(vitest@5.1.2)
-      '@radoslavirha/ui-runtime':
-        specifier: workspace:*
-        version: link:../ui-runtime
       '@testing-library/jest-dom':
         specifier: catalog:react
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)

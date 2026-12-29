@@ -1,29 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { RuntimeConfigError } from '@radoslavirha/ui-runtime';
 import { ConfigError } from './ConfigError.js';
 import { UiProvider } from './UiProvider.js';
 
-const show = (error: unknown) => render(<UiProvider env="test"><ConfigError error={error} /></UiProvider>);
+const GENERAL_TEXT = 'Unexpected error while starting the app.';
+
+const show = (error: unknown, hint?: string) =>
+    render(<UiProvider env="test"><ConfigError error={error} hint={hint} /></UiProvider>);
 
 describe('<ConfigError />', () => {
-    it.each([
-        ['not-found', /mount it as a ConfigMap/],
-        ['not-json', /before the SPA catch-all/],
-        ['invalid', /does not match the schema/],
-        ['network', /never completed/]
-    ] as const)('shows the message and what to do about it when %s', (reason, hint) => {
-        show(new RuntimeConfigError(reason, 'config.json: basePath is missing'));
+    it('shows the message and the hint', () => {
+        show(new Error('config.json: basePath is missing'), 'Add basePath to config.json.');
 
         expect(screen.getByText('config.json: basePath is missing')).toBeInTheDocument();
-        expect(screen.getByText(hint)).toBeInTheDocument();
+        expect(screen.getByText('Add basePath to config.json.')).toBeInTheDocument();
+        expect(screen.queryByText(GENERAL_TEXT)).not.toBeInTheDocument();
     });
 
-    it('shows an error that is not about the configuration', () => {
+    it('shows a general text without a hint', () => {
         show(new Error('boom'));
 
         expect(screen.getByText('boom')).toBeInTheDocument();
-        expect(screen.getByText('Unexpected error while starting the app.')).toBeInTheDocument();
+        expect(screen.getByText(GENERAL_TEXT)).toBeInTheDocument();
     });
 
     it('shows markup in a message as text', () => {

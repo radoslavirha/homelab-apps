@@ -13,7 +13,7 @@ The template's files, and what to adapt in each:
 | `public/config.json` | Dev config only. Never copied into `dist/`. |
 | `src/runtime/RuntimeConfig.ts` | The app's Zod schema + `loadConfig()` via `loadRuntimeConfig` from `@radoslavirha/ui-runtime`. Use `httpUrl()`, not `z.url()`. |
 | `src/runtime/validate-config.ts` | `runConfigValidatorCli(<Schema>, process.argv[2], '<name>')` — bundled into the validator image. |
-| `src/main.tsx` | Nothing. Awaits `loadConfig()`, then mounts `<App />`, or `<ConfigError />`, inside `UiProvider`. |
+| `src/main.tsx` | Nothing. Awaits `loadConfig()`, then mounts `<App />`, or `<ConfigError />` with the advice of `RuntimeConfigError.hintFor(error)`, inside `UiProvider`. |
 | `src/App.tsx`, `src/test-setup.ts`, `src/vite-env.d.ts`, `src/styles.css` | Root component; `import '@testing-library/jest-dom/vitest';`; Vite types; only the styles that Mantine's props cannot say. |
 | `nginx.conf`, `nginx.conf.template` | SPA fallback to `index.html`, `/config.json` with `Cache-Control: no-store`, `<base href>` from `${NGINX_BASE_PATH}`. |
 | `docker-entrypoint.d/` | Keep `10-normalize-base-path.envsh` if the app is served under a sub-path. |
