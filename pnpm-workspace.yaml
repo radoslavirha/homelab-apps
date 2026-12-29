@@ -42,13 +42,9 @@ catalog:
 
 catalogs:
   express:
-    '@types/compression': ^1.8.1
-    '@types/cookie-parser': ^1.4.10
     '@types/express': ^5.0.6
     '@types/multer': ^2.3.0
     body-parser: ^2.4.0
-    compression: ^1.8.2
-    cookie-parser: ^1.4.7
     express: ^5.3.0
   otel:
     '@opentelemetry/api': ^1.10.0
@@ -97,7 +93,6 @@ catalogs:
     '@tsed/json-mapper': ^8.53.5
     '@tsed/mongoose': ^8.53.5
     '@tsed/openspec': ^8.53.5
-    '@tsed/platform-cache': ^8.53.5
     '@tsed/platform-exceptions': ^8.53.5
     '@tsed/platform-express': ^8.53.5
     '@tsed/platform-http': ^8.53.5
