@@ -7,7 +7,8 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
-describe('main', () => {
+// The first test loads the whole app: 1 to 2 s, but more than Vitest's 5 s on a busy machine.
+describe('main', { timeout: 30_000 }, () => {
     it('starts the app without building code from text, which the script policy of nginx.conf reports', async () => {
         expect.assertions(2);
         document.body.innerHTML = '<div id="root"></div>';
