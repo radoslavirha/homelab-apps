@@ -11,14 +11,21 @@ export interface RecoveryProbeOptions {
 
 export interface UseApiStatusOptions {
     /**
+     * Off, the app claims to know nothing about its backend: the last status is
+     * dropped, `report` is ignored and `recoveryProbe` is not sent. Only an offline
+     * browser still shows. For an app with a sign-in: off while nobody is signed in,
+     * because an answer to the last session says nothing to the next user.
+     */
+    readonly enabled?: boolean;
+    /**
      * Report `unreachable` while the browser is offline, so a dropped Wi-Fi
      * connection is not blamed on the backend.
      */
     readonly onlineAware?: boolean;
     /**
      * Opt-in recovery polling. Runs ONLY while status is not 'ok', backs off,
-     * and stops on the first success. Intended for unattended screens where
-     * nobody is present to reload; a hands-on admin UI should leave it unset.
+     * and stops on the first success. With `recoveryCount` it lets a page whose
+     * load failed load again without a reload by hand.
      */
     readonly recoveryProbe?: RecoveryProbeOptions;
 }
@@ -27,41 +34,49 @@ export interface UseApiStatusResult {
     readonly status: ApiStatus;
     /** Call after every request the app makes. */
     readonly report: (outcome: RequestOutcome) => void;
+    /** Changes each time the status goes back to 'ok', so that a page whose last load failed can load again. */
+    readonly recoveryCount: number;
 }
 
 const DEFAULT_INITIAL_DELAY_MS = 2_000;
 const DEFAULT_MAX_DELAY_MS = 60_000;
 
 export const useApiStatus = (options: UseApiStatusOptions = {}): UseApiStatusResult => {
-    const { onlineAware = true, recoveryProbe } = options;
-    const [status, setStatus] = useState<ApiStatus>('ok');
+    const { enabled = true, onlineAware = true, recoveryProbe } = options;
 
-    // The status the browser's offline event replaced, or null while it has not
-    // fired. An `online` event says the network is back, nothing about the
-    // backend or the session, so it only restores what was there before.
-    const offlineRef = useRef<ApiStatus | null>(null);
-    const statusRef = useRef(status);
-    statusRef.current = status;
+    // Two facts, kept apart: what the backend said last, and whether the browser is
+    // offline. An `online` event says the network is back, nothing about the backend
+    // or the session, so what the backend said shows again.
+    const [reported, setReported] = useState<ApiStatus>('ok');
+    const [offline, setOffline] = useState(false);
+    const known = enabled ? reported : 'ok';
+    const status = offline ? 'unreachable' : known;
+
+    // Read when an answer arrives: one to a request from before the switch must not count.
+    const enabledRef = useRef(enabled);
+    enabledRef.current = enabled;
 
     const report = useCallback((outcome: RequestOutcome) => {
-        offlineRef.current = null;
-        setStatus(statusForOutcome(outcome));
-    }, []);
+        if (!enabledRef.current) {
+            return;
+        }
+        // An answer proves that there is a network, whatever the browser says.
+        setOffline(onlineAware && outcome.kind === 'network' && !window.navigator.onLine);
+        setReported(statusForOutcome(outcome));
+    }, [onlineAware]);
+
+    useEffect(() => {
+        if (!enabled) {
+            setReported('ok');
+        }
+    }, [enabled]);
 
     useEffect(() => {
         if (!onlineAware || typeof window === 'undefined') {
             return;
         }
-        const goOffline = () => {
-            offlineRef.current ??= statusRef.current;
-            setStatus('unreachable');
-        };
-        const goOnline = () => {
-            if (offlineRef.current !== null) {
-                setStatus(offlineRef.current);
-                offlineRef.current = null;
-            }
-        };
+        const goOffline = () => setOffline(true);
+        const goOnline = () => setOffline(false);
         window.addEventListener('offline', goOffline);
         window.addEventListener('online', goOnline);
         return () => {
@@ -76,7 +91,7 @@ export const useApiStatus = (options: UseApiStatusOptions = {}): UseApiStatusRes
     probeRef.current = recoveryProbe;
 
     useEffect(() => {
-        if (status === 'ok' || !probeRef.current) {
+        if (status === 'ok' || !enabled || !probeRef.current) {
             return;
         }
 
@@ -101,7 +116,6 @@ export const useApiStatus = (options: UseApiStatusOptions = {}): UseApiStatusRes
                 return;
             }
             if (recovered) {
-                // An answer, like one to a request of the app: what an `online` event would restore is out of date.
                 report({ kind: 'success' });
                 return;
             }
@@ -125,7 +139,16 @@ export const useApiStatus = (options: UseApiStatusOptions = {}): UseApiStatusRes
                 clearTimeout(timer);
             }
         };
-    }, [status, report]);
+    }, [status, enabled, report]);
 
-    return { status, report };
+    const [recoveryCount, setRecoveryCount] = useState(0);
+    const previousStatus = useRef(status);
+    useEffect(() => {
+        if (enabled && previousStatus.current !== 'ok' && status === 'ok') {
+            setRecoveryCount(count => count + 1);
+        }
+        previousStatus.current = status;
+    }, [status, enabled]);
+
+    return { status, report, recoveryCount };
 };

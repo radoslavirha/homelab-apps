@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Anchor, Text } from '@mantine/core';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell, ApiStatusBanner } from '@radoslavirha/ui-kit';
-import { useApiStatus } from '@radoslavirha/ui-runtime';
-import type { RequestOutcome } from '@radoslavirha/ui-runtime';
+import { ApiStatusProvider, RuntimeConfigProvider, useApiStatus } from '@radoslavirha/ui-runtime';
+import type { UseApiStatusResult } from '@radoslavirha/ui-runtime';
 import { AuthProvider, createAuthClient, LocalApiKeyAuthClient, useAuth } from '@radoslavirha/ui-auth';
 import type { AuthClient } from '@radoslavirha/ui-auth';
 import { GraphPage } from './pages/GraphPage.js';
@@ -12,8 +12,6 @@ import { CallbackPage } from './pages/CallbackPage.js';
 import { SignInPage } from './pages/SignInPage.js';
 import { ApiKeySignInPage } from './pages/ApiKeySignInPage.js';
 import { KnowledgeBaseApiClient } from './api/KnowledgeBaseApiClient.js';
-import { RuntimeConfigProvider } from './runtime/RuntimeConfigContext.js';
-import { ApiStatusProvider } from './runtime/ApiStatusContext.js';
 import type { RuntimeConfig } from './runtime/RuntimeConfig.js';
 
 interface Props {
@@ -42,23 +40,16 @@ const Protected = ({ client, children }: { client: AuthClient; children: ReactNo
     return <>{children}</>;
 };
 
-/**
- * How the app rates its API, for the banner and for a page that waits to load again.
- *
- * Signed out, the app knows nothing about the API: what the last session found is dropped, an answer
- * still on its way is ignored, and nothing is asked. The banner then only says that the browser is offline.
- */
-const useSessionApiStatus = (apiBaseURL: string) => {
+/** How the app rates its API, for the banner and for a page that waits to load again. */
+const useSessionApiStatus = (apiBaseURL: string): UseApiStatusResult => {
     const { state, getAccessToken, refuseAccessToken } = useAuth();
-    const signedOut = state === 'anonymous';
+
     // The page loads again by itself once the API is back. The probe is an
     // authenticated read: an anonymous one would answer 401 and never read as recovered.
-    const { status, report } = useApiStatus({
+    return useApiStatus({
+        enabled: state !== 'anonymous',
         recoveryProbe: {
             probe: async () => {
-                if (signedOut) {
-                    return false;
-                }
                 try {
                     await new KnowledgeBaseApiClient(apiBaseURL, {
                         getAccessToken,
@@ -71,39 +62,6 @@ const useSessionApiStatus = (apiBaseURL: string) => {
             }
         }
     });
-
-    const signedOutRef = useRef(signedOut);
-    signedOutRef.current = signedOut;
-    const reportOutcome = useCallback((outcome: RequestOutcome) => {
-        if (!signedOutRef.current) {
-            report(outcome);
-        }
-    }, [report]);
-    useEffect(() => {
-        if (!signedOut) {
-            return;
-        }
-        const dropStatus = () => report({ kind: 'success' });
-        if (window.navigator.onLine || status !== 'unreachable') {
-            dropStatus();
-            return;
-        }
-        // The status says that the browser is offline, and stays until it is back. The one before it goes then too.
-        window.addEventListener('online', dropStatus);
-        return () => window.removeEventListener('online', dropStatus);
-    }, [signedOut, status, report]);
-
-    // Tell the pages when the API comes back, so one whose load failed can retry.
-    const [recoveryCount, setRecoveryCount] = useState(0);
-    const prevStatus = useRef(status);
-    useEffect(() => {
-        if (prevStatus.current !== 'ok' && status === 'ok') {
-            setRecoveryCount(c => c + 1);
-        }
-        prevStatus.current = status;
-    }, [status]);
-
-    return { status, report: reportOutcome, recoveryCount };
 };
 
 /**

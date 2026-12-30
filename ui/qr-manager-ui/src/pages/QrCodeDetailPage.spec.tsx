@@ -3,10 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UiProvider } from '@radoslavirha/ui-kit';
+import { ApiStatusProvider, RuntimeConfigProvider } from '@radoslavirha/ui-runtime';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QrCodeDetailPage } from './QrCodeDetailPage.js';
-import { RuntimeConfigProvider } from '../runtime/RuntimeConfigContext.js';
-import { ApiStatusProvider } from '../runtime/ApiStatusContext.js';
 import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 // The real provider rebuilds getAccessToken whenever the user (token) is renewed.

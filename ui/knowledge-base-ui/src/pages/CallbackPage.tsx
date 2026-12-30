@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { AuthCallback } from '@radoslavirha/ui-auth';
-import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
+import { useRuntimeConfig } from '@radoslavirha/ui-runtime';
+import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 /**
  * The registered redirect URI.
@@ -13,7 +14,7 @@ import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
  */
 export const CallbackPage = () => {
     const navigate = useNavigate();
-    const { basePath } = useRuntimeConfig();
+    const { basePath } = useRuntimeConfig<RuntimeConfig>();
 
     return <AuthCallback navigate={navigate} basePath={basePath} defaultPath="/" />;
 };

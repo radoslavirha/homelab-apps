@@ -280,6 +280,26 @@ describe('the gate', () => {
         expect(screen.queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument();
     });
 
+    it('drops the banner and asks the API nothing once the user is signed out', async () => {
+        expect.assertions(3);
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+        Object.assign(globalThis, { fetch: fetchMock });
+        window.history.replaceState(null, '', '/admin');
+        const runtimeConfig = config();
+        const { rerender } = renderApp(runtimeConfig);
+        expect(await screen.findByText(/having problems/)).toBeInTheDocument();
+
+        useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined } as never);
+        rerender(<UiProvider env="test"><App config={runtimeConfig} /></UiProvider>);
+        const requests = fetchMock.mock.calls.length;
+        await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+        vi.useRealTimers();
+
+        expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls).toHaveLength(requests);
+    });
+
     it('renders neither the app nor the sign-in page while the answer is unknown', () => {
         // `loading` may mean "about to navigate to the IdP for SSO". Showing the
         // sign-in page here would flash it in front of a user who is signed in.

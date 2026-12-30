@@ -49,6 +49,11 @@ the start, which names a host.
 error. The app passes it to `ConfigError` of `ui-kit`. A web page instead of the file (`web-page`) is
 told apart from a file that is no valid JSON (`not-json`): the server answers a missing file with the app.
 
+### Reading it in a component
+
+`RuntimeConfigProvider` holds the validated config, `useRuntimeConfig<RuntimeConfig>()` returns it.
+The app names its type, because the package does not know the schema.
+
 ### Error messages must not leak values
 
 A config file may hold a value that was put there by mistake, such as an API key, and
@@ -63,9 +68,13 @@ endpoint: a poll repeats what the app's own requests already tell, as one more
 permanent request per open tab. The app's API client classifies each outcome and
 reports it:
 
-```ts
-const { status, report } = useApiStatus();
-// in the client, after every request:
+```tsx
+const { status, report, recoveryCount } = useApiStatus({ enabled: signedIn, recoveryProbe: { probe } });
+
+<ApiStatusProvider report={report} recoveryCount={recoveryCount}>…</ApiStatusProvider>
+
+// in a page: the API client gets the function, and calls it after every request
+const report = useReportApiOutcome();
 report(classifyResponse(response));   // or classifyError() if fetch rejected
 ```
 
@@ -79,6 +88,13 @@ report(classifyResponse(response));   // or classifyError() if fetch rejected
 
 `recoveryProbe` is a request that finds out whether the backend is back. It runs **only while
 the status is not `ok`**, with exponential backoff, stops on the first success and pauses while
-the tab is hidden. Set it, and let a page whose load failed load again after a recovery: then
-nobody has to reload by hand. When the backend asks for a token, the probe has to send it.
+the tab is hidden. When the backend asks for a token, the probe has to send it.
 Without `recoveryProbe`, the status changes with the next request of the app.
+
+`useApiRecoveryCount()` changes after each recovery. A page whose load failed loads again then, so
+that nobody has to reload by hand. A page that loaded fine ignores it, or it would drop what the
+user has typed.
+
+**An app with a sign-in switches the hook off while nobody is signed in** (`enabled: false`). What
+the last session found is dropped, an answer still on its way is ignored, and no probe goes out,
+which without a token could only fail. The status then says at most that the browser is offline.
