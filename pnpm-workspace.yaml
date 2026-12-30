@@ -10,14 +10,14 @@ catalog:
   '@radoslavirha/config-eslint': ^0.6.0
   '@radoslavirha/config-tsdown': 0.2.10
   '@radoslavirha/config-typescript': ^1.2.2
-  '@radoslavirha/config-vitest': ^0.6.2
+  '@radoslavirha/config-vitest': ^0.7.0
   '@radoslavirha/knowledge-base-links': ^0.2.2
   '@radoslavirha/redaction': ^0.5.0
   '@radoslavirha/tsed-common': ^0.7.8
-  '@radoslavirha/tsed-configuration': ^0.12.1
+  '@radoslavirha/tsed-configuration': ^0.12.2
   '@radoslavirha/tsed-logger': ^0.8.6
-  '@radoslavirha/tsed-platform': ^8.0.2
-  '@radoslavirha/tsed-swagger': ^9.2.4
+  '@radoslavirha/tsed-platform': ^8.0.3
+  '@radoslavirha/tsed-swagger': ^9.2.5
   '@radoslavirha/utils': ^0.12.0
   '@radoslavirha/tsed-mongoose': ^6.0.1
   '@types/node': ^26.6.12
