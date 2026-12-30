@@ -74,7 +74,7 @@ graph LR
 |-----|--------|----------|---------|
 | All APIs and MCP servers | Identity provider | HTTPS | Keys to verify tokens |
 | All APIs and MCP servers | OTLP collector | OTLP over HTTP | Traces and metrics, where enabled. Logs go to stdout |
-| `interactive-map-feeder-api` | ČHMÚ portal (`intranet.chmi.cz`) | HTTPS | Map, cities and borders images |
+| `interactive-map-feeder-api` | ČHMÚ portal (`produkty.chmi.cz`) | HTTPS | Map, cities and borders images |
 | `interactive-map-feeder-api` | ČHMÚ open data (`opendata.chmi.cz`) | HTTPS | Radar image |
 | `knowledge-base-api` | Postgres with pgvector | TCP | Index, search, migrations, indexing lock |
 | `knowledge-base-api` | Ollama | HTTP | Embeds chunks and questions |

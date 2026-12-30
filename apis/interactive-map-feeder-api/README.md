@@ -37,7 +37,7 @@ because the map has an application of its own.
 
 | System | Protocol | Purpose |
 |--------|----------|---------|
-| ČHMÚ Portal (`intranet.chmi.cz`) | HTTPS GET | Surface map, cities overlay, borders overlay |
+| ČHMÚ Portal (`produkty.chmi.cz`) | HTTPS GET | Surface map, cities overlay, borders overlay |
 | ČHMÚ OpenData (`opendata.chmi.cz`) | HTTPS GET | Radar PNG |
 
 ## Configuration
@@ -56,7 +56,7 @@ no breaker ever opens and `/health` reports `pass` throughout an outage.
 {
   "externalApis": {
     "CHMI_PORTAL": {
-      "baseURL": "https://intranet.chmi.cz",
+      "baseURL": "https://produkty.chmi.cz",
       "resilience": {
         "timeout": { "ms": 10000 },
         "retry": { "count": 2, "backoffMs": 500 },
