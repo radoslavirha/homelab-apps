@@ -7,10 +7,11 @@ export const classifyResponse = (response: { readonly status: number }): Request
     }
     // Checked before the generic 4xx branch, and it has to be: these two say the
     // caller is not accepted, where every other 4xx says the request was wrong.
-    // Reported as an ordinary client error they map to `ok`, and an app whose
-    // session has expired shows a healthy banner over pages that cannot load.
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
         return { kind: 'unauthorized', status: response.status };
+    }
+    if (response.status === 403) {
+        return { kind: 'forbidden', status: response.status };
     }
     if (response.status >= 400) {
         return { kind: 'client-error', status: response.status };

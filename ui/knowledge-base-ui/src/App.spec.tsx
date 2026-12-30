@@ -425,7 +425,7 @@ describe('<App />', () => {
 
         renderApp();
 
-        expect(await screen.findByText(/having problems — retrying/)).toBeInTheDocument();
+        expect(await screen.findByText(/having problems/)).toBeInTheDocument();
 
         await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
 
@@ -613,7 +613,7 @@ describe('<App />', () => {
         const STORAGE_KEY = 'knowledge-base-ui.api-key';
         const keyConfig = config({ auth: { type: 'local-api-key' } });
         /** Whatever the status banner says. Its role is that of the form's message too. */
-        const BANNER = /^(Cannot reach Knowledge Base API|Knowledge Base API (is having problems|did not accept))/;
+        const BANNER = /^(Cannot reach Knowledge Base API|Knowledge Base API (is having problems|did not accept|refused))/;
 
         /** The API of these tests accepts one key, until it is told to accept another one. */
         let acceptedKey = 'key-1';
@@ -716,7 +716,7 @@ describe('<App />', () => {
 
             renderApp(keyConfig);
 
-            expect(await screen.findByText(/having problems — retrying/)).toBeInTheDocument();
+            expect(await screen.findByText(/having problems/)).toBeInTheDocument();
             expect(window.localStorage.getItem(STORAGE_KEY)).toBe('key-1');
         });
 
@@ -726,7 +726,7 @@ describe('<App />', () => {
             window.localStorage.setItem(STORAGE_KEY, 'key-1');
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
             renderApp(keyConfig);
-            await screen.findByText(/having problems — retrying/);
+            await screen.findByText(/having problems/);
 
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('{}', { status: 401 })));
             await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
@@ -809,7 +809,7 @@ describe('<App />', () => {
             keyCheckingFetch.mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
             vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
             renderApp(keyConfig);
-            await screen.findByText(/having problems — retrying/);
+            await screen.findByText(/having problems/);
 
             await logOut();
             await screen.findByLabelText('API key');

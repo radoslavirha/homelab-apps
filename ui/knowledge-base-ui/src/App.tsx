@@ -51,9 +51,8 @@ const Protected = ({ client, children }: { client: AuthClient; children: ReactNo
 const useSessionApiStatus = (apiBaseURL: string) => {
     const { state, getAccessToken, refuseAccessToken } = useAuth();
     const signedOut = state === 'anonymous';
-    // The banner says "retrying" while the API is degraded, so something must
-    // actually retry. The probe is an authenticated read: an anonymous one
-    // would answer 401 and never read as recovered.
+    // The page loads again by itself once the API is back. The probe is an
+    // authenticated read: an anonymous one would answer 401 and never read as recovered.
     const { status, report } = useApiStatus({
         recoveryProbe: {
             probe: async () => {

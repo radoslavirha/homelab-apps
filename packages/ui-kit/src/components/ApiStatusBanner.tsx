@@ -2,7 +2,7 @@ import type React from 'react';
 import { StatusBar } from './StatusBar.js';
 
 /** The states the banner has a text for. An app that passes any other fails its type check. */
-export type ApiStatusBannerStatus = 'ok' | 'degraded' | 'unreachable' | 'unauthenticated';
+export type ApiStatusBannerStatus = 'ok' | 'degraded' | 'unreachable' | 'unauthenticated' | 'forbidden';
 
 export interface ApiStatusBannerProps {
     readonly status: ApiStatusBannerStatus;
@@ -31,9 +31,10 @@ export const ApiStatusBanner = ({ status, serviceName }: ApiStatusBannerProps): 
 /**
  * One line per non-ok status.
  *
- * `unauthenticated` earns its own wording because the other two are about the
- * backend and this one is about the viewer: nothing is broken, nothing is
- * retrying, and waiting will not help. It says what to do instead.
+ * `unauthenticated` and `forbidden` are about the viewer, where the other two are
+ * about the backend: nothing is broken, and waiting will not help. The first says
+ * what to do instead. The second does not say to sign in again, which helps nobody
+ * who lacks a permission.
  */
 const messageFor = (status: Exclude<ApiStatusBannerStatus, 'ok'>, serviceName: string): string => {
     switch (status) {
@@ -41,7 +42,9 @@ const messageFor = (status: Exclude<ApiStatusBannerStatus, 'ok'>, serviceName: s
             return `Cannot reach ${serviceName}.`;
         case 'unauthenticated':
             return `${serviceName} did not accept your session — sign in again.`;
+        case 'forbidden':
+            return `${serviceName} refused this — your account does not have the permission.`;
         case 'degraded':
-            return `${serviceName} is having problems — retrying.`;
+            return `${serviceName} is having problems.`;
     }
 };

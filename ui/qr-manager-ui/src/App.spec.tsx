@@ -137,7 +137,7 @@ describe('<App />', () => {
             expect(screen.getByText(/QR Manager API is having problems/)).toBeInTheDocument());
     });
 
-    it('actually retries when the server-error banner says "retrying"', async () => {
+    it('asks the API again by itself while the server-error banner is shown', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(new Response('boom', { status: 503 }))
@@ -150,7 +150,7 @@ describe('<App />', () => {
         window.history.replaceState(null, '', '/admin');
         renderApp();
 
-        await waitFor(() => expect(screen.getByText(/having problems — retrying/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/having problems/)).toBeInTheDocument());
         const callsAtBanner = fetchMock.mock.calls.length;
 
         // The retry re-renders App, so the timers advance inside act().
@@ -174,13 +174,23 @@ describe('<App />', () => {
         window.history.replaceState(null, '', '/admin');
         renderApp();
 
-        await waitFor(() => expect(screen.getByText(/having problems — retrying/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/having problems/)).toBeInTheDocument());
 
         await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
         vi.useRealTimers();
 
         expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByText('Shelf 1')).toBeInTheDocument());
+    });
+
+    it('tells a user without the permission so, and not to sign in again', async () => {
+        Object.assign(globalThis, { fetch: vi.fn().mockResolvedValue(new Response('forbidden', { status: 403 })) });
+
+        window.history.replaceState(null, '', '/admin');
+        renderApp();
+
+        expect(await screen.findByText(/your account does not have the permission/)).toBeInTheDocument();
+        expect(screen.queryByText(/sign in again/)).not.toBeInTheDocument();
     });
 
     it('shows no banner for a 4xx — the API answered, the request was wrong', async () => {

@@ -11,11 +11,11 @@ describe('classifyResponse', () => {
         expect(classifyResponse({ status })).toEqual({ kind: 'client-error', status });
     });
 
-    it.each([401, 403])('treats %i as unauthorized, not an ordinary client error', (status) => {
-        // Folded in with the other 4xx these map to `ok`, which is how an
-        // expired session showed a healthy banner over an app that could no
-        // longer load anything.
-        expect(classifyResponse({ status })).toEqual({ kind: 'unauthorized', status });
+    it.each([
+        [401, 'unauthorized'],
+        [403, 'forbidden']
+    ])('treats %i as %s, not as an ordinary client error', (status, kind) => {
+        expect(classifyResponse({ status })).toEqual({ kind, status });
     });
 
     it.each([500, 502, 503])('treats %i as a server error', (status) => {
@@ -39,7 +39,10 @@ describe('statusForOutcome', () => {
         // so reporting the backend as healthy leaves them with no way to know
         // their session ended.
         expect(statusForOutcome({ kind: 'unauthorized', status: 401 })).toBe('unauthenticated');
-        expect(statusForOutcome({ kind: 'unauthorized', status: 403 })).toBe('unauthenticated');
+    });
+
+    it('keeps forbidden apart from unauthenticated — signing in again gives nobody a permission', () => {
+        expect(statusForOutcome({ kind: 'forbidden', status: 403 })).toBe('forbidden');
     });
 
     it('maps a server error to degraded', () => {

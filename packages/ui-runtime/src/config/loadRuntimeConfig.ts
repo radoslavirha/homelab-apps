@@ -1,5 +1,5 @@
 import { prettifyError } from 'zod';
-import type { ZodType } from 'zod';
+import type { ZodSafeParseResult, ZodType } from 'zod';
 import { RuntimeConfigError } from './errors.js';
 
 export interface LoadRuntimeConfigOptions<T> {
@@ -59,19 +59,36 @@ export const loadRuntimeConfig = async <T>(options: LoadRuntimeConfigOptions<T>)
         );
     }
 
-    let raw: unknown;
+    let body: string;
     try {
-        raw = await response.json();
+        body = await response.text();
     } catch (cause) {
         throw new RuntimeConfigError(
-            'not-json',
-            `Runtime config at ${url} is not valid JSON. Likely an SPA fallback returning ` +
-            `HTML — ensure nginx serves config.json before the catch-all try_files.`,
+            'network',
+            `The connection to ${url} ended before the runtime config had arrived.`,
             { cause }
         );
     }
 
-    const result = options.schema.safeParse(raw);
+    let raw: unknown;
+    try {
+        raw = JSON.parse(body);
+    } catch (cause) {
+        throw body.trimStart().startsWith('<')
+            ? new RuntimeConfigError('web-page', `${url} answered with a web page, not with the runtime config.`, { cause })
+            : new RuntimeConfigError('not-json', `Runtime config at ${url} is not valid JSON.`, { cause });
+    }
+
+    let result: ZodSafeParseResult<T>;
+    try {
+        result = options.schema.safeParse(raw);
+    } catch (cause) {
+        throw new RuntimeConfigError(
+            'invalid',
+            `Runtime config at ${url} could not be checked: the schema threw an error instead of reporting an issue.`,
+            { cause }
+        );
+    }
     if (!result.success) {
         // prettifyError is what the validating initContainer prints too, so an
         // operator reading pod logs and a developer reading the browser see the

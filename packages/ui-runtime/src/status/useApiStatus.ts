@@ -101,7 +101,8 @@ export const useApiStatus = (options: UseApiStatusOptions = {}): UseApiStatusRes
                 return;
             }
             if (recovered) {
-                setStatus('ok');
+                // An answer, like one to a request of the app: what an `online` event would restore is out of date.
+                report({ kind: 'success' });
                 return;
             }
             delay = Math.min(delay * 2, maxDelayMs);
@@ -124,7 +125,7 @@ export const useApiStatus = (options: UseApiStatusOptions = {}): UseApiStatusRes
                 clearTimeout(timer);
             }
         };
-    }, [status]);
+    }, [status, report]);
 
     return { status, report };
 };

@@ -33,7 +33,7 @@ be said.
 - **An expired token is never sent:** `getAccessToken()` returns `undefined` instead.
 - **Two renewals in a row that return an already expired token end on the sign-in page.** The cause is
   a browser clock ahead of the identity provider, and without the limit it would redirect forever.
-- **A `401` or `403` from an API is `unauthenticated`** in the status model of
+- **A `401` from an API is `unauthenticated` and a `403` is `forbidden`** in the status model of
   [`@radoslavirha/ui-runtime`](../ui-runtime/README.md), not a healthy backend.
 - **`AuthCallback` takes `navigate` as a prop,** because not every UI has a router. The client comes from
   the `AuthProvider` around it.

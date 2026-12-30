@@ -95,9 +95,8 @@ const TokenBridge = ({ target }: { target: { current: () => string | undefined }
 
 export const App = ({ config }: Props) => {
     const tokenRef = useRef<() => string | undefined>(() => undefined);
-    // The banner says "retrying" while the API is degraded, so something must
-    // actually retry. The probe is an authenticated list call: an anonymous one
-    // would answer 401 and never read as recovered.
+    // The page loads again by itself once the API is back. The probe is an authenticated
+    // list call: an anonymous one would answer 401 and never read as recovered.
     const { status, report } = useApiStatus({
         recoveryProbe: {
             probe: async () => {

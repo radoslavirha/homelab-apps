@@ -142,6 +142,29 @@ describe('useApiStatus', () => {
         expect(result.current.status).toBe('degraded');
     });
 
+    it('stays ok when the browser comes back online after the recovery probe has succeeded', async () => {
+        const probe = vi.fn().mockResolvedValue(true);
+        const { result } = renderHook(() =>
+            useApiStatus({ recoveryProbe: { probe, initialDelayMs: 1_000 } }));
+
+        act(() => {
+            result.current.report(classifyResponse({ status: 503 }));
+        });
+        act(() => {
+            window.dispatchEvent(new Event('offline'));
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1_000);
+        });
+        expect(result.current.status).toBe('ok');
+
+        act(() => {
+            window.dispatchEvent(new Event('online'));
+        });
+
+        expect(result.current.status).toBe('ok');
+    });
+
     it('does not run the recovery probe while ok', () => {
         const probe = vi.fn().mockResolvedValue(true);
         renderHook(() => useApiStatus({ recoveryProbe: { probe } }));

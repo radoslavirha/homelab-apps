@@ -46,8 +46,8 @@ export async function fetchDnsRecords(
     const outcome = classifyResponse(res);
 
     if (res.status === 401 || res.status === 403) {
-        // Report client-error, not classifyResponse's 'unauthorized': there is no
-        // viewer session to renew, so the "sign in again" banner would be wrong.
+        // Report client-error, not classifyResponse's 'unauthorized' or 'forbidden':
+        // nobody signs in here, so a banner about the viewer would be wrong.
         // The outage banner stays down too — the controller is answering, our
         // server-side credential is wrong.
         options.onOutcome?.({ kind: 'client-error', status: res.status });

@@ -38,13 +38,16 @@ or JSON Schema.
 
 `z.url()` accepts `"localhost:4002"` — `new URL("localhost:4002")` parses as
 protocol `localhost:` with pathname `4002`. That is precisely the typo worth
-catching, so `httpUrl()` constrains the protocol to `http`/`https`.
+catching, so `httpUrl()` constrains the protocol to `http`/`https`. It also refuses a user name or a
+password in the address, because a browser sends no `fetch` there. `absolutePath()` refuses `//` at
+the start, which names a host.
 
 ### What to do about a config that cannot be used
 
 `loadRuntimeConfig` rejects with a `RuntimeConfigError`, whose `reason` says what went wrong.
 `RuntimeConfigError.hintFor(error)` is the advice for that reason, and `undefined` for any other
-error. The app passes it to `ConfigError` of `ui-kit`.
+error. The app passes it to `ConfigError` of `ui-kit`. A web page instead of the file (`web-page`) is
+told apart from a file that is no valid JSON (`not-json`): the server answers a missing file with the app.
 
 ### Error messages must not leak values
 
@@ -66,11 +69,16 @@ const { status, report } = useApiStatus();
 report(classifyResponse(response));   // or classifyError() if fetch rejected
 ```
 
-A `401` or `403` maps to `unauthenticated`: the backend is fine, the caller is not
-accepted. Any other `4xx` maps to `ok`: the backend answered, the request was wrong.
-Only `5xx` degrades, and only a failed fetch is `unreachable`.
+| Outcome | Status | Means |
+|---|---|---|
+| `401` | `unauthenticated` | Nobody is signed in, or the session has ended. Signing in again helps |
+| `403` | `forbidden` | The user is known and lacks the permission. Signing in again does not help |
+| Any other `4xx` | `ok` | The backend answered, the request was wrong |
+| `5xx` | `degraded` | The backend answered, with a fault of its own |
+| The request failed, or the browser is offline | `unreachable` | No answer came |
 
-`recoveryProbe` is opt-in and runs **only while status is not ok**, with
-exponential backoff, stopping on the first success and pausing while the tab is
-hidden. It is for unattended screens (`homelab-dashboard-ui`); a hands-on admin
-UI should leave it unset and let the user reload.
+`recoveryProbe` is a request that finds out whether the backend is back. It runs **only while
+the status is not `ok`**, with exponential backoff, stops on the first success and pauses while
+the tab is hidden. Set it, and let a page whose load failed load again after a recovery: then
+nobody has to reload by hand. When the backend asks for a token, the probe has to send it.
+Without `recoveryProbe`, the status changes with the next request of the app.

@@ -11,11 +11,27 @@ import { z } from 'zod';
  *
  * Constraining the protocol also rejects `ftp:` and friends, which nothing here
  * should ever be pointed at.
+ *
+ * A user name or a password in the address is refused too: a browser does not send
+ * a `fetch` to such an address.
  */
-export const httpUrl = (): z.ZodURL => z.url({ protocol: /^https?$/ });
+export const httpUrl = (): z.ZodURL =>
+    z.url({ protocol: /^https?$/ }).refine(
+        value => {
+            // The check above has already reported an address that cannot be read.
+            const url = URL.canParse(value) ? new URL(value) : undefined;
+            return !url?.username && !url?.password;
+        },
+        { error: 'must not contain a user name or a password' }
+    );
 
-/** A path that is absolute from the site root, e.g. `/qr-manager`. */
-export const absolutePath = (): z.ZodString => z.string().startsWith('/');
+/**
+ * A path that is absolute from the site root, e.g. `/qr-manager`.
+ *
+ * With `//` or `/\` at its start it would name a host, not a path.
+ */
+export const absolutePath = (): z.ZodString =>
+    z.string().startsWith('/').refine(value => !/^\/[/\\]/.test(value), { error: 'must start with a single "/"' });
 
 /** Drops trailing slashes so callers can concatenate paths without doubling them. */
 export const stripTrailingSlash = (value: string): string => value.replace(/\/+$/, '');
