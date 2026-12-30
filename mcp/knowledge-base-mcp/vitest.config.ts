@@ -12,9 +12,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
                 lines: 90,
                 functions: 90,
                 statements: 90,
-                // Decorator metadata adds a `typeof Token === 'undefined' ? Object : Token` branch
-                // per decorated constructor, property and method that no test can take.
-                branches: 81
+                branches: 95
             }
         }
     }

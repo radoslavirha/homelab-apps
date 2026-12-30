@@ -16,7 +16,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
                 lines: 98,
                 functions: 95,
                 statements: 97,
-                branches: 88
+                branches: 92
             }
         }
     }

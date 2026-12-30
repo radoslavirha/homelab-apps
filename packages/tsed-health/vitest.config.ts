@@ -14,10 +14,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
         coverage: {
             exclude: ['src/test/**'],
             thresholds: {
-                // Below the 90 of the rest: with decorator metadata emitted, every decorated
-                // property adds a `typeof Token === 'undefined' ? Object : Token` branch to the
-                // compiled spec source that no test can take (27 -> 33 branches, 5 uncovered).
-                branches: 84,
+                branches: 90,
                 functions: 90,
                 lines: 90,
                 statements: 90

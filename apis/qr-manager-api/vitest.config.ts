@@ -15,12 +15,7 @@ export default defineConfig(mergeConfig(defaultConfig, {
                 'src/index.ts',
                 'src/cli.ts',
                 'src/Server.ts'
-            ],
-            thresholds: {
-                // Decorator metadata adds a `typeof Token === 'undefined' ? Object : Token` branch
-                // per decorated constructor, property and method that no test can take.
-                branches: 92
-            }
+            ]
         }
     }
 }));
