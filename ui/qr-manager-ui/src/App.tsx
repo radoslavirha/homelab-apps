@@ -137,7 +137,7 @@ export const App = ({ config }: Props) => {
                       /callback is outside the gate on purpose: it is how a user
                       BECOMES authenticated, so gating it would deadlock the login.
                     */}
-                    <Route path="/callback" element={<CallbackPage client={authClient} />} />
+                    <Route path="/callback" element={<CallbackPage />} />
                     <Route
                         path="*"
                         element={

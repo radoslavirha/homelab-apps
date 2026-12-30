@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { handleCallback } from './handleCallback.js';
-import { useAuth } from './AuthContext.js';
-import type { AuthClient } from './createAuthClient.js';
+import { useAuth, useAuthClient } from './AuthContext.js';
 import type { CallbackResult } from './handleCallback.js';
+import { ReturnPath } from './ReturnPath.js';
 
 export interface AuthCallbackProps {
-    readonly client: AuthClient;
     /**
      * How this app navigates. The signature is react-router's `useNavigate()`,
      * so that case needs no adapter — but it is a prop rather than a hook call
@@ -38,10 +37,10 @@ export interface AuthCallbackProps {
  *
  * ```tsx
  * // The whole of an app's callback route.
- * const CallbackPage = ({ client }: { client: AuthClient }) => (
- *     <AuthCallback client={client} navigate={useNavigate()} defaultPath="/admin" />
- * );
+ * const CallbackPage = () => <AuthCallback navigate={useNavigate()} defaultPath="/admin" />;
  * ```
+ *
+ * It exchanges the code with the client of the `AuthProvider` around it.
  *
  * It lives here rather than in each app because everything it does is a trap
  * that has already been fallen into once: the single-use code that StrictMode
@@ -58,13 +57,13 @@ export interface AuthCallbackProps {
  *               here so that the user sees it
  */
 export const AuthCallback = ({
-    client,
     navigate,
     defaultPath,
     basePath = '/',
     pending = <p>Signing in…</p>,
     failed = <p role="alert">Sign-in could not be completed. Reload the page to try again.</p>
 }: AuthCallbackProps) => {
+    const client = useAuthClient();
     const { resolveAnonymous } = useAuth();
     const [result, setResult] = useState<CallbackResult | undefined>();
     /**
@@ -107,19 +106,8 @@ export const AuthCallback = ({
 };
 
 /**
- * Converts the absolute pathname captured before the redirect into the
- * router-relative path the app's `navigate` expects.
- *
- * Returns undefined for the callback route itself, which would otherwise loop.
+ * Converts the absolute path that `handleCallback` returns into the path the app's `navigate`
+ * expects, which has no base path. `undefined` means that there is no page to go to.
  */
-export const routePathOf = (returnTo: string | undefined, basePath: string): string | undefined => {
-    if (returnTo === undefined) {
-        return undefined;
-    }
-
-    const base = basePath.replace(/\/$/, '');
-    const path = base && returnTo.startsWith(base) ? returnTo.slice(base.length) : returnTo;
-    const normalised = path.startsWith('/') ? path : `/${path}`;
-
-    return normalised.startsWith('/callback') ? undefined : normalised;
-};
+export const routePathOf = (returnTo: string | undefined, basePath: string): string | undefined =>
+    returnTo === undefined ? undefined : ReturnPath.toRoute(returnTo, basePath);

@@ -132,7 +132,7 @@ const AppContent = ({ config, client }: { config: RuntimeConfig; client: AuthCli
                       /callback is outside the gate on purpose: it is how a user
                       BECOMES authenticated, so gating it would deadlock the login.
                     */}
-                    <Route path="/callback" element={<CallbackPage client={client} />} />
+                    <Route path="/callback" element={<CallbackPage />} />
                     <Route
                         path="*"
                         element={

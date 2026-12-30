@@ -26,14 +26,20 @@ be said.
 - **Never an iframe.** Authentik answers with `X-Frame-Options: DENY`, so `automaticSilentRenew` of
   oidc-client-ts cannot work. A `302` still passes through a frame, so an iframe seems to work until
   Authentik renders a page.
-- **Renewal reloads the page,** one minute before the token expires. The path and the query string come
-  back, unsaved form state does not.
+- **Renewal reloads the page,** one minute before the token expires. The address comes back, with the query
+  string and the part after `#`, and Back still leads to the page before. Unsaved form state is lost.
+- **A token has to live longer than a minute,** the time it is renewed ahead of its end. A shorter one ends
+  on the sign-in page. There is no upper limit.
 - **An expired token is never sent:** `getAccessToken()` returns `undefined` instead.
 - **Two renewals in a row that return an already expired token end on the sign-in page.** The cause is
   a browser clock ahead of the identity provider, and without the limit it would redirect forever.
 - **A `401` or `403` from an API is `unauthenticated`** in the status model of
   [`@radoslavirha/ui-runtime`](../ui-runtime/README.md), not a healthy backend.
-- **`AuthCallback` takes `navigate` as a prop,** because not every UI has a router.
+- **`AuthCallback` takes `navigate` as a prop,** because not every UI has a router. The client comes from
+  the `AuthProvider` around it.
+- **The callback route is the path of `redirectUri`.** The app mounts `AuthCallback` there. A page load
+  counts as the way back from the login only with a `state` next to `code` or `error`, so a page of the app
+  can use those two names in its own address, but not together with `state`.
 
 ## Unauthenticated mode
 
