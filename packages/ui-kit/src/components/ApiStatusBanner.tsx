@@ -16,7 +16,7 @@ export interface ApiStatusBannerProps {
  *
  * Deliberately says nothing about URLs, status codes or response bodies: this
  * text ends up on a screen someone may photograph, and on an unattended wall
- * display. Detail belongs in the console and in Loki.
+ * display. Detail belongs in the console.
  */
 export const ApiStatusBanner = ({ status, serviceName }: ApiStatusBannerProps): React.JSX.Element | null => {
     if (status === 'ok') {

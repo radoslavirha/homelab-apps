@@ -10,8 +10,10 @@ tags: [ui, config, validation]
 Headless runtime primitives for the browser apps: loading and validating
 `config.json`, and modelling whether the backend is reachable. **No JSX** — the
 visual layer is [`@radoslavirha/ui-kit`](../ui-kit/README.md). Neither depends on the
-other: the app passes the status and the advice on. That also lets a non-React consumer
-use the status model.
+other: the app passes the status and the advice on.
+
+The main entry needs React. `@radoslavirha/ui-runtime/validator` is the part for Node.js and does not.
+Both are TypeScript source without a build: Vite compiles the one, esbuild bundles the other.
 
 ## Runtime config
 
@@ -27,9 +29,9 @@ export type RuntimeConfig = z.infer<typeof RuntimeConfigSchema>;
 ```
 
 1. **Browser** — `loadRuntimeConfig({ schema })` fetches, parses and validates.
-2. **Pod start** — `runConfigValidatorCli(schema, process.argv[2])`, bundled by
-   esbuild into an `<app>-config-validator` image, run as an initContainer by the
-   `app` chart before the app container starts.
+2. **Before the start** — `runConfigValidatorCli(schema, process.argv[2])` checks the
+   file on the server and exits with 1 when it is wrong. An app bundles it into one file with
+   esbuild, and its deployment runs that before it starts the app.
 
 Two build outputs, one source of truth. Nothing restates the rules in shell, jq
 or JSON Schema.
@@ -57,7 +59,7 @@ The app names its type, because the package does not know the schema.
 ### Error messages must not leak values
 
 A config file may hold a value that was put there by mistake, such as an API key, and
-validator output goes to pod logs and on to Loki. Zod's `prettifyError` reports paths and expected
+the output of the validator ends up in logs. Zod's `prettifyError` reports paths and expected
 types, never received values — `validateConfigFile.spec.ts` pins this with a
 sentinel fixture. Keep it that way if you add custom messages.
 

@@ -9,9 +9,8 @@ applyTo: "{apis,mcp,packages,ui}/*/package.json,packages/*/src/**/*.{ts,tsx}"
    directly.
 2. **Depend on a package only for what it does.** For a name, a type or a state, the owner answers the question, or the app
    passes the value in.
-3. **No re-export of what another package owns.** Only `tsed-x` re-exports its own core.
+3. **No re-export of what another package owns.** Only `tsed-x` re-exports its own core, and a wrapper the few names
+   by which a caller recognises an outcome, as `resilience` does with the errors of `cockatiel`.
 4. **What must exist once in a process is a peer, never also a dependency:** Ts.ED, React, the logger. This is about
    packages: an app lists them as dependencies.
 5. **Build tools are `devDependencies`.**
-
-Some packages still break these rules. They are fixed one by one and are no model for new code.

@@ -4,13 +4,8 @@ import { httpUrl } from '@radoslavirha/ui-runtime';
 /**
  * The `auth` block of a UI's runtime config.json.
  *
- * REQUIRED, not optional — decided 2026-09-05. An app whose config lacks it
- * must fail at deploy time in the validating initContainer, not silently render
- * without a login button. See the auth design doc.
- *
- * Running without login is allowed only when the config says so:
- * `{ "type": "unauthenticated" }`, named after the API's verifier of the same
- * name. Otherwise the block is OIDC, with `type` left out or `"oidc"`.
+ * REQUIRED, not optional: an app whose config lacks it must fail in the check
+ * before the start, not silently render without a login button.
  *
  * Nothing here is secret: a public client has no secret to hide, which is why
  * these keys are safe in a file nginx serves to the browser.
@@ -30,11 +25,11 @@ const OidcAuthConfigSchema = z.object({
     }).describe('Issuer of this application at the identity provider, with its trailing slash: the token\'s `iss` is compared with exactly this value.'),
     /**
      * Empty-substitution guard, the same hazard `httpUrl` catches for
-     * apiBaseURL. These values are rendered per deployment from `.vars.cluster`
-     * and `.app.namespace`. The renderer (ESO) fails on a missing variable, but
-     * not on an empty one — so `vars.cluster: ""` yields the well-formed and
-     * completely wrong `qr-manager--sandbox`, which reaches the IdP as an
-     * unknown client. `min(1)` alone would wave it through.
+     * apiBaseURL. A deployment often puts this value together from variables, and
+     * a template engine that fails on a missing variable lets an empty one
+     * through. `app-<empty>-sandbox` then becomes the well-formed and completely
+     * wrong `app--sandbox`, which reaches the IdP as an unknown client. `min(1)`
+     * alone would wave it through.
      */
     clientId: z
         .string()

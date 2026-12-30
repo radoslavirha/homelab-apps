@@ -61,9 +61,9 @@ describe('AuthConfigSchema', () => {
     });
 
     it('rejects a clientId with an empty segment, the empty-variable case', () => {
-        // An empty variable renders as '', so vars.cluster: "" turns
-        // qr-manager-{{ .vars.cluster }}-sandbox into qr-manager--sandbox:
-        // well-formed, non-empty, and an unknown client at the IdP.
+        // An empty variable renders as '', which turns `qr-manager-<empty>-sandbox`
+        // into `qr-manager--sandbox`: well-formed, non-empty, and an unknown client
+        // at the IdP.
         expect(() => AuthConfigSchema.parse({ ...valid, clientId: 'qr-manager--sandbox' })).toThrow();
     });
 });

@@ -18,18 +18,18 @@ export type AuthState = 'loading' | 'authenticated' | 'anonymous' | 'unauthentic
 
 export interface AuthContextValue {
     readonly state: AuthState;
-    readonly username?: string;
+    readonly username?: string | undefined;
     readonly roles: string[];
     login(): Promise<void>;
     /**
      * Ends the IdP session, not just this application's.
      *
-     * That is a property of the provider's invalidation flow, configured in
-     * homelab rather than here: it runs the user_logout stage and then honours
-     * post_logout_redirect_uri. Pointed at the *provider* invalidation flow
-     * instead, this would leave the session alive and Log out -> Log in would
-     * sign the user straight back in with no prompt — which is why there is one
-     * button here and not two.
+     * That is a property of the invalidation flow which the provider has in
+     * Authentik, not of this package: it has to run the user_logout stage and
+     * then honour post_logout_redirect_uri. Pointed at the *provider*
+     * invalidation flow instead, this would leave the session alive and
+     * Log out -> Log in would sign the user straight back in with no prompt —
+     * which is why there is one button here and not two.
      */
     logout(): Promise<void>;
     /**
@@ -224,12 +224,9 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
      * **This is a full-page navigation, and it has to be.** `automaticSilentRenew`
      * in oidc-client-ts renews through a hidden iframe, and Authentik sets
      * `X-Frame-Options: DENY` on every response — so the library's own mechanism
-     * cannot run here at all. The trade is visible: the page reloads roughly
-     * every half hour, and unsaved form state does not survive it.
-     *
-     * The alternative was what shipped: no renewal at all. The token lives 30
-     * minutes, so a session simply stopped working after that — and, until the
-     * status change in this same batch, said it was healthy while doing so.
+     * cannot run here at all. The trade is visible: the page reloads shortly
+     * before each token ends, and unsaved form state does not survive it. Without
+     * a renewal the session would stop working at that point.
      */
     useEffect(() => {
         if (state !== 'authenticated' || !user) {

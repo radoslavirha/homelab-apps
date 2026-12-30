@@ -5,7 +5,7 @@ export interface ConfigErrorProps {
     /** What the app could not start with, usually what loading its configuration was rejected with. */
     readonly error: unknown;
     /** What to do about it. Without it the page only says that the error was not expected. */
-    readonly hint?: string;
+    readonly hint?: string | undefined;
 }
 
 /** Shown instead of the app when it cannot start, because it renders only with a valid `config.json`. */

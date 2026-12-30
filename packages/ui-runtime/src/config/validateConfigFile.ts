@@ -11,13 +11,13 @@ export type ValidateConfigFileResult =
     | { readonly ok: false; readonly reason: 'unreadable' | 'not-json' | 'invalid'; readonly message: string };
 
 /**
- * Validates a JSON file against a schema. Node-side half of the shared
- * validator — this is what runs in the validating initContainer at pod start.
+ * Validates a JSON file against a schema: the check on the server, before the app
+ * starts. `loadRuntimeConfig` is the one in the browser.
  *
  * The returned `message` never contains config *values*: it is either a fixed
  * text with the file path, or Zod's own output, which reports types and paths
  * only. That matters because a file may hold a key put there by mistake, and
- * this message goes to pod logs and on to Loki.
+ * this message ends up in logs.
  */
 export const validateConfigFile = async <T>(
     schema: ZodType<T>,
@@ -30,7 +30,7 @@ export const validateConfigFile = async <T>(
         return {
             ok: false,
             reason: 'unreadable',
-            message: `${path} could not be read. The chart mounts it from templates.<name>.`
+            message: `${path} could not be read.`
         };
     }
 

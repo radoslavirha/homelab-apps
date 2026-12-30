@@ -9,9 +9,9 @@ export interface AuthCallbackProps {
     /**
      * How this app navigates. The signature is react-router's `useNavigate()`,
      * so that case needs no adapter — but it is a prop rather than a hook call
-     * because **this package must not depend on a router.** One of the two UIs
-     * in this repo has none at all, and a future one that is a single screen
-     * behind a login should not be made to adopt one to get a callback route.
+     * because **this package must not depend on a router.** An app that is a
+     * single screen behind a login should not be made to adopt one to get a
+     * callback route.
      */
     readonly navigate: (path: string, options: { replace: boolean }) => void;
     /** Where to land when the IdP returned no usable path — the app's home route. */

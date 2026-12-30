@@ -17,11 +17,11 @@ export type RuntimeConfigErrorReason =
     | 'network';
 
 /**
- * What to do about each reason. In Kubernetes a bad config is caught by the validating initContainer long before the
- * browser sees it, so whoever reads this has a local run or a hand-edited file.
+ * What to do about each reason. A deployment that runs the validator before the start never gets here, so whoever reads
+ * this has a local run or a hand-edited file.
  */
 const HINTS: Record<RuntimeConfigErrorReason, string> = {
-    'not-found': 'Create public/config.json, or mount it as a ConfigMap at /usr/share/nginx/html/config.json.',
+    'not-found': 'In development, create public/config.json. On a server, put config.json next to index.html.',
     'web-page': 'In development, copy public/config.example.json to public/config.json. On a server, nginx must serve config.json before the SPA catch-all.',
     'not-json': 'config.json was served, but it is cut off or has a syntax error.',
     'invalid': 'config.json was loaded but does not match the schema in src/runtime/RuntimeConfig.ts.',

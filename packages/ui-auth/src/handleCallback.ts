@@ -13,9 +13,9 @@ export interface CallbackOutcome {
      * this site, and never the callback route itself.
      *
      * It matters because renewal is a redirect: without it, every renewal drops
-     * whoever was mid-task back on the app's landing page, roughly twice an hour.
+     * whoever was mid-task back on the app's landing page.
      */
-    readonly returnTo?: string;
+    readonly returnTo?: string | undefined;
 }
 
 const NO_SESSION_ERRORS = ['login_required', 'consent_required', 'interaction_required'];
@@ -23,9 +23,8 @@ const NO_SESSION_ERRORS = ['login_required', 'consent_required', 'interaction_re
 /**
  * Completes the return leg of a top-level authorization redirect.
  *
- * There is no iframe branch here, and there was one until 2026-09-05. Authentik
- * sets `X-Frame-Options: DENY` on every response, so the hidden-iframe variant
- * cannot run at all — see createAuthClient for the full note.
+ * There is no iframe branch here: Authentik refuses to be shown in a frame, see
+ * createAuthClient.
  *
  * `no-session` is not a failure. It is the answer to a `prompt=none` attempt
  * made on load to pick up an existing SSO session: the IdP redirects back with

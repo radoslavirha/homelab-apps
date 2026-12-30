@@ -20,8 +20,9 @@ export const classifyResponse = (response: { readonly status: number }): Request
 };
 
 /**
- * Classifies a thrown error. `fetch` rejects only when the request could not be
- * made at all — DNS, TLS, connection refused, offline — so anything reaching
- * here is a reachability problem, not an application one.
+ * Classifies a thrown error. `fetch` rejects when no answer came — DNS, TLS,
+ * connection refused, offline — which is a reachability problem, not an
+ * application one. It also rejects when the app aborted the request itself: that
+ * says nothing about the backend, so the caller does not report it.
  */
 export const classifyError = (): RequestOutcome => ({ kind: 'network' });

@@ -33,7 +33,7 @@ describe('main', () => {
 
         await import('./main.js');
 
-        expect(await screen.findByText(/mount it as a ConfigMap/)).toBeInTheDocument();
+        expect(await screen.findByText(/put config\.json next to index\.html/)).toBeInTheDocument();
         expect(screen.getByText(/config\.json \(HTTP 404\)/)).toBeInTheDocument();
     });
 });

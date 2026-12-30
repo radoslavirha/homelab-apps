@@ -4,8 +4,8 @@ import { RuntimeConfigError } from './errors.js';
 
 export interface LoadRuntimeConfigOptions<T> {
     /**
-     * The app's schema. The same object is compiled into the validating
-     * initContainer, so the browser and the pod enforce identical rules.
+     * The app's schema. The app's validator takes the same one, so the check before
+     * the start and the browser enforce identical rules.
      */
     readonly schema: ZodType<T>;
     /** Override for tests. Defaults to the <base href>-aware resolver. */
@@ -33,7 +33,7 @@ const resolveConfigUrl = (): string => {
 /**
  * Fetches and validates the runtime config.
  *
- * `cache: 'no-store'` so a ConfigMap change takes effect on the next page load
+ * `cache: 'no-store'` so a changed file takes effect on the next page load
  * rather than waiting out a cache entry.
  *
  * @throws {RuntimeConfigError} carrying a `reason` the caller can branch on.
@@ -90,9 +90,8 @@ export const loadRuntimeConfig = async <T>(options: LoadRuntimeConfigOptions<T>)
         );
     }
     if (!result.success) {
-        // prettifyError is what the validating initContainer prints too, so an
-        // operator reading pod logs and a developer reading the browser see the
-        // same text for the same fault.
+        // validateConfigFile answers with the same text, so the log of the
+        // validator and the browser say the same about the same fault.
         throw new RuntimeConfigError('invalid', prettifyError(result.error));
     }
 

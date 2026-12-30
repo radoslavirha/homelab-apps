@@ -1,3 +1,7 @@
+// The package ships its source, so the app's compiler has to find the type of a stylesheet from here. An import cannot
+// say that: the file only declares a type and is no module.
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="../css.d.ts" />
 import type React from 'react';
 import { MantineProvider, localStorageColorSchemeManager } from '@mantine/core';
 import '@mantine/core/styles.css';
