@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import type { User, UserManager } from 'oidc-client-ts';
+import { AuthorizationResponse } from './AuthorizationResponse.js';
 import type { AuthClient } from './createAuthClient.js';
 import { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
+import { ReturnPath } from './ReturnPath.js';
 import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
 /**
@@ -16,18 +18,18 @@ export type AuthState = 'loading' | 'authenticated' | 'anonymous' | 'unauthentic
 
 export interface AuthContextValue {
     readonly state: AuthState;
-    readonly username?: string;
+    readonly username?: string | undefined;
     readonly roles: string[];
     login(): Promise<void>;
     /**
      * Ends the IdP session, not just this application's.
      *
-     * That is a property of the provider's invalidation flow, configured in
-     * homelab rather than here: it runs the user_logout stage and then honours
-     * post_logout_redirect_uri. Pointed at the *provider* invalidation flow
-     * instead, this would leave the session alive and Log out -> Log in would
-     * sign the user straight back in with no prompt — which is why there is one
-     * button here and not two.
+     * That is a property of the invalidation flow which the provider has in
+     * Authentik, not of this package: it has to run the user_logout stage and
+     * then honour post_logout_redirect_uri. Pointed at the *provider*
+     * invalidation flow instead, this would leave the session alive and
+     * Log out -> Log in would sign the user straight back in with no prompt —
+     * which is why there is one button here and not two.
      */
     logout(): Promise<void>;
     /**
@@ -38,6 +40,8 @@ export interface AuthContextValue {
      * outcome is "no session" or "failed" there IS no such event, and without
      * this the provider would wait forever — a permanent Loading… where the
      * sign-in page belongs. The callback reports those outcomes here.
+     *
+     * Someone who is signed in stays so: opening the callback route ends no session.
      */
     resolveAnonymous(): void;
     getAccessToken(): string | undefined;
@@ -52,6 +56,8 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const AuthClientContext = createContext<AuthClient | null>(null);
+
 /**
  * Marks that this tab has already asked the IdP whether a session exists.
  *
@@ -62,26 +68,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const SSO_ATTEMPTED = 'auth.sso-attempted';
 
 /**
- * True while this page load IS the return leg of an authorization redirect.
- *
- * The provider must not probe here. The code in the URL has not been exchanged
- * yet, and probing navigates the page away before the callback handler can run
- * — which loops: sign in, come back with a code, get redirected off before the
- * exchange, come back again, and so on.
- *
- * Reading the query directly keeps this self-contained; the alternative is
- * teaching this package the app's route names.
- */
-/**
- * Where to send the user after a redirect, as an absolute pathname.
- *
- * The query string is included because a redirect is invisible to the user and
- * dropping it silently discards a filtered list. The hash is not: it is never
- * sent to the IdP and survives nothing.
- */
-const currentReturnTo = (): string => `${window.location.pathname}${window.location.search}`;
-
-/**
  * How long before expiry the token is renewed.
  *
  * Long enough that an in-flight request cannot outlive the token it was sent
@@ -89,6 +75,9 @@ const currentReturnTo = (): string => `${window.location.pathname}${window.locat
  * begins, and a request already on the wire arrives after expiry as a 401.
  */
 const RENEW_SKEW_MS = 60_000;
+
+/** The longest wait a browser's timer can do, about 24.8 days. A longer one fires at once. */
+const MAX_TIMER_MS = 2_147_483_647;
 
 /**
  * How many times in a row a renewal may return an already-expired token before
@@ -123,11 +112,6 @@ const recordFutileRenewal = (count: number): void => {
     }
 };
 
-const isHandlingCallback = (): boolean => {
-    const params = new URLSearchParams(window.location.search);
-    return params.has('code') || params.has('error');
-};
-
 const ssoAlreadyAttempted = (): boolean => {
     try {
         return window.sessionStorage.getItem(SSO_ATTEMPTED) === '1';
@@ -154,6 +138,22 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
     const [user, setUser] = useState<User | null>(null);
     const [state, setState] = useState<AuthState>('loading');
 
+    /**
+     * Asks the identity provider for a token without showing anything to the user.
+     *
+     * `replace`, because the user went nowhere: the entry of this page in the browser's history is
+     * used again, and Back leads to the page before it.
+     */
+    const askWithoutPrompt = useCallback(
+        () =>
+            client.signinRedirect({
+                prompt: 'none',
+                redirectMethod: 'replace',
+                state: { returnTo: ReturnPath.ofThisPage() }
+            }),
+        [client]
+    );
+
     useEffect(() => {
         let cancelled = false;
 
@@ -166,9 +166,11 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
         };
 
         const recover = async () => {
-            // Mid-handshake: CallbackPage owns this page load. Stay `loading`
-            // and wait for the userLoaded event rather than navigating away.
-            if (isHandlingCallback()) {
+            // Mid-handshake: the callback route owns this page load. Stay `loading` and wait for
+            // the userLoaded event. The code in the address has not been exchanged yet, and
+            // navigating away now would loop: sign in, come back with a code, leave before the
+            // exchange, come back again.
+            if (AuthorizationResponse.isInAddress()) {
                 return;
             }
 
@@ -191,7 +193,7 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
             // page out from under the live one.
             if (!ssoAlreadyAttempted() && !cancelled) {
                 rememberSsoAttempt(true);
-                await client.signinRedirect({ prompt: 'none', state: { returnTo: currentReturnTo() } });
+                await askWithoutPrompt();
                 return;
             }
 
@@ -213,7 +215,7 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
             client.events.removeUserLoaded(onLoaded);
             client.events.removeUserUnloaded(onUnloaded);
         };
-    }, [client]);
+    }, [client, askWithoutPrompt]);
 
     /**
      * Renews the access token before it expires, as a top-level `prompt=none`
@@ -222,12 +224,9 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
      * **This is a full-page navigation, and it has to be.** `automaticSilentRenew`
      * in oidc-client-ts renews through a hidden iframe, and Authentik sets
      * `X-Frame-Options: DENY` on every response — so the library's own mechanism
-     * cannot run here at all. The trade is visible: the page reloads roughly
-     * every half hour, and unsaved form state does not survive it.
-     *
-     * The alternative was what shipped: no renewal at all. The token lives 30
-     * minutes, so a session simply stopped working after that — and, until the
-     * status change in this same batch, said it was healthy while doing so.
+     * cannot run here at all. The trade is visible: the page reloads shortly
+     * before each token ends, and unsaved form state does not survive it. Without
+     * a renewal the session would stop working at that point.
      */
     useEffect(() => {
         if (state !== 'authenticated' || !user) {
@@ -236,7 +235,7 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
 
         // The callback page owns this load and is mid-exchange. Redirecting from
         // under it would discard the code it is about to trade.
-        if (isHandlingCallback()) {
+        if (AuthorizationResponse.isInAddress()) {
             return;
         }
 
@@ -247,11 +246,11 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
             return;
         }
 
-        const delay = user.expires_at * 1000 - Date.now() - RENEW_SKEW_MS;
+        const renewAt = user.expires_at * 1000 - RENEW_SKEW_MS;
 
         // Already inside the skew window — the tab was asleep, or the clock is
         // off. Renew now, but only so many times: see MAX_FUTILE_RENEWALS.
-        if (delay <= 0) {
+        if (renewAt <= Date.now()) {
             const attempts = futileRenewals();
             if (attempts >= MAX_FUTILE_RENEWALS) {
                 recordFutileRenewal(0);
@@ -264,32 +263,30 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
             recordFutileRenewal(0);
         }
 
-        let cancelled = false;
-        const timer = setTimeout(() => {
-            if (cancelled) {
-                return;
-            }
-            void client
-                .signinRedirect({ prompt: 'none', state: { returnTo: currentReturnTo() } })
-                .catch(() => {
-                    // The redirect could not even be started — no metadata, no
-                    // network. Leave the session as it is; the token is still
-                    // valid for the length of the skew window, and the status
-                    // banner reports the 401s that follow.
-                });
-        }, Math.max(delay, 0));
-
-        return () => {
-            cancelled = true;
-            clearTimeout(timer);
+        const renew = () => {
+            void askWithoutPrompt().catch(() => {
+                // The redirect could not even be started — no metadata, no
+                // network. Leave the session as it is; the token is still
+                // valid for the length of the skew window, and the status
+                // banner reports the 401s that follow.
+            });
         };
-    }, [client, state, user]);
+
+        let timer: ReturnType<typeof setTimeout>;
+        const wait = () => {
+            const delay = renewAt - Date.now();
+            timer = delay > MAX_TIMER_MS ? setTimeout(wait, MAX_TIMER_MS) : setTimeout(renew, Math.max(delay, 0));
+        };
+        wait();
+
+        return () => clearTimeout(timer);
+    }, [askWithoutPrompt, state, user]);
 
     const login = useCallback(async () => {
         // An explicit click, so no prompt=none: the user is asking to be shown
         // the login form if they need one.
         rememberSsoAttempt(false);
-        await client.signinRedirect({ state: { returnTo: currentReturnTo() } });
+        await client.signinRedirect({ state: { returnTo: ReturnPath.ofThisPage() } });
     }, [client]);
 
     const logout = useCallback(async () => {
@@ -298,7 +295,6 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
     }, [client]);
 
     const resolveAnonymous = useCallback(() => {
-        setUser(null);
         setState(current => (current === 'authenticated' ? current : 'anonymous'));
     }, []);
 
@@ -315,19 +311,21 @@ const OidcAuthProvider = ({ client, children }: { client: UserManager; children:
         [user]
     );
 
-    const value = useMemo<AuthContextValue>(
-        () => ({
+    const value = useMemo<AuthContextValue>(() => {
+        // What the token says, not what it should say. The APIs read the claim the same way.
+        const claim: unknown = user?.profile['roles'];
+
+        return {
             state,
             username: user?.profile.preferred_username,
-            roles: (user?.profile.roles as string[] | undefined) ?? [],
+            roles: Array.isArray(claim) ? claim.filter((role): role is string => typeof role === 'string') : [],
             login,
             logout,
             resolveAnonymous,
             getAccessToken,
             refuseAccessToken: () => {}
-        }),
-        [state, user, login, logout, resolveAnonymous, getAccessToken]
-    );
+        };
+    }, [state, user, login, logout, resolveAnonymous, getAccessToken]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
@@ -368,7 +366,7 @@ const LocalApiKeyAuthProvider = ({ client, children }: { client: LocalApiKeyAuth
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const AuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) => {
+const ClientAuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) => {
     if (client instanceof UnauthenticatedAuthClient) {
         return <AuthContext.Provider value={UNAUTHENTICATED}>{children}</AuthContext.Provider>;
     }
@@ -378,10 +376,25 @@ export const AuthProvider = ({ client, children }: { client: AuthClient; childre
     return <OidcAuthProvider client={client}>{children}</OidcAuthProvider>;
 };
 
+export const AuthProvider = ({ client, children }: { client: AuthClient; children: ReactNode }) => (
+    <AuthClientContext.Provider value={client}>
+        <ClientAuthProvider client={client}>{children}</ClientAuthProvider>
+    </AuthClientContext.Provider>
+);
+
 export const useAuth = (): AuthContextValue => {
     const value = useContext(AuthContext);
     if (!value) {
         throw new Error('useAuth called outside of <AuthProvider>.');
     }
     return value;
+};
+
+/** The client of the provider around it. For `AuthCallback`, not exported from the package. */
+export const useAuthClient = (): AuthClient => {
+    const client = useContext(AuthClientContext);
+    if (!client) {
+        throw new Error('useAuthClient called outside of <AuthProvider>.');
+    }
+    return client;
 };

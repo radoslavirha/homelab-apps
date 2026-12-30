@@ -25,11 +25,13 @@ export interface LocalApiKeyAuthClientOptions {
 export class LocalApiKeyAuthClient {
     public readonly type = 'local-api-key';
 
+    private readonly options: LocalApiKeyAuthClientOptions;
     private readonly listeners = new Set<() => void>();
     private key: string | undefined;
     private refused = false;
 
-    public constructor(private readonly options: LocalApiKeyAuthClientOptions) {
+    public constructor(options: LocalApiKeyAuthClientOptions) {
+        this.options = options;
         this.key = this.read();
     }
 

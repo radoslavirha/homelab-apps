@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useAuth } from '@radoslavirha/ui-auth';
+import { useReportApiOutcome, useRuntimeConfig } from '@radoslavirha/ui-runtime';
 import { createQrCodesClient, type QrCodesClient } from './qrCodes.js';
-import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
-import { useReportApiOutcome } from '../runtime/ApiStatusContext.js';
+import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 /**
  * The client every page should use. Wiring config, outcome reporting and the
@@ -21,7 +21,7 @@ import { useReportApiOutcome } from '../runtime/ApiStatusContext.js';
  * `fetch`.
  */
 export const useQrCodesClient = (): QrCodesClient => {
-    const config = useRuntimeConfig();
+    const config = useRuntimeConfig<RuntimeConfig>();
     const report = useReportApiOutcome();
     const { getAccessToken } = useAuth();
 

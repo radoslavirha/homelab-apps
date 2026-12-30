@@ -3,7 +3,7 @@
 #
 # Required env var:
 #   NGINX_BASE_PATH   Sub-path the app is served at, e.g. /knowledge-base or / (root).
-#                     A trailing slash is stripped by docker-entrypoint.d/10-normalize-base-path.envsh
+#                     A trailing slash is stripped by 10-normalize-base-path.envsh of packages/nginx-runtime.
 #
 # nginx alias strips the NGINX_BASE_PATH prefix before looking up files in
 # /usr/share/nginx/html/. SPA fallback uses a named @spa location because
@@ -13,21 +13,19 @@
 
 server {
     # Port 8080, not 80: the image runs nginx as UID 101 (the `nginx-base` stage of
-    # the root Dockerfile), which cannot bind a port below 1024. The Service's targetPort in
-    # homelab:gitops/helm-values must match — the two move together or the pod serves
-    # nothing.
+    # the root Dockerfile), which cannot bind a port below 1024. A deployment has to send its
+    # requests to the same port.
     listen 8080 default_server;
     # Explicit IPv6 listener. The base image's 10-listen-on-ipv6-by-default.sh
     # cannot do this for us: it patches the stock conf.d/default.conf at step 10,
     # and 20-envsubst-on-templates.sh then renders this template over the same
     # path, discarding the patch. `listen` is a server-block directive, so it
-    # cannot live in the shared healthz.conf snippet either — keep these four
-    # files identical by hand.
+    # cannot live in the shared healthz.conf snippet either.
     listen [::]:8080 default_server;
     server_name _;
 
-    # TLS terminates at Traefik, so nginx sees plain HTTP on 8080. Absolute redirects would
-    # send the browser to http://<host>:8080/...; a relative Location keeps its own origin.
+    # TLS ends at the proxy in front, so nginx sees plain HTTP on its own port. An absolute redirect
+    # would send the browser to http://<host>:<that port>/...; a relative Location keeps its own origin.
     absolute_redirect off;
 
     # Disable gzip on HTML so sub_filter can modify the plain bytes.

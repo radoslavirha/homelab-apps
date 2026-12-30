@@ -137,7 +137,7 @@ describe('<App />', () => {
             expect(screen.getByText(/QR Manager API is having problems/)).toBeInTheDocument());
     });
 
-    it('actually retries when the server-error banner says "retrying"', async () => {
+    it('asks the API again by itself while the server-error banner is shown', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(new Response('boom', { status: 503 }))
@@ -150,7 +150,7 @@ describe('<App />', () => {
         window.history.replaceState(null, '', '/admin');
         renderApp();
 
-        await waitFor(() => expect(screen.getByText(/having problems — retrying/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/having problems/)).toBeInTheDocument());
         const callsAtBanner = fetchMock.mock.calls.length;
 
         // The retry re-renders App, so the timers advance inside act().
@@ -174,13 +174,23 @@ describe('<App />', () => {
         window.history.replaceState(null, '', '/admin');
         renderApp();
 
-        await waitFor(() => expect(screen.getByText(/having problems — retrying/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/having problems/)).toBeInTheDocument());
 
         await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
         vi.useRealTimers();
 
         expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByText('Shelf 1')).toBeInTheDocument());
+    });
+
+    it('tells a user without the permission so, and not to sign in again', async () => {
+        Object.assign(globalThis, { fetch: vi.fn().mockResolvedValue(new Response('forbidden', { status: 403 })) });
+
+        window.history.replaceState(null, '', '/admin');
+        renderApp();
+
+        expect(await screen.findByText(/your account does not have the permission/)).toBeInTheDocument();
+        expect(screen.queryByText(/sign in again/)).not.toBeInTheDocument();
     });
 
     it('shows no banner for a 4xx — the API answered, the request was wrong', async () => {
@@ -268,6 +278,26 @@ describe('the gate', () => {
         await openSettings();
         expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeInTheDocument();
         expect(screen.queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument();
+    });
+
+    it('drops the banner and asks the API nothing once the user is signed out', async () => {
+        expect.assertions(3);
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('boom', { status: 503 })));
+        Object.assign(globalThis, { fetch: fetchMock });
+        window.history.replaceState(null, '', '/admin');
+        const runtimeConfig = config();
+        const { rerender } = renderApp(runtimeConfig);
+        expect(await screen.findByText(/having problems/)).toBeInTheDocument();
+
+        useAuth.mockReturnValue({ ...authenticated, state: 'anonymous', username: undefined } as never);
+        rerender(<UiProvider env="test"><App config={runtimeConfig} /></UiProvider>);
+        const requests = fetchMock.mock.calls.length;
+        await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+        vi.useRealTimers();
+
+        expect(screen.queryByText(/having problems/)).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls).toHaveLength(requests);
     });
 
     it('renders neither the app nor the sign-in page while the answer is unknown', () => {

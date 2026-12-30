@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Anchor, Button, Code, Group, Modal, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
+import { useApiRecoveryCount, useRuntimeConfig } from '@radoslavirha/ui-runtime';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QrImage } from '../components/QrImage.js';
 import { useQrCodesClient } from '../api/useQrCodesClient.js';
 import type { QrCode } from '../api/types.js';
-import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
-import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
+import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 export const QrCodeDetailPage = () => {
-    const config = useRuntimeConfig();
+    const config = useRuntimeConfig<RuntimeConfig>();
     const client = useQrCodesClient();
     const { id = '' } = useParams<{ id: string }>();
     const navigate = useNavigate();

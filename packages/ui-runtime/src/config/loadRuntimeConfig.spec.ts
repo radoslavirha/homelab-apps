@@ -13,8 +13,11 @@ const mockFetch = (impl: () => Promise<Response> | Response) => {
     vi.stubGlobal('fetch', vi.fn(impl));
 };
 
-const jsonResponse = (body: unknown, status = 200): Response =>
-    ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) }) as Response;
+const textResponse = (body: string, status = 200): Response => new Response(body, { status });
+
+const jsonResponse = (body: unknown, status = 200): Response => textResponse(JSON.stringify(body), status);
+
+const errorOf = async (promise: Promise<unknown>): Promise<unknown> => promise.catch((error: unknown) => error);
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -55,18 +58,39 @@ describe('loadRuntimeConfig', () => {
             .rejects.toMatchObject({ reason: 'not-found' });
     });
 
-    it('reports not-json when the body is HTML (SPA fallback)', async () => {
-        mockFetch(() => ({
-            ok: true,
-            status: 200,
-            json: () => Promise.reject(new Error('Unexpected token <'))
-        }) as Response);
+    it('reports web-page when the body is HTML (SPA fallback)', async () => {
+        mockFetch(() => textResponse('\n<!doctype html><html></html>'));
 
-        const error = await loadRuntimeConfig({ schema, url: '/config.json' }).catch((e: unknown) => e);
+        const error = await errorOf(loadRuntimeConfig({ schema, url: '/config.json' }));
 
         expect(error).toBeInstanceOf(RuntimeConfigError);
-        expect((error as RuntimeConfigError).reason).toBe('not-json');
-        expect((error as RuntimeConfigError).message).toContain('SPA fallback');
+        expect(error).toMatchObject({
+            reason: 'web-page',
+            message: '/config.json answered with a web page, not with the runtime config.'
+        });
+    });
+
+    it.each([
+        ['cut off', '{ "apiBaseURL": "https://api.te'],
+        ['empty', '']
+    ])('reports not-json when the file is %s', async (_, body) => {
+        mockFetch(() => textResponse(body));
+
+        const error = await errorOf(loadRuntimeConfig({ schema, url: '/config.json' }));
+
+        expect(error).toMatchObject({
+            reason: 'not-json',
+            message: 'Runtime config at /config.json is not valid JSON.'
+        });
+    });
+
+    it('reports network when the connection ends before the body has arrived', async () => {
+        const response = jsonResponse({});
+        vi.spyOn(response, 'text').mockRejectedValue(new TypeError('network error'));
+        mockFetch(() => response);
+
+        await expect(loadRuntimeConfig({ schema, url: '/config.json' }))
+            .rejects.toMatchObject({ reason: 'network' });
     });
 
     it('reports network when the request never completes', async () => {
@@ -83,6 +107,21 @@ describe('loadRuntimeConfig', () => {
 
         expect((error as RuntimeConfigError).reason).toBe('invalid');
         expect((error as RuntimeConfigError).message).toContain('apiBaseURL');
+    });
+
+    it('reports invalid, without a config value, when the schema throws', async () => {
+        mockFetch(() => jsonResponse({ apiBaseURL: 'planted-value' }));
+        const throwing = z.object({
+            apiBaseURL: z.string().transform((value): string => {
+                throw new Error(`cannot use ${value}`);
+            })
+        });
+
+        const error = await errorOf(loadRuntimeConfig({ schema: throwing, url: '/config.json' }));
+
+        expect(error).toBeInstanceOf(RuntimeConfigError);
+        expect((error as RuntimeConfigError).reason).toBe('invalid');
+        expect((error as RuntimeConfigError).message).not.toContain('planted-value');
     });
 
     it('rejects a scheme-less URL — plain z.url() would accept it', async () => {

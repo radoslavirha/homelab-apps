@@ -9,7 +9,16 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
+
+/** What the browser does when the network goes or comes back: the property changes, then the event fires. */
+const setOnline = (online: boolean): void => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(online);
+    act(() => {
+        window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+    });
+};
 
 describe('useApiStatus', () => {
     it('starts ok', () => {
@@ -142,6 +151,45 @@ describe('useApiStatus', () => {
         expect(result.current.status).toBe('degraded');
     });
 
+    it('stays ok when the browser comes back online after the recovery probe has succeeded', async () => {
+        const probe = vi.fn().mockResolvedValue(true);
+        const { result } = renderHook(() =>
+            useApiStatus({ recoveryProbe: { probe, initialDelayMs: 1_000 } }));
+
+        act(() => {
+            result.current.report(classifyResponse({ status: 503 }));
+        });
+        act(() => {
+            window.dispatchEvent(new Event('offline'));
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1_000);
+        });
+        expect(result.current.status).toBe('ok');
+
+        act(() => {
+            window.dispatchEvent(new Event('online'));
+        });
+
+        expect(result.current.status).toBe('ok');
+    });
+
+    it('stays unreachable when a request failed while the browser was offline, until one succeeds', () => {
+        const { result } = renderHook(() => useApiStatus());
+
+        setOnline(false);
+        act(() => {
+            result.current.report(classifyError());
+        });
+        setOnline(true);
+        expect(result.current.status).toBe('unreachable');
+
+        act(() => {
+            result.current.report(classifyResponse({ status: 200 }));
+        });
+        expect(result.current.status).toBe('ok');
+    });
+
     it('does not run the recovery probe while ok', () => {
         const probe = vi.fn().mockResolvedValue(true);
         renderHook(() => useApiStatus({ recoveryProbe: { probe } }));
@@ -222,5 +270,114 @@ describe('useApiStatus', () => {
         });
 
         expect(probe).toHaveBeenCalledTimes(callsBefore);
+    });
+
+    describe('recoveryCount', () => {
+        it('counts each way back to ok, and nothing else', () => {
+            const { result } = renderHook(() => useApiStatus());
+            const reportStatus = (status: number) => act(() => {
+                result.current.report(classifyResponse({ status }));
+            });
+
+            reportStatus(200);
+            reportStatus(503);
+            reportStatus(401);
+            expect(result.current.recoveryCount).toBe(0);
+
+            reportStatus(200);
+            reportStatus(200);
+            expect(result.current.recoveryCount).toBe(1);
+
+            setOnline(false);
+            setOnline(true);
+            expect(result.current.recoveryCount).toBe(2);
+        });
+    });
+
+    describe('switched off', () => {
+        const probe = vi.fn<() => Promise<boolean>>();
+        const renderSwitchable = () => renderHook(
+            ({ enabled }: { enabled: boolean }) => useApiStatus({ enabled, recoveryProbe: { probe, initialDelayMs: 1_000 } }),
+            { initialProps: { enabled: true } }
+        );
+
+        beforeEach(() => {
+            probe.mockReset().mockResolvedValue(false);
+        });
+
+        it('drops the status for good, and that is no recovery', () => {
+            const { result, rerender } = renderSwitchable();
+            act(() => {
+                result.current.report(classifyResponse({ status: 503 }));
+            });
+
+            rerender({ enabled: false });
+            expect(result.current.status).toBe('ok');
+
+            rerender({ enabled: true });
+            expect(result.current.status).toBe('ok');
+            expect(result.current.recoveryCount).toBe(0);
+        });
+
+        it('ignores an answer that is still on its way', () => {
+            const { result, rerender } = renderSwitchable();
+            const { report } = result.current;
+
+            rerender({ enabled: false });
+            act(() => {
+                report(classifyResponse({ status: 503 }));
+            });
+            expect(result.current.status).toBe('ok');
+
+            rerender({ enabled: true });
+            expect(result.current.status).toBe('ok');
+        });
+
+        it('says that the browser is offline, and sends no probe', async () => {
+            const { result, rerender } = renderSwitchable();
+            rerender({ enabled: false });
+
+            setOnline(false);
+            expect(result.current.status).toBe('unreachable');
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(60_000);
+            });
+            expect(probe).not.toHaveBeenCalled();
+
+            setOnline(true);
+            expect(result.current.status).toBe('ok');
+        });
+
+        it('goes on saying that the browser is offline when a request failed before', () => {
+            const { result, rerender } = renderSwitchable();
+            setOnline(false);
+            act(() => {
+                result.current.report(classifyError());
+            });
+
+            rerender({ enabled: false });
+            expect(result.current.status).toBe('unreachable');
+
+            setOnline(true);
+            expect(result.current.status).toBe('ok');
+        });
+
+        it('stops a probe that has begun', async () => {
+            const { result, rerender } = renderSwitchable();
+            act(() => {
+                result.current.report(classifyResponse({ status: 503 }));
+            });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(1_000);
+            });
+            expect(probe).toHaveBeenCalledOnce();
+
+            rerender({ enabled: false });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(60_000);
+            });
+
+            expect(probe).toHaveBeenCalledOnce();
+        });
     });
 });

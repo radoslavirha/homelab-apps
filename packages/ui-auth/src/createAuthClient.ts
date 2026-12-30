@@ -7,15 +7,12 @@ import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 export type AuthClient = UserManager | UnauthenticatedAuthClient | LocalApiKeyAuthClient;
 
 /**
- * Every Authentik-specific decision lives here, so the rest of the app — and
- * any future UI — sees one ordinary OIDC client.
+ * Every Authentik-specific decision lives here, so an app sees one ordinary
+ * OIDC client.
  *
  * NOTHING HERE USES AN IFRAME, and that is the whole shape of this file.
- * Authentik sets `X-Frame-Options: DENY` on every response, verified in a real
- * browser on 2026-09-05:
- *
- *     Refused to display 'https://auth.example.com/' in a frame because it set
- *     'X-Frame-Options' to 'deny'.
+ * Authentik sets `X-Frame-Options: DENY` on every response, and the browser
+ * refuses to show such a page in a frame.
  *
  * A 302 passes through a frame unblocked, so the hidden-iframe strategy appears
  * to work right up until Authentik renders an actual page — the login flow, or

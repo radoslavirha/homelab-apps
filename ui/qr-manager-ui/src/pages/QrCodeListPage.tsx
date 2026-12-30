@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Card, Code, Group, Stack, Text, Title } from '@mantine/core';
+import { useApiRecoveryCount } from '@radoslavirha/ui-runtime';
 import { Link } from 'react-router-dom';
 import { Filters } from '../components/Filters.js';
 import { useQrCodesClient } from '../api/useQrCodesClient.js';
-import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
 import type { QrCode, QrCodeListFilter } from '../api/types.js';
 
 export const QrCodeListPage = () => {

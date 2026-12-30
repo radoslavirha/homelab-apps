@@ -142,8 +142,10 @@ RUN sed -i \
         /etc/nginx/nginx.conf && \
     chown -R 101:101 /etc/nginx/conf.d
 
-COPY packages/nginx-runtime/conf.d/healthz.conf packages/nginx-runtime/conf.d/security-headers.conf /etc/nginx/snippets/
-COPY --chmod=755 packages/nginx-runtime/docker-entrypoint.d/05-validate-runtime-config.sh /docker-entrypoint.d/
+COPY packages/nginx-runtime/conf.d/ /etc/nginx/snippets/
+# 10-normalize-base-path.envsh strips a trailing slash from NGINX_BASE_PATH, so "/" means root. In an
+# image without a base path it does nothing.
+COPY --chmod=755 packages/nginx-runtime/docker-entrypoint.d/ /docker-entrypoint.d/
 
 # Numeric, because Kubernetes verifies runAsNonRoot against the image's configured user and
 # cannot resolve a username — a named user fails closed with CreateContainerConfigError.
@@ -203,8 +205,6 @@ COPY --from=build-qr-manager-ui /usr/src/app/ui/qr-manager-ui/dist /usr/share/ng
 # envsubst entrypoint. Set NGINX_BASE_PATH env var in the deployment
 # (e.g. /qr-manager or /) to configure the sub-path at runtime.
 COPY ui/qr-manager-ui/nginx.conf.template /etc/nginx/templates/default.conf.template
-# Strips a trailing slash from NGINX_BASE_PATH before envsubst, so "/" means root.
-COPY --chmod=755 ui/qr-manager-ui/docker-entrypoint.d/10-normalize-base-path.envsh /docker-entrypoint.d/
 ENV NGINX_BASE_PATH=/
 
 # ─── qr-manager-ui-config-validator ────────────────────────────────────────────
@@ -245,8 +245,6 @@ COPY --from=build-knowledge-base-ui /usr/src/app/ui/knowledge-base-ui/dist /usr/
 # envsubst entrypoint. Set NGINX_BASE_PATH env var in the deployment
 # (e.g. /knowledge-base or /) to configure the sub-path at runtime.
 COPY ui/knowledge-base-ui/nginx.conf.template /etc/nginx/templates/default.conf.template
-# Strips a trailing slash from NGINX_BASE_PATH before envsubst, so "/" means root.
-COPY --chmod=755 ui/knowledge-base-ui/docker-entrypoint.d/10-normalize-base-path.envsh /docker-entrypoint.d/
 ENV NGINX_BASE_PATH=/
 
 # ─── knowledge-base-ui-config-validator ────────────────────────────────────────

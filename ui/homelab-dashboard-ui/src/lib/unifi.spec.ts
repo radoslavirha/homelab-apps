@@ -56,8 +56,8 @@ describe('fetchDnsRecords', () => {
     });
 
     // The dashboard has no login; the key is server-side, so a rejected key must
-    // not be reported as 'unauthorized' (which renders a "sign in again" banner).
-    it.each([401, 403])('reports client-error, not unauthorized, for HTTP %i', async status => {
+    // not be reported as 'unauthorized' or 'forbidden', whose banners speak to a user.
+    it.each([401, 403])('reports client-error, not a fault of the viewer, for HTTP %i', async status => {
         Object.assign(globalThis, { fetch: vi.fn().mockResolvedValue(new Response(null, { status })) });
         const outcomes: { kind: string }[] = [];
 

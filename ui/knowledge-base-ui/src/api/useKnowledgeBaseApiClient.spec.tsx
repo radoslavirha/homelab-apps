@@ -1,9 +1,8 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { ApiStatusProvider, RuntimeConfigProvider } from '@radoslavirha/ui-runtime';
 import { useKnowledgeBaseApiClient } from './useKnowledgeBaseApiClient.js';
-import { RuntimeConfigProvider } from '../runtime/RuntimeConfigContext.js';
-import { ApiStatusProvider } from '../runtime/ApiStatusContext.js';
 import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 const { useAuth } = vi.hoisted(() => ({ useAuth: vi.fn() }));

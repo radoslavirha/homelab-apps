@@ -12,6 +12,8 @@
     },
     "files": [
         "src",
+        "!src/**/*.spec.*",
+        "!src/test-setup.ts",
         "package.json"
     ],
     "scripts": {

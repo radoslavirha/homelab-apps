@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { User, UserManager } from 'oidc-client-ts';
-import { AuthProvider, useAuth } from './AuthContext.js';
+import { AuthProvider, useAuth, useAuthClient } from './AuthContext.js';
 import { LocalApiKeyAuthClient } from './LocalApiKeyAuthClient.js';
 import { UnauthenticatedAuthClient } from './UnauthenticatedAuthClient.js';
 
@@ -83,6 +83,26 @@ describe('AuthProvider', () => {
         await waitFor(() => expect(client.signinRedirect).not.toHaveBeenCalled());
     });
 
+    it.each(['?code=1', '?error=not-found'])('loads a page that has %s in its own address', async search => {
+        window.sessionStorage.setItem('auth.sso-attempted', '1');
+        window.history.replaceState(null, '', `/articles${search}`);
+        render(<AuthProvider client={fakeClient()}><Probe /></AuthProvider>);
+
+        await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'));
+    });
+
+    it('comes back from the probe to the whole address, in the same entry of the history', async () => {
+        window.history.replaceState(null, '', '/home?active=true#part');
+        const client = fakeClient();
+        render(<AuthProvider client={client}><Probe /></AuthProvider>);
+
+        await waitFor(() => expect(client.signinRedirect).toHaveBeenCalledWith({
+            prompt: 'none',
+            redirectMethod: 'replace',
+            state: { returnTo: '/home?active=true#part' }
+        }));
+    });
+
     it('probes only once per tab, so an anonymous visitor does not redirect-loop', async () => {
         // Second mount: the IdP already answered login_required for this tab.
         window.sessionStorage.setItem('auth.sso-attempted', '1');
@@ -118,6 +138,10 @@ describe('AuthProvider', () => {
         expect(client.signinRedirect).toHaveBeenCalledOnce();
         expect(client.signinRedirect).not.toHaveBeenCalledWith(
             expect.objectContaining({ prompt: 'none' })
+        );
+        // The user leaves for another page, so Back has to lead here again.
+        expect(client.signinRedirect).not.toHaveBeenCalledWith(
+            expect.objectContaining({ redirectMethod: 'replace' })
         );
     });
 
@@ -159,6 +183,56 @@ describe('AuthProvider', () => {
 
         await userEvent.click(screen.getByText('settle'));
         expect(screen.getByTestId('state')).toHaveTextContent('anonymous');
+    });
+
+    it('keeps someone signed in who opens the callback route', async () => {
+        const client = fakeClient({ getUser: vi.fn().mockResolvedValue(liveUser()) });
+        const Settler = () => {
+            const { resolveAnonymous, getAccessToken } = useAuth();
+            return (
+                <>
+                    <Probe />
+                    <span data-testid="token">{getAccessToken() ?? '-'}</span>
+                    <button onClick={resolveAnonymous}>settle</button>
+                </>
+            );
+        };
+        render(<AuthProvider client={client}><Settler /></AuthProvider>);
+        await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('authenticated'));
+
+        await userEvent.click(screen.getByText('settle'));
+
+        expect(screen.getByTestId('state')).toHaveTextContent('authenticated');
+        expect(screen.getByTestId('username')).toHaveTextContent('radoslav');
+        expect(screen.getByTestId('token')).toHaveTextContent('token-abc');
+    });
+
+    it.each([
+        [['app.reader', 'app.editor'], ['app.reader', 'app.editor']],
+        [['app.reader', 7, null], ['app.reader']],
+        ['app.reader', []],
+        [undefined, []]
+    ])('reads the roles %j of a token as %j, like the APIs do', async (claim, roles) => {
+        const profile = { preferred_username: 'jdoe', roles: claim };
+        const client = fakeClient({ getUser: vi.fn().mockResolvedValue(liveUser({ profile })) });
+        const Roles = () => <><Probe /><span data-testid="roles">{JSON.stringify(useAuth().roles)}</span></>;
+        render(<AuthProvider client={client}><Roles /></AuthProvider>);
+
+        await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('authenticated'));
+        expect(screen.getByTestId('roles')).toHaveTextContent(JSON.stringify(roles));
+    });
+
+    it('hands its client to the components of this package', () => {
+        const client = new UnauthenticatedAuthClient();
+        let found: unknown;
+        const Reader = () => {
+            found = useAuthClient();
+            return null;
+        };
+        render(<AuthProvider client={client}><Reader /></AuthProvider>);
+
+        expect(found).toBe(client);
+        expect(() => render(<Reader />)).toThrow(/AuthProvider/);
     });
 
     it('throws when used outside the provider', () => {
@@ -214,15 +288,39 @@ describe('AuthProvider — token renewal', () => {
         }
     });
 
+    it('waits for the end of a token that is valid longer than a browser can set a timer', async () => {
+        const days = 24 * 60 * 60 * 1000;
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            const client = await renderSignedIn(liveUser({ expires_at: Math.floor((Date.now() + 60 * days) / 1000) }));
+
+            await vi.advanceTimersByTimeAsync(59 * days);
+            expect(client.signinRedirect).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1 * days);
+            expect(client.signinRedirect).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('renews in the same entry of the history, so Back leads to the page before', async () => {
+        const client = await renderSignedIn(liveUser({ expires_at: Math.floor(Date.now() / 1000) - 60 }));
+
+        await waitFor(() => expect(client.signinRedirect).toHaveBeenCalledWith(
+            expect.objectContaining({ redirectMethod: 'replace' })
+        ));
+    });
+
     it('carries where the user was, so a renewal does not drop them on the landing page', async () => {
-        window.history.replaceState(null, '', '/admin/671b?active=true');
+        window.history.replaceState(null, '', '/admin/671b?active=true#top');
         vi.useFakeTimers({ shouldAdvanceTime: true });
         try {
             const client = await renderSignedIn(liveUser());
             await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
 
             expect(client.signinRedirect).toHaveBeenCalledWith(
-                expect.objectContaining({ state: { returnTo: '/admin/671b?active=true' } })
+                expect.objectContaining({ state: { returnTo: '/admin/671b?active=true#top' } })
             );
         } finally {
             vi.useRealTimers();

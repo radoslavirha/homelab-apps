@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Group, Text, Title } from '@mantine/core';
+import { useApiRecoveryCount } from '@radoslavirha/ui-runtime';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
 import { DeadLinksPanel } from '../components/DeadLinksPanel.js';
 import { DocumentPreview } from '../components/DocumentPreview.js';
@@ -13,7 +14,6 @@ import type { Facet } from '../model/Facet.js';
 import type { FacetSelection } from '../model/FacetSelection.js';
 import type { FocusRequest } from '../model/FocusRequest.js';
 import type { GraphModel } from '../model/GraphModel.js';
-import { useApiRecoveryCount } from '../runtime/ApiStatusContext.js';
 import { DeadLinkList } from '../services/DeadLinkList.js';
 import { DocumentSearch } from '../services/DocumentSearch.js';
 import { GraphFilter } from '../services/GraphFilter.js';

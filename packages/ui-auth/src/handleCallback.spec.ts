@@ -7,6 +7,7 @@ import type { UserManager } from 'oidc-client-ts';
 
 const client = (overrides: Record<string, unknown> = {}) =>
     ({
+        settings: { redirect_uri: 'http://localhost:3000/callback' },
         signinRedirectCallback: vi.fn().mockResolvedValue({}),
         ...overrides
     } as unknown as UserManager);
@@ -97,7 +98,7 @@ describe('handleCallback', () => {
         });
     });
 
-    it.each(['//evil.test/phish', 'https://evil.test', 'admin', '', 42, undefined, null])(
+    it.each(['//evil.test/phish', '/\\evil.test', 'https://evil.test', 'admin', '', 42, undefined, null])(
         'refuses %p as a return path',
         async returnTo => {
             // The value survives a round trip through the IdP and comes back out
@@ -110,6 +111,27 @@ describe('handleCallback', () => {
             await expect(handleCallback(c)).resolves.toEqual({ result: 'signed-in', returnTo: undefined });
         }
     );
+
+    it.each([
+        ['/sso/return', 'http://localhost:3000/sso/return'],
+        ['/sso/return/?code=abc&state=xyz', 'http://localhost:3000/sso/return'],
+        ['/app/callback', 'http://localhost:3000/app/callback/']
+    ])('does not return to the callback route %s, which would lead back to itself', async (returnTo, redirectUri) => {
+        at('?code=abc&state=xyz');
+        const c = client({
+            settings: { redirect_uri: redirectUri },
+            signinRedirectCallback: vi.fn().mockResolvedValue({ state: { returnTo } })
+        });
+
+        await expect(handleCallback(c)).resolves.toEqual({ result: 'signed-in', returnTo: undefined });
+    });
+
+    it('returns to a page whose name begins like the callback route', async () => {
+        at('?code=abc&state=xyz');
+        const c = client({ signinRedirectCallback: vi.fn().mockResolvedValue({ state: { returnTo: '/callbacks/1#top' } }) });
+
+        await expect(handleCallback(c)).resolves.toEqual({ result: 'signed-in', returnTo: '/callbacks/1#top' });
+    });
 
     it('tolerates a missing state object', async () => {
         at('?code=abc&state=xyz');
@@ -149,6 +171,17 @@ describe('handleCallback', () => {
         await expect(handleCallback(c)).resolves.toEqual({ result: 'no-session' });
         expect(c.signinRedirectCallback).not.toHaveBeenCalled();
     });
+
+    it.each(['?code=1', '?error=not-found'])(
+        'reports no-session for %s, because an answer of the identity provider has a state',
+        async search => {
+            at(search);
+            const c = client();
+
+            await expect(handleCallback(c)).resolves.toEqual({ result: 'no-session' });
+            expect(c.signinRedirectCallback).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe('handleCallback — no session, real client', () => {

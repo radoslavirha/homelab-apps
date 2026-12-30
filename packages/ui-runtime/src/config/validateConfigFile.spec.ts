@@ -83,4 +83,19 @@ describe('validateConfigFile', () => {
         expect(result.ok).toBe(false);
         expect(result.ok ? '' : result.message).not.toContain(SENTINEL);
     });
+
+    it('reports invalid, without a config value, when the schema throws', async () => {
+        const path = await fixture('throws.json', JSON.stringify({ apiBaseURL: SENTINEL }));
+        const throwing = z.object({
+            apiBaseURL: z.string().transform((value): string => {
+                throw new Error(`cannot use ${value}`);
+            })
+        });
+
+        const result = await validateConfigFile(throwing, path);
+
+        expect(result).toMatchObject({ ok: false, reason: 'invalid' });
+        expect(result.ok ? '' : result.message).toContain(path);
+        expect(result.ok ? '' : result.message).not.toContain(SENTINEL);
+    });
 });

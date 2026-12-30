@@ -7,10 +7,11 @@ export const classifyResponse = (response: { readonly status: number }): Request
     }
     // Checked before the generic 4xx branch, and it has to be: these two say the
     // caller is not accepted, where every other 4xx says the request was wrong.
-    // Reported as an ordinary client error they map to `ok`, and an app whose
-    // session has expired shows a healthy banner over pages that cannot load.
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
         return { kind: 'unauthorized', status: response.status };
+    }
+    if (response.status === 403) {
+        return { kind: 'forbidden', status: response.status };
     }
     if (response.status >= 400) {
         return { kind: 'client-error', status: response.status };
@@ -19,8 +20,9 @@ export const classifyResponse = (response: { readonly status: number }): Request
 };
 
 /**
- * Classifies a thrown error. `fetch` rejects only when the request could not be
- * made at all — DNS, TLS, connection refused, offline — so anything reaching
- * here is a reachability problem, not an application one.
+ * Classifies a thrown error. `fetch` rejects when no answer came — DNS, TLS,
+ * connection refused, offline — which is a reachability problem, not an
+ * application one. It also rejects when the app aborted the request itself: that
+ * says nothing about the backend, so the caller does not report it.
  */
 export const classifyError = (): RequestOutcome => ({ kind: 'network' });

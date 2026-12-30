@@ -2,7 +2,7 @@
     "name": "@radoslavirha/nginx-runtime",
     "version": "0.2.6",
     "private": true,
-    "description": "Shared nginx probe endpoint and runtime-config guard for the SPA images",
+    "description": "Shared nginx files for the images of the browser apps: probe endpoint, security headers, entrypoint hooks",
     "type": "module",
     "files": [
         "conf.d",
@@ -10,6 +10,12 @@
         "package.json",
         "README.md"
     ],
+    "publishConfig": {
+        "executableFiles": [
+            "./docker-entrypoint.d/05-validate-runtime-config.sh",
+            "./docker-entrypoint.d/10-normalize-base-path.envsh"
+        ]
+    },
     "scripts": {
         "build": "true",
         "cleanup:all": "pnpm run cleanup:artifacts && pnpm run cleanup:modules",

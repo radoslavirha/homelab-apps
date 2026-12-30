@@ -2,14 +2,13 @@ import type { ZodType } from 'zod';
 import { validateConfigFile } from './validateConfigFile.js';
 
 /**
- * Entry point for an app's config validator, run by the validating
- * initContainer the homelab `app` chart generates.
+ * Entry point for an app's config validator, a script that runs before the app
+ * starts.
  *
- * The config path comes from argv, never a hardcoded filename: the chart passes
- * `/config/<templates.<name>.file>`, and that `file` key is configurable per app.
+ * The config path is an argument, never a hardcoded filename: where the file lies
+ * is up to the deployment.
  *
- * Exits 1 on any failure, which fails the initContainer, which stops the pod
- * from ever reaching the main container.
+ * Exits 1 on any failure, so that whatever runs the script can stop the start.
  */
 export const runConfigValidatorCli = async <T>(
     schema: ZodType<T>,

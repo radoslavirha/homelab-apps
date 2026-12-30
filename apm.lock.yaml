@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-29T18:43:10.848762+00:00'
+generated_at: '2026-12-30T09:12:53.551375+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -176,7 +176,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:ce08e2d99fd8ff994c8116631ccd9ec0c4b0829ffbd8aea670eb9547151cd174
+  content_hash: sha256:bb189b4d291e2cba86127a24d4354f6b974428555411bf07c79b0722092323ea
 - kind: project-relative
   target: claude
   value: .claude/rules/react-testing.md
@@ -266,7 +266,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:e7486999e22dd961117fa10275fe77ce4c03875f1490c0620863f8afac2b7298
+  content_hash: sha256:5a56b4cb8a4478e42a728f270b3f308195d335f02fefae17fa51e30504d1d326
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/reference/package.md
@@ -284,7 +284,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:74c8aafe05486bdbb93ef0d1e25ff26a32a1f153938f4a2f81d3a996ad25a484
+  content_hash: sha256:cfb31d3c24e82289d198b39f9c986331e678de4caf10953dc90b8d633e7d2de0
 - kind: project-relative
   target: claude
   value: .claude/skills/adding-a-workspace-member/scripts/check-member.sh
@@ -793,7 +793,7 @@ local_deployed_file_hashes:
   .agents/skills/onboard-to-homelab/SKILL.md: sha256:a63e5f55956b4be8111c7afe109b5f453a96ad662add3ccaaf9b2c31cdbe5a8e
   .agents/skills/update-docs/SKILL.md: sha256:7a1d94bcdfecfdb6dbabde23c41994664a6a343ddc04ed755b847ec60cdcd43e
   .agents/skills/verify-auth-in-browser/SKILL.md: sha256:d4f05055a8381ab1b04bad9d2fd19836269fc907a2d7fb97d07562b4b0b54f75
-  .claude/rules/package-relations.md: sha256:ce08e2d99fd8ff994c8116631ccd9ec0c4b0829ffbd8aea670eb9547151cd174
+  .claude/rules/package-relations.md: sha256:bb189b4d291e2cba86127a24d4354f6b974428555411bf07c79b0722092323ea
   .claude/rules/react-testing.md: sha256:cb4716a95c93acc24c4d8903e20fb78582e70294d0299f358a65e4fc09f6c286
   .claude/rules/react-ui.md: sha256:0bc673ffe701ec9868c25a6c74daa6ebffe13204a715899747f9186be1ebcd18
   .claude/rules/tsed-api.md: sha256:a7bf0043a0008397216dbd9bc2010be202b5551ffe19bcd3ae313ae3326c3d1b
@@ -802,9 +802,9 @@ local_deployed_file_hashes:
   .claude/rules/ui-design.md: sha256:a46bfb45beb3b1cd50f845524001447010e3f2f9759c00f22dfc2251f1393b1a
   .claude/skills/adding-a-workspace-member/SKILL.md: sha256:e6a286bbfb316c7471d0be313b28415308f0e492f7d84e9e9aa7bfb17704c47b
   .claude/skills/adding-a-workspace-member/reference/api.md: sha256:c007bb47f1e5d4856afdfde09396e6d362a55b792acfed0990b1fcddabf6cf12
-  .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:e7486999e22dd961117fa10275fe77ce4c03875f1490c0620863f8afac2b7298
+  .claude/skills/adding-a-workspace-member/reference/dockerfile.md: sha256:5a56b4cb8a4478e42a728f270b3f308195d335f02fefae17fa51e30504d1d326
   .claude/skills/adding-a-workspace-member/reference/package.md: sha256:b00d7c3900bd06a37651b168eb4b3c8141be608680d59f4cb7ac18aaa389c3bf
-  .claude/skills/adding-a-workspace-member/reference/ui.md: sha256:74c8aafe05486bdbb93ef0d1e25ff26a32a1f153938f4a2f81d3a996ad25a484
+  .claude/skills/adding-a-workspace-member/reference/ui.md: sha256:cfb31d3c24e82289d198b39f9c986331e678de4caf10953dc90b8d633e7d2de0
   .claude/skills/adding-a-workspace-member/scripts/check-member.sh: sha256:302b588ee5f6d5554e1f0f911d9ee3ad61c0afff4fe9cc45ec4de4e4cb029dde
   .claude/skills/instrumenting-entry-points/SKILL.md: sha256:7739c6dade195c0428d6901d3cf41652a9d4101da4d0bdd8e6244321138f7431
   .claude/skills/instrumenting-entry-points/reference/job-metrics.md: sha256:1ece57a25ac4cdf6cdf9a95f77b7a62c84d02bfce158276c773edd9492a1857a

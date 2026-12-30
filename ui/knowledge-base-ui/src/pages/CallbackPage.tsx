@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { AuthCallback, type AuthClient } from '@radoslavirha/ui-auth';
-import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
+import { AuthCallback } from '@radoslavirha/ui-auth';
+import { useRuntimeConfig } from '@radoslavirha/ui-runtime';
+import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 /**
  * The registered redirect URI.
@@ -11,9 +12,9 @@ import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
  * because none of it is specific to this app. What is left is this app's three
  * answers: how it navigates, where it lives, and where "home" is.
  */
-export const CallbackPage = ({ client }: { client: AuthClient }) => {
+export const CallbackPage = () => {
     const navigate = useNavigate();
-    const { basePath } = useRuntimeConfig();
+    const { basePath } = useRuntimeConfig<RuntimeConfig>();
 
-    return <AuthCallback client={client} navigate={navigate} basePath={basePath} defaultPath="/" />;
+    return <AuthCallback navigate={navigate} basePath={basePath} defaultPath="/" />;
 };

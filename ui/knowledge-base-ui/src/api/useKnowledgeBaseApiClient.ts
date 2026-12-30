@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useAuth } from '@radoslavirha/ui-auth';
+import { useReportApiOutcome, useRuntimeConfig } from '@radoslavirha/ui-runtime';
 import { KnowledgeBaseApiClient } from './KnowledgeBaseApiClient.js';
-import { useRuntimeConfig } from '../runtime/RuntimeConfigContext.js';
-import { useReportApiOutcome } from '../runtime/ApiStatusContext.js';
+import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 /**
  * The client every page uses, wired to the config, the status banner and the access token.
@@ -11,7 +11,7 @@ import { useReportApiOutcome } from '../runtime/ApiStatusContext.js';
  * `getAccessToken` a new identity, and a rebuilt client would re-run every page's load effect.
  */
 export const useKnowledgeBaseApiClient = (): KnowledgeBaseApiClient => {
-    const config = useRuntimeConfig();
+    const config = useRuntimeConfig<RuntimeConfig>();
     const report = useReportApiOutcome();
     const { getAccessToken, refuseAccessToken } = useAuth();
 

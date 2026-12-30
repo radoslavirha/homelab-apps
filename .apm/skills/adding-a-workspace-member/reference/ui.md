@@ -16,7 +16,7 @@ The template's files, and what to adapt in each:
 | `src/main.tsx` | Nothing. Awaits `loadConfig()`, then mounts `<App />`, or `<ConfigError />` with the advice of `RuntimeConfigError.hintFor(error)`, inside `UiProvider`. |
 | `src/App.tsx`, `src/test-setup.ts`, `src/vite-env.d.ts`, `src/styles.css` | Root component; `import '@testing-library/jest-dom/vitest';`; Vite types; only the styles that Mantine's props cannot say. |
 | `nginx.conf`, `nginx.conf.template` | SPA fallback to `index.html`, `/config.json` with `Cache-Control: no-store`, `<base href>` from `${NGINX_BASE_PATH}`. |
-| `docker-entrypoint.d/` | Keep `10-normalize-base-path.envsh` if the app is served under a sub-path. |
+| `docker-entrypoint.d/` | Only for hooks of this app alone, as `homelab-dashboard-ui` has them. The shared ones come with the `nginx-base` stage. |
 | `deploy.json` | `gitops/helm-values/server1/apps/<name>/values-<env>.yaml` with `yamlPath: .image.tag`, for `sandbox` and `production`. `onboarding-to-homelab` creates those files. |
 
 `config.json` is served to the browser, so it must never hold a credential — a server-side value

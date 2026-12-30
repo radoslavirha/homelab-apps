@@ -2,7 +2,7 @@
     "name": "@radoslavirha/ui-kit",
     "version": "1.2.1",
     "private": true,
-    "description": "Shared design system and UI components for homelab-apps UIs",
+    "description": "Look of the browser apps on top of Mantine: theme, page shell and status messages",
     "type": "module",
     "exports": {
         ".": {
@@ -12,6 +12,8 @@
     },
     "files": [
         "src",
+        "!src/**/*.spec.*",
+        "!src/test-setup.ts",
         "package.json"
     ],
     "scripts": {

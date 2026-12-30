@@ -1,21 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { AuthCallback, routePathOf } from './AuthCallback.js';
-import type { AuthClient } from './createAuthClient.js';
 
-const { handleCallback, resolveAnonymous } = vi.hoisted(() => ({
+const { handleCallback, resolveAnonymous, client } = vi.hoisted(() => ({
     handleCallback: vi.fn(),
-    resolveAnonymous: vi.fn()
+    resolveAnonymous: vi.fn(),
+    client: {}
 }));
 vi.mock('./handleCallback.js', () => ({ handleCallback }));
-vi.mock('./AuthContext.js', () => ({ useAuth: () => ({ resolveAnonymous }) }));
+vi.mock('./AuthContext.js', () => ({ useAuth: () => ({ resolveAnonymous }), useAuthClient: () => client }));
 
-const client = {} as AuthClient;
 const navigate = vi.fn();
 
 const renderAt = (basePath = '/') =>
     render(
-        <AuthCallback client={client} navigate={navigate} basePath={basePath} defaultPath="/admin" />
+        <AuthCallback navigate={navigate} basePath={basePath} defaultPath="/admin" />
     );
 
 beforeEach(() => {
@@ -25,6 +24,13 @@ beforeEach(() => {
 });
 
 describe('AuthCallback', () => {
+    it('exchanges the code with the client of the provider around it', () => {
+        handleCallback.mockReturnValue(new Promise(() => undefined));
+        renderAt();
+
+        expect(handleCallback).toHaveBeenCalledExactlyOnceWith(client);
+    });
+
     it('shows a retry when the exchange fails', async () => {
         handleCallback.mockResolvedValue({ result: 'failed' });
         renderAt();
@@ -70,7 +76,7 @@ describe('AuthCallback', () => {
         // StrictMode double-invokes effects; an authorization code is single-use.
         handleCallback.mockResolvedValue({ result: 'signed-in' });
         const { rerender } = renderAt();
-        rerender(<AuthCallback client={client} navigate={navigate} defaultPath="/admin" />);
+        rerender(<AuthCallback navigate={navigate} defaultPath="/admin" />);
 
         await waitFor(() => expect(navigate).toHaveBeenCalled());
         expect(handleCallback).toHaveBeenCalledOnce();
@@ -80,7 +86,6 @@ describe('AuthCallback', () => {
         handleCallback.mockResolvedValue({ result: 'failed' });
         render(
             <AuthCallback
-                client={client}
                 navigate={navigate}
                 defaultPath="/"
                 pending={<p>Hold on</p>}
@@ -113,6 +118,13 @@ describe('AuthCallback — where it lands', () => {
 
         await waitFor(() => expect(navigate).toHaveBeenCalledWith('/admin/671b', { replace: true }));
     });
+
+    it('lands on the app default when nothing is left that is a page of this site', async () => {
+        handleCallback.mockResolvedValue({ result: 'signed-in', returnTo: '/qr-manager//example.com/x' });
+        renderAt('/qr-manager');
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith('/admin', { replace: true }));
+    });
 });
 
 describe('routePathOf', () => {
@@ -131,10 +143,27 @@ describe('routePathOf', () => {
         expect(routePathOf('/qr-manager', '/qr-manager')).toBe('/');
     });
 
-    it('refuses the callback route itself, which would loop', () => {
-        expect(routePathOf('/callback?code=abc', '/')).toBeUndefined();
-        expect(routePathOf('/qr-manager/callback', '/qr-manager')).toBeUndefined();
+    it('keeps the query string and the part after #, also right behind the base path', () => {
+        expect(routePathOf('/qr-manager/admin?active=true#top', '/qr-manager')).toBe('/admin?active=true#top');
+        expect(routePathOf('/qr-manager?active=true', '/qr-manager')).toBe('/?active=true');
+        expect(routePathOf('/qr-manager#top', '/qr-manager')).toBe('/#top');
     });
+
+    it('removes the base path only where its name ends', () => {
+        expect(routePathOf('/qr-manager-old/admin', '/qr-manager')).toBe('/qr-manager-old/admin');
+    });
+
+    it('leaves a page alone whose name begins like the callback route', () => {
+        expect(routePathOf('/callbacks/1', '/')).toBe('/callbacks/1');
+    });
+
+    it.each(['//example.com/x', '/\\example.com/x', '/\t/example.com/x', '/.//example.com/x'])(
+        'yields only pages of this site: %j',
+        path => {
+            expect(routePathOf(path, '/')).toBeUndefined();
+            expect(routePathOf(`/qr-manager${path}`, '/qr-manager')).toBeUndefined();
+        }
+    );
 
     it('passes undefined through, so the caller applies its own default', () => {
         expect(routePathOf(undefined, '/')).toBeUndefined();

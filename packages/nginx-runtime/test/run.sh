@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Asserts the entrypoint guard's behaviour against a real nginx image.
+# Asserts the behaviour of the entrypoint hooks and the snippets against a real nginx image.
 #
 # Confirms the load-bearing assumption that the stock nginx entrypoint runs
 # /docker-entrypoint.d/*.sh under `set -e`, so a failing hook aborts the start
@@ -31,9 +31,9 @@ cat > "$WORK/Dockerfile" <<'EOF'
 FROM nginx:1.31-alpine
 RUN apk add --no-cache jq
 COPY healthz.conf /etc/nginx/snippets/healthz.conf
-COPY 05-validate-runtime-config.sh /docker-entrypoint.d/
+COPY --chmod=755 docker-entrypoint.d/ /docker-entrypoint.d/
 COPY default.conf /etc/nginx/conf.d/default.conf
-RUN chmod +x /docker-entrypoint.d/05-validate-runtime-config.sh
+COPY base-path.conf.template /etc/nginx/templates/base-path.conf.template
 EOF
 
 # Mirrors a real UI: an SPA catch-all that would happily swallow /healthz if the
@@ -49,8 +49,11 @@ server {
 }
 EOF
 
+# Rendered by the stock 20-envsubst-on-templates.sh, which has to see the normalized value.
+printf '# base-path=[${NGINX_BASE_PATH}]\n' > "$WORK/base-path.conf.template"
+
 cp conf.d/healthz.conf "$WORK/healthz.conf"
-cp docker-entrypoint.d/05-validate-runtime-config.sh "$WORK/05-validate-runtime-config.sh"
+cp -R docker-entrypoint.d "$WORK/docker-entrypoint.d"
 
 echo "building $IMAGE"
 docker build -q -t "$IMAGE" "$WORK" >/dev/null
@@ -138,6 +141,21 @@ docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 [ "$LOCALHOST" = "ok" ] && ok "localhost/healthz returns ok" || bad "localhost/healthz returned '$LOCALHOST'"
 [ "$V4" = "ok" ] && ok "127.0.0.1/healthz returns ok" || bad "127.0.0.1/healthz returned '$V4'"
 [ "$V6" = "ok" ] && ok "[::1]/healthz returns ok" || bad "[::1]/healthz returned '$V6'"
+
+echo
+echo "case: a template sees the base path without a slash at the end"
+CFG=$(config_at base-path.json '{"ok":true}')
+# `nginx -T` prints the rendered configuration and exits, after the entrypoint has run every hook.
+rendered_base_path() {
+    docker run --rm -v "$CFG:/usr/share/nginx/html/config.json:ro" "$@" "$IMAGE" nginx -T 2>/dev/null \
+        | sed -n 's/^# base-path=//p'
+}
+for CASE in '/=' '/app=/app' '/app/=/app' '/app//=/app' '/a/b/=/a/b'; do
+    GOT="$(rendered_base_path -e "NGINX_BASE_PATH=${CASE%%=*}" || true)"
+    [ "$GOT" = "[${CASE#*=}]" ] && ok "'${CASE%%=*}' becomes '${CASE#*=}'" || bad "'${CASE%%=*}' became '$GOT'"
+done
+GOT="$(rendered_base_path || true)"
+[ "$GOT" = "[]" ] && ok "no base path at all is the root" || bad "no base path at all became '$GOT'"
 
 echo
 echo "passed: $pass  failed: $fail"
