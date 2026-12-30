@@ -16,7 +16,7 @@ const MockAdapter = AxiosMockAdapter as unknown as new (
 /** The transport behind a client — tests mock at this level. */
 const transportOf = (client: { raw: unknown }): AxiosInstance => client.raw as AxiosInstance;
 
-const BASE_URL = 'https://intranet.chmi.cz';
+const BASE_URL = 'https://chmi-portal.invalid';
 
 describe('ChmiPortalEndpoint', () => {
     let endpoint: ChmiPortalEndpoint;
