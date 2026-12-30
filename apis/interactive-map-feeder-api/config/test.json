@@ -5,7 +5,7 @@
     "publicURL": "http://sandbox.api.server.home/iot/interactive-map-feeder",
     "externalApis": {
         "CHMI_PORTAL": {
-            "baseURL": "https://intranet.chmi.cz"
+            "baseURL": "https://chmi-portal.invalid"
         },
         "CHMI_OPENDATA": {
             "baseURL": "https://opendata.chmi.cz"
