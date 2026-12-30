@@ -1,7 +1,11 @@
 import { createElement, type ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RuntimeConfigProvider, useRuntimeConfig } from './RuntimeConfigContext.js';
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 describe('useRuntimeConfig', () => {
     it('returns the value of the provider', () => {

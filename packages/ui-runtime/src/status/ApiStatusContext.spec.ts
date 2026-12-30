@@ -1,10 +1,14 @@
 import { createElement, type ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiStatusProvider, useApiRecoveryCount, useReportApiOutcome } from './ApiStatusContext.js';
 
 const wrapperWith = (props: { report: () => void; recoveryCount?: number }) =>
     ({ children }: { children: ReactNode }) => createElement(ApiStatusProvider, { ...props, children });
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 describe('useReportApiOutcome', () => {
     it('returns the function of the provider', () => {
