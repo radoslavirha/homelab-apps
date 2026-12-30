@@ -1,5 +1,11 @@
 # knowledge-base
 
+## 3.0.4
+
+### Patch Changes
+
+- [#687](https://github.com/radoslavirha/homelab-apps/pull/687) [`fa72997`](https://github.com/radoslavirha/homelab-apps/commit/fa72997c24839836b089b596ba95d2e804f82654) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - Move the knowledge-base-api calls of the tool handlers into services; the tools behave as before.
+
 ## 3.0.3
 
 ### Patch Changes

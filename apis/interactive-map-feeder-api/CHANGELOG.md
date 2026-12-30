@@ -1,5 +1,11 @@
 # interactive-map-feeder
 
+## 0.18.5
+
+### Patch Changes
+
+- [#686](https://github.com/radoslavirha/homelab-apps/pull/686) [`ff43f82`](https://github.com/radoslavirha/homelab-apps/commit/ff43f828ad75f6f5c2a37fb53e1074cf9d9359dd) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - The radar image route answered `502` because `intranet.chmi.cz` no longer resolves: set `externalApis.CHMI_PORTAL.baseURL` to `https://produkty.chmi.cz` in the deployment's configuration.
+
 ## 0.18.4
 
 ### Patch Changes

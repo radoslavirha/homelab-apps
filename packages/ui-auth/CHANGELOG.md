@@ -1,5 +1,17 @@
 # @radoslavirha/ui-auth
 
+## 0.5.0
+
+### Minor Changes
+
+- [#689](https://github.com/radoslavirha/homelab-apps/pull/689) [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Signing in and renewing the session keep the page: the part after `#` comes back, Back still leads to the page before, and `/callback` leaves a signed-in user signed in. A page can have `code` or `error` in its own address, and a token can live longer than 24 days. `AuthCallback` has no `client` prop, it uses the client of the `AuthProvider` around it, and the callback route is the path of `redirectUri`. After the login the user lands only on a page of the app's own site. `roles` holds only the strings of a list, as in the APIs.
+
+### Patch Changes
+
+- [#689](https://github.com/radoslavirha/homelab-apps/pull/689) [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The packages of the browser apps work from another repository. `ui-runtime`, `ui-auth` and `ui-kit` compile with `erasableSyntaxOnly`, `exactOptionalPropertyTypes` and without the types of Vite, and their archives hold no specs. `nginx-runtime` has the hook that takes the slash off the end of `NGINX_BASE_PATH`, and its hooks stay executable in the archive. The texts for a missing `config.json` name no particular deployment.
+- Updated dependencies [[`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60), [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60), [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60)]:
+  - @radoslavirha/ui-runtime@0.5.0
+
 ## 0.4.2
 
 ### Patch Changes
