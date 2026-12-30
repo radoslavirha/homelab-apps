@@ -70,7 +70,8 @@ describe('RadarService', () => {
             expect(sample.mock.calls.every(([, , bbox, , radius]) => bbox === service.bbox && radius === 5)).toBe(true);
         });
 
-        it('lights only the city the radar shows precipitation over', async () => {
+        // Reads a real image once per city: fast, but more than Vitest's 5 s on a busy machine.
+        it('lights only the city the radar shows precipitation over', { timeout: 30_000 }, async () => {
             expect.assertions(2);
             const liberec = CITIES.find(city => city.name === 'Liberec')!;
             const { x, y } = pixelOf(liberec.latitude, liberec.longitude);

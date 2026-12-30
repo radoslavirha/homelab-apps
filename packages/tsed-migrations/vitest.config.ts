@@ -12,11 +12,8 @@ export default defineConfig(mergeConfig(defaultConfig, {
         globalSetup: [import.meta.resolve('@radoslavirha/config-vitest/mongo-setup'), './src/test/postgresSetup.ts'],
         coverage: {
             exclude: ['src/test/**'],
-            // Branches sit below the 90 of the other packages. Not covered: a migration folder with
-            // two files of one name, a file without `up`, and a lease insert failing with an error other
-            // than a duplicate key.
             thresholds: {
-                branches: 80,
+                branches: 90,
                 functions: 90,
                 lines: 95,
                 statements: 95
