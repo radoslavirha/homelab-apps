@@ -17,9 +17,9 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 
 - **Never edit a file in those three folders.** They are generated and ignored by git, so the edit is lost with the
   next install. Change the source and run `apm install`.
-- `apm.yml` is changed through the `apm` command only (`apm install <name>@toolkit-hub --target claude,copilot`,
-  `apm uninstall`). Its dependencies are not pinned on purpose: `apm install` warns about that, and `apm.lock.yaml` holds
-  the commits.
+- `apm.yml` is changed through the `apm` command only (`apm install <name>@toolkit-hub`, `apm uninstall`). Leave
+  `--target` out: the files of a further target go into `apm.lock.yaml`, and a later `apm install` does not take them out.
+  The dependencies are not pinned on purpose: `apm install` warns about that, and `apm.lock.yaml` holds the commits.
 - A skill names under *Prerequisites* only the command-line tools that the table below lacks.
 - **The conventions for code are path-scoped rules.** Claude Code loads them with the first matching file, in subagents
   too. Nothing loaded, because `.claude/rules/` is missing or you use another tool: read the matching file in

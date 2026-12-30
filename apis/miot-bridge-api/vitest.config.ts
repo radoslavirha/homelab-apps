@@ -12,10 +12,10 @@ export default defineConfig(mergeConfig(defaultConfig, {
             // `cli.ts` runs only as a child process (`cli.integration.spec.ts`), where coverage does not reach.
             exclude: ['src/models/**', 'src/test/**', 'src/cli.ts'],
             thresholds: {
-                lines: 83,
-                functions: 87,
-                statements: 83,
-                branches: 73
+                lines: 92,
+                functions: 95,
+                statements: 92,
+                branches: 81
             }
         }
     }
