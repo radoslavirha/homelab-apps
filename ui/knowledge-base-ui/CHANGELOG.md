@@ -1,5 +1,21 @@
 # knowledge-base-ui
 
+## 0.9.4
+
+### Patch Changes
+
+- [#689](https://github.com/radoslavirha/homelab-apps/pull/689) [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60) Thanks [@radoslavirha](https://github.com/radoslavirha)! - `useApiStatus` counts how often the API came back (`recoveryCount`) and can be switched off with `enabled`, for an app where nobody is signed in. `ApiStatusProvider` with `useReportApiOutcome` and `useApiRecoveryCount`, and `RuntimeConfigProvider` with `useRuntimeConfig`, come from the package. After signing out, the QR manager shows no status of the last session and asks its API nothing.
+
+- [#689](https://github.com/radoslavirha/homelab-apps/pull/689) [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The packages of the browser apps work from another repository. `ui-runtime`, `ui-auth` and `ui-kit` compile with `erasableSyntaxOnly`, `exactOptionalPropertyTypes` and without the types of Vite, and their archives hold no specs. `nginx-runtime` has the hook that takes the slash off the end of `NGINX_BASE_PATH`, and its hooks stay executable in the archive. The texts for a missing `config.json` name no particular deployment.
+
+- [#689](https://github.com/radoslavirha/homelab-apps/pull/689) [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Signing in and renewing the session keep the page: the part after `#` comes back, Back still leads to the page before, and `/callback` leaves a signed-in user signed in. A page can have `code` or `error` in its own address, and a token can live longer than 24 days. `AuthCallback` has no `client` prop, it uses the client of the `AuthProvider` around it, and the callback route is the path of `redirectUri`. After the login the user lands only on a page of the app's own site. `roles` holds only the strings of a list, as in the APIs.
+
+- [#689](https://github.com/radoslavirha/homelab-apps/pull/689) [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The status banner and the error page say what is wrong. A `403` has its own status `forbidden` and tells the user that the permission is missing. The banner no longer says "retrying", and it stays away when the browser comes back online after the API has recovered. A web page instead of `config.json` has the reason `web-page` and its own advice, `not-json` is a file that is cut off or has a syntax error. `httpUrl()` refuses a user name and a password in the address, `absolutePath()` refuses `//` and `/\` at the start. A schema that throws counts as an invalid configuration.
+- Updated dependencies [[`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60), [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60), [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60), [`6d1736b`](https://github.com/radoslavirha/homelab-apps/commit/6d1736b556971c85e85b0b65abff53936541cf60)]:
+  - @radoslavirha/ui-runtime@0.5.0
+  - @radoslavirha/ui-auth@0.5.0
+  - @radoslavirha/ui-kit@1.3.0
+
 ## 0.9.3
 
 ### Patch Changes
