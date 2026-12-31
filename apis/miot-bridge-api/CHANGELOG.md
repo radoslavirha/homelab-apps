@@ -1,5 +1,11 @@
 # miot-bridge
 
+## 0.34.6
+
+### Patch Changes
+
+- [#698](https://github.com/radoslavirha/homelab-apps/pull/698) [`9572268`](https://github.com/radoslavirha/homelab-apps/commit/95722680745506182864624aabc2512ac40c46f9) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The image no longer holds `node-pg-migrate` and `pg`, which neither app uses.
+
 ## 0.34.5
 
 ### Patch Changes
