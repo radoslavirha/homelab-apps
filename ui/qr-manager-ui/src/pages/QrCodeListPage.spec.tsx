@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
-import { ApiStatusProvider, RuntimeConfigProvider } from '@radoslavirha/ui-runtime';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
+import { ApiStatusProvider, RuntimeConfigProvider } from '@radoslavirha/react-runtime';
 import { MemoryRouter } from 'react-router-dom';
 import { QrCodeListPage } from './QrCodeListPage.js';
 import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 // Stable identity, like the real hook: an unstable getter would rebuild the client every render.
 const auth = { getAccessToken: () => 't' };
-vi.mock('@radoslavirha/ui-auth', () => ({ useAuth: () => auth }));
+vi.mock('@radoslavirha/react-auth', () => ({ useAuth: () => auth }));
 
 const config = { apiBaseURL: 'http://api.test', basePath: '/' } as RuntimeConfig;
 const json = (body: unknown, status = 200) =>

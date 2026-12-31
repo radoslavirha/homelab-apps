@@ -3,7 +3,7 @@ import { PlatformTest } from '@tsed/platform-http/testing';
 import { TestContainersMongo } from '@tsed/testcontainers-mongo';
 import SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MongoHealthCheck } from '@radoslavirha/tsed-health/mongoose';
+import { MongoHealthCheck } from '@radoslavirha/tsed-mongoose/health';
 import { MqttHealthCheck } from '../health/MqttHealthCheck.js';
 import { MqttClientProvider } from '../providers/MqttClientProvider.js';
 import { Server } from '../Server.js';

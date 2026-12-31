@@ -3,7 +3,7 @@
 #
 # Required env var:
 #   NGINX_BASE_PATH   Sub-path the app is served at, e.g. /qr-manager or / (root).
-#                     A trailing slash is stripped by 10-normalize-base-path.envsh of packages/nginx-runtime.
+#                     A trailing slash is stripped by 10-normalize-base-path.envsh of @radoslavirha/nginx-runtime.
 #
 # nginx alias strips the NGINX_BASE_PATH prefix before looking up files in
 # /usr/share/nginx/html/. SPA fallback uses a named @spa location because
@@ -39,7 +39,7 @@ server {
     sub_filter_once on;
 
     # Kubernetes probe endpoint. Absolute path, independent of NGINX_BASE_PATH.
-    # Shared with every other UI image — see packages/nginx-runtime.
+    # Shared with every other UI image — see @radoslavirha/nginx-runtime.
     include /etc/nginx/snippets/healthz.conf;
 
     # Security headers of every response, shared with every other UI image.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import type { ReactElement } from 'react';
 import { QrImage } from './QrImage.js';
 import type { QrCode } from '../api/types.js';

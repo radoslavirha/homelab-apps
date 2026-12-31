@@ -2,15 +2,15 @@ import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import type { AuthClient } from '@radoslavirha/ui-auth';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import type { AuthClient } from '@radoslavirha/react-auth';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import { App } from './App.js';
 import type { RuntimeConfig } from './runtime/RuntimeConfig.js';
 
 /** The OIDC provider would call the IdP on mount, so the hook and the provider are faked. The one for an API key is real. */
 const { useAuth } = vi.hoisted(() => ({ useAuth: vi.fn() }));
-vi.mock('@radoslavirha/ui-auth', async importOriginal => {
-    const actual = await importOriginal<typeof import('@radoslavirha/ui-auth')>();
+vi.mock('@radoslavirha/react-auth', async importOriginal => {
+    const actual = await importOriginal<typeof import('@radoslavirha/react-auth')>();
     return {
         ...actual,
         useAuth,
@@ -635,7 +635,7 @@ describe('<App />', () => {
         };
 
         beforeEach(async () => {
-            const actual = await vi.importActual<typeof import('@radoslavirha/ui-auth')>('@radoslavirha/ui-auth');
+            const actual = await vi.importActual<typeof import('@radoslavirha/react-auth')>('@radoslavirha/react-auth');
             useAuth.mockImplementation(actual.useAuth);
             acceptedKey = 'key-1';
             sentKeys.length = 0;

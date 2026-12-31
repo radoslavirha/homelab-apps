@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import { App } from './App.js';
 import { AppConfigSchema } from './runtime/RuntimeConfig.js';
 

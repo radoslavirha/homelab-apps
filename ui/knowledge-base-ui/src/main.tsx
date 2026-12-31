@@ -1,8 +1,8 @@
 import './runtime/zodWithoutEval.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ConfigError, UiProvider } from '@radoslavirha/ui-kit';
-import { RuntimeConfigError } from '@radoslavirha/ui-runtime';
+import { ConfigError, UiProvider } from '@radoslavirha/react-ui-kit';
+import { RuntimeConfigError } from '@radoslavirha/react-runtime';
 import { App } from './App.js';
 import { loadConfig } from './runtime/RuntimeConfig.js';
 import './styles.css';

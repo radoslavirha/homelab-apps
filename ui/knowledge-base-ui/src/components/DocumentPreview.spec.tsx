@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import type { KnowledgeBaseApiClient } from '../api/KnowledgeBaseApiClient.js';
 import type { GraphModel } from '../model/GraphModel.js';
 import type { GraphNode } from '../model/GraphNode.js';

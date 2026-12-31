@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { LocalApiKeyAuthClient, LocalApiKeySignInResult } from '@radoslavirha/ui-auth';
-import { SignIn } from '@radoslavirha/ui-kit';
+import type { LocalApiKeyAuthClient, LocalApiKeySignInResult } from '@radoslavirha/react-auth';
+import { SignIn } from '@radoslavirha/react-ui-kit';
 import { ApiKeyForm } from '../components/ApiKeyForm.js';
 
 const MESSAGES: Record<Exclude<LocalApiKeySignInResult, 'accepted'>, string> = {

@@ -1,6 +1,6 @@
 ---
 name: run-qr-manager
-description: Start qr-manager-api and qr-manager-ui together on this computer, check that both work, look at a change in the running apps, and stop them without leaving anything behind. Use when asked to run, start, try out or demo the QR manager, or to see a change in its API or UI, or in a shared package they use, working for real rather than in tests. Not for tests, not for a deployed app.
+description: Start qr-manager-api and qr-manager-ui together on this computer, check that both work, look at a change in the running apps, and stop them without leaving anything behind. Use when asked to run, start, try out or demo the QR manager, or to see a change in its API or UI working for real rather than in tests. Not for tests, not for a deployed app.
 ---
 
 # Run the QR manager locally
@@ -20,11 +20,8 @@ not stop it.
 lsof -nP -iTCP:4002 -iTCP:5173 -sTCP:LISTEN
 ```
 
-Install and build. The apps import the packages' `dist/`, so repeat the build after a change in `packages/`.
-
 ```bash
 pnpm install
-pnpm --filter="qr-manager-api^..." --filter="qr-manager-ui^..." build
 ```
 
 The configuration of both apps is not in git. **Keep a file that exists.** Otherwise write it, the UI's first: its example

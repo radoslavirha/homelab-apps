@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import type { GraphFilterOptions } from '../model/GraphFilterOptions.js';
 import type { GraphFilterValue } from '../model/GraphFilterValue.js';
 import { GraphFilter } from '../services/GraphFilter.js';

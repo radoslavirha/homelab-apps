@@ -17,4 +17,16 @@ dependencies:
     - radoslavirha/toolkit-hub/config/config-vitest
     - radoslavirha/toolkit-hub/apm-plugins/adoption
     - radoslavirha/toolkit-hub/packages/knowledge-base-links
+    - radoslavirha/toolkit-hub/packages/auth
+    - radoslavirha/toolkit-hub/packages/otel
+    - radoslavirha/toolkit-hub/packages/resilience
+    - radoslavirha/toolkit-hub/packages/nginx-runtime
+    - radoslavirha/toolkit-hub/tsed/auth
+    - radoslavirha/toolkit-hub/tsed/health
+    - radoslavirha/toolkit-hub/tsed/http-provider
+    - radoslavirha/toolkit-hub/tsed/migrations
+    - radoslavirha/toolkit-hub/tsed/request-signal
+    - radoslavirha/toolkit-hub/react/auth
+    - radoslavirha/toolkit-hub/react/runtime
+    - radoslavirha/toolkit-hub/react/ui-kit
 scripts: {}

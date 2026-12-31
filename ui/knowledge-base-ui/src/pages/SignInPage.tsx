@@ -1,5 +1,5 @@
-import { useAuth } from '@radoslavirha/ui-auth';
-import { SignIn, SignInButton } from '@radoslavirha/ui-kit';
+import { useAuth } from '@radoslavirha/react-auth';
+import { SignIn, SignInButton } from '@radoslavirha/react-ui-kit';
 
 /**
  * What an unauthenticated visitor sees INSTEAD of the app — not alongside it.

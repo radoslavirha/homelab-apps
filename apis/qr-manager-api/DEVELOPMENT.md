@@ -11,13 +11,10 @@ Once per machine, pnpm needs the registry token: [Getting started](../../docs/RE
 # 1. In the repository root.
 pnpm install
 
-# 2. The shared packages the API imports. Again after a change in packages/.
-pnpm --filter="qr-manager-api^..." build
-
-# 3. Any local MongoDB works.
+# 2. Any local MongoDB works.
 docker run -d --name qr-mongo -p 27017:27017 mongo:8
 
-# 4. Reads config/localhost.json (see below) and restarts on a change.
+# 3. Reads config/localhost.json (see below) and restarts on a change.
 pnpm --filter=qr-manager-api start
 ```
 

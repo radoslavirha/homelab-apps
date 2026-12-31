@@ -1,6 +1,6 @@
 ---
 name: verifying-auth-in-browser
-description: Verify an OIDC login flow by actually running it in a browser against the real IdP, instead of reasoning about it. Use when changing anything in packages/ui-auth, a UI's auth wiring, an Authentik blueprint, or when a login, logout, silent-renew or redirect behaviour is claimed to work. Also use before writing "verified" about any auth change, and whenever an end-to-end test, UI or API, has to sign in as an Authentik test user.
+description: Verify an OIDC login flow by actually running it in a browser against the real IdP, instead of reasoning about it. Says who signs in, against which application, and how Playwright gets through Authentik. Use when updating @radoslavirha/react-auth, changing a UI's auth wiring or an Authentik blueprint, or when a login, logout, silent-renew or redirect behaviour is claimed to work. Also use before writing "verified" about any auth change, and whenever an end-to-end test, UI or API, has to sign in as an Authentik test user.
 ---
 
 # Verify auth in a browser
@@ -17,6 +17,9 @@ been checked in under a minute and was assumed instead**:
 | A session that stops working shows as broken | It reported healthy: `401` classified as an ordinary client error | Force a `401` and read the banner |
 
 The tests passed for all five. **Unit tests cannot see redirects, framing, cookies, or the IdP.**
+
+**What to check stands in the `using-react-auth` skill,** section *Check it in a browser*, with the way to count
+redirects and frames and to move the clock. This skill says how to run the checks here.
 
 In the commands below, `<idp>` is the identity provider's address, which `claude-e2e idp` prints, and
 `<ui-base-url>` is where the UI is served, with a trailing slash. This repository is public and names
@@ -133,8 +136,8 @@ const ctx = await browser.newContext({ storageState: `${process.env.TMPDIR}/clau
   `require()`.
 - The state file holds a live Authentik session. Keep it under `$TMPDIR`, never in the repo.
 - Reusing it costs exactly one top-level `prompt=none` hop to the IdP and no form. That was measured
-  on 2026-10-18 against sandbox qr-manager, and it is also check 3 below.
-- The script prints its IdP and sub-frame navigation counts: checks 2 and 6 in miniature.
+  on 2026-10-18 against sandbox qr-manager.
+- The script prints how often it went to the IdP and how many frames it saw.
 
 Authentik's flow UI is web components, so:
 
@@ -153,35 +156,6 @@ Authentik's flow UI is web components, so:
   };
   ```
 
-Count **main-frame navigation requests** — that is how a redirect loop shows up, and nothing else
-reveals it:
-
-```js
-const hops = [];
-page.on('request', r => {
-    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) hops.push(r.url());
-});
-```
-
-**Use `request`, not `framenavigated`.** `framenavigated` fires only for *committed documents*, and
-the healthy `prompt=none` path never commits one: with a live SSO session the IdP answers the
-authorize request with a `302` straight back to `/callback`, so Chromium commits nothing at
-`<idp>`. Measured on 2026-09-07, a reload of a signed-in app reported **0 IdP hops by
-`framenavigated` and 1 by `request`** — and 1 is the correct answer. A loop built out of `302`s, which
-is the common shape, is exactly what `framenavigated` cannot see.
-
-Count hops **to the IdP**, not to the callback: `/callback` legitimately appears twice (document load,
-then the router's `replace`). One request to `<idp>` is healthy. Four callbacks with repeated
-IdP hops is a loop that happened to terminate — the user sees it as "never ending".
-
-Count **sub-frame** navigations too, and assert there are none. That is the check that catches an
-iframe creeping back in, and it is one line:
-
-```js
-const frames = [];
-page.on('framenavigated', f => f !== page.mainFrame() && frames.push(f.url()));
-```
-
 ### 3. Against a deployed environment
 
 Point Playwright at the deployed URL. Note the version actually running before drawing conclusions —
@@ -198,39 +172,6 @@ self-signed cert, `--host-resolver-rules`, and disabling Chromium's Local Networ
 it still fails because Playwright follows cross-origin redirects internally without re-invoking
 `route` handlers — so the redirect back from the IdP is silently served by the *real* deployed app and
 you test the wrong build. Use local dev (1) instead. That is what the registered localhost URI is for.
-
-## What to check, every time
-
-1. **Anonymous visitor** — sign-in page, none of the app, and it *settles*. No loop, no permanent
-   `Loading…`.
-2. **Sign in** — lands on the app, the menu of the cog shows `preferred_username`, **one** callback navigation.
-3. **Reload** — still signed in, no typing.
-4. **`localStorage`** — `oidc.<state>` during login is fine; **a `user` entry holding tokens is a bug**.
-   `await page.evaluate(() => Object.keys(localStorage))`.
-5. **Log out** — returns to the app AND ends the IdP session. Prove the second half:
-   `prompt=none` afterwards must return `error=login_required`, not a code.
-6. **Session renewal** — the access token lives 30 minutes, so do not wait for it. Install
-   Playwright's clock before navigating and advance past the renewal point:
-
-   ```js
-   await page.clock.install({ time: new Date() });
-   // … sign in …
-   await page.clock.fastForward('29:10');   // renewal fires a minute before expiry
-   ```
-
-   Three things must hold: the renewal is a **top-level** `prompt=none` request with **no sub-frame
-   navigation at all**, the app is still signed in afterwards, and it lands back on **the page it left**
-   rather than the app's home route. Check the last one from a detail URL, not the landing page —
-   that is the only place the difference shows.
-
-   Then check the failure path, by answering the authorize request with `login_required` instead of
-   letting it succeed: the app must land on the sign-in page and send **no further requests carrying
-   the dead token**.
-
-7. **Console** — a clean run has no errors. `X-Frame-Options` and CORS failures appear only here.
-   A `400` on every login means the authorization code is being exchanged twice: codes are
-   single-use, and StrictMode double-invokes effects, so the callback needs a `useRef` guard. It is
-   invisible without a browser, because the first exchange succeeds and the user still lands signed in.
 
 ## Checking the IdP directly
 

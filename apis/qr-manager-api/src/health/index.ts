@@ -2,7 +2,7 @@
 // HEALTH_CHECKS }) decorators run on module load. Server.ts imports it for that side
 // effect, exactly as it does with ./providers/index.js.
 //
-// MongoHealthCheck is shared, from the /mongoose subpath: `mongoose` and `@tsed/mongoose`
-// are optional peers of @radoslavirha/tsed-health, so an app with no database never
-// resolves them. Re-exporting here is what pulls it into this app's DI container.
-export { MongoHealthCheck } from '@radoslavirha/tsed-health/mongoose';
+// MongoHealthCheck is shared. It has a subpath of its own because the main entry of
+// @radoslavirha/tsed-mongoose does not load it: re-exporting it here is what pulls it
+// into this app's DI container.
+export { MongoHealthCheck } from '@radoslavirha/tsed-mongoose/health';

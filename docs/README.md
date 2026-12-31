@@ -32,7 +32,7 @@ pnpm install
 pnpm build
 ```
 
-Apps import the shared packages from their build output, so build once before the first start.
+`miot-bridge-api` imports `packages/miot-device` from its build output, so build once before its first start.
 
 Start an API or MCP server with `pnpm --filter ./<member> start`, a UI with `pnpm --filter ./<member> dev`. An API or MCP
 server reads `config/localhost.json`, which Git ignores: write it first, its keys are in the app's

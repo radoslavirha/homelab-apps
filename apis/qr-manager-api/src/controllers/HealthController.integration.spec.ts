@@ -2,7 +2,7 @@ import { HealthCheckService } from '@radoslavirha/tsed-health';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MongoHealthCheck } from '@radoslavirha/tsed-health/mongoose';
+import { MongoHealthCheck } from '@radoslavirha/tsed-mongoose/health';
 import { Server } from '../Server.js';
 import { HealthStatus } from '@radoslavirha/tsed-health';
 

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
-import { useAuth } from '@radoslavirha/ui-auth';
-import { useReportApiOutcome, useRuntimeConfig } from '@radoslavirha/ui-runtime';
+import { useAuth } from '@radoslavirha/react-auth';
+import { useReportApiOutcome, useRuntimeConfig } from '@radoslavirha/react-runtime';
 import { KnowledgeBaseApiClient } from './KnowledgeBaseApiClient.js';
 import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
