@@ -23,8 +23,8 @@ modules of arrow functions, no free helpers beside a class. The only exceptions,
   `setup` and `teardown`;
 - short helpers inside one spec file, never exported. Shared test helpers are classes (`TestTokens`).
 
-Older code breaks this, for example in `packages/otel`, `packages/resilience`, `packages/http-provider`, `otel/` in
-`miot-bridge-api` and helpers in the UIs. It is migrated when touched, and is no model for new code.
+Older code breaks this, for example in `otel/` in `miot-bridge-api` and helpers in the UIs. It is migrated when touched,
+and is no model for new code.
 
 ## One class per file
 
@@ -54,8 +54,7 @@ export enum ExternalApi {
 
 ## Guards and helpers from `@radoslavirha/utils`
 
-Only for members with `@radoslavirha/utils` in their `package.json`. The others, among them every UI and `packages/ui-*`, use the
-raw checks.
+Only for members with `@radoslavirha/utils` in their `package.json`. The others, among them every UI, use the raw checks.
 
 No raw `=== undefined`, `=== null`, `typeof`, `Array.isArray`. The `using-utils` skill has the full table; most common:
 

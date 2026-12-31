@@ -1,6 +1,6 @@
 ---
 name: updating-docs
-description: Update an app's README.md, regenerate a CONFIGURATION.md, and keep the diagram in docs/KNOWLEDGE.md true. Use when an app was added, a controller, service or configuration schema changed (also in a shared package), a CONFIGURATION.md snapshot test fails, or an app gained or lost a protocol or an external system.
+description: Update an app's README.md, regenerate a CONFIGURATION.md, and keep the diagram in docs/KNOWLEDGE.md true. Use when an app was added, a controller, service or configuration schema changed, a `@radoslavirha/*` update changed a schema, a CONFIGURATION.md snapshot test fails, or an app gained or lost a protocol or an external system.
 ---
 
 # Update docs
@@ -11,17 +11,16 @@ Every API, MCP server and UI has one, rendered from its Zod schema by `ConfigDoc
 Never edit it by hand.
 
 ```bash
-pnpm --filter ./packages/<pkg> build     # first, when a shared package's schema changed: apps import its dist/
 pnpm --filter ./<member-path> exec vitest run src/models/config/ConfigModel.spec.ts -u --coverage.enabled=false   # apis/, mcp/
 pnpm --filter ./<member-path> exec vitest run src/runtime/RuntimeConfig.spec.ts -u --coverage.enabled=false       # ui/
 ```
 
-- A schema change in a shared package changes the file of every app that uses it: regenerate all of them.
+- An update of a `@radoslavirha/*` package can change the file of every app that uses it: regenerate all of them.
 - Descriptions come only from `.describe()` on the field; comments are invisible. An empty description is a field
   without one.
 - A default set outside the field (in a `z.preprocess`, or by the code that reads the value) is invisible too: state it
   in the description.
-- `logger.*` rows come from `@radoslavirha/tsed-logger` and are fixed in toolkit-hub.
+- Rows of a schema that comes from a `@radoslavirha/*` package (`logger.*`, `auth.*`, `otel.*`) are fixed in toolkit-hub.
 - A new app copies the test of its template member.
 
 ## What an app README answers

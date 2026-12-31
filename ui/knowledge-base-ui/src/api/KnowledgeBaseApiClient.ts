@@ -1,4 +1,4 @@
-import { classifyError, classifyResponse } from '@radoslavirha/ui-runtime';
+import { classifyError, classifyResponse } from '@radoslavirha/react-runtime';
 import type { DocumentsGetResponseDTO } from './dto/DocumentsGetResponseDTO.js';
 import type { DocumentsFacetsGetResponseDTO } from './dto/DocumentsFacetsGetResponseDTO.js';
 import type { DocumentsGraphGetResponseDTO } from './dto/DocumentsGraphGetResponseDTO.js';

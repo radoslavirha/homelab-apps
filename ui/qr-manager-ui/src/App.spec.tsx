@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import type { ReactNode } from 'react';
 import { App } from './App.js';
 import type { QrCode } from './api/types.js';
@@ -25,8 +25,8 @@ const authenticated = {
 // The app is gated, so every test that exercises a page needs a signed-in user.
 // The anonymous and loading cases get their own describe at the bottom.
 const { useAuth } = vi.hoisted(() => ({ useAuth: vi.fn() }));
-vi.mock('@radoslavirha/ui-auth', async importOriginal => ({
-    ...(await importOriginal<typeof import('@radoslavirha/ui-auth')>()),
+vi.mock('@radoslavirha/react-auth', async importOriginal => ({
+    ...(await importOriginal<typeof import('@radoslavirha/react-auth')>()),
     useAuth,
     AuthProvider: ({ children }: { children: ReactNode }) => children
 }));

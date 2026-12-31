@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { AuthCallback } from '@radoslavirha/ui-auth';
-import { useRuntimeConfig } from '@radoslavirha/ui-runtime';
+import { AuthCallback } from '@radoslavirha/react-auth';
+import { useRuntimeConfig } from '@radoslavirha/react-runtime';
 import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 /**

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TextInput } from '@mantine/core';
-import { ApiStatusBanner, AppShell, StatusBar } from '@radoslavirha/ui-kit';
-import { useApiStatus } from '@radoslavirha/ui-runtime';
+import { ApiStatusBanner, AppShell, StatusBar } from '@radoslavirha/react-ui-kit';
+import { useApiStatus } from '@radoslavirha/react-runtime';
 import { ClusterSection } from './components/ClusterSection.js';
 import { UnifiAuthError, fetchDnsRecords } from './lib/unifi.js';
 import { parseDnsRecords } from './lib/parseDns.js';

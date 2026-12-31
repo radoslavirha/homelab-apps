@@ -1,4 +1,4 @@
-import type { RequestOutcome } from '@radoslavirha/ui-runtime';
+import type { RequestOutcome } from '@radoslavirha/react-runtime';
 
 export interface KnowledgeBaseApiClientOptions {
     /** Called with the outcome of every request, for the degraded-backend banner. */

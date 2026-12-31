@@ -9,7 +9,7 @@
  * The path comes from argv because templates.<name>.file is configurable per
  * app — never hardcode a filename here.
  */
-import { runConfigValidatorCli } from '@radoslavirha/ui-runtime/validator';
+import { runConfigValidatorCli } from '@radoslavirha/react-runtime/validator';
 import { RuntimeConfigSchema } from './RuntimeConfig.js';
 
 await runConfigValidatorCli(RuntimeConfigSchema, process.argv[2], 'knowledge-base-ui');

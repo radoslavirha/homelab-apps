@@ -1,5 +1,13 @@
 # knowledge-base-api
 
+## 2.0.5
+
+### Patch Changes
+
+- [#695](https://github.com/radoslavirha/homelab-apps/pull/695) [`9e74326`](https://github.com/radoslavirha/homelab-apps/commit/9e74326e816320c6843865243164776b471b6475) Thanks [@claude-agent-irha](https://github.com/apps/claude-agent-irha)! - An indexing run stopped by a deploy now shows as `INTERRUPTED` in the status, instead of as a run that never finished.
+
+- [#697](https://github.com/radoslavirha/homelab-apps/pull/697) [`c547bd4`](https://github.com/radoslavirha/homelab-apps/commit/c547bd4d98ce4400ccf5dafd7a7c84bebb2a042e) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The shared packages come from GitHub Packages instead of this repository, without a change in behaviour.
+
 ## 2.0.4
 
 ### Patch Changes

@@ -20,6 +20,8 @@ export type LockedResult<T> = { readonly acquired: true; readonly result: T } | 
 @Scope(ProviderScope.SINGLETON)
 export class PostgresService {
     private pool: pg.Pool | undefined;
+    /** The `withTryAdvisoryLock` calls in progress, which `$onDestroy` waits for. */
+    private readonly lockedCalls = new Set<Promise<unknown>>();
     private readonly log: BaseLogger;
 
     public constructor(
@@ -41,7 +43,14 @@ export class PostgresService {
         this.pool ??= this.createPool();
     }
 
+    /**
+     * Keeps the pool open until the work holding a lock has ended: it still queries, as a stopped
+     * indexing run does to record `INTERRUPTED`. Every `$onDestroy` runs at once, so whoever does
+     * that work has to stop it in its own.
+     */
     public async $onDestroy(): Promise<void> {
+        await Promise.allSettled(this.lockedCalls);
+
         const pool = this.pool;
 
         this.pool = undefined;
@@ -76,9 +85,11 @@ export class PostgresService {
      * If that connection is lost while `fn` runs (a Postgres restart), Postgres has released the
      * lock already, and `fn`'s signal aborts: whatever it guards may now run in another pod too.
      * There is nothing left to unlock.
+     *
+     * `$onDestroy` waits for this call, so `fn` has to end soon after the pod is told to stop.
      */
     public withTryAdvisoryLock<T>(lock: AdvisoryLock, fn: (lockLost: AbortSignal) => Promise<T>): Promise<LockedResult<T>> {
-        return this.withClient(async (client, lost) => {
+        const call = this.withClient<LockedResult<T>>(async (client, lost) => {
             const { rows } = await client.query<{ locked: boolean }>(
                 'SELECT pg_try_advisory_lock($1, $2) AS locked',
                 [lock.namespace, lock.key]
@@ -101,6 +112,10 @@ export class PostgresService {
                 }
             }
         });
+
+        this.lockedCalls.add(call);
+
+        return call.finally(() => this.lockedCalls.delete(call));
     }
 
     /** One round trip, for readiness. */

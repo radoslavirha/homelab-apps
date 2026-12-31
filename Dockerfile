@@ -142,10 +142,12 @@ RUN sed -i \
         /etc/nginx/nginx.conf && \
     chown -R 101:101 /etc/nginx/conf.d
 
-COPY packages/nginx-runtime/conf.d/ /etc/nginx/snippets/
+# @radoslavirha/nginx-runtime, out of one UI: the catalog gives all of them the same version, and
+# .dockerignore keeps node_modules out of the build context.
+COPY --from=deps /usr/src/app/ui/qr-manager-ui/node_modules/@radoslavirha/nginx-runtime/conf.d/ /etc/nginx/snippets/
 # 10-normalize-base-path.envsh strips a trailing slash from NGINX_BASE_PATH, so "/" means root. In an
 # image without a base path it does nothing.
-COPY --chmod=755 packages/nginx-runtime/docker-entrypoint.d/ /docker-entrypoint.d/
+COPY --from=deps --chmod=755 /usr/src/app/ui/qr-manager-ui/node_modules/@radoslavirha/nginx-runtime/docker-entrypoint.d/ /docker-entrypoint.d/
 
 # Numeric, because Kubernetes verifies runAsNonRoot against the image's configured user and
 # cannot resolve a username — a named user fails closed with CreateContainerConfigError.

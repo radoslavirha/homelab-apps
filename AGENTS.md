@@ -6,8 +6,10 @@ tags: [agent-guidance, tsed, testing, auth, health, observability, config, deplo
 
 # AGENTS.md — AI Agent Instructions
 
-pnpm monorepo of independent Ts.ED APIs (`apis/`), MCP servers (`mcp/`), React UIs (`ui/`) and the packages they
-share (`packages/`). TypeScript as ESM on Node.js 24, React 19 with Vite, Vitest, Changesets.
+pnpm monorepo of independent Ts.ED APIs (`apis/`), MCP servers (`mcp/`) and React UIs (`ui/`). TypeScript as ESM on
+Node.js 24, React 19 with Vite, Vitest, Changesets. The packages they share come from
+[`toolkit-hub`](https://github.com/radoslavirha/toolkit-hub). A new one starts in `packages/` and moves there once its
+API has settled in more than one app; `miot-device` has not.
 
 ## Where agent files live
 
@@ -30,10 +32,9 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 | `typescript` | Source of every member |
 | `tsed-api` | Source of APIs and MCP servers |
 | `react-ui` | Source of UIs |
-| `ui-design` | Components and stylesheets of UIs and `packages/ui-kit` |
-| `tsed-testing` | Specs of APIs, MCP servers and packages without React |
-| `react-testing` | Specs of UIs and `packages/ui-*` |
-| `package-relations` | Every `package.json`, source of packages |
+| `ui-design` | Components and stylesheets of UIs |
+| `tsed-testing` | Specs of APIs, MCP servers and packages |
+| `react-testing` | Specs of UIs |
 
 Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds only what is special there.
 
@@ -52,6 +53,19 @@ patch releases itself; `renovate.json` says how. Other dependencies are bumped b
 `@secretlint/*`: Renovate opens the pull request, a person merges it. Packages in `packages/` have the same scope but
 are used as `workspace:*`.
 
+## Shared packages
+
+- **What is wrong with one is fixed in `toolkit-hub`,** never with a copy or a workaround here.
+- **An update reaches production only with a changeset for the apps that use the package.** Renovate's pull requests have
+  none, so a merged fix waits until somebody adds one. That includes a security fix in `auth` or `tsed-auth`.
+- **To try a change before its release,** build the package in `toolkit-hub`, run `pnpm pack` in its folder, and name the
+  archive in `pnpm-workspace.yaml`, then `pnpm install`. Never commit it:
+
+  ```yaml
+  overrides:
+    '@radoslavirha/utils': file:/absolute/path/radoslavirha-utils-0.12.0.tgz
+  ```
+
 ## Checks
 
 `<member>` is a path such as `apis/qr-manager-api`.
@@ -64,8 +78,8 @@ are used as `workspace:*`.
 | One test file | `pnpm --filter ./<member> exec vitest run src/<file>.spec.ts --coverage.enabled=false` |
 | Before a pull request | `pnpm verify`: lint, build and all tests. Needs Docker |
 
-- Members import each other's `dist/`. In a new clone or worktree run `pnpm install` and `pnpm build` once, and after a
-  change in `packages/*` build that package first.
+- An app imports a package of `packages/` from its `dist/`. In a new clone or worktree run `pnpm install` and `pnpm build`
+  once, and after a change in `packages/*` build that package first.
 - Without `--coverage.enabled=false` a single file fails on the coverage threshold although its tests pass.
 - **A bug fix needs a test that fails without it.** Prove it with `bash scripts/check-regression-test.sh`.
 - **A test run prints nothing but the reporter.** `silent: 'passed-only'` in each `vitest.config.ts` hides the log lines
@@ -80,7 +94,7 @@ are used as `workspace:*`.
 | Deploying a new app to the homelab | `onboarding-to-homelab`. **Only the user starts it:** ask them to type `/onboarding-to-homelab` |
 | An app's `README.md`, `CONFIGURATION.md`, the diagram in `docs/KNOWLEDGE.md` | `updating-docs` |
 | A timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
-| Auth in a UI, `packages/ui-auth`, an Authentik blueprint | `verifying-auth-in-browser` |
+| Auth in a UI, an update of `@radoslavirha/react-auth`, an Authentik blueprint | `verifying-auth-in-browser` |
 | Seeing a change in the QR manager's API or UI work locally | `run-qr-manager` |
 
 **Before writing code against a `@radoslavirha/*` toolkit package, load its skill** (`using-*`, `adopting-toolkit-hub`):
@@ -100,28 +114,20 @@ in git, never into `public/config.example.json`.
 
 ## Authentication
 
-`@radoslavirha/auth` decides, `@radoslavirha/tsed-auth` guards the request; [its README](./packages/tsed-auth/README.md)
-has the rest.
-
-- `@Authenticate` goes on the controller class, so that a route added later is protected from its first line.
-- There is no way to switch auth off: no mode, no flag, no permissive verifier. Local runs use the sandbox identity
-  provider, tests an inline key in `config/test.json`.
-- A wrong auth configuration must fail at boot: the schema comes from `AuthConfigSchemaFactory.create`, fed with the
-  app's own `AuthMethod` enum. That enum names where a credential comes from, not kinds of callers or mechanisms.
+`@radoslavirha/auth` decides, `@radoslavirha/tsed-auth` guards the request: `using-auth` and `using-tsed-auth` skills. There
+is no way to switch auth off: no mode, no flag, no permissive verifier. Local runs use the sandbox identity provider, tests
+an inline key in `config/test.json`.
 
 ## Health checks
 
-Every API and MCP server serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Read
-[its README](./packages/tsed-health/README.md) before touching a check: a check without
-`@Injectable({ type: HEALTH_CHECKS })` is skipped silently, `critical: true` is only for what the pod cannot work without
-(never a third party), and `detail` never holds a URL, host, credential or stack trace.
+Every API and MCP server serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Load the
+`using-tsed-health` skill before touching a check: a wrong one is skipped silently.
 
 ## Instrumenting entry points
 
 HTTP and MQTT open their own traces. **Anything else that starts work must open one itself** (timer, poller, listener,
 queue consumer, `$onInit` task), or its calls become traces without a parent and its log lines lose `trace_id`. The
-`instrumenting-entry-points` skill says how. `packages/otel` takes no new dependencies:
-[why](./packages/otel/README.md#dependency-policy--do-not-add-dependencies-to-this-package).
+`instrumenting-entry-points` skill says how.
 
 ## Configuration
 

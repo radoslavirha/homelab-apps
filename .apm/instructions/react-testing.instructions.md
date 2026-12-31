@@ -1,6 +1,6 @@
 ---
-description: "React + Vitest testing conventions for this monorepo. Use when writing or reviewing tests for UI components, pages, hooks, API clients, and runtime config in ui/** and packages/ui-*."
-applyTo: "ui/**/*.spec.{ts,tsx},packages/ui-*/**/*.spec.{ts,tsx}"
+description: "React + Vitest testing conventions for this monorepo. Use when writing or reviewing tests for UI components, pages, hooks, API clients, and runtime config in ui/**."
+applyTo: "ui/**/*.spec.{ts,tsx}"
 ---
 
 # React Testing Conventions
@@ -26,7 +26,7 @@ The setup file imports `@testing-library/jest-dom/vitest` to extend `expect` wit
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 ```
 
 ## Mock lifecycle
@@ -66,7 +66,7 @@ const okJson = (body: unknown, status = 200): Response =>
 
 ## Rendering components
 
-Render inside ui-kit's `UiProvider` with `env="test"`: a Mantine component throws without it. Pass the minimum required
+Render inside react-ui-kit's `UiProvider` with `env="test"`: a Mantine component throws without it. Pass the minimum required
 props; use factory functions for shared fixtures:
 
 ```ts

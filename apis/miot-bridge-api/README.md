@@ -129,13 +129,13 @@ Apply ConfigMap changes before rolling application images.
 | GET | `/health/ready` | Readiness. `503` when a critical dependency is down or the pod is draining |
 | GET | `/health` | Full report: `{ status, checks }`. `200` for `pass` and `warn`, `503` for `fail` |
 
-Checks: `mongodb` (shared, from `@radoslavirha/tsed-health/mongoose`) and `mqtt` (local) —
+Checks: `mongodb` (shared, from `@radoslavirha/tsed-mongoose/health`) and `mqtt` (local) —
 both **critical**, since a bridge without storage or broker cannot serve. Each reports
 `pass` when not configured. The MQTT check is the only
 signal a mid-life broker outage produces, since reconnects after startup are silent.
 
 Hidden from Swagger, excluded from traces and request logs. See
-[`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
+[`@radoslavirha/tsed-health`](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/health/README.md).
 
 ## Commands
 
@@ -156,7 +156,7 @@ disabled or unreachable), `2` unknown command or option.
 At start the server runs the same migrations by `migrations.mode`: `APPLY` (default) applies them;
 `VERIFY` applies nothing and refuses to start while one is pending. A migration is a file in
 `src/migrations/mongo/` that uses the raw driver it receives, never the app's code (a lint rule
-enforces it); see [`@radoslavirha/tsed-migrations`](../../packages/tsed-migrations/README.md).
+enforces it); see [`@radoslavirha/tsed-migrations`](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/migrations/README.md).
 
 ## MQTT
 

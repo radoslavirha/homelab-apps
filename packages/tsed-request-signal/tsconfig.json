@@ -1,8 +1,0 @@
-{
-    "extends": "@radoslavirha/config-typescript/tsconfig.tsed.json",
-    "compilerOptions": {
-        "rootDir": "./src",
-        "composite": false,
-        "types": ["@tsed/di", "node", "vitest/globals"]
-    }
-}

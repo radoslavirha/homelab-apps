@@ -86,8 +86,8 @@ describe('nginx.conf.template Unifi proxy scope', () => {
                 '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
                 '-v', `${join(root, 'docker-entrypoint.d/09-normalize-unifi-host.envsh')}:/docker-entrypoint.d/09-normalize-unifi-host.envsh:ro`,
                 '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
-                '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
-                '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
+                '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+                '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
                 '-v', `${html}:/usr/share/nginx/html:ro`,
                 IMAGE
             );
@@ -168,8 +168,8 @@ describe('nginx.conf.template redirects', () => {
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/09-normalize-unifi-host.envsh')}:/docker-entrypoint.d/09-normalize-unifi-host.envsh:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
             IMAGE
         );
@@ -227,8 +227,8 @@ describe('nginx.conf.template Unifi upstream request', () => {
             '-e', 'UNIFI_HOST=http://localhost:9000', '-e', 'SECRET_UNIFI_API_KEY=test-key',
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
             '-v', `${join(root, 'docker-entrypoint.d/10-require-unifi-env.sh')}:/docker-entrypoint.d/10-require-unifi-env.sh:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${join(files, 'upstream.conf')}:/etc/nginx/conf.d/upstream.conf:ro`,
             IMAGE
         );

@@ -64,9 +64,8 @@ issue covers it with reason "not planned" (it was rejected).
 # 4. Prove it
 For each candidate, write a failing Vitest test, following
 .apm/instructions/tsed-testing.instructions.md (Ts.ED code) or
-.apm/instructions/react-testing.instructions.md (React code, including
-packages/ui-*). Run it with `pnpm --filter ./<member-path> test`. It must fail for
-the reason you claim.
+.apm/instructions/react-testing.instructions.md (React code). Run it with
+`pnpm --filter ./<member-path> test`. It must fail for the reason you claim.
 One spec per source file: a test for `<File>.ts` goes in `<File>.spec.ts` next
 to it (`<File>.spec.tsx` for a component, `<File>.integration.spec.ts` for an
 integration test). If that spec exists, add the test to it, inside the matching

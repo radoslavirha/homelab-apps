@@ -130,5 +130,29 @@ describe('PostgresService', () => {
             await postgres.$onInit();
             await expect(postgres.ping()).resolves.toBeUndefined();
         });
+
+        it('keeps the pool open until the work holding a lock has ended', async () => {
+            expect.assertions(3);
+
+            let release!: () => void;
+            const blocked = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            // As an indexing run does when the pod stops: it still records how it ended.
+            const locked = postgres.withTryAdvisoryLock(LOCK_INDEX, async () => {
+                await blocked;
+                await postgres.ping();
+
+                return 'recorded';
+            });
+            const destroyed = postgres.$onDestroy();
+
+            release();
+
+            await expect(locked).resolves.toEqual({ acquired: true, result: 'recorded' });
+            await destroyed;
+            await expect(postgres.ping()).rejects.toThrow('The Postgres pool is closed.');
+            await expect(postgres.withTryAdvisoryLock(LOCK_INDEX, () => Promise.resolve('never'))).rejects.toThrow('The Postgres pool is closed.');
+        });
     });
 });

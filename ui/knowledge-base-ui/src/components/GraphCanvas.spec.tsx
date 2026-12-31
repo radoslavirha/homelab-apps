@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMantineColorScheme } from '@mantine/core';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import type { GraphRenderer } from '../graph/GraphRenderer.js';
 import type { GraphView } from '../model/GraphView.js';
 import { GraphCanvas } from './GraphCanvas.js';

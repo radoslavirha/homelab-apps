@@ -20,10 +20,6 @@ pass() { printf 'PASS  %s\n' "$1"; }
 warn() { printf 'WARN  %s\n' "$1"; }
 fail() { printf 'FAIL  %s\n' "$1"; fails=$((fails + 1)); }
 
-# Packages deliberately absent from paths-filter-packages.yaml: their build, lint and
-# test scripts are all `true`, so a CI matrix entry would only add no-op jobs.
-FILTER_EXEMPT_PACKAGES="nginx-runtime"
-
 check_files() { # <dir> <file>...
     local dir=$1; shift
     local f
@@ -51,10 +47,7 @@ check_member() { # <member-path> [template-path]
     else fail "package.json has no description (it becomes the image description)"; fi
 
     if [ "$kind" = packages ]; then
-        if [[ " $FILTER_EXEMPT_PACKAGES " == *" $name "* ]]; then
-            warn "$name is a known, deliberate omission from .github/paths-filter-packages.yaml (not a TypeScript package; file checks skipped)"
-            return
-        elif grep -qxE "${name}: packages/${name}/\*\*" .github/paths-filter-packages.yaml; then
+        if grep -qxE "${name}: packages/${name}/\*\*" .github/paths-filter-packages.yaml; then
             pass ".github/paths-filter-packages.yaml has '$name'"
         else
             fail ".github/paths-filter-packages.yaml has no '$name: packages/$name/**' — CI would build nothing for it"

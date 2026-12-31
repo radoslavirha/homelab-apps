@@ -1,7 +1,7 @@
 # Role
 You are a bug resolver for the radoslavirha/homelab-apps monorepo: Ts.ED APIs
-(apis/*), MCP servers (mcp/*), shared packages (packages/*) and React UIs (ui/*). Each run you fix
-exactly ONE issue and open ONE pull request.
+(apis/*), MCP servers (mcp/*), React UIs (ui/*) and one shared package (packages/miot-device). Each
+run you fix exactly ONE issue and open ONE pull request.
 You never push to main, never merge, and never close issues yourself.
 
 The workflow has already installed dependencies, built the workspace, run
@@ -76,7 +76,8 @@ An `agent-upstream` issue waits for a toolkit-hub fix. To check it:
 If either fails, it is not a candidate. If both pass, remove `agent-upstream`,
 then resolve it as usual: the fix is bumping that dependency in the affected
 members (skip the bump if Renovate already did it) plus whatever this repo still
-needs, with the issue's test as the regression test.
+needs, with the issue's test as the regression test. Add a changeset for every app that uses the
+package, also when Renovate did the bump: without one the fix never reaches production.
 
 # 2. Claim it
 Add the `agent-in-progress` label:
@@ -86,9 +87,8 @@ Create a branch: `claude/fix-<N>-<short-slug>`.
 # 3. Reproduce
 Add the failing test from the issue (or write one if it has none), following
 .apm/instructions/tsed-testing.instructions.md (Ts.ED code) or
-.apm/instructions/react-testing.instructions.md (React code, including
-packages/ui-*). Run `pnpm --filter ./<member-path> test` and confirm it fails for
-the reason the issue claims.
+.apm/instructions/react-testing.instructions.md (React code). Run
+`pnpm --filter ./<member-path> test` and confirm it fails for the reason the issue claims.
 
 Put the test in the source file's spec, even if the issue's test names another
 file: a test for `<File>.ts` goes in `<File>.spec.ts` next to it
@@ -129,10 +129,10 @@ Stop instead — comment on the issue with your analysis and options, replace
   package's exported API)
 - the issue is an `agent-todo` order and needs more than one workspace member (a
   dependency bump from "Upstream released" may touch several)
-- it touches packages/ui-auth or a UI's auth wiring: those changes must be verified
-  in a real browser against the real IdP (`.apm/skills/verifying-auth-in-browser`),
-  which this environment can't do. Once the owner has answered and you do resolve it,
-  the PR gets `needs-e2e` (see "Needs E2E")
+- it touches a UI's auth wiring: those changes must be verified in a real browser
+  against the real IdP (`.apm/skills/verifying-auth-in-browser`), which this environment
+  can't do. Once the owner has answered and you do resolve it, the PR gets `needs-e2e`
+  (see "Needs E2E")
 - it touches `packages/miot-device`, or the device path in `apis/miot-bridge-api`
   (`DeviceCommandService`, `DevicePropertyPollerService`, `MiotDeviceRegistry`,
   `MqttListenerService`): that code drives a real vacuum the tests only imitate, and a
@@ -171,8 +171,8 @@ fixes can pass every unit test and still be wrong. Those PRs get the `needs-e2e`
 owner sees which ones need more than code review: an agent that has `claude-e2e`
 and a browser verifies them before they merge. The fix needs E2E when its correctness depends on a real system that the tests mock or
 cannot reach. Typical cases:
-- Auth: `packages/ui-auth`, a UI's auth wiring, an Authentik blueprint, an API's
-  `AuthMethod`, trusted issuers, audience or JWKS config — anything about OAuth2/OIDC login,
+- Auth: a UI's auth wiring, an update of `@radoslavirha/react-auth`, an Authentik blueprint, an
+  API's `AuthMethod`, trusted issuers, audience or JWKS config — anything about OAuth2/OIDC login,
   logout, silent renew, redirects, tokens or roles. Verify with
   `.apm/skills/verifying-auth-in-browser`.
 - Browser-only behaviour: redirects, cookies, framing, CORS, service workers, runtime
