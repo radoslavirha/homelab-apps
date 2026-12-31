@@ -12,16 +12,16 @@ applyTo: "{apis,mcp,packages,ui}/**/src/**/*.{ts,tsx}"
 ## Classes, not functions
 
 Logic lives in classes: a provider, or a plain class with methods where dependency injection does not reach (a library in
-`packages/`, config preprocessing, state of one call such as `GithubSlugger`). No exported functions that hold logic, no
+`packages/`, config preprocessing, state of one call). No exported functions that hold logic, no
 modules of arrow functions, no free helpers beside a class. The only exceptions, kept few and small:
 
-- decorator factories (`@RequireRole(level)`), which TypeScript requires to be functions;
+- decorator factories, which TypeScript requires to be functions;
 - Zod schema constants, and the callbacks passed inline to `z.preprocess`, `.refine` and `.transform`. A callback with
   more than one expression delegates to a class method;
 - bootstrap code in `index.ts` and other entry points;
 - what a framework requires to be a function: React components and hooks, a migration's `up` and `down`, Vitest's
   `setup` and `teardown`;
-- short helpers inside one spec file, never exported. Shared test helpers are classes (`TestTokens`).
+- short helpers inside one spec file, never exported. Shared test helpers are classes (`FakeMiotDevice`).
 
 Older code breaks this, for example in `otel/` in `miot-bridge-api` and helpers in the UIs. It is migrated when touched,
 and is no model for new code.
@@ -33,7 +33,7 @@ providers.
 
 - An interface or type that only this class uses may sit beside it (`RedirectResult` next to `RedirectHandler`).
 - A second class may not: no helper, no nested response model, no fake. A helper class that is not a provider gets its
-  own file in a folder named for what it serves (`src/markdown/GithubSlugger.ts`).
+  own file in a folder named for what it serves (`src/packet/OutgoingPacket.ts` in `miot-device`).
 
 ## Enums
 

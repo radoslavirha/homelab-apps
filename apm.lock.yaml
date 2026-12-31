@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-31T08:48:11.841050+00:00'
+generated_at: '2026-12-31T14:50:39.774724+00:00'
 apm_version: 0.31.0
 dependencies:
 - repo_url: radoslavirha/toolkit-hub
@@ -46,21 +46,6 @@ dependencies:
   deployed_file_hashes:
     .claude/skills/using-auth/SKILL.md: sha256:b3a788a0ba63721a405e62ea90f3385a5a9bf56ee26a0e3568051f50eaa7eed2
   content_hash: sha256:d321682b8b30bb5d941dee1210d003a2796c2de443202122f036758d7881dcbb
-  declared_license: MIT
-- repo_url: radoslavirha/toolkit-hub
-  name: knowledge-base-links
-  host: github.com
-  resolved_commit: 30953a3d9aaa0df17b44207dca7097dc3593dd93
-  version: 0.2.2
-  virtual_path: packages/knowledge-base-links
-  is_virtual: true
-  package_type: apm_package
-  deployed_files:
-  - .claude/skills/using-knowledge-base-links
-  - .claude/skills/using-knowledge-base-links/SKILL.md
-  deployed_file_hashes:
-    .claude/skills/using-knowledge-base-links/SKILL.md: sha256:b0e22aa7747ab9effafb50b0339ca57d2ebc8179fce714d7220615ac0c810ce9
-  content_hash: sha256:26f6d0842e3ec7f6ecf4c09b9d1247a51c6389a9453edb4c21b2b2451649ee82
   declared_license: MIT
 - repo_url: radoslavirha/toolkit-hub
   name: nginx-runtime
@@ -631,24 +616,6 @@ deployments:
   - radoslavirha/toolkit-hub/config/config-vitest
   active_owner: radoslavirha/toolkit-hub/config/config-vitest
   content_hash: sha256:21300cad98dc5c6b315c74f8dfdb7c1a16ac9ef42f45dbd9d5601e81e924226e
-- kind: project-relative
-  target: claude
-  value: .claude/skills/using-knowledge-base-links
-  runtime: null
-  scope: project
-  owners:
-  - radoslavirha/toolkit-hub/packages/knowledge-base-links
-  active_owner: radoslavirha/toolkit-hub/packages/knowledge-base-links
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/using-knowledge-base-links/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - radoslavirha/toolkit-hub/packages/knowledge-base-links
-  active_owner: radoslavirha/toolkit-hub/packages/knowledge-base-links
-  content_hash: sha256:b0e22aa7747ab9effafb50b0339ca57d2ebc8179fce714d7220615ac0c810ce9
 - kind: project-relative
   target: claude
   value: .claude/skills/using-nginx-runtime

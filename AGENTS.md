@@ -44,14 +44,13 @@ Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds
 | --- | --- | --- |
 | `pnpm` 11 and Node 24 | everything | `pnpm -v && node -v` |
 | GitHub Packages token in pnpm's global config | `pnpm install`: `@radoslavirha/*` comes from there. Set up once per machine: [Getting started](docs/README.md#getting-started) | `pnpm view @radoslavirha/utils version` |
-| Docker, running | tests with MongoDB or Postgres | `docker info >/dev/null` |
+| Docker, running | tests with MongoDB | `docker info >/dev/null` |
 | `apm` | installing skills and rules | `apm --version` |
 | `gh`, signed in | GitHub, and the `homelab` repository | `gh auth status` |
 
 **Never bump `@radoslavirha/*` in the `pnpm-workspace.yaml` catalog by hand.** Renovate does it, and merges minor and
-patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose, except
-`@secretlint/*`: Renovate opens the pull request, a person merges it. Packages in `packages/` have the same scope but
-are used as `workspace:*`.
+patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose. Packages in
+`packages/` have the same scope but are used as `workspace:*`.
 
 ## Shared packages
 
@@ -147,8 +146,8 @@ and new versions read the same file.
 
 ### Environment-specific values come from configuration
 
-Write every app as if several environments shared one MongoDB, Postgres, MQTT broker and Ollama, **even when it is
-deployed to one**. Another environment is then deploy work only, never a code change.
+Write every app as if several environments shared one MongoDB and one MQTT broker, **even when it is deployed to one**.
+Another environment is then deploy work only, never a code change.
 
 - **Configurable, never a literal:** whatever would collide or differ between two environments. Connection details, the
   **database name and user**, MQTT topic prefix and client id, external base URLs, auth issuers and audience.
@@ -165,7 +164,7 @@ deployed to one**. Another environment is then deploy work only, never a code ch
 - `type`: `repository` (root README), `agent-guide` (AGENTS.md), `component` (a member's README), `reference`, `guide` or
   `proposal`
 - `description`: one sentence on what the doc covers today
-- `tags`: lowercase kebab-case, capabilities (`auth`) and systems it talks to (`postgres`). Reuse a tag another doc has
+- `tags`: lowercase kebab-case, capabilities (`auth`) and systems it talks to (`mongodb`). Reuse a tag another doc has
 - `component`: the package or app name, only with `type: component`
 
 ## Versioning and release

@@ -178,7 +178,7 @@ cannot reach. Typical cases:
 - Browser-only behaviour: redirects, cookies, framing, CORS, service workers, runtime
   `config.json` loading, nginx config or `docker-entrypoint.d/` in a UI image.
 - Real-device or third-party behaviour that mocks only imitate: MQTT broker, miot devices,
-  external APIs, MongoDB or Postgres semantics a testcontainer doesn't cover.
+  external APIs, MongoDB semantics a testcontainer doesn't cover.
 - The built container: Dockerfile stages, the `--import` preload, startup order.
 When in doubt, label it — a spurious `needs-e2e` costs the owner a glance, a missing one costs
 a broken deploy. Don't label a fix that unit tests fully prove (pure logic, mapping, validation).

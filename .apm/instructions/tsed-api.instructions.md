@@ -48,32 +48,29 @@ A request goes controller → handler → service → repository or endpoint. Ma
 An endpoint accepts and returns **DTOs only**, and a DTO is a decorated class mirroring the wire:
 
 ```ts
-// endpoints/ollama/dto/OllamaEmbedRequestDTO.ts
+// endpoints/miot-spec-v2/dto/MiotSpecV2ServicePropertyDTO.ts
 @AdditionalProperties(false)
-export class OllamaEmbedRequestDTO {
-    @Property() public model: string;
-    @CollectionOf(String) public input: string[];
-    @Property() @Name('keep_alive') public keepAlive: string;   // wire name ≠ property name
+export class MiotSpecV2ServicePropertyDTO {
+    @Property() public iid: number;
+    @Optional() @CollectionOf(Number) @Name('value-range') public valueRange?: number[];   // wire name ≠ property name
+    // …
 }
 ```
 
-Every response is deserialized and every request body serialized, with `Serializer` from
-`@radoslavirha/tsed-common`:
+Every response is deserialized with `Serializer` from `@radoslavirha/tsed-common`, and every request body serialized
+with `Serializer.serialize(request, RequestDTO)`:
 
 ```ts
-public async embed(request: OllamaEmbedRequestDTO): Promise<OllamaEmbedResponseDTO> {
-    const response = await this.client.post<object>(EMBED_PATH, Serializer.serialize(request, OllamaEmbedRequestDTO));
+public async fetchInstances(): Promise<MiotSpecV2InstancesDTO> {
+    const response = await this.client.get<object>(INSTANCES_PATH, { params: { status: 'released' } });
 
-    return Serializer.deserialize(response, OllamaEmbedResponseDTO);
+    return Serializer.deserialize(response, MiotSpecV2InstancesDTO);
 }
 ```
 
 - **List responses**: `Serializer.deserializeArray(items, ItemDTO)`. An envelope (`{ instances: [...] }`)
   is a DTO class of its own, not an inline `{ instances: X[] }` type argument.
-- **SDK clients too.** A typed SDK response (Octokit) is still the SDK's type, not ours:
-  `Serializer.deserialize(data, GitHubBranchDTO)`.
-- **Storage rows too.** A repository deserializes query rows into its `storage/<group>/dto/` classes;
-  `@Name('external_id')` maps snake_case columns, so SQL needs no `AS "camelCase"` aliases.
+- **SDK clients too.** A typed SDK response is still the SDK's type, not ours: deserialize it into a DTO.
 - **The caller builds request DTOs** with `CommonUtils.buildModelStrict(RequestDTO, { … })`, never
   an object literal typed as the DTO.
 - **No logic in an endpoint.** Filtering a listing, decoding base64, picking a field out of a
@@ -97,11 +94,11 @@ leak them into our responses or our database.
   documents a status without the body the API actually sends. `401`, `403` and `503` from the auth
   guard are declared by `@Authenticate` / `@RequireRoles` themselves; do not repeat them.
 - **An error with data the client needs to go on** (the document as it is now, on a write conflict) is a subclass of the
-  exception in `models/`, with `@Required() public data: <Model>`. The route declares the subclass:
-  `@Returns(DocumentConflict.STATUS, DocumentConflict)`. `data` always reaches the client. `errors` is only for a list of
-  related errors, such as the findings of a validation, never for data the client looks up by name.
+  exception in `models/`, with `@Required() public data: <Model>`. The route declares the subclass. `data` always
+  reaches the client. `errors` is only for a list of related errors, such as the findings of a validation, never for data
+  the client looks up by name.
 - **A success response is described by its model**, `@Description` on the response class — not by
-  `.Description('…')` chained on `@Returns`. `@Returns(202, ReindexPostResponse)` is the whole line.
+  `.Description('…')` chained on `@Returns`. `@Returns(201, QrCodeResponse)` is the whole line.
 - A status with no body (`204`, `302`) stays `@Returns(204)`.
 - A response that is not JSON names its content type.
 - **No controller inheritance.** Do not put routes on a base controller class and extend it. Ts.ED

@@ -62,19 +62,6 @@ COPY --from=build-interactive-map-feeder-api --chown=65532:65532 /prod/interacti
 # No `node` here: the distroless ENTRYPOINT is the node binary, CMD is its argv.
 CMD ["--import", "/home/app/dist/otel/instrument.js", "dist/index.js"]
 
-# ─── knowledge-base-api ────────────────────────────────────────────────────────────
-FROM deps AS build-knowledge-base-api
-
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
-    pnpm --filter=knowledge-base-api run build && \
-    pnpm deploy --filter=knowledge-base-api --prod /prod/knowledge-base-mcp-api
-
-FROM runtime-base AS knowledge-base-api
-
-COPY --from=build-knowledge-base-api --chown=65532:65532 /prod/knowledge-base-mcp-api /home/app
-# No `node` here: the distroless ENTRYPOINT is the node binary, CMD is its argv.
-CMD ["--import", "/home/app/dist/otel/instrument.js", "dist/index.js"]
-
 # ─── miot-bridge-api ───────────────────────────────────────────────────────────────
 FROM deps AS build-miot-bridge-api
 
@@ -98,20 +85,6 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
 FROM runtime-base AS qr-manager-api
 
 COPY --from=build-qr-manager-api --chown=65532:65532 /prod/qr-manager-api /home/app
-# No `node` here: the distroless ENTRYPOINT is the node binary, CMD is its argv.
-CMD ["--import", "/home/app/dist/otel/instrument.js", "dist/index.js"]
-
-# ─── knowledge-base-mcp (mcp/) ───────────────────────────────────────────────────────
-# An MCP server, built like the APIs.
-FROM deps AS build-knowledge-base-mcp
-
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
-    pnpm --filter=knowledge-base-mcp run build && \
-    pnpm deploy --filter=knowledge-base-mcp --prod /prod/knowledge-base-mcp
-
-FROM runtime-base AS knowledge-base-mcp
-
-COPY --from=build-knowledge-base-mcp --chown=65532:65532 /prod/knowledge-base-mcp /home/app
 # No `node` here: the distroless ENTRYPOINT is the node binary, CMD is its argv.
 CMD ["--import", "/home/app/dist/otel/instrument.js", "dist/index.js"]
 
@@ -218,46 +191,6 @@ FROM node:24-alpine AS qr-manager-ui-config-validator
 
 COPY --from=build-qr-manager-ui-validator \
      /usr/src/app/ui/qr-manager-ui/dist-validator/validate-config.js /app/validate-config.js
-# Reads one file and exits — nothing here needs root.
-#
-# Numeric UID, NOT `node`. Kubernetes verifies runAsNonRoot against the image's
-# configured user, and cannot map a username to a UID — that mapping lives in
-# the image's /etc/passwd, which the kubelet does not read. With `USER node` it
-# fails closed: CreateContainerConfigError "container has runAsNonRoot and image
-# has non-numeric user (node), cannot verify user is non-root", and the pod never
-# leaves Init. 1000 is the node user in node:*-alpine.
-USER 1000
-ENTRYPOINT ["node", "/app/validate-config.js"]
-# Local-run convenience only. In-cluster the chart supplies the path as an arg,
-# derived from templates.<name>.file — never hardcode a filename here.
-CMD ["/config/config.json"]
-
-# ─── knowledge-base-ui ─────────────────────────────────────────────────────────
-FROM deps AS build-knowledge-base-ui
-
-RUN pnpm --filter=knowledge-base-ui run build
-
-FROM nginx-base AS knowledge-base-ui
-
-# dist/ carries no config.json: vite.config.ts sets build.copyPublicDir false so
-# the development config never enters the image. A ConfigMap that fails to mount
-# is therefore a hard failure, not a pod quietly serving localhost defaults.
-COPY --from=build-knowledge-base-ui /usr/src/app/ui/knowledge-base-ui/dist /usr/share/nginx/html
-# Template is processed at container start by the nginx image's built-in
-# envsubst entrypoint. Set NGINX_BASE_PATH env var in the deployment
-# (e.g. /knowledge-base or /) to configure the sub-path at runtime.
-COPY ui/knowledge-base-ui/nginx.conf.template /etc/nginx/templates/default.conf.template
-ENV NGINX_BASE_PATH=/
-
-# ─── knowledge-base-ui-config-validator ────────────────────────────────────────
-FROM deps AS build-knowledge-base-ui-validator
-
-RUN pnpm --filter=knowledge-base-ui run build:validator
-
-FROM node:24-alpine AS knowledge-base-ui-config-validator
-
-COPY --from=build-knowledge-base-ui-validator \
-     /usr/src/app/ui/knowledge-base-ui/dist-validator/validate-config.js /app/validate-config.js
 # Reads one file and exits — nothing here needs root.
 #
 # Numeric UID, NOT `node`. Kubernetes verifies runAsNonRoot against the image's

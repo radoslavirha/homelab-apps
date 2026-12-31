@@ -17,7 +17,7 @@ loop and how to test it. This skill holds only what is special in this repositor
 | For | Copy |
 | --- | --- |
 | A loop that arms itself again, sampled, with faults handled per item | `DevicePropertyPollerService` in `apis/miot-bridge-api` |
-| A loop with a lock between pods, which records the runs it skipped | `IndexingLoopService` in `apis/knowledge-base-api` |
+| A loop with a lock between pods, which records the runs it skipped | [`IndexingLoopService`](https://github.com/radoslavirha/knowledge-base-apps/blob/main/apis/knowledge-base-api/src/services/IndexingLoopService.ts) in the `knowledge-base-apps` repository |
 | A call to a miot device | `withMiotCallSpan` in `apis/miot-bridge-api/src/otel/miotTracing.ts`, never `withClientSpan` |
 | A spec that asserts spans and metrics | `DevicePropertyPollerService.spec.ts`, with the helpers in the app's `src/test/` |
 

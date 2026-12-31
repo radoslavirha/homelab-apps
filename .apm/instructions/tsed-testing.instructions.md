@@ -24,15 +24,14 @@ through the integration test of something that uses it — still needs its own s
 
 Ts.ED is DI-based. All `@Service`, `@Injectable`, `@Controller` and `@Provider` classes must be resolved via the DI container, never instantiated with `new` in tests.
 
-`knowledge-base-api` enforces this in lint: a `no-restricted-syntax` block in its `eslint.config.mjs`
-rejects `new XService()` / `XRepository` / `XMapper` / … in spec files (`Fake…` test doubles exempt).
-Copy the block into an app's config once its specs pass it.
+Lint enforces this in every API: a `no-restricted-syntax` block in its `eslint.config.mjs` rejects
+`new XService()` / `XRepository` / `XMapper` / … in spec files (`Fake…` test doubles exempt).
 
 Override configuration with a spy on the getter — the provider hands out a deep clone, so mutating
 `configService.config` changes nothing:
 
 ```ts
-vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, indexer: { ...configService.config.indexer, enabled: true } });
+vi.spyOn(configService, 'config', 'get').mockReturnValue({ ...configService.config, polling: { ...configService.config.polling, enabled: true } });
 ```
 
 Importing `@radoslavirha/tsed-auth` registers its `AuthenticationService` provider, which
@@ -113,22 +112,6 @@ describe('QrCodeMongoRepository', () => {
     });
 });
 ```
-
-### Postgres — for repositories and anything that needs the schema
-
-A Postgres-backed app starts one container for the run (`globalSetup`) and gives each spec file a
-database of its own (`setupFiles`, before the file's imports load the config). `PlatformTest.create`
-then migrates it like a booting pod, so a repository spec runs against the real schema:
-
-```ts
-beforeEach(PlatformTest.create);
-beforeEach(async () => {
-    documents = PlatformTest.get<DocumentRepository>(DocumentRepository);
-    await truncateIndex();
-});
-```
-
-Never mock the database for a repository: the SQL is the thing under test.
 
 ## Test data
 
