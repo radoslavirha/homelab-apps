@@ -7,11 +7,11 @@ description: Update an app's README.md, regenerate a CONFIGURATION.md, and keep 
 
 ## CONFIGURATION.md is generated
 
-Every API, MCP server and UI has one, rendered from its Zod schema by `ConfigDocs.render` and pinned by a snapshot test.
+Every API and UI has one, rendered from its Zod schema by `ConfigDocs.render` and pinned by a snapshot test.
 Never edit it by hand.
 
 ```bash
-pnpm --filter ./<member-path> exec vitest run src/models/config/ConfigModel.spec.ts -u --coverage.enabled=false   # apis/, mcp/
+pnpm --filter ./<member-path> exec vitest run src/models/config/ConfigModel.spec.ts -u --coverage.enabled=false   # apis/
 pnpm --filter ./<member-path> exec vitest run src/runtime/RuntimeConfig.spec.ts -u --coverage.enabled=false       # ui/
 ```
 

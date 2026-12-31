@@ -1,12 +1,12 @@
 ---
 type: repository
-description: "pnpm monorepo of small Node.js APIs, MCP servers and React UIs, run in the homelab."
-tags: [tsed, ui, mcp]
+description: "pnpm monorepo of small Node.js APIs and React UIs, run in the homelab."
+tags: [tsed, ui]
 ---
 
 # Homelab apps
 
-Small Node.js APIs, MCP servers and React UIs.
+Small Node.js APIs and React UIs.
 
 - [Who talks to whom](docs/KNOWLEDGE.md): diagram and external systems
 - [Development](docs/README.md): install, run, build an image

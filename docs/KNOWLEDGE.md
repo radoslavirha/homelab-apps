@@ -55,8 +55,8 @@ graph LR
 
 | App | System | Protocol | Purpose |
 |-----|--------|----------|---------|
-| All APIs and MCP servers | Identity provider | HTTPS | Keys to verify tokens |
-| All APIs and MCP servers | OTLP collector | OTLP over HTTP | Traces and metrics, where enabled. Logs go to stdout |
+| All APIs | Identity provider | HTTPS | Keys to verify tokens |
+| All APIs | OTLP collector | OTLP over HTTP | Traces and metrics, where enabled. Logs go to stdout |
 | `interactive-map-feeder-api` | ČHMÚ portal (`produkty.chmi.cz`) | HTTPS | Map, cities and borders images |
 | `interactive-map-feeder-api` | ČHMÚ open data (`opendata.chmi.cz`) | HTTPS | Radar image |
 | `miot-bridge-api` | Xiaomi devices on the LAN | MIoT over UDP | Reads and sets properties, runs actions |

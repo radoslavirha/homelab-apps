@@ -6,7 +6,7 @@ tags: [agent-guidance, tsed, testing, auth, health, observability, config, deplo
 
 # AGENTS.md — AI Agent Instructions
 
-pnpm monorepo of independent Ts.ED APIs (`apis/`), MCP servers (`mcp/`) and React UIs (`ui/`). TypeScript as ESM on
+pnpm monorepo of independent Ts.ED APIs (`apis/`) and React UIs (`ui/`). TypeScript as ESM on
 Node.js 24, React 19 with Vite, Vitest, Changesets. The packages they share come from
 [`toolkit-hub`](https://github.com/radoslavirha/toolkit-hub). A new one starts in `packages/` and moves there once its
 API has settled in more than one app; `miot-device` has not.
@@ -30,10 +30,10 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 | Rule | For |
 | --- | --- |
 | `typescript` | Source of every member |
-| `tsed-api` | Source of APIs and MCP servers |
+| `tsed-api` | Source of APIs |
 | `react-ui` | Source of UIs |
 | `ui-design` | Components and stylesheets of UIs |
-| `tsed-testing` | Specs of APIs, MCP servers and packages |
+| `tsed-testing` | Specs of APIs and packages |
 | `react-testing` | Specs of UIs |
 
 Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds only what is special there.
@@ -89,7 +89,7 @@ patch releases itself; `renovate.json` says how. Other dependencies are bumped b
 
 | Task | Skill |
 | --- | --- |
-| Adding an API, MCP server, UI or package; editing the root `Dockerfile` | `adding-a-workspace-member` |
+| Adding an API, UI or package; editing the root `Dockerfile` | `adding-a-workspace-member` |
 | Deploying a new app to the homelab | `onboarding-to-homelab`. **Only the user starts it:** ask them to type `/onboarding-to-homelab` |
 | An app's `README.md`, `CONFIGURATION.md`, the diagram in `docs/KNOWLEDGE.md` | `updating-docs` |
 | A timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
@@ -119,7 +119,7 @@ an inline key in `config/test.json`.
 
 ## Health checks
 
-Every API and MCP server serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Load the
+Every API serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Load the
 `using-tsed-health` skill before touching a check: a wrong one is skipped silently.
 
 ## Instrumenting entry points
@@ -130,7 +130,7 @@ queue consumer, `$onInit` task), or its calls become traces without a parent and
 
 ## Configuration
 
-APIs and MCP servers read `config/<NODE_ENV>.json` (`localhost`, `test`) with the [config](https://www.npmjs.com/package/config) library, validated by a Zod
+APIs read `config/<NODE_ENV>.json` (`localhost`, `test`) with the [config](https://www.npmjs.com/package/config) library, validated by a Zod
 schema (`using-tsed-configuration` skill). `config/custom-environment-variables.json` is optional and maps environment
 variables onto keys. UIs read `config.json` at start.
 

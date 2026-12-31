@@ -1,6 +1,6 @@
 ---
-description: "TypeScript conventions for every member of this monorepo: ESM imports, classes instead of functions, one class per file, enums, guards from @radoslavirha/utils. Use when writing or reviewing any TypeScript under apis, mcp, packages or ui."
-applyTo: "{apis,mcp,packages,ui}/**/src/**/*.{ts,tsx}"
+description: "TypeScript conventions for every member of this monorepo: ESM imports, classes instead of functions, one class per file, enums, guards from @radoslavirha/utils. Use when writing or reviewing any TypeScript under apis, packages or ui."
+applyTo: "{apis,packages,ui}/**/src/**/*.{ts,tsx}"
 ---
 
 # TypeScript conventions
@@ -67,7 +67,7 @@ No raw `=== undefined`, `=== null`, `typeof`, `Array.isArray`. The `using-utils`
 | `value ?? 'fallback'` for a config string or number | `DefaultsUtil.string` / `DefaultsUtil.number` |
 | `JSON.parse(JSON.stringify(x))` | `ObjectUtils.cloneDeep(x)` |
 
-`lint` in the APIs and MCP servers runs with `--max-warnings 0`, so a `PreferUtils` warning fails it. The linter does not
+`lint` in the APIs runs with `--max-warnings 0`, so a `PreferUtils` warning fails it. The linter does not
 see empty strings, truthiness and `.length`: those rows hold all the same.
 
 `map.get(key) ?? []` stays as it is: `ArrayUtils.toArray` has no overload for `T[] | undefined`.

@@ -1,6 +1,6 @@
 ---
-description: "Source conventions for the Ts.ED APIs and MCP servers: layers and who calls whom, models and DTOs, (de)serialization in endpoints and repositories, controllers, auth decorators. Use when writing or reviewing any TypeScript under apis/**/src or mcp/**/src."
-applyTo: "{apis,mcp}/**/src/**/*.ts"
+description: "Source conventions for the Ts.ED APIs: layers and who calls whom, models and DTOs, (de)serialization in endpoints and repositories, controllers, auth decorators. Use when writing or reviewing any TypeScript under apis/**/src."
+applyTo: "apis/**/src/**/*.ts"
 ---
 
 # Ts.ED conventions

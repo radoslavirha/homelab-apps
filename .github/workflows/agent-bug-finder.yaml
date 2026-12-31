@@ -5,8 +5,7 @@ name: Agent bug finder
 on:
   schedule:
     # Each area once a night, an hour apart, before the resolver:
-    # 23:00-01:00 CEST / 22:00-00:00 CET.
-    - cron: '0 21 * * *'  # mcp
+    # 00:00-01:00 CEST / 23:00-00:00 CET.
     - cron: '0 22 * * *'  # apis
     - cron: '0 23 * * *'  # ui
   workflow_dispatch:
@@ -14,7 +13,7 @@ on:
       area:
         description: Area to review
         type: choice
-        options: [apis, mcp, ui]
+        options: [apis, ui]
 
 # A run that outlasts its slot queues the next one for that area instead of
 # overlapping it.
@@ -37,7 +36,6 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$AREA:$SCHEDULE" in
-            mcp:* | *:'0 21 * * *') area=mcp ;;
             apis:* | *:'0 22 * * *') area=apis ;;
             ui:* | *:'0 23 * * *') area=ui ;;
             *) echo "::error::Unknown area '$AREA' / schedule '$SCHEDULE'"; exit 1 ;;

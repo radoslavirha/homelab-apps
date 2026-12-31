@@ -1,6 +1,6 @@
 ---
-description: "Ts.ED + Vitest testing conventions for this monorepo. Use when writing or reviewing unit/integration tests for APIs, MCP servers and packages: services, handlers, mappers, controllers, repositories."
-applyTo: "{apis,mcp,packages}/**/*.spec.ts"
+description: "Ts.ED + Vitest testing conventions for this monorepo. Use when writing or reviewing unit/integration tests for APIs and packages: services, handlers, mappers, controllers, repositories."
+applyTo: "{apis,packages}/**/*.spec.ts"
 ---
 
 # Ts.ED Testing Conventions
