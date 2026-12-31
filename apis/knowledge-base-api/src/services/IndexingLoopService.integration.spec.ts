@@ -177,4 +177,26 @@ describe('IndexingLoopService (integration)', () => {
             expect(sources.adapter.cursors).toEqual([null, null]);
         });
     });
+
+    describe('shutdown', () => {
+        it('records INTERRUPTED when the server stops during a run', async () => {
+            expect.assertions(2); // the poll counts as one
+            const { host, port, database, user, password } = PlatformTest.get<ConfigService>(ConfigService).config.database;
+            sources.adapter.hanging = true;
+            await loop.trigger(RUN);
+            await expect.poll(() => sources.adapter.reading).toBe(1);
+            // What `platform.stop()` does first on SIGTERM: every provider's `$onDestroy`.
+            await PlatformTest.reset();
+            const client = new pg.Client({ host, port, database, user, password });
+            await client.connect();
+            try {
+                const { rows } = await client.query(
+                    "SELECT last_run_finished_at IS NOT NULL AS finished, last_run_outcome, last_run_error FROM knowledge_bases WHERE id = 'development'"
+                );
+                expect(rows[0]).toEqual({ finished: true, last_run_outcome: RunOutcome.Interrupted, last_run_error: 'The pod is shutting down.' });
+            } finally {
+                await client.end();
+            }
+        });
+    });
 });
