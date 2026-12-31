@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { UiProvider } from '@radoslavirha/ui-kit';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
 import { Tile } from './Tile.js';
 
 const svc = { name: 'traefik', hostname: 'traefik.home', url: 'http://traefik.home/dashboard' };

@@ -1,7 +1,0 @@
-# Sourced by the stock nginx entrypoint (*.envsh) before 20-envsubst-on-templates.sh.
-# A template appends "/" to ${NGINX_BASE_PATH}, so a root mount must be the empty
-# string. Accept "/" and "/my-app/" too.
-while [ "${NGINX_BASE_PATH%/}" != "${NGINX_BASE_PATH:-}" ]; do
-    NGINX_BASE_PATH="${NGINX_BASE_PATH%/}"
-done
-export NGINX_BASE_PATH="${NGINX_BASE_PATH:-}"

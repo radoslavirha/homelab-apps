@@ -37,10 +37,8 @@ runs:
       if: "${{ inputs.TARGET_APP == '' }}"
       run: pnpm install --frozen-lockfile
       shell: bash
-    # Packages may depend on sibling packages (workspace:*) that need their
-    # dist/ built first — required for both app jobs and package-only jobs,
-    # since package-only jobs (lint/build/test a single packages/* entry)
-    # skip straight to that package without building the rest of the workspace.
+    # An app imports the dist/ of the packages it uses with workspace:*, so they are
+    # built before anything else.
     - name: Build workspace packages
       run: pnpm --filter './packages/**' run build
       shell: bash

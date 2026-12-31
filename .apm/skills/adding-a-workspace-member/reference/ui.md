@@ -4,14 +4,14 @@ The template's files, and what to adapt in each:
 
 | File | What to adapt |
 | --- | --- |
-| `package.json` | `name`, `description`, `version: 0.1.0`. React tooling from the named catalog `catalog:react` (react, react-dom, react-router-dom, vite, @vitejs/plugin-react, jsdom, @testing-library/*, @types/react*); shared tooling from `catalog:`. Keep the `build` and `build:validator` scripts. |
+| `package.json` | `name`, `description`, `version: 0.1.0`. React tooling from the named catalog `catalog:react` (react, react-dom, react-router-dom, vite, @vitejs/plugin-react, jsdom, @testing-library/*, @types/react*); shared tooling from `catalog:`. `@radoslavirha/nginx-runtime` stays a development dependency: the nginx spec takes its files from `node_modules`. Keep the `build` and `build:validator` scripts. |
 | `tsconfig.json` | `module: ESNext`, `jsx: react-jsx`. |
 | `vite.config.ts` | `base: './'`, `build.copyPublicDir: false`, a dev `server.port` unique across UIs (5173, 5174 are taken), and an `/api` proxy to the API's local port if it calls one. |
 | `vitest.config.ts` | jsdom environment, `setupFiles: ['./src/test-setup.ts']`, coverage thresholds 70%. |
 | `eslint.config.mjs` | Re-exports `@radoslavirha/config-eslint`. |
 | `index.html` | `<title>`. Keep the inline script: it sets the theme before the first paint. |
 | `public/config.example.json` | Dev config with `example.com` hosts. Copy it to `public/config.json`, which is not in git, and put the real hosts there. Neither is copied into `dist/`. |
-| `src/runtime/RuntimeConfig.ts` | The app's Zod schema + `loadConfig()` via `loadRuntimeConfig` from `@radoslavirha/ui-runtime`. Use `httpUrl()`, not `z.url()`. |
+| `src/runtime/RuntimeConfig.ts` | The app's Zod schema + `loadConfig()` via `loadRuntimeConfig` from `@radoslavirha/react-runtime`. Use `httpUrl()`, not `z.url()`. |
 | `src/runtime/validate-config.ts` | `runConfigValidatorCli(<Schema>, process.argv[2], '<name>')` — bundled into the validator image. |
 | `src/main.tsx` | Nothing. Awaits `loadConfig()`, then mounts `<App />`, or `<ConfigError />` with the advice of `RuntimeConfigError.hintFor(error)`, inside `UiProvider`. |
 | `src/App.tsx`, `src/test-setup.ts`, `src/vite-env.d.ts`, `src/styles.css` | Root component; `import '@testing-library/jest-dom/vitest';`; Vite types; only the styles that Mantine's props cannot say. |

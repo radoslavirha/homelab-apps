@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Anchor, Button, Code, Group, Modal, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { useApiRecoveryCount, useRuntimeConfig } from '@radoslavirha/ui-runtime';
+import { useApiRecoveryCount, useRuntimeConfig } from '@radoslavirha/react-runtime';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QrImage } from '../components/QrImage.js';
 import { useQrCodesClient } from '../api/useQrCodesClient.js';

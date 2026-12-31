@@ -12,11 +12,11 @@ each one rather than writing it from scratch.
 | `config/localhost.json` | `server.httpPort` unique across APIs (the checker enforces it). |
 | `config/test.json` | Test config, including the inline HS256 auth key. |
 | `src/models/config/ConfigModel.ts` | Extends `BaseConfig`; app fields here. Include `auth: AuthConfigSchemaFactory.create(Object.values(AuthMethod))` and `health: HealthConfigSchema.optional()`. Every environment-specific value (database name and user, topic prefix, URLs) is a config field, even for a single-environment app: root AGENTS.md § Environment-specific values come from configuration. |
-| `src/models/config/AuthMethod.enum.ts` | The trust domains this API accepts (`IDP`, …) — see root AGENTS.md § Authentication. |
+| `src/models/config/AuthMethod.enum.ts` | The trust domains this API accepts (`IDP`, …): `using-tsed-auth` skill. |
 | `src/services/ConfigService.ts` | Standard `ConfigProvider<ConfigModel>` — identical across APIs. |
 | `src/providers/AuthProvider.ts`, `HealthProvider.ts`, `LoggerProvider.ts` | Hand each toolkit service its config by overriding its token. |
 | `src/Server.ts` | Mounts `SwaggerController` and `HealthController` at `/`, plus `controllers/index.ts`. Imports `src/health/index.ts` for its side effect. |
-| `src/health/index.ts` | Health checks. Mongo: re-export `MongoHealthCheck` from `@radoslavirha/tsed-health/mongoose`. |
+| `src/health/index.ts` | Health checks. Mongo: re-export `MongoHealthCheck` from `@radoslavirha/tsed-mongoose/health`. |
 | `src/index.ts` | Bootstrap — identical across APIs, including `createShutdownHandler(platform)` and `CrashHandler`. |
 | `src/otel/instrument.ts` | OTel SDK preload (loaded via `node --import` in `start:prod` and the image `CMD`). |
 | `deploy.json` | `gitops/helm-values/server1/apps/<name>/values-<env>.yaml` with `yamlPath: .image.tag`, for `sandbox` and `production`. `onboarding-to-homelab` creates those files. |

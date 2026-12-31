@@ -19,7 +19,7 @@ server {
     index index.html;
 
     # k8s liveness / readiness probe. Exact match, shared with every other UI
-    # image — see packages/nginx-runtime.
+    # image — see @radoslavirha/nginx-runtime.
     include /etc/nginx/snippets/healthz.conf;
 
     # Security headers of every response, shared with every other UI image.

@@ -22,7 +22,7 @@ request.
 ## Authentication
 
 Authorization code + PKCE against Authentik, as a public client with no secret, via
-`@radoslavirha/ui-auth`. The access token is held **in memory only** — there is no refresh token, and a
+`@radoslavirha/react-auth`. The access token is held **in memory only** — there is no refresh token, and a
 reload re-obtains one with a top-level `prompt=none` redirect.
 
 **No iframe is used anywhere.** Authentik sets `X-Frame-Options: DENY`, so session recovery, renewal

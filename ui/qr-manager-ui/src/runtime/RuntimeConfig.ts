@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { AuthConfigSchema } from '@radoslavirha/ui-auth';
-import { absolutePath, httpUrl, loadRuntimeConfig, stripTrailingSlash } from '@radoslavirha/ui-runtime';
+import { AuthConfigSchema } from '@radoslavirha/react-auth';
+import { absolutePath, httpUrl, loadRuntimeConfig, stripTrailingSlash } from '@radoslavirha/react-runtime';
 
 /**
  * The app's runtime configuration contract.

@@ -1,6 +1,6 @@
 ---
-description: "How the React UIs look and are put together: Mantine components, ui-kit's shell and theme, which button to use, colours, spacing, layout. Use when writing or reviewing a component, a page or a stylesheet of a UI or of packages/ui-kit."
-applyTo: "ui/**/*.{tsx,css},packages/ui-kit/**/*.{tsx,css}"
+description: "How the React UIs look and are put together: Mantine components, react-ui-kit's shell and theme, which button to use, colours, spacing, layout. Use when writing or reviewing a component, a page or a stylesheet of a UI."
+applyTo: "ui/**/*.{tsx,css}"
 ---
 
 # UI design
@@ -9,8 +9,9 @@ The UIs look like one family because they take their parts from the same two pla
 
 1. **[Mantine](https://mantine.dev) (`@mantine/core`)** for buttons, fields, menus, dialogs, badges and spacing. Look for
    the component there before you write one, and read its current docs. Import it directly, never through a wrapper.
-2. **`@radoslavirha/ui-kit`** for how a page is put together: `UiProvider`, `AppShell`, `SignIn`, `SignInButton`, `ConfigError`,
-   `ApiStatusBanner`, `StatusBar`. What a second UI needs moves there, never a copy.
+2. **`@radoslavirha/react-ui-kit`** for how a page is put together: `UiProvider`, `AppShell`, `SignIn`, `SignInButton`,
+   `ConfigError`, `ApiStatusBanner`, `StatusBar`. What a second UI needs is added to that package in `toolkit-hub`, never
+   copied.
 
 ## Rules
 
@@ -32,5 +33,5 @@ The UIs look like one family because they take their parts from the same two pla
 ## Before calling it done
 
 - Look at the change in light and in dark, and at 375 px width. Nothing scrolls sideways and no text is cut off.
-- Text has a contrast of at least 4.5. `ui-kit`'s theme sees to it for Mantine's defaults; indigo text on
+- Text has a contrast of at least 4.5. `react-ui-kit`'s theme sees to it for Mantine's defaults; indigo text on
   `variant="light"` falls below it on hover, `color="gray"` does not.

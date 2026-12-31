@@ -2,15 +2,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UiProvider } from '@radoslavirha/ui-kit';
-import { ApiStatusProvider, RuntimeConfigProvider } from '@radoslavirha/ui-runtime';
+import { UiProvider } from '@radoslavirha/react-ui-kit';
+import { ApiStatusProvider, RuntimeConfigProvider } from '@radoslavirha/react-runtime';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QrCodeDetailPage } from './QrCodeDetailPage.js';
 import type { RuntimeConfig } from '../runtime/RuntimeConfig.js';
 
 // The real provider rebuilds getAccessToken whenever the user (token) is renewed.
 let auth = { getAccessToken: () => 't1' };
-vi.mock('@radoslavirha/ui-auth', () => ({ useAuth: () => auth }));
+vi.mock('@radoslavirha/react-auth', () => ({ useAuth: () => auth }));
 
 const config = { apiBaseURL: 'http://api.test', basePath: '/' } as RuntimeConfig;
 const json = (body: unknown) =>

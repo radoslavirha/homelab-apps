@@ -1,5 +1,5 @@
-import { classifyError, classifyResponse } from '@radoslavirha/ui-runtime';
-import type { RequestOutcome } from '@radoslavirha/ui-runtime';
+import { classifyError, classifyResponse } from '@radoslavirha/react-runtime';
+import type { RequestOutcome } from '@radoslavirha/react-runtime';
 import type {
     QrCode,
     QrCodeCreateRequest,

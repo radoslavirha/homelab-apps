@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Group, Text, Title } from '@mantine/core';
-import { useApiRecoveryCount } from '@radoslavirha/ui-runtime';
+import { useApiRecoveryCount } from '@radoslavirha/react-runtime';
 import { useKnowledgeBaseApiClient } from '../api/useKnowledgeBaseApiClient.js';
 import { DeadLinksPanel } from '../components/DeadLinksPanel.js';
 import { DocumentPreview } from '../components/DocumentPreview.js';

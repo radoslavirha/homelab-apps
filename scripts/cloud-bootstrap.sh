@@ -39,8 +39,8 @@ echo "node $(node -v), pnpm $(pnpm -v), $(apm --version)"
 # Same as .github/actions/prepare: .npmrc maps the scope, the token lives in user config.
 pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
 
-# qr-manager-api, tsed-health and resilience tests start MongoDB through
-# testcontainers. Docker is installed in the cloud image but the daemon isn't
+# The tests of knowledge-base-api, miot-bridge-api and qr-manager-api start a
+# database through testcontainers. Docker is installed in the cloud image but the daemon isn't
 # running, and the environment cache keeps files, not processes — so start it
 # on every cloud run. Locally, only report whether a daemon is reachable.
 docker_ok() { timeout 5 docker info >/dev/null 2>&1; }
@@ -68,7 +68,7 @@ echo "starting docker..."
 if command -v docker >/dev/null && start_docker; then
     echo "docker $(docker version --format '{{.Server.Version}}')"
 else
-    echo "WARN: Docker daemon unavailable — Mongo-backed tests will fail for environment reasons, not bugs (see /tmp/dockerd.log)" >&2
+    echo "WARN: Docker daemon unavailable — database tests will fail for environment reasons, not bugs (see /tmp/dockerd.log)" >&2
 fi
 
 pnpm install --frozen-lockfile
@@ -83,13 +83,26 @@ if ! apm install; then
     for path in \
         apm-plugins/adoption/.apm/skills/adopting-toolkit-hub \
         config/config-vitest/.apm/skills/using-config-vitest \
+        packages/auth/.apm/skills/using-auth \
+        packages/knowledge-base-links/.apm/skills/using-knowledge-base-links \
+        packages/nginx-runtime/.apm/skills/using-nginx-runtime \
+        packages/otel/.apm/skills/using-otel \
         packages/redaction/.apm/skills/using-redaction \
+        packages/resilience/.apm/skills/using-resilience \
         packages/utils/.apm/skills/using-utils \
+        react/auth/.apm/skills/using-react-auth \
+        react/runtime/.apm/skills/using-react-runtime \
+        react/ui-kit/.apm/skills/using-react-ui-kit \
+        tsed/auth/.apm/skills/using-tsed-auth \
         tsed/common/.apm/skills/using-tsed-common \
         tsed/configuration/.apm/skills/using-tsed-configuration \
+        tsed/health/.apm/skills/using-tsed-health \
+        tsed/http-provider/.apm/skills/using-tsed-http-provider \
         tsed/logger/.apm/skills/using-tsed-logger \
+        tsed/migrations/.apm/skills/using-tsed-migrations \
         tsed/mongoose/.apm/skills/using-tsed-mongoose \
         tsed/platform/.apm/skills/using-tsed-platform \
+        tsed/request-signal/.apm/skills/using-tsed-request-signal \
         tsed/swagger/.apm/skills/using-tsed-swagger; do
         name=$(basename "$path")
         mkdir -p "/tmp/toolkit-skills/$name"

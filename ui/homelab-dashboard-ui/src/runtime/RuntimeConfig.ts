@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { loadRuntimeConfig } from '@radoslavirha/ui-runtime';
+import { loadRuntimeConfig } from '@radoslavirha/react-runtime';
 
 /**
  * The dashboard's runtime configuration contract.

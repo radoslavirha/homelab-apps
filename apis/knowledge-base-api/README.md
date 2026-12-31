@@ -344,7 +344,3 @@ Logs: one JSON line per request (`scope: HTTP_REQUEST`, `Request completed`, `Re
 | GET | `/health` | Full report: `{ status, checks }` |
 
 Checks: `postgres` (**critical**, a `SELECT 1`), `upstream-apis` (non-critical: the Ollama circuit breakers, of the requests and of their token exchange; `warn` while one is open, readiness stays `200` because search still answers full-text). GitHub has no check — an unreachable GitHub only delays indexing, and `/status` shows the failed run.
-
-## Shared Packages
-
-In this repo: `@radoslavirha/auth`, `@radoslavirha/tsed-auth`, `@radoslavirha/tsed-health`, `@radoslavirha/tsed-http-provider`, `@radoslavirha/otel`. From toolkit-hub: `@radoslavirha/tsed-common`, `@radoslavirha/tsed-configuration`, `@radoslavirha/tsed-logger`, `@radoslavirha/tsed-platform`, `@radoslavirha/tsed-swagger`, `@radoslavirha/utils`.

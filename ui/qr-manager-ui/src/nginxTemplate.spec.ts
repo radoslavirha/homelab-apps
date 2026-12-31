@@ -26,9 +26,9 @@ describe('nginx.conf.template with the image default NGINX_BASE_PATH=/', () => {
             'run', '-d', '-p', '127.0.0.1::8080',
             '-e', 'NGINX_BASE_PATH=/',
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
             IMAGE
         );
@@ -126,9 +126,9 @@ describe('nginx.conf.template with a sub-path NGINX_BASE_PATH', () => {
             'run', '-d', '-p', '127.0.0.1::8080',
             '-e', 'NGINX_BASE_PATH=/qr-manager',
             '-v', `${join(root, 'nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
-            '-v', `${resolve(root, '../../packages/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/docker-entrypoint.d/10-normalize-base-path.envsh')}:/docker-entrypoint.d/10-normalize-base-path.envsh:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/healthz.conf')}:/etc/nginx/snippets/healthz.conf:ro`,
+            '-v', `${join(root, 'node_modules/@radoslavirha/nginx-runtime/conf.d/security-headers.conf')}:/etc/nginx/snippets/security-headers.conf:ro`,
             '-v', `${html}:/usr/share/nginx/html:ro`,
             IMAGE
         );

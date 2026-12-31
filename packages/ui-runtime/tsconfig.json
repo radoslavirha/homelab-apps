@@ -1,9 +1,0 @@
-{
-    "extends": "@radoslavirha/config-typescript/tsconfig.react-app.json",
-    "compilerOptions": {
-        // This package spans both halves: browser code (loadRuntimeConfig,
-        // useApiStatus) and the Node-side validator.
-        "types": ["node"]
-    },
-    "include": ["src"]
-}

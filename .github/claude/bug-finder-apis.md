@@ -27,7 +27,8 @@ your own choice. Say which member you picked and why, then immediately comment
 run — even one that overlaps this one — picks a different member.
 Review that member in depth — all of its source, not just recent changes. Read its
 README to learn the intended contract, and the diagram in docs/KNOWLEDGE.md for what
-calls it and what it calls.
+calls it and what it calls. `packages/miot-device` belongs to `apis/miot-bridge-api`, its only
+user: review the two together.
 
 # 2. What counts as a bug
 Everywhere:
@@ -49,16 +50,16 @@ This area — Ts.ED services running in the cluster:
 - pollers, timers and listeners that crash the process or leak on failure
 
 Owner-gated — the miot-bridge-api device path (`DeviceCommandService`,
-`DevicePropertyPollerService`, `MiotDeviceRegistry`, `MqttListenerService` and anything
-they call into `@radoslavirha/miot-device`). It drives a real vacuum that the tests only
-imitate, and its docs have been wrong about the device before: the miIO stamp was
+`DevicePropertyPollerService`, `MiotDeviceRegistry`, `MqttListenerService`) and all of
+`packages/miot-device`, which speaks the miIO protocol. It drives a real vacuum that the tests
+only imitate, and its docs have been wrong about the device before: the miIO stamp was
 documented and implemented as a per-call counter for months, while it is the device's
 clock. A fix written from the docs and a mock passes every test and can still break the
 device. File an issue on this path only when all of these hold:
 - the bug is a secret leak, a crash or unhandled rejection, or a failure you can show in
   production telemetry (a Loki line or a Tempo trace from the deployed app), not one
   derived from reading the protocol docs or the mocks
-- severity is high or critical
+- severity is high or critical, on a path miot-bridge-api actually uses
 - the proposed fix does not change protocol behaviour: stamp, message id, retries,
   timeouts, packet shape or request pacing
 Anything else on this path goes in your Finish summary for the owner, not into an issue.
@@ -73,9 +74,8 @@ issue covers it with reason "not planned" (it was rejected).
 # 4. Prove it
 For each candidate, write a failing Vitest test, following
 .apm/instructions/tsed-testing.instructions.md (Ts.ED code) or
-.apm/instructions/react-testing.instructions.md (React code, including
-packages/ui-*). Run it with `pnpm --filter ./<member-path> test`. It must fail for
-the reason you claim.
+.apm/instructions/react-testing.instructions.md (React code). Run it with
+`pnpm --filter ./<member-path> test`. It must fail for the reason you claim.
 One spec per source file: a test for `<File>.ts` goes in `<File>.spec.ts` next
 to it (`<File>.spec.tsx` for a component, `<File>.integration.spec.ts` for an
 integration test). If that spec exists, add the test to it, inside the matching
