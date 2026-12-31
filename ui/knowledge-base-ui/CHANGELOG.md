@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.9.5
+
+### Patch Changes
+
+- [#697](https://github.com/radoslavirha/homelab-apps/pull/697) [`c547bd4`](https://github.com/radoslavirha/homelab-apps/commit/c547bd4d98ce4400ccf5dafd7a7c84bebb2a042e) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The shared packages come from GitHub Packages instead of this repository, without a change in behaviour.
+
 ## 0.9.4
 
 ### Patch Changes
