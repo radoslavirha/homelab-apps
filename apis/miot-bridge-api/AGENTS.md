@@ -11,7 +11,7 @@ replica, polling, notifications): [DEVELOPMENT.md](./DEVELOPMENT.md).
 - `models/miot-spec-v2/` is the raw device spec, `models/simplified-miot-spec/` the map the API works with. Its keys are
   parts of the `type` strings (`vacuum:status`), and `siid` in it is the `iid` of the service, `piid` and `aiid` the `iid`
   of the property and the action.
-- `src/cli.ts` imports only what the command needs ([why](../../packages/tsed-migrations/README.md)).
+- `src/cli.ts` imports only what the command needs ([why](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/migrations/README.md)).
   `cli.spec.ts` enforces it.
 - `MongoMigrationsService` has no index reconciler: the server still builds the indexes with `autoIndex`.
 - Tests replace the MQTT client with `{ token: MqttClientProvider, use: null }`. The controller specs need Docker, because

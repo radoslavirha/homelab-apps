@@ -82,6 +82,6 @@ It is the only holder of the database login: an MCP adapter or a chat filter goe
 ## Migrations and tests
 
 - Migrations are TypeScript, because a `.sql` file would not reach the image.
-- `src/cli.ts` imports only what the command needs ([why](../../packages/tsed-migrations/README.md)). `cli.spec.ts` enforces it.
+- `src/cli.ts` imports only what the command needs ([why](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/migrations/README.md)). `cli.spec.ts` enforces it.
 - **Unit specs need Docker too:** `setupDatabase.ts` gives every test file a migrated database of its own.
 - Every external system has a fake in `src/test/`. `FakeGitHubEndpoint` checks blob SHAs as GitHub does.

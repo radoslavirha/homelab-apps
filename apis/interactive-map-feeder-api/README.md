@@ -111,7 +111,7 @@ already guarding real traffic, those of token requests included, so `/health` de
 stays `200`.
 
 Hidden from Swagger, excluded from traces and request logs. See
-[`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
+[`@radoslavirha/tsed-health`](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/health/README.md).
 
 ## Data Flow
 

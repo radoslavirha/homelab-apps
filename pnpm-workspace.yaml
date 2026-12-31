@@ -7,19 +7,27 @@ packages:
 catalog:
   '@modelcontextprotocol/server': ^2.6.0
   '@oxc-node/core': ^1.2.1
+  '@radoslavirha/auth': ^0.7.1
   '@radoslavirha/config-eslint': ^0.6.1
   '@radoslavirha/config-tsdown': 0.2.11
   '@radoslavirha/config-typescript': ^1.2.3
   '@radoslavirha/config-vitest': ^0.7.1
   '@radoslavirha/knowledge-base-links': ^0.2.3
+  '@radoslavirha/otel': ^0.8.1
   '@radoslavirha/redaction': ^0.5.1
+  '@radoslavirha/resilience': ^0.4.1
+  '@radoslavirha/tsed-auth': ^0.7.1
   '@radoslavirha/tsed-common': ^0.7.9
   '@radoslavirha/tsed-configuration': ^0.12.3
+  '@radoslavirha/tsed-health': ^0.7.0
+  '@radoslavirha/tsed-http-provider': ^0.5.1
   '@radoslavirha/tsed-logger': ^0.8.7
+  '@radoslavirha/tsed-migrations': ^0.5.1
+  '@radoslavirha/tsed-mongoose': ^6.1.0
   '@radoslavirha/tsed-platform': ^8.0.4
+  '@radoslavirha/tsed-request-signal': ^0.3.1
   '@radoslavirha/tsed-swagger': ^9.2.6
   '@radoslavirha/utils': ^0.12.1
-  '@radoslavirha/tsed-mongoose': ^6.1.0
   '@types/node': ^26.6.12
   '@types/supertest': ^7.2.1
   '@vitest/coverage-v8': ^5.1.2
@@ -117,6 +125,25 @@ allowBuilds:
   protobufjs: false
   sharp: true
   ssh2: false
+
+# GitHub Packages leaves `peerDependenciesMeta` out of a package's metadata, so pnpm takes these optional peers for
+# required ones. This puts the flag back. pnpm still installs an optional peer that another member uses: as long as the
+# workspace has both migration engines, every API gets both.
+packageExtensions:
+  '@radoslavirha/tsed-migrations':
+    peerDependenciesMeta:
+      mongoose:
+        optional: true
+      node-pg-migrate:
+        optional: true
+      pg:
+        optional: true
+      umzug:
+        optional: true
+  '@radoslavirha/tsed-mongoose':
+    peerDependenciesMeta:
+      '@radoslavirha/tsed-health':
+        optional: true
 
 minimumReleaseAgeExclude:
   - '@radoslavirha/*'

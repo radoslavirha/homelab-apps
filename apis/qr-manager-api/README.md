@@ -64,7 +64,7 @@ per-route opt-out, and it sits next to the route it opens.
 Configured under `auth`, keyed by [`AuthMethod`](./src/models/config/AuthMethod.enum.ts) — the trust
 domains this service accepts. `IDP` is the identity provider, so a device holding a personal access
 token from it is the same entry; a cluster's ServiceAccount tokens would be a separate one that these
-routes do not admit. See [`@radoslavirha/tsed-auth`](../../packages/tsed-auth/README.md).
+routes do not admit. See [`@radoslavirha/tsed-auth`](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/auth/README.md).
 
 ## Health
 
@@ -75,11 +75,11 @@ routes do not admit. See [`@radoslavirha/tsed-auth`](../../packages/tsed-auth/RE
 | GET | `/health` | Full report: `{ status, checks }`. `200` for `pass` and `warn`, `503` for `fail` |
 
 Checks: `mongodb` (**critical** — every route reads or writes Mongo). Shared, from
-`@radoslavirha/tsed-health/mongoose`, and verified there against a real database. Reports
+`@radoslavirha/tsed-mongoose/health`, and verified there against a real database. Reports
 `pass` when Mongo is not configured.
 
 Hidden from Swagger, excluded from traces and request logs. See
-[`@radoslavirha/tsed-health`](../../packages/tsed-health/README.md).
+[`@radoslavirha/tsed-health`](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/health/README.md).
 
 ## Commands
 
@@ -101,7 +101,7 @@ At start the server runs the same migrations by `migrations.mode`: `APPLY` (defa
 and creates the declared indexes; `VERIFY` applies nothing and refuses to start while one is
 pending. A migration is a file in `src/migrations/mongo/` that uses the raw driver it receives,
 never the app's code (a lint rule enforces it); see
-[`@radoslavirha/tsed-migrations`](../../packages/tsed-migrations/README.md).
+[`@radoslavirha/tsed-migrations`](https://github.com/radoslavirha/toolkit-hub/blob/main/tsed/migrations/README.md).
 
 ## Record Shape
 

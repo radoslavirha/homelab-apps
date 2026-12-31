@@ -11,7 +11,7 @@ Once per machine, pnpm needs the registry token: [Getting started](../../docs/RE
 # 1. In the repository root.
 pnpm install
 
-# 2. The shared packages the API imports. Again after a change in packages/.
+# 2. The device package the API imports. Again after a change in packages/miot-device.
 pnpm --filter="miot-bridge-api^..." build
 
 # 3. Any local MongoDB works.
