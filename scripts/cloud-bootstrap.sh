@@ -39,8 +39,8 @@ echo "node $(node -v), pnpm $(pnpm -v), $(apm --version)"
 # Same as .github/actions/prepare: .npmrc maps the scope, the token lives in user config.
 pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
 
-# The tests of knowledge-base-api, miot-bridge-api and qr-manager-api start a
-# database through testcontainers. Docker is installed in the cloud image but the daemon isn't
+# The tests of miot-bridge-api and qr-manager-api start a database
+# through testcontainers. Docker is installed in the cloud image but the daemon isn't
 # running, and the environment cache keeps files, not processes — so start it
 # on every cloud run. Locally, only report whether a daemon is reachable.
 docker_ok() { timeout 5 docker info >/dev/null 2>&1; }
@@ -84,7 +84,6 @@ if ! apm install; then
         apm-plugins/adoption/.apm/skills/adopting-toolkit-hub \
         config/config-vitest/.apm/skills/using-config-vitest \
         packages/auth/.apm/skills/using-auth \
-        packages/knowledge-base-links/.apm/skills/using-knowledge-base-links \
         packages/nginx-runtime/.apm/skills/using-nginx-runtime \
         packages/otel/.apm/skills/using-otel \
         packages/redaction/.apm/skills/using-redaction \

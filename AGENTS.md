@@ -6,7 +6,7 @@ tags: [agent-guidance, tsed, testing, auth, health, observability, config, deplo
 
 # AGENTS.md — AI Agent Instructions
 
-pnpm monorepo of independent Ts.ED APIs (`apis/`), MCP servers (`mcp/`) and React UIs (`ui/`). TypeScript as ESM on
+pnpm monorepo of independent Ts.ED APIs (`apis/`) and React UIs (`ui/`). TypeScript as ESM on
 Node.js 24, React 19 with Vite, Vitest, Changesets. The packages they share come from
 [`toolkit-hub`](https://github.com/radoslavirha/toolkit-hub). A new one starts in `packages/` and moves there once its
 API has settled in more than one app; `miot-device` has not.
@@ -30,10 +30,10 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 | Rule | For |
 | --- | --- |
 | `typescript` | Source of every member |
-| `tsed-api` | Source of APIs and MCP servers |
+| `tsed-api` | Source of APIs |
 | `react-ui` | Source of UIs |
 | `ui-design` | Components and stylesheets of UIs |
-| `tsed-testing` | Specs of APIs, MCP servers and packages |
+| `tsed-testing` | Specs of APIs and packages |
 | `react-testing` | Specs of UIs |
 
 Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds only what is special there.
@@ -44,14 +44,13 @@ Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds
 | --- | --- | --- |
 | `pnpm` 11 and Node 24 | everything | `pnpm -v && node -v` |
 | GitHub Packages token in pnpm's global config | `pnpm install`: `@radoslavirha/*` comes from there. Set up once per machine: [Getting started](docs/README.md#getting-started) | `pnpm view @radoslavirha/utils version` |
-| Docker, running | tests with MongoDB or Postgres | `docker info >/dev/null` |
+| Docker, running | tests with MongoDB | `docker info >/dev/null` |
 | `apm` | installing skills and rules | `apm --version` |
 | `gh`, signed in | GitHub, and the `homelab` repository | `gh auth status` |
 
 **Never bump `@radoslavirha/*` in the `pnpm-workspace.yaml` catalog by hand.** Renovate does it, and merges minor and
-patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose, except
-`@secretlint/*`: Renovate opens the pull request, a person merges it. Packages in `packages/` have the same scope but
-are used as `workspace:*`.
+patch releases itself; `renovate.json` says how. Other dependencies are bumped by hand, on purpose. Packages in
+`packages/` have the same scope but are used as `workspace:*`.
 
 ## Shared packages
 
@@ -90,7 +89,7 @@ are used as `workspace:*`.
 
 | Task | Skill |
 | --- | --- |
-| Adding an API, MCP server, UI or package; editing the root `Dockerfile` | `adding-a-workspace-member` |
+| Adding an API, UI or package; editing the root `Dockerfile` | `adding-a-workspace-member` |
 | Deploying a new app to the homelab | `onboarding-to-homelab`. **Only the user starts it:** ask them to type `/onboarding-to-homelab` |
 | An app's `README.md`, `CONFIGURATION.md`, the diagram in `docs/KNOWLEDGE.md` | `updating-docs` |
 | A timer, poller, listener, startup task or outbound device call | `instrumenting-entry-points` |
@@ -120,7 +119,7 @@ an inline key in `config/test.json`.
 
 ## Health checks
 
-Every API and MCP server serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Load the
+Every API serves `/health/live`, `/health/ready` and `/health` through `@radoslavirha/tsed-health`. Load the
 `using-tsed-health` skill before touching a check: a wrong one is skipped silently.
 
 ## Instrumenting entry points
@@ -131,7 +130,7 @@ queue consumer, `$onInit` task), or its calls become traces without a parent and
 
 ## Configuration
 
-APIs and MCP servers read `config/<NODE_ENV>.json` (`localhost`, `test`) with the [config](https://www.npmjs.com/package/config) library, validated by a Zod
+APIs read `config/<NODE_ENV>.json` (`localhost`, `test`) with the [config](https://www.npmjs.com/package/config) library, validated by a Zod
 schema (`using-tsed-configuration` skill). `config/custom-environment-variables.json` is optional and maps environment
 variables onto keys. UIs read `config.json` at start.
 
@@ -147,8 +146,8 @@ and new versions read the same file.
 
 ### Environment-specific values come from configuration
 
-Write every app as if several environments shared one MongoDB, Postgres, MQTT broker and Ollama, **even when it is
-deployed to one**. Another environment is then deploy work only, never a code change.
+Write every app as if several environments shared one MongoDB and one MQTT broker, **even when it is deployed to one**.
+Another environment is then deploy work only, never a code change.
 
 - **Configurable, never a literal:** whatever would collide or differ between two environments. Connection details, the
   **database name and user**, MQTT topic prefix and client id, external base URLs, auth issuers and audience.
@@ -165,7 +164,7 @@ deployed to one**. Another environment is then deploy work only, never a code ch
 - `type`: `repository` (root README), `agent-guide` (AGENTS.md), `component` (a member's README), `reference`, `guide` or
   `proposal`
 - `description`: one sentence on what the doc covers today
-- `tags`: lowercase kebab-case, capabilities (`auth`) and systems it talks to (`postgres`). Reuse a tag another doc has
+- `tags`: lowercase kebab-case, capabilities (`auth`) and systems it talks to (`mongodb`). Reuse a tag another doc has
 - `component`: the package or app name, only with `type: component`
 
 ## Versioning and release

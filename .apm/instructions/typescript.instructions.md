@@ -1,6 +1,6 @@
 ---
-description: "TypeScript conventions for every member of this monorepo: ESM imports, classes instead of functions, one class per file, enums, guards from @radoslavirha/utils. Use when writing or reviewing any TypeScript under apis, mcp, packages or ui."
-applyTo: "{apis,mcp,packages,ui}/**/src/**/*.{ts,tsx}"
+description: "TypeScript conventions for every member of this monorepo: ESM imports, classes instead of functions, one class per file, enums, guards from @radoslavirha/utils. Use when writing or reviewing any TypeScript under apis, packages or ui."
+applyTo: "{apis,packages,ui}/**/src/**/*.{ts,tsx}"
 ---
 
 # TypeScript conventions
@@ -12,16 +12,16 @@ applyTo: "{apis,mcp,packages,ui}/**/src/**/*.{ts,tsx}"
 ## Classes, not functions
 
 Logic lives in classes: a provider, or a plain class with methods where dependency injection does not reach (a library in
-`packages/`, config preprocessing, state of one call such as `GithubSlugger`). No exported functions that hold logic, no
+`packages/`, config preprocessing, state of one call). No exported functions that hold logic, no
 modules of arrow functions, no free helpers beside a class. The only exceptions, kept few and small:
 
-- decorator factories (`@RequireRole(level)`), which TypeScript requires to be functions;
+- decorator factories, which TypeScript requires to be functions;
 - Zod schema constants, and the callbacks passed inline to `z.preprocess`, `.refine` and `.transform`. A callback with
   more than one expression delegates to a class method;
 - bootstrap code in `index.ts` and other entry points;
 - what a framework requires to be a function: React components and hooks, a migration's `up` and `down`, Vitest's
   `setup` and `teardown`;
-- short helpers inside one spec file, never exported. Shared test helpers are classes (`TestTokens`).
+- short helpers inside one spec file, never exported. Shared test helpers are classes (`FakeMiotDevice`).
 
 Older code breaks this, for example in `otel/` in `miot-bridge-api` and helpers in the UIs. It is migrated when touched,
 and is no model for new code.
@@ -33,7 +33,7 @@ providers.
 
 - An interface or type that only this class uses may sit beside it (`RedirectResult` next to `RedirectHandler`).
 - A second class may not: no helper, no nested response model, no fake. A helper class that is not a provider gets its
-  own file in a folder named for what it serves (`src/markdown/GithubSlugger.ts`).
+  own file in a folder named for what it serves (`src/packet/OutgoingPacket.ts` in `miot-device`).
 
 ## Enums
 
@@ -67,7 +67,7 @@ No raw `=== undefined`, `=== null`, `typeof`, `Array.isArray`. The `using-utils`
 | `value ?? 'fallback'` for a config string or number | `DefaultsUtil.string` / `DefaultsUtil.number` |
 | `JSON.parse(JSON.stringify(x))` | `ObjectUtils.cloneDeep(x)` |
 
-`lint` in the APIs and MCP servers runs with `--max-warnings 0`, so a `PreferUtils` warning fails it. The linter does not
+`lint` in the APIs runs with `--max-warnings 0`, so a `PreferUtils` warning fails it. The linter does not
 see empty strings, truthiness and `.length`: those rows hold all the same.
 
 `map.get(key) ?? []` stays as it is: `ArrayUtils.toArray` has no overload for `T[] | undefined`.

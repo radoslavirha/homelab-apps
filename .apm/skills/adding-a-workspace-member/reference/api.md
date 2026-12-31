@@ -32,15 +32,6 @@ each one rather than writing it from scratch.
 
 3. **No change** to `pnpm-workspace.yaml` — the `apis/*` glob picks it up.
 
-## MCP servers (`mcp/<name>`)
-
-Built like an API, with these differences:
-
-- **No Swagger** — the MCP endpoints are the server's own routes, one per `mcpServers` entry.
-- **Auth per endpoint, not `AuthMethod`/`AuthProvider`**: an MCP endpoint is no controller, so the tsed-auth guard does not apply. Each `mcpServers` entry has a required `auth` (issuer, audience, key, roles per level, scopes; each tool declares its level with `@RequireRole`) and platform-mcp's OAuth resource server checks it through a verifier over `@radoslavirha/auth`'s `Authenticator` — see `mcp/knowledge-base-mcp` (`src/auth/McpTokenVerifier.ts`). `publicURL` is required: the resource identifier is it plus the endpoint path.
-- **`deploy.json` is `{}` until it is deployable** — a bump of a workspace dependency versions every app, and `release.yaml` fails a released app with no `deploy.json` (and with it every other app in that release). `{}` publishes the image and updates no environment; `check-member.sh` warns on it.
-- Outside the directory it needs the same as an API: the Dockerfile stages, its `.github/paths-filter-apps.yaml` line (`mcp/<name>: mcp/<name>/**`), and `config/*.json` is gitignored by the `mcp/**` rule in the root `.gitignore`.
-
 ## Tests to start with
 
 Read `.apm/instructions/tsed-testing.instructions.md` first: providers come from DI

@@ -1,7 +1,0 @@
-{
-  "extends": "@radoslavirha/config-typescript/tsconfig.tsed.json",
-  "compilerOptions": {
-    "composite": false,
-    "types": ["vitest/globals"]
-  }
-}
