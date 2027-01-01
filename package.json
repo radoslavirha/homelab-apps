@@ -32,7 +32,7 @@
     "turbo": "2.11.19",
     "typescript": "catalog:"
   },
-  "packageManager": "pnpm@11.26.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">= 24",
     "pnpm": ">= 11.26"
