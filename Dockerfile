@@ -6,7 +6,7 @@ FROM $BUILD_FROM AS base
 LABEL maintainer="radoslav.irha@gmail.com"
 ENV LANG=C.UTF-8
 # It switches to the exact version in `packageManager` of package.json by itself.
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 
 # Runtime base for the API images: the Node runtime and nothing else. Deliberately
 # NOT built from `base`, which carries a global pnpm install that has no business in
