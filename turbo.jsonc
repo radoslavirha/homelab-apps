@@ -22,6 +22,8 @@
     },
     "test": {
       "dependsOn": ["build"],
+      // The setup for MongoDB reads it. Without this line Turborepo would hide it from the tests.
+      "env": ["MONGO_TEST_IMAGE"],
       "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"]
     },
     "lint": {

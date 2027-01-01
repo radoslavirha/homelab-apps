@@ -45,8 +45,9 @@ runs:
       uses: actions/cache@v6
       with:
         path: .turbo/cache
-        key: ${{ steps.turbo.outputs.key }}-${{ github.sha }}
-        restore-keys: ${{ steps.turbo.outputs.key }}-
+        # The `@` ends the name. Else a job would also take the cache of one whose name starts with its own.
+        key: ${{ steps.turbo.outputs.key }}@${{ github.sha }}
+        restore-keys: ${{ steps.turbo.outputs.key }}@
     - name: Install dependencies
       shell: bash
       run: |
