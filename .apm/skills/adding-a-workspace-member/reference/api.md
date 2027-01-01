@@ -24,13 +24,7 @@ each one rather than writing it from scratch.
 ## Outside the directory
 
 1. **Root `Dockerfile`** — two stages, per `reference/dockerfile.md`.
-2. **`.github/paths-filter-apps.yaml`** — one line; the key is the full path:
-
-   ```yaml
-   apis/<name>: apis/<name>/**
-   ```
-
-3. **No change** to `pnpm-workspace.yaml` — the `apis/*` glob picks it up.
+2. **No change** to `pnpm-workspace.yaml` — the `apis/*` glob picks it up.
 
 ## Tests to start with
 

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "futureFlags": { "affectedUsingTaskInputs": true },
+  // Several tests start containers.
+  "concurrency": "4",
+  "cacheMaxAge": "14d",
+  // Testcontainers reads them, and no result depends on them.
+  "globalPassThroughEnv": ["TESTCONTAINERS_*"],
+  // A change here checks every member and builds every image.
+  "globalDependencies": [
+    "package.json",
+    ".npmrc",
+    ".github/workflows/ci.yaml",
+    ".github/actions/prepare/**",
+    ".github/actions/select-members/**"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"],
+      "outputs": ["dist/**", "dist-validator/**"]
+    },
+    "test": {
+      "dependsOn": ["build"],
+      // The setup for MongoDB reads it. Without this line Turborepo would hide it from the tests.
+      "env": ["MONGO_TEST_IMAGE"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"]
+    },
+    "lint": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"]
+    },
+    // No member has this script. It makes lint run again after a change in a dependency, without waiting for its build.
+    "transit": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"]
+    },
+    // No member has this script either. It only answers which apps need a new image.
+    "image": {
+      "dependsOn": ["^transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json",
+        "$TURBO_ROOT$/Dockerfile",
+        "$TURBO_ROOT$/.dockerignore",
+        "$TURBO_ROOT$/.github/workflows/docker-build-app.yaml"
+      ]
+    }
+  }
+}

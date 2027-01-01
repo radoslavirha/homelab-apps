@@ -25,11 +25,5 @@ is an nginx env var instead (see `ui/homelab-dashboard-ui/AGENTS.md`).
 ## Outside the directory
 
 1. **Root `Dockerfile`** — four stages, per `reference/dockerfile.md`.
-2. **`.github/paths-filter-apps.yaml`** — one line; the key is the full path:
-
-   ```yaml
-   ui/<name>: ui/<name>/**
-   ```
-
-3. **No change** to `pnpm-workspace.yaml`.
-4. **Auth** (template `qr-manager-ui` only): the app needs Authentik applications per stage, including a `<app>-local` one for development, in the `homelab` repo's `authentik-blueprints.yaml`. That is a separate homelab change — tell the user. Verify the flow with the `verifying-auth-in-browser` skill.
+2. **No change** to `pnpm-workspace.yaml`.
+3. **Auth** (template `qr-manager-ui` only): the app needs Authentik applications per stage, including a `<app>-local` one for development, in the `homelab` repo's `authentik-blueprints.yaml`. That is a separate homelab change — tell the user. Verify the flow with the `verifying-auth-in-browser` skill.

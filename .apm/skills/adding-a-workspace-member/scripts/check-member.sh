@@ -47,18 +47,8 @@ check_member() { # <member-path> [template-path]
     else fail "package.json has no description (it becomes the image description)"; fi
 
     if [ "$kind" = packages ]; then
-        if grep -qxE "${name}: packages/${name}/\*\*" .github/paths-filter-packages.yaml; then
-            pass ".github/paths-filter-packages.yaml has '$name'"
-        else
-            fail ".github/paths-filter-packages.yaml has no '$name: packages/$name/**' — CI would build nothing for it"
-        fi
         check_files "$path" tsconfig.json eslint.config.mjs vitest.config.ts src/index.ts
     else
-        if grep -qxE "${path}: ${path}/\*\*" .github/paths-filter-apps.yaml; then
-            pass ".github/paths-filter-apps.yaml has '$path'"
-        else
-            fail ".github/paths-filter-apps.yaml has no '$path: $path/**'"
-        fi
         if grep -qE "^FROM .* AS build-${name}\$" Dockerfile && grep -qE "^FROM .* AS ${name}\$" Dockerfile; then
             pass "Dockerfile has build-$name and $name stages"
         else

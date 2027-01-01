@@ -1,13 +1,14 @@
 ---
 name: adding-a-workspace-member
-description: Adds a new API, UI or shared package to the pnpm monorepo by copying the closest existing member, then wiring it into the root Dockerfile, the CI paths filters, deploy.json and the agent docs, and verifying the result with a checker script. Also holds the root Dockerfile rules. Use when the user says "add new api", "add new ui", "add new package", "new workspace member", starts scaffolding under apis/, ui/ or packages/, or edits the root Dockerfile.
+description: Adds a new API, UI or shared package to the pnpm monorepo by copying the closest existing member, then wiring it into the root Dockerfile, deploy.json and the agent docs, and verifying the result with a checker script. Also holds the root Dockerfile rules. Use when the user says "add new api", "add new ui", "add new package", "new workspace member", starts scaffolding under apis/, ui/ or packages/, or edits the root Dockerfile.
 ---
 
 # Adding a workspace member
 
 New members are auto-discovered by the `apis/*`, `ui/*` and `packages/*` globs in
-`pnpm-workspace.yaml`. Everything **outside** the member's directory is not, and a miss there
-fails silently: no CI job, no image, no release. `scripts/check-member.sh` checks all of it.
+`pnpm-workspace.yaml`, and CI checks every member that has the scripts `build`, `lint` and `test`. Everything else
+**outside** the member's directory is not found by itself, and a miss there fails silently: no image, no release.
+`scripts/check-member.sh` checks all of it.
 
 ## Prerequisites
 
@@ -98,7 +99,7 @@ If one fails, fix it and rerun **that command and every one after it**. Do not m
 bash .claude/skills/adding-a-workspace-member/scripts/check-member.sh <type-dir>/<name> --template <template>
 ```
 
-It checks the package name, the paths filter entry, the Dockerfile stages, `deploy.json`, the
+It checks the package name, the Dockerfile stages, `deploy.json`, the
 required files, port uniqueness, `CLAUDE.md`, and leftovers of the template's name. Fix every
 `FAIL` and rerun until it prints `All checks passed.` (`--all` checks every member.)
 

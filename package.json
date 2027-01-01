@@ -8,16 +8,16 @@
   "author": "Radoslav Irha <radoslav.irha@gmail.com>",
   "type": "module",
   "scripts": {
-    "build": "pnpm --stream --recursive run build",
+    "build": "turbo run build",
     "changeset:tag": "changeset git-tag",
     "changeset:version": "changeset version",
     "cleanup:all": "pnpm --stream --recursive run cleanup:all",
     "cleanup:artifacts": "pnpm --stream --recursive run cleanup:artifacts",
     "cleanup:modules": "pnpm --stream --recursive run cleanup:modules && rm -rf node_modules",
-    "lint": "pnpm --stream --recursive run lint",
+    "lint": "turbo run lint",
     "lint:fix": "pnpm --stream --recursive run lint:fix",
     "prepare": "husky",
-    "test": "pnpm --stream --recursive --sequential run test",
+    "test": "turbo run test",
     "verify": "pnpm run lint && pnpm run build && pnpm run test"
   },
   "dependencies": {
@@ -29,8 +29,10 @@
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
     "handlebars": "^4.7.10",
+    "turbo": "2.11.19",
     "typescript": "catalog:"
   },
+  "packageManager": "pnpm@11.26.0",
   "engines": {
     "node": ">= 24",
     "pnpm": ">= 11.26"

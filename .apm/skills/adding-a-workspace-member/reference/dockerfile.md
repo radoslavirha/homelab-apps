@@ -35,8 +35,8 @@ Copy the four `qr-manager-ui` stages (`build-<name>`, `<name>`, `build-<name>-va
 
 ## Not enforced by CI, deliberately
 
-One Dockerfile, few hands — a CI gate that can fail for its own reasons on every PR is not worth
-it. Do not add one without asking. The backstop is the cluster: pods run with `runAsNonRoot` and
+A pull request builds the images, which does not show whether these rules hold. One Dockerfile, few hands — a CI gate
+for them is not worth it. Do not add one without asking. The backstop is the cluster: pods run with `runAsNonRoot` and
 a read-only root filesystem, so an image that regains root fails admission.
 
 Spot-check an API image by hand when you touch any rule above. The image has no shell, so list

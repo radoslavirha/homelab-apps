@@ -5,18 +5,19 @@ inputs:
   NODE_AUTH_TOKEN:
     description: A Node auth token / GitHub token
     required: true
-  TARGET_APP:
-    description: App path relative to repo root (e.g. apis/qr-manager-api or ui/qr-manager-ui)
-    required: false
+  TURBO_CACHE:
+    description: >-
+      Name under which the job saves the results of Turborepo. It starts from the last ones that a job of this name saved on
+      the same branch. Without a name nothing is saved or reused
+    default: ''
 runs:
   using: composite
   steps:
     - name: Checkout repository
       uses: actions/checkout@v7
-    - name: Use pnpm 11
+    # The version stands in package.json.
+    - name: Use pnpm
       uses: pnpm/action-setup@v6
-      with:
-        version: 11
     - name: Set up Node.js v24
       uses: actions/setup-node@v7
       with:
@@ -29,16 +30,26 @@ runs:
       env:
         NODE_AUTH_TOKEN: ${{ inputs.NODE_AUTH_TOKEN }}
       run: pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
-    - name: Install ${{ inputs.TARGET_APP }} dependencies
-      if: "${{ inputs.TARGET_APP != '' }}"
-      run: pnpm install --frozen-lockfile --filter "./${{ inputs.TARGET_APP }}" --filter "./packages/**"
+    # Turborepo compares neither the version of Node nor these settings of the workspace.
+    - name: Name the cache of Turborepo
+      id: turbo
+      if: ${{ inputs.TURBO_CACHE != '' }}
       shell: bash
+      env:
+        NAME: ${{ inputs.TURBO_CACHE }}
+      run: |
+        settings=$(yq 'del(.catalog, .catalogs)' pnpm-workspace.yaml | sha256sum | cut -c1-16)
+        echo "key=turbo-$RUNNER_OS-node$(node --version)-$settings-$NAME" >> "$GITHUB_OUTPUT"
+    - name: Cache the results of Turborepo
+      if: ${{ inputs.TURBO_CACHE != '' }}
+      uses: actions/cache@v6
+      with:
+        path: .turbo/cache
+        # The `@` ends the name. Else a job would also take the cache of one whose name starts with its own.
+        key: ${{ steps.turbo.outputs.key }}@${{ github.sha }}
+        restore-keys: ${{ steps.turbo.outputs.key }}@
     - name: Install dependencies
-      if: "${{ inputs.TARGET_APP == '' }}"
-      run: pnpm install --frozen-lockfile
       shell: bash
-    # An app imports the dist/ of the packages it uses with workspace:*, so they are
-    # built before anything else.
-    - name: Build workspace packages
-      run: pnpm --filter './packages/**' run build
-      shell: bash
+      run: |
+        echo "TURBO_TELEMETRY_DISABLED=1" >> "$GITHUB_ENV"
+        pnpm install --frozen-lockfile
