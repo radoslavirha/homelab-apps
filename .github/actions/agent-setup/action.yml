@@ -6,7 +6,7 @@ description: >-
   Prepare a checkout for a Claude agent workflow: toolchain, registry auth,
   dependencies, build, skills, the labels agents use, the MCP servers, and the
   prompt to run.
-  Mirrors .github/actions/prepare, minus the checkout.
+  Toolchain, registry auth and install are the same as in .github/actions/prepare.
 inputs:
   token:
     description: GitHub App installation token
@@ -48,10 +48,9 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Use pnpm 11
+    # The version stands in package.json.
+    - name: Use pnpm
       uses: pnpm/action-setup@v6
-      with:
-        version: 11
     - name: Set up Node.js v24
       uses: actions/setup-node@v7
       with:

@@ -3,8 +3,8 @@
 #
 # The cloud environment's setup script provisions the toolchain (Node 24,
 # pnpm 11, apm, the MongoDB image) and is cached, so it never sees the
-# per-session clone. This script does the per-clone part, mirroring
-# .github/actions/prepare: registry auth, install, build, and the gitignored
+# per-session clone. This script does the per-clone part: registry auth and
+# install as in .github/actions/prepare, then the build, and the gitignored
 # .claude/ tree that `apm install` restores from apm.lock.yaml.
 #
 # Requires NODE_AUTH_TOKEN (a token with read:packages) in the environment,

@@ -15,16 +15,7 @@ more than one app it moves to `toolkit-hub`, whose `package-relations` rule says
 
 ## Outside the directory
 
-**`.github/paths-filter-packages.yaml`** — **not** `paths-filter-apps.yaml`, which is for
-deployable apps only. Packages are keyed by the bare directory name:
-
-```yaml
-<name>: packages/<name>/**
-```
-
-Miss this and CI goes **silently green**: `pull_request.yaml` builds `build-package-code` from a
-matrix over this file's changed keys, so a PR touching only the new package yields
-`packages: []` and no build job runs at all. `scripts/check-member.sh` fails on a missing entry.
+Nothing to wire: a change of the package also checks the apps that use it, and builds their images.
 
 No Dockerfile stage and no `deploy.json` — packages are not deployed on their own. If the
 Dockerfile's `deps` stage must build it before an app, it already does: `pnpm --filter './packages/**' run build`.

@@ -61,6 +61,7 @@ strategies/       @radoslavirha
 *schema.ts        @radoslavirha
 *Schema.ts        @radoslavirha
 schemas/          @radoslavirha
+turbo.json*       @radoslavirha
 
 # Prose breaks nothing, except what agents are told
 *.md

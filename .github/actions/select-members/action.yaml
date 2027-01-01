@@ -1,0 +1,62 @@
+---
+name: Select members
+description: >-
+  Lists the workspace members that a branch affects, compared with the point where it left main. Turborepo decides it, by
+  turbo.jsonc. On main it lists every member. Needs a checkout with the whole history
+inputs:
+  NODE_AUTH_TOKEN:
+    description: A Node auth token / GitHub token
+    required: true
+  TASKS:
+    description: Tasks of turbo.jsonc that decide, separated by a space. `image` lists only the apps that ship as an image
+    required: true
+outputs:
+  members:
+    description: Paths of the members relative to repo root, as a JSON list
+    value: ${{ steps.select.outputs.members }}
+runs:
+  using: composite
+  steps:
+    # The version stands in package.json.
+    - name: Use pnpm
+      uses: pnpm/action-setup@v6
+    - name: Set up Node.js v24
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        # Little is installed here, and it would be saved as the cache of all other jobs.
+        package-manager-cache: false
+    # For the root alone too: pnpm asks the registry for every package of the lock file.
+    - name: Configure pnpm auth token
+      shell: bash
+      env:
+        NODE_AUTH_TOKEN: ${{ inputs.NODE_AUTH_TOKEN }}
+      run: pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
+    - name: Install Turborepo
+      shell: bash
+      run: pnpm install --frozen-lockfile --filter homelab-apps
+    - name: Select the members
+      id: select
+      shell: bash
+      env:
+        TASKS: ${{ inputs.TASKS }}
+        TURBO_TELEMETRY_DISABLED: 1
+      run: |
+        affected=''
+        if [ "$GITHUB_REF" != refs/heads/main ]; then
+          TURBO_SCM_BASE=$(git merge-base origin/main HEAD)
+          export TURBO_SCM_BASE
+          # Turborepo sees a new version in a catalog, but no change of a setting such as `allowBuilds`.
+          before=$(git show "$TURBO_SCM_BASE:pnpm-workspace.yaml" | yq 'del(.catalog, .catalogs)')
+          after=$(yq 'del(.catalog, .catalogs)' pnpm-workspace.yaml)
+          if [ "$before" = "$after" ]; then affected=--affected; fi
+        fi
+        # Not `pnpm exec`: it would first install what the step above left out.
+        # shellcheck disable=SC2086
+        members=$(node_modules/.bin/turbo run $TASKS $affected --dry=json | jq -c --arg tasks "$TASKS" '
+          [.tasks[]
+            | select(.task | IN($tasks | split(" ")[]))
+            | select(if .task == "image" then .directory | test("^(apis|mcp|ui)/") else .command != "<NONEXISTENT>" end)
+            | .directory] | unique')
+        echo "Selected: $members"
+        echo "members=$members" >> "$GITHUB_OUTPUT"

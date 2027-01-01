@@ -15,10 +15,12 @@ node_modules
 
 **/coverage
 **/dist
+**/.turbo
 
 **/nodemon.json
 **/eslint.config.mjs
 **/vitest.config.ts
+**/turbo.json*
 **/Dockerfile
 **/.dockerignore
 

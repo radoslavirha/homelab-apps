@@ -5,7 +5,7 @@ FROM $BUILD_FROM AS base
 
 LABEL maintainer="radoslav.irha@gmail.com"
 ENV LANG=C.UTF-8
-# The major version CI installs (.github/actions/prepare).
+# It switches to the exact version in `packageManager` of package.json by itself.
 RUN npm install -g pnpm@11
 
 # Runtime base for the API images: the Node runtime and nothing else. Deliberately
