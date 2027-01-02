@@ -27,9 +27,7 @@ run it on <base>.
 
 Read first: AGENTS.md, the rules in `.apm/instructions/` for the changed files, and with
 `agent-thread` the pull request and its issue. For a @radoslavirha/* toolkit package read its
-skill (e.g. `using-tsed-mongoose`). Without skills, clone toolkit-hub once
-(`gh repo clone radoslavirha/toolkit-hub /tmp/toolkit-hub -- --depth 1`) and read
-`/tmp/toolkit-hub/**/.apm/skills/<skill>/SKILL.md`.
+skill (e.g. `using-tsed-mongoose`).
 
 Then search each knowledge base for the changed component and the symptom, before the first
 question: a note may say who depends on the case, or that it was left open on purpose. A review

@@ -51,7 +51,8 @@ scripts with the names `build`, `lint` and `test`.
 - **A pull request** also builds the image of each affected app, without publishing it. A change of the `Dockerfile` builds
   all images and checks no member.
 - **Everything** is checked and built when the change could affect any member: the `package.json` or `.npmrc` in the root,
-  `turbo.jsonc`, a setting in `pnpm-workspace.yaml`, the workflow `CI` and the actions it prepares and selects with.
+  a new version of a package that the root depends on, such as `@radoslavirha/agent-skills`, `turbo.jsonc`, a setting in
+  `pnpm-workspace.yaml`, the workflow `CI` and the actions it prepares and selects with.
 - **CI passed** is the only required check. It is red when a job of `CI` is, and does not wait for the images.
 
 A second push takes the results of what it did not touch from the cache. A result from there counts like a run. It does not

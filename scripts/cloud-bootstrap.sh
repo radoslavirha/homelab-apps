@@ -5,7 +5,8 @@
 # pnpm 11, apm, the MongoDB image) and is cached, so it never sees the
 # per-session clone. This script does the per-clone part: registry auth and
 # install as in .github/actions/prepare, then the build, and the gitignored
-# .claude/ tree that `apm install` restores from apm.lock.yaml.
+# .claude/ tree: `pnpm install` links the skills of the toolkit packages into it,
+# `apm install` adds the repository's own skills and rules.
 #
 # Requires NODE_AUTH_TOKEN (a token with read:packages) in the environment,
 # because every @radoslavirha/* package comes from GitHub Packages.
@@ -75,37 +76,5 @@ pnpm install --frozen-lockfile
 # Apps and packages resolve sibling workspace packages through dist/.
 pnpm build
 
-# Toolkit-hub skills come from GitHub through apm. If that fails, fetch their
-# sources over raw.githubusercontent.com so agents can still read them.
-if ! apm install; then
-    echo "WARN: apm install failed — fetching toolkit-hub skills into /tmp/toolkit-skills" >&2
-    base=https://raw.githubusercontent.com/radoslavirha/toolkit-hub/main
-    for path in \
-        apm-plugins/adoption/.apm/skills/adopting-toolkit-hub \
-        config/config-vitest/.apm/skills/using-config-vitest \
-        packages/auth/.apm/skills/using-auth \
-        packages/nginx-runtime/.apm/skills/using-nginx-runtime \
-        packages/otel/.apm/skills/using-otel \
-        packages/redaction/.apm/skills/using-redaction \
-        packages/resilience/.apm/skills/using-resilience \
-        packages/utils/.apm/skills/using-utils \
-        react/auth/.apm/skills/using-react-auth \
-        react/runtime/.apm/skills/using-react-runtime \
-        react/ui-kit/.apm/skills/using-react-ui-kit \
-        tsed/auth/.apm/skills/using-tsed-auth \
-        tsed/common/.apm/skills/using-tsed-common \
-        tsed/configuration/.apm/skills/using-tsed-configuration \
-        tsed/health/.apm/skills/using-tsed-health \
-        tsed/http-provider/.apm/skills/using-tsed-http-provider \
-        tsed/logger/.apm/skills/using-tsed-logger \
-        tsed/migrations/.apm/skills/using-tsed-migrations \
-        tsed/mongoose/.apm/skills/using-tsed-mongoose \
-        tsed/platform/.apm/skills/using-tsed-platform \
-        tsed/request-signal/.apm/skills/using-tsed-request-signal \
-        tsed/swagger/.apm/skills/using-tsed-swagger; do
-        name=$(basename "$path")
-        mkdir -p "/tmp/toolkit-skills/$name"
-        curl -fsSL "$base/$path/SKILL.md" -o "/tmp/toolkit-skills/$name/SKILL.md" \
-            || echo "WARN: could not fetch $name" >&2
-    done
-fi
+# The repository's own skills and rules. Those of the toolkit packages are linked by `pnpm install`.
+apm install || echo "WARN: apm install failed — read the skills and rules in .apm/ instead" >&2
