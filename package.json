@@ -28,6 +28,7 @@
     "@actions/github": "^9.1.1",
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
+    "@radoslavirha/agent-skills": "catalog:",
     "handlebars": "^4.7.10",
     "turbo": "2.11.19",
     "typescript": "catalog:"

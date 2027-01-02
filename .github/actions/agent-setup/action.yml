@@ -77,8 +77,8 @@ runs:
       with:
         setup-only: true
         apm-version: '0.28.0'
-    # Skills help but aren't required; prompts fall back to reading them from
-    # toolkit-hub on GitHub.
+    # The repository's own skills and rules; pnpm has linked those of the toolkit packages.
+    # They help but aren't required: agents can read them in .apm/.
     - name: Install APM dependencies
       shell: bash
       env:
@@ -86,7 +86,7 @@ runs:
       # Another apm version than the one that wrote apm.lock.yaml rewrites it. Put it back, or the
       # agent commits the change and its pull request conflicts with main.
       run: |
-        apm install || echo "::warning::apm install failed — agents read toolkit-hub skills from GitHub"
+        apm install || echo "::warning::apm install failed — agents read the skills and rules in .apm/"
         git restore apm.lock.yaml
     - name: Resolve bot identity
       id: bot

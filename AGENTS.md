@@ -14,14 +14,18 @@ API has settled in more than one app; `miot-device` has not.
 ## Where agent files live
 
 Skills and rules written in this repository live in `.apm/`: `skills/<name>/SKILL.md` and
-`instructions/<name>.instructions.md`. `apm install` copies them, together with the toolkit-hub skills of `apm.yml`,
-into `.claude/`. For another target than `claude` it writes `.agents/` and `.github/instructions/`. Run it after cloning.
+`instructions/<name>.instructions.md`. `apm install` copies them into `.claude/`. For another target than `claude` it
+writes `.agents/` and `.github/instructions/`. Run it after cloning.
+
+The skill of a `@radoslavirha/*` package comes with the package. `pnpm install` links it into `.claude/skills/`, always in
+the installed version.
 
 - **Never edit a file in those three folders.** They are generated and ignored by git, so the edit is lost with the
   next install. Change the source and run `apm install`.
-- `apm.yml` is changed through the `apm` command only (`apm install <name>@toolkit-hub`, `apm uninstall`). Leave
-  `--target` out: the files of a further target go into `apm.lock.yaml`, and a later `apm install` does not take them out.
-  The dependencies are not pinned on purpose: `apm install` warns about that, and `apm.lock.yaml` holds the commits.
+- **A toolkit package that is new here needs `pnpm approve <package>` once,** else its skill is not linked. How that works,
+  and what to do when a link is missing: `adopting-toolkit-hub` skill.
+- `apm.yml` is changed through the `apm` command only. Leave `--target` out: the files of a further target go into
+  `apm.lock.yaml`, and a later `apm install` does not take them out.
 - A skill names under *Prerequisites* only the command-line tools that the table below lacks.
 - **The conventions for code are path-scoped rules.** Claude Code loads them with the first matching file, in subagents
   too. Nothing loaded, because `.claude/rules/` is missing or you use another tool: read the matching file in
@@ -45,7 +49,7 @@ Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds
 | `pnpm` 12 and Node 24 | everything | `pnpm -v && node -v` |
 | GitHub Packages token in pnpm's global config | `pnpm install`: `@radoslavirha/*` comes from there. Set up once per machine: [Getting started](docs/README.md#getting-started) | `pnpm view @radoslavirha/utils version` |
 | Docker, running | tests with MongoDB | `docker info >/dev/null` |
-| `apm` | installing skills and rules | `apm --version` |
+| `apm` | installing the skills and rules of this repository | `apm --version` |
 | `gh`, signed in | GitHub, and the `homelab` repository | `gh auth status` |
 
 **Never bump `@radoslavirha/*` in the `pnpm-workspace.yaml` catalog by hand.** Renovate does it, and merges minor and

@@ -5,29 +5,30 @@ packages:
 
 catalog:
   '@oxc-node/core': ^1.2.1
-  '@radoslavirha/auth': ^0.7.1
-  '@radoslavirha/config-eslint': ^0.6.1
-  '@radoslavirha/config-tsdown': 0.2.11
-  '@radoslavirha/config-typescript': ^1.2.3
-  '@radoslavirha/config-vitest': ^0.7.1
-  '@radoslavirha/nginx-runtime': ^0.3.1
-  '@radoslavirha/otel': ^0.8.1
-  '@radoslavirha/react-auth': ^0.5.1
-  '@radoslavirha/react-runtime': ^0.5.1
-  '@radoslavirha/react-ui-kit': ^1.3.1
-  '@radoslavirha/resilience': ^0.4.1
-  '@radoslavirha/tsed-auth': ^0.7.1
-  '@radoslavirha/tsed-common': ^0.7.9
-  '@radoslavirha/tsed-configuration': ^0.12.3
-  '@radoslavirha/tsed-health': ^0.7.0
-  '@radoslavirha/tsed-http-provider': ^0.5.1
-  '@radoslavirha/tsed-logger': ^0.8.7
-  '@radoslavirha/tsed-migrations': ^0.5.1
-  '@radoslavirha/tsed-mongoose': ^6.1.0
-  '@radoslavirha/tsed-platform': ^8.0.4
-  '@radoslavirha/tsed-request-signal': ^0.3.1
-  '@radoslavirha/tsed-swagger': ^9.2.6
-  '@radoslavirha/utils': ^0.12.1
+  '@radoslavirha/agent-skills': ^0.1.0
+  '@radoslavirha/auth': ^0.7.2
+  '@radoslavirha/config-eslint': ^0.6.2
+  '@radoslavirha/config-tsdown': 0.2.12
+  '@radoslavirha/config-typescript': ^1.2.4
+  '@radoslavirha/config-vitest': ^0.7.2
+  '@radoslavirha/nginx-runtime': ^0.3.2
+  '@radoslavirha/otel': ^0.8.2
+  '@radoslavirha/react-auth': ^0.5.2
+  '@radoslavirha/react-runtime': ^0.5.2
+  '@radoslavirha/react-ui-kit': ^1.3.2
+  '@radoslavirha/resilience': ^0.4.2
+  '@radoslavirha/tsed-auth': ^0.7.2
+  '@radoslavirha/tsed-common': ^0.7.10
+  '@radoslavirha/tsed-configuration': ^0.12.4
+  '@radoslavirha/tsed-health': ^0.7.1
+  '@radoslavirha/tsed-http-provider': ^0.5.2
+  '@radoslavirha/tsed-logger': ^0.8.8
+  '@radoslavirha/tsed-migrations': ^0.5.2
+  '@radoslavirha/tsed-mongoose': ^6.1.1
+  '@radoslavirha/tsed-platform': ^8.0.5
+  '@radoslavirha/tsed-request-signal': ^0.3.2
+  '@radoslavirha/tsed-swagger': ^9.2.7
+  '@radoslavirha/utils': ^0.12.2
   '@types/node': ^26.6.12
   '@types/supertest': ^7.2.1
   '@vitest/coverage-v8': ^5.1.2
@@ -129,3 +130,57 @@ packageExtensions:
 
 minimumReleaseAgeExclude:
   - '@radoslavirha/*'
+
+skills:
+  dirs:
+    - .claude/skills
+
+permissions:
+  '@radoslavirha/agent-skills':
+    skills: true
+  '@radoslavirha/auth':
+    skills: true
+  '@radoslavirha/config-eslint':
+    skills: true
+  '@radoslavirha/config-tsdown':
+    skills: true
+  '@radoslavirha/config-typescript':
+    skills: true
+  '@radoslavirha/config-vitest':
+    skills: true
+  '@radoslavirha/nginx-runtime':
+    skills: true
+  '@radoslavirha/otel':
+    skills: true
+  '@radoslavirha/react-auth':
+    skills: true
+  '@radoslavirha/react-runtime':
+    skills: true
+  '@radoslavirha/react-ui-kit':
+    skills: true
+  '@radoslavirha/resilience':
+    skills: true
+  '@radoslavirha/tsed-auth':
+    skills: true
+  '@radoslavirha/tsed-common':
+    skills: true
+  '@radoslavirha/tsed-configuration':
+    skills: true
+  '@radoslavirha/tsed-health':
+    skills: true
+  '@radoslavirha/tsed-http-provider':
+    skills: true
+  '@radoslavirha/tsed-logger':
+    skills: true
+  '@radoslavirha/tsed-migrations':
+    skills: true
+  '@radoslavirha/tsed-mongoose':
+    skills: true
+  '@radoslavirha/tsed-platform':
+    skills: true
+  '@radoslavirha/tsed-request-signal':
+    skills: true
+  '@radoslavirha/tsed-swagger':
+    skills: true
+  '@radoslavirha/utils':
+    skills: true

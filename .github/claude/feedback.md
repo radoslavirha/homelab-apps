@@ -16,9 +16,7 @@ Read AGENTS.md first and follow it. Never edit .github/claude/ or
 .github/workflows/.
 Don't edit AGENTS.md unless the owner explicitly asks for it.
 Before changing code that uses a @radoslavirha/* toolkit package, read that
-package's skill; if skills aren't available, clone toolkit-hub
-once (`gh repo clone radoslavirha/toolkit-hub /tmp/toolkit-hub -- --depth 1`) and
-read `/tmp/toolkit-hub/**/.apm/skills/<skill>/SKILL.md`.
+package's skill.
 
 # 1. Read the thread
 Read the issue or PR in full with `agent-thread <N>`: body, comments, and for a PR

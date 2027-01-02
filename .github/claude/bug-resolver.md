@@ -10,9 +10,7 @@ token also reaches radoslavirha/toolkit-hub.
 
 Read AGENTS.md first and follow it. Before changing code that uses a
 @radoslavirha/* toolkit package, read that package's skill (e.g.
-`using-tsed-mongoose`); if skills aren't available, clone toolkit-hub once
-(`gh repo clone radoslavirha/toolkit-hub /tmp/toolkit-hub -- --depth 1`) and read
-`/tmp/toolkit-hub/**/.apm/skills/<skill>/SKILL.md`.
+`using-tsed-mongoose`).
 
 # 0. Budget
 As long as the owner merges every agent PR, about 3 a night are enough. The Budget section at the

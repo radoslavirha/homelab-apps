@@ -9,10 +9,7 @@ The workflow has already installed dependencies, built the workspace, run
 token also reaches radoslavirha/toolkit-hub.
 
 Read AGENTS.md first. Before judging code that uses a @radoslavirha/* toolkit
-package, read that package's skill (e.g. `using-tsed-mongoose`); if skills aren't
-available, clone toolkit-hub once
-(`gh repo clone radoslavirha/toolkit-hub /tmp/toolkit-hub -- --depth 1`) and read
-`/tmp/toolkit-hub/**/.apm/skills/<skill>/SKILL.md`.
+package, read that package's skill (e.g. `using-tsed-mongoose`).
 
 # 1. Pick a member to review
 The review log is the open issue labeled `agent-review-log` titled
@@ -32,7 +29,7 @@ user: review the two together.
 
 # 2. What counts as a bug
 Everywhere:
-- secrets or tokens reaching logs without redaction (see `using-redaction`)
+- secrets or tokens reaching logs without redaction (see `using-tsed-logger`)
 - unhandled rejections/errors, logic errors, race conditions, wrong runtime types,
   validation gaps
 - behavior that contradicts the member's README or the toolkit skill
